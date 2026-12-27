@@ -8,6 +8,7 @@ import { after, test } from 'node:test';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { knownCode, strangersIn } from '../licences.mjs';
+import { forNpm } from '../npm-readme.mjs';
 import { heaviest } from './weights.ts';
 
 const root = path.join(import.meta.dirname, '..');
@@ -54,6 +55,10 @@ test('the packed file runs by itself and holds nothing of this computer', { skip
     for (const own of [homedir(), folder, `/${userInfo().username}/`]) assert.equal(bytes.includes(own), false, `${file} names ${own}`);
     if (file.endsWith('.png')) assert.doesNotMatch(bytes.toString('latin1'), /tEXt|iTXt|zTXt|eXIf/, file);
   }
+  // npm shows this one, and the copy has ours again.
+  const [ours, shown, after] = [path.join(root, 'README.md'), path.join(its, 'README.md'), path.join(copy, 'README.md')].map((file) => fs.readFileSync(file, 'utf8'));
+  assert.equal(shown, forNpm(ours!));
+  assert.equal(after, ours);
   // What the first page brings with it, with its texts in the language that says it longest: 250 KB, for good.
   const page = fs.readFileSync(path.join(its, 'web/dist/index.html'), 'utf8');
   const first = [...page.matchAll(/(?:src|href)="\/([^"]+\.(?:js|css))"/g)].map(([, file]) => file!);

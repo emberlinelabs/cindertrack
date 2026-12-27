@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## 0.1.1 (2026-12-28)
+
+- The page of CinderTrack on npm shows what it is and how to start it.
+
 ## 0.1.0 (2026-12-27)
 
 - Begin with nothing added: agents call subagents of any provider, as many as they need, and open goals, take skills, are asked to name chats, go on after a limit and compact long chats only once you switch that on. New branches are called `feat/…` or `bugfix/…`.

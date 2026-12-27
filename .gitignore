@@ -8,3 +8,5 @@ THIRD-PARTY-NOTICES
 error.log
 # And `gh` its own, with an id of the device in it.
 .local/
+# Ours, while `npm pack` puts the one for npm in its place (`npm-readme.mjs`).
+.README.kept.md

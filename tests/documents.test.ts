@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { forNpm } from '../npm-readme.mjs';
 import { withNumbers } from './measure/numbers.ts';
 
 const root = path.join(import.meta.dirname, '..');
@@ -65,6 +66,17 @@ test('each README in another language has the headings, commands, links and pict
 test('the README is short enough for somebody who has never seen the app', () => {
   const words = read('README.md').replace(/<[^>]+>|\]\([^)]+\)/g, '').split(/\s+/).length;
   assert.ok(words <= 900, `README.md has ${words} words: docs/details.md has room for the rest`);
+});
+
+test('npm shows a README that leads to our files, without what only GitHub understands', () => {
+  const page = forNpm(read('README.md'));
+  assert.doesNotMatch(page, /\[![A-Z]+\]|<\/?(?:picture|source)\b/);
+  assert.match(page, /^> ### This app is all vibe coded$/m);
+  const within = [...page.matchAll(/\]\(([^)\s]+)\)|src="([^"]+)"/g)].map(([, link, picture]) => (link ?? picture)!);
+  assert.ok(within.length > 25);
+  // To a place on the page itself, or an address.
+  assert.deepEqual(within.filter((to) => !/^(?:#|https:\/\/)/.test(to)), []);
+  for (const to of within.filter((one) => one.startsWith('https://github.com/emberlinelabs/cindertrack/blob/main/'))) assert.ok(fs.existsSync(path.join(root, to.split('/blob/main/')[1]!.split('#')[0]!)), to);
 });
 
 test('a README names a button as the app does in that language', () => {

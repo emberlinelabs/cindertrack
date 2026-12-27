@@ -18,7 +18,7 @@ To try things without using your plan, also set `CINDERTRACK_TEST_ADAPTERS=1`. T
 
 - `npm run build:web` builds the web app into `web/dist`, and `npm run build` builds the rest into `dist`.
 - `npm run try` does both, starts the app and opens your browser.
-- `npm pack` makes one file that needs nothing but Node: `npx ./cindertrack-<version>.tgz start --open`. It also checks the licence of every package that ships, looks into the packed files for code that may not be handed on, and stops at either.
+- `npm pack` makes one file that needs nothing but Node: `npx ./cindertrack-<version>.tgz start --open`. It puts the README for the page of npm into it (`npm-readme.mjs`). It also checks the licence of every package that ships, looks into the packed files for code that may not be handed on, and stops at either.
 - Anthropic's Agent SDK is a development dependency only and never goes into a build. When you change its version, change `adapters/claude/sdk.json` too; a test compares it with the lock file.
 - The desktop app is in `desktop/` and has its own `package.json`. There, run `npm ci`, then `npm run build -- mac` to make an installer in `out/`. `win` and `linux` can be named too. `npm start` opens the window without an installer.
 - `ct` is in `tui/` and needs [Rust](https://rustup.rs). There, `cargo build --release` makes `target/release/ct`.
