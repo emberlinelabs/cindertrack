@@ -1,0 +1,8 @@
+@layer screens {
+  .take-back {
+    display: grid; gap: var(--space-8); justify-items: end; width: 340px; max-width: 100%; padding: var(--space-8);
+    > p { justify-self: start; color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; &[role="alert"] { color: var(--minus); } }
+    @media (width < 760px) { width: 100%; }
+  }
+  .taken-back { align-self: center; color: var(--soft); }
+}

@@ -1,0 +1,5 @@
+@layer screens {
+  .tree-form { display: flex; flex: none; flex-direction: column; gap: var(--space-6); padding: var(--space-8) var(--space-16) var(--space-12); > small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; } > div:last-child { display: flex; gap: var(--space-6); } }
+  .tree-message { width: 100%; max-height: 240px; margin-block-start: var(--space-8); field-sizing: content; padding: var(--space-6) var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); resize: none; }
+  .tree-names { max-height: 200px; margin-block-start: var(--space-8); overflow: hidden auto; color: var(--soft); > li { overflow-wrap: anywhere; } }
+}

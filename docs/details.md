@@ -1,0 +1,132 @@
+# CinderTrack in detail
+
+What the [README](../README.md) only names. How things are done, step by step, stands in the [guides](guide/README.md).
+
+## Goals end with proof
+
+A goal is a piece of work with an end you can check. In a chat, choose **Make it a goal** behind the plus of the message box; or ask from a terminal inside your project:
+
+```sh
+npx cindertrack goal "Make the list open in under a second" --wait
+```
+
+This one changes the files in your project folder. In the app you can give a chat **A folder of its own** instead, so that your open files stay as they are.
+
+Such a folder begins from the newest code on your server. Files that Git ignores, such as `.env`, come along when a file called `.worktreeinclude` in your project names them, written like a `.gitignore`. A command such as `npm ci` can make each new folder ready: set it under **Settings**, **Projects**, or let the repository bring it as `"setup"` in `.cindertrack/commands.json`, and as `"cleanup"` one that runs before the folder is taken away.
+
+An agent's word is not enough. It names a command, such as your tests or a measurement, and CinderTrack runs that command itself and keeps the result. If the project has no tests, the agent has to say so, and the goal shows it.
+
+When the goal is ready, you look at the changes and either ask for more or press the button that commits, merges and pushes, or opens a pull request, as you set it for the project. This costs no tokens: the agent is called only for a conflict or a failed test. Several ready goals land with one press, one after the other and each tested on top of the last, and what has landed can be taken back. A project can also let small, proven goals land by themselves; that is off at first.
+
+## Levels set how much checking you pay for
+
+| Level | What a goal has to show | Subagents |
+|---|---|---|
+| Nothing added, the default | Agents open no goals. A chat in which you set one goes up to Frugal; one that a program opens has to show nothing | Any provider |
+| Frugal | Tests pass, or a note that there are none | Off until you say yes |
+| Balanced | The same, and a review by another chat for changes over 200 lines or 5 files, lock files not counted, and for any change to sign-in, migrations or CI | Any provider |
+| Thorough | The same, a review of every change, and another chat that tries to break it | Any provider |
+
+At Nothing added the agent runs as it comes: CinderTrack gives it no goals or skills and says nothing before your first message. Subagents are the exception: they stay as you set them, and a new installation has them on. What has a switch of its own stays: the screens that agents build, until you switch them off, and tools you switched on yourself, such as the browser.
+
+A project has its level, and a new chat can have another one for itself alone. When nothing has checked a change, its card says so and offers a review by another agent first. Ask an agent at Frugal for subagents, and the app shows you what it wants to start; with your yes that chat changes to Balanced and they begin.
+
+More checking uses more of your plan. After three finished goals at a level with Claude, the app shows what such a goal typically costs you, as a share of your weekly plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.
+
+When the plan is used up, a Claude chat can go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
+
+## Agents go on without the app
+
+Each chat has a process of its own. Close the window, stop CinderTrack or update it, and the agent finishes its turn; the next start picks up everything it wrote in the meantime. When your browser or phone loses its connection, what you send waits there and goes out once the connection is back.
+
+The computer has to stay on. CinderTrack keeps it awake while agents work, but a laptop with a closed lid still sleeps.
+
+## What a project brings along
+
+A folder can hold things that start by themselves: hooks, tool servers, plugins, quick commands. CinderTrack asks you once for each project whether you trust them, and again when one of them changes. Until you agree, none of them runs. An agent that cannot leave them out is not started there.
+
+## Your other computers
+
+Under **Settings**, **Devices and people**, name a machine as you would after `ssh`. Its chats and goals then stand in the same list as your own. That machine needs Node 24 and runs a CinderTrack of its own, so its agents go on when the connection breaks.
+
+## Other people
+
+Under **Settings**, **Devices and people**, you can invite somebody to a CinderTrack of their own on your computer, with their own projects, chats and sign-ins of agents, and share single projects with them. This does not work on Windows.
+
+**It keeps you apart, but it locks nobody in.** A guest's agents run as your account on this computer and can read your files. Invite only people you would hand this computer to, unlocked.
+
+## Schedules
+
+A schedule starts an agent at a set time, when a check of a pull request fails, when somebody asks you for a review, or when a program calls it. If a command you put before it fails, no agent starts and nothing is spent. Schedules run only while CinderTrack runs and the computer is awake.
+
+## Screens that agents build
+
+An agent can show you a table, a chart, a form or a small page inside the app instead of describing it. With Claude you see it grow while it is still being written. It can refresh itself from a command after the agent has finished; you allow each command once, word for word.
+
+## What stays on your computer
+
+CinderTrack has no server and collects no usage data. Everything it keeps is in `~/.cindertrack`: your chats and settings, attached files, and the folders in which goals work. `CINDERTRACK_HOME` names another place, `CINDERTRACK_PORT` another port. In your repositories it adds branches named `feat/…`, `bugfix/…`, `goal/…` and hidden Git references under `refs/cindertrack`, which let you undo a turn.
+
+Your agents send your prompts and code to their own providers, as they do without CinderTrack. [SECURITY.md](../SECURITY.md#what-leaves-your-computer) lists every call the app itself makes, such as the one to npm that fetches Anthropic's library for Claude.
+
+## How fast and how heavy
+
+With the chats of a year: 1,200 of them, one of 500 MB, and 20 agents at work.
+
+<!-- measured -->
+|  |  |
+|---|---|
+| List on a phone with a slow line, second opening | 943 ms |
+| Chat of 10,000 rows on that phone | 295 ms |
+| From an agent's word to the screen, 95 of 100 | 134 ms |
+| Memory of the server | 224 MB |
+| Memory of each agent's keeper | 66 MB |
+| At rest with 20 chats open, of one processor | 0.6 % |
+| Measured | 2026-12-25, Apple M5 |
+
+`npm run measure` in a copy of this repository repeats it on your computer.
+
+## Update
+
+When a new version is out, the app says so. Press **Update** under **Settings**, **Version and space**, or run `npx cindertrack update`. npm fetches it, it is tried with a copy of your data, and then it takes the place of the one that runs. Agents at work go on. If it breaks in its first minute, the version before it comes back by itself; later, **Go back** does the same.
+
+On Windows, and for a version that is not from npm, do it by hand:
+
+```sh
+npx cindertrack stop
+npx cindertrack@latest start --open
+```
+
+If you installed it with `-g`, run `npm install -g cindertrack@latest` after stopping it, then `cindertrack start --open`.
+
+From source, stop it, then run `git pull`, `npm ci` and `npm run try`.
+
+An older version opens data to which a newer one has only added, and refuses data that were changed beyond that. So before an update changes the shape of the database, CinderTrack makes a copy of it in `~/.cindertrack`, such as `cindertrack-v17.db`, and keeps the last two. To go back, stop CinderTrack, wait until no agent works, and put the copy in the place of the database:
+
+```sh
+cd ~/.cindertrack
+rm -f cindertrack.db-wal cindertrack.db-shm
+cp cindertrack-v17.db cindertrack.db
+rm -rf versions
+```
+
+Then start the older version. What was said since the update is missing in the copy, and chats you have deleted since are still in it.
+
+## Remove
+
+1. Run `npx cindertrack remove`. It ends everything, agents and terminals too, takes back the start at login and the address for the phone, and says what stays. It deletes nothing.
+2. Delete `~/.cindertrack`, also on other computers you connected, after the same command there. This deletes your chats, and any work in a goal's own folder that was not committed.
+3. In each project, clear what Git still remembers. Branches named `feat/…`, `bugfix/…`, `goal/…` stay until you delete them:
+
+```sh
+git worktree prune
+git for-each-ref --format='delete %(refname)' refs/cindertrack | git update-ref --stdin
+```
+
+Those refs hold the files before and after each turn, what you discarded or put aside, and what a goal landed, so that all of it can be shown and brought back. They belong to no branch and are never pushed, but `git log --all` and programs that draw all refs show their commits.
+
+If you installed it with `-g`, also run `npm uninstall -g cindertrack`. Quit the desktop app and delete it like any other; on macOS it leaves `~/Library/Application Support/CinderTrack` and `~/Library/Preferences/app.cindertrack.desktop.plist` behind.
+
+## The desktop app
+
+It is the same app in a window of its own. It is not signed, and there is no download yet: [build it yourself](../CONTRIBUTING.md#build-it). macOS refuses it the first time: open **System Settings**, **Privacy & Security**, and press **Open Anyway**. On Windows press **More info**, then **Run anyway**. Nobody has tried the builds for Windows and Linux.

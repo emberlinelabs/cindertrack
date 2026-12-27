@@ -1,0 +1,10 @@
+@layer screens {
+  .land-all {
+    display: grid; gap: var(--space-8); width: 340px; max-width: 100%; padding: var(--space-8);
+    > p { color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; &[role="alert"] { color: var(--minus); } }
+    > ol { display: grid; max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain; }
+    .switch > span { overflow-wrap: anywhere; }
+    > .button { justify-self: end; }
+    @media (width < 760px) { width: 100%; }
+  }
+}

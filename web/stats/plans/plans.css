@@ -1,0 +1,88 @@
+/* The cards of a plan. Only the period that is looked at is loud; everything it is compared with is a hairline. */
+@layer screens {
+  .plans {
+    container: plans / inline-size; margin-block-start: var(--space-16);
+    > .choice { display: flex; inline-size: fit-content; margin-block-end: var(--space-12); }
+  }
+  .plan-cards { display: grid; gap: var(--space-16); align-items: start; > * { min-inline-size: 0; } @container plans (width >= 820px) { grid-template-columns: minmax(280px, 1fr) minmax(0, 2.3fr); } }
+  .plan-card {
+    padding: var(--space-20); border: 1px solid var(--line); border-radius: var(--corner-tray);
+    > header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--space-8) var(--space-16); > bdi { color: var(--soft); } > div:first-child { flex: 1 1 240px; } }
+    > p, > header p { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
+    h3 { font-weight: 500; > span { margin-inline-start: var(--space-4); font-weight: 400; } }
+  }
+
+  .plan-read { display: flex; align-items: center; gap: var(--space-4); min-block-size: var(--tool); color: var(--faint); font-size: var(--size-small); }
+  .plan-now {
+    > ul > li {
+      display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: var(--space-12); padding-block: var(--space-12);
+      > b { font-size: var(--size-figure); line-height: var(--lead-figure); font-weight: 500; font-variant-numeric: proportional-nums; }
+      > svg { grid-column: 1 / -1; inline-size: 100%; block-size: 8px; margin-block: var(--space-4) var(--space-6); border-radius: var(--corner-small); background: var(--lift); fill: var(--ink); &:dir(rtl) { scale: -1 1; } }
+      > small { grid-column: 1 / -1; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+      &[data-near-end] { > b { color: var(--minus); } > svg { fill: var(--minus); background: var(--minus-row); } }
+    }
+  }
+
+  .plan-says { min-block-size: calc(2 * 1lh); margin-block: var(--space-8) var(--space-8); &:is(.plan-card > *) { color: var(--soft); font-size: var(--size-app); line-height: var(--lead-app); } }
+  .plan-plot {
+    display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: var(--space-8);
+    /* the scale: each number stands on its line */
+    > div:first-child:not(:last-child) { display: flex; flex-direction: column; justify-content: space-between; block-size: var(--plot, 200px); color: var(--faint); font-size: var(--size-small); text-align: end; > span { block-size: 0; line-height: 0; } }
+    > div:last-child { position: relative; grid-column: 2; }
+    > div:only-child { grid-column: 1 / -1; }
+    svg { display: block; inline-size: 100%; &:dir(rtl) { scale: -1 1; } }
+    > div > svg:first-child { position: absolute; inset: 0; block-size: 100%; }
+    .drawn { position: relative; block-size: var(--plot, 200px); overflow: visible; }
+    [data-flat] { block-size: 64px; }
+    :is(line, path) { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .here { fill: var(--raised); }
+    .even { stroke: var(--faint); stroke-dasharray: 4 4; }
+    .earlier { stroke: var(--edge); stroke-opacity: 0.7; }
+    .now { stroke: var(--hue, var(--ink)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .end { stroke: var(--hue, var(--ink)); stroke-width: 7; stroke-linecap: round; }
+    [data-flat] > rect { fill: var(--soft); &[data-near-end] { fill: var(--minus); } }
+    .bars { position: relative; block-size: 72px; margin-block-start: var(--space-20); }
+    .reads { position: absolute; inset: 0; cursor: crosshair; touch-action: pan-y; }
+  }
+  .bars > rect { fill: var(--hue, var(--faint)); }
+  .plans [data-hue="0"] { --hue: var(--series-1); }
+  .plans [data-hue="1"] { --hue: var(--series-2); }
+  .plans [data-hue="2"] { --hue: var(--series-3); }
+  .plans [data-hue="3"] { --hue: var(--series-4); }
+  .day-names, .under-days {
+    position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-align: center;
+    > * { display: grid; justify-items: center; align-content: start; white-space: nowrap; }
+    i { font-style: normal; }
+    i + i { display: none; }
+    b { color: var(--soft); font-weight: 500; }
+  }
+  .day-names { padding-block-start: var(--space-4); }
+  .under-days { padding-block-start: var(--space-4); }
+  /* what was spent is read by a tap there, and stands in the sums below */
+  @container plans (width < 560px) { :is(.day-names, .under-days) { i:has(+ i), p > span { display: none; } i + i { display: inline; } } .plan-history > .plan-says { min-block-size: calc(3 * 1lh); } }
+
+  .plan-key {
+    display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin-block-start: var(--space-8);
+    > li { display: flex; align-items: center; gap: var(--space-6); > span { color: var(--faint); } }
+    i { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hue, var(--faint)); }
+  }
+  .plan-model { --plot: 120px; margin-block-start: var(--space-24); > .plan-says { min-block-size: 0; color: var(--soft); } > h3 { margin-block-end: var(--space-12); } }
+
+  .plan-periods {
+    margin-block-start: var(--space-20); overflow-x: auto;
+    table { inline-size: 100%; border-collapse: collapse; }
+    caption { position: absolute; inline-size: 1px; block-size: 1px; overflow: clip; clip-path: inset(50%); }
+    :is(th, td) { padding: var(--space-4) var(--space-8); font-weight: 400; text-align: end; white-space: nowrap; &:first-child, &:last-child { text-align: start; } }
+    thead { color: var(--faint); font-size: var(--size-small); }
+    tbody tr { &[data-on] { background: var(--raised); } @media (hover: hover) { &:hover { background: var(--lift); } } }
+    button { display: flex; align-items: center; gap: var(--space-8); min-block-size: 1.75rem; border-radius: var(--corner); > small { color: var(--faint); font-size: var(--size-small); } }
+    .bars { display: block; inline-size: 120px; block-size: 8px; border-radius: var(--corner-small); background: var(--lift); overflow: clip; &:dir(rtl) { scale: -1 1; } }
+  }
+  .plan-windows { margin-block-start: var(--space-20); padding-block-start: var(--space-20); border-block-start: 1px solid var(--line); > p { margin-block-end: var(--space-12); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+
+  @media (width < 760px), (pointer: coarse) {
+    .plan-card { padding: var(--space-16); }
+    .plan-periods button { min-block-size: 44px; }
+  }
+  @media (forced-colors: active) { .plan-plot .now { stroke: CanvasText; } .bars > rect { fill: CanvasText; } }
+}

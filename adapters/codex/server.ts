@@ -1,0 +1,95 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { accessSync, constants, statSync } from 'node:fs';
+import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
+import { stripVTControlCharacters } from 'node:util';
+
+import { endWithAllBelow, processesBelow, signal } from '../processes.ts';
+import { openRpc, type Request, type Rpc } from './rpc.ts';
+import { whyOf } from '../why.ts';
+
+export const trouble = (code: string, text: string) => Object.assign(new Error(text), { code });
+export const install = 'npm install -g @openai/codex';
+
+/** The first `codex` in the PATH, as a shell takes it. Looked for anew each time: an update replaces it. */
+export function codexIn(environment: NodeJS.ProcessEnv): string | null {
+  for (const folder of (environment.PATH ?? '').split(path.delimiter)) {
+    // `npm run` puts the packages of a project first, and one of them may bring an older Codex.
+    if (!folder || /[\\/]node_modules[\\/]\.bin[\\/]?$/.test(folder)) continue;
+    const file = path.join(folder, 'codex');
+    try {
+      accessSync(file, constants.X_OK);
+      if (statSync(file).isFile()) return file;
+    } catch { /* Not here. */ }
+  }
+  return null;
+}
+
+export interface Server {
+  rpc: Rpc;
+  /** Ends the process with everything it started. */
+  end(): Promise<void>;
+}
+
+/** Starts `codex app-server` and greets it. `ended` is called once if the process goes away by itself. */
+export async function startServer(
+  { environment, folder, args = [] }: { environment: NodeJS.ProcessEnv; folder: string; args?: string[] },
+  hear: { asked(request: Request): void; news(method: string, params: unknown): void; ended(why: Error): void },
+): Promise<Server> {
+  const file = codexIn(environment);
+  if (!file) throw trouble('not-installed', `Codex is not installed. Install it with: ${install}`);
+  // `codex` is a small program that starts the real one. In a group of their own both can be ended when the first is gone.
+  const child = spawn(file, [...args, 'app-server'], { cwd: folder, env: environment, stdio: 'pipe', detached: true });
+  let words = '';
+  child.stderr.setEncoding('utf8').on('data', (more: string) => (words = (words + more).slice(-4_000)));
+  const rpc = openRpc({ input: child.stdin, output: child.stdout }, hear);
+
+  let ending: Promise<void> | null = null;
+  const lost = (how: string | number | null) => {
+    if (child.pid) signal(-child.pid, 'SIGKILL');
+    const last = stripVTControlCharacters(words).trim().split('\n').slice(-3).join('\n');
+    const more = last && `\n${last}`;
+    const why = trouble('agent-gone', typeof how === 'number' ? `Codex ended unexpectedly (code ${how})${more}` : `Codex ended unexpectedly (${how})${more}`);
+    rpc.end(why);
+    if (!ending) hear.ended(why);
+  };
+  child.once('exit', (code, name) => lost(name ?? code));
+  child.once('error', (error) => child.pid === undefined && lost(whyOf(error)));
+
+  const end = async () => {
+    if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
+    const below = processesBelow(child.pid);
+    const gone = once(child, 'exit');
+    // Without input it goes away by itself and has everything written down.
+    child.stdin.end();
+    await Promise.race([gone, pause(2_000, undefined, { ref: false })]);
+    await endWithAllBelow(child);
+    for (const pid of below) signal(pid, 'SIGKILL');
+  };
+  const server: Server = { rpc, end: () => (ending ??= end()) };
+  try {
+    await rpc.request('initialize', {
+      clientInfo: { name: 'cindertrack', title: 'CinderTrack', version: '2' },
+      // Without `requiredHumanApproval` a command that only a person may allow is refused unseen.
+      capabilities: { experimentalApi: true, requestAttestation: false, requiredHumanApproval: true },
+    });
+    rpc.tell('initialized');
+  } catch (error) {
+    await server.end();
+    throw error;
+  }
+  return server;
+}
+
+/** A server for a few questions, without a chat. */
+export async function askServer<T>(environment: NodeJS.ProcessEnv, ask: (rpc: Rpc) => Promise<T>): Promise<T> {
+  const server = await startServer({ environment, folder: environment.HOME || path.parse(process.cwd()).root }, {
+    asked: ({ id }) => server.rpc.refuse(id, -32601, 'Not supported'), news() {}, ended() {},
+  });
+  try {
+    return await ask(server.rpc);
+  } finally {
+    await server.end();
+  }
+}

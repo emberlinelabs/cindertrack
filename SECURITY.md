@@ -1,0 +1,210 @@
+# Security
+
+This page says what CinderTrack protects, from whom, and where its protection ends. It describes the code in this repository.
+
+CinderTrack starts programs on your computer and lets a browser steer them. Whoever gets in can do what you can do there: read your files, open a terminal and run commands. So the way in is what it guards most.
+
+## Who is kept out
+
+| Who | How |
+|---|---|
+| Somebody else on your network | The app listens on `127.0.0.1` only. Other devices reach it through your Tailscale network, if you switch that on, or through a proxy you set up |
+| Somebody in your Tailscale network | Sees the page that asks for a code, and gets no further without one |
+| A web page open in your browser | Requests that name a foreign address, or come from a page at one, are refused before anything else happens. Only a plain link may open the app. This also stops a foreign name that points at your computer |
+| A program with an API key | Reaches only `/api/v1/`, and there only the places the key names and the goals and chats it began |
+| A page an agent made | Runs in a closed frame; what a browser leaves open is described below |
+
+## How signing in works
+
+There is no password. A code signs one device in, works once and ends after five minutes or eight wrong tries. The code that invites another person lasts fifteen minutes. You get one from a signed-in device, from `npx cindertrack pair`, or on the screen when you start the app.
+
+- A browser keeps its sign-in in a cookie that scripts cannot read and that other sites cannot use. The database holds only a hash of it.
+- A device that has been away for 90 days is signed out.
+- Under **Settings**, **Devices and people**, you can sign out one device or all others. It takes effect at once.
+- Every device of yours has full rights. People you invite have devices of their own, and what those reach is described below.
+
+The command line signs in differently: it reads a secret from `door.json` in the data folder. The secret changes with each start.
+
+## People you invite
+
+Somebody you invite gets a CinderTrack of their own on your computer. **This keeps the two of you apart. It does not lock them in.** Their agents and terminals run as your user account, so invite only somebody you would hand this computer to, unlocked.
+
+Through the app, a guest can:
+
+- see and change their own projects, chats, goals, schedules, terminals, devices, keys and settings
+- work in the projects you share, and see all files, branches and commits there, but not your chats
+- see your name, the name of the computer and the paths of the projects you share
+- open in the built-in browser whatever this computer reaches, such as programs on its own ports and devices in your home network. Their agents open only what the guest allows
+
+Through the app, a guest cannot see or change your other projects, other guests, your devices, the way in for phones, the start at login, your other computers or the iOS simulator.
+
+**With a command, in a terminal or through an agent, a guest can do everything your account can.** They can read your files and the data folder of CinderTrack with the sign-ins in it, and get into your own CinderTrack with full rights. Inviting them without a terminal, or with agents that always ask, does not change this: the guest is the one who answers, and can add any program as an agent. Both help against slips, not against intent.
+
+- Their agents use sign-ins of their own. From your environment they get little more than the search path, the language and the address of your proxy, with a password if it holds one. Your keys are not passed on.
+- You see the names of your guests, how many devices they have and how many of their chats are at work. The app does not show you what they work on, but you can read their folder, as they can read yours.
+- When you take a project back, it leaves their list and their agents and terminals in it are ended.
+- **Take off** signs out all devices of a guest and ends their agents and terminals at once. If this cannot be written down, as on a full disk, the app says so: until it is, a restart would let them in again. A program they started apart from these goes on, and what they copied stays with them. If in doubt, sign out all your devices and change your keys.
+
+## What an agent may do
+
+An agent runs as you, with your files and your environment. **CinderTrack does not lock it in**, unless you choose [Behind a fence](#what-the-fence-holds). What holds it back is the permission mode of its chat, and the agent's own program carries that out:
+
+- New chats begin with **Ask first** where the agent offers it. Reading needs no permission, and neither does a command that only reads inside the project, such as `ls src`, `grep -rn word .` or `git diff`. The list of these is short, and each is known with its options. Asked about are all others: one that writes, starts something, follows a link out of the project, names a file that usually holds keys (`.env`, `*.pem`) or one that a rule of yours closes, searches a folder in which it would open such a file, or holds a sign that is not fully understood. `git` counts as reading only while the repository's own settings and hooks start nothing you have not agreed to.
+- **Edit files** asks only for commands, and lets those through that move or delete files of the project. With Codex a command runs without asking as long as it stays within what Codex's own sandbox allows, and asks to get out. **Auto** leaves the decision to the agent. **Never ask** allows everything.
+- Some agents cannot be held back at all. The app says so on their page in the settings.
+- A chat that was begun in DSH's own program keeps the permission it was begun with, whatever is chosen here. CinderTrack continues it only with that one and says so otherwise.
+- What you always allow is listed on the agent's page, and you can take it back. Some rules only the agent itself can take back, and the list says which.
+
+An "always" you give over a question allows exactly the words the question showed, or the rule it named in full. A line of several commands is one whole. For one simple command the question also offers its beginning, such as all that begin with `npm test`. That never covers a line with `;`, `&&`, `|`, a redirect or a substitution, and is not offered for programs that run others, such as `sh`, `sudo`, `env` or `npx`. Mind what such a rule means: `npm test` runs what `package.json` says, and an agent that may edit that file decides what it is.
+
+CinderTrack's own data folder, `~/.cindertrack`, holds the way into the whole app (`door.json`), keys and your other chats. It is closed to agents where their program lets us say so, apart from what they are given: the folders of goals and chats, attached files and skills.
+
+- **Codex** cannot read, list or write there with anything, a command included, in every mode but **Never ask**. The sandbox of your system sees to it. A Codex too old to know such rules still can.
+- **Claude, OpenCode and Pi** cannot open or change its files with their own tools, in any mode. Where Claude or OpenCode may only read or plan, a command that names a place in it is refused too.
+- **Other agents** that ask before they open a file are refused it without a question to you. What they open without asking, CinderTrack does not see.
+
+A command can still get there in other ways: a script that reads the file, a search through a folder above, such as your home folder, or any command where you allow all of them.
+
+Under **Settings**, **Permissions and tools**, you can write rules of your own: allow, ask or refuse, for how a command begins or for files, in one project or in all. Refuse goes before ask, and ask before allow. They are looked at whenever an agent asks, so:
+
+- in **Never ask**, and for whatever an agent does without asking, no rule holds. Reading a file with the agent's own tool is mostly such a thing
+- what you allowed in an agent's own program, or as a rule of its own that its page lists, is not asked about any more, so a rule here does not take it back. The page of Claude and of OpenCode shows and changes the rules in their own files, for you and for a project; those hold in their terminal too
+- to refuse `git push` finds it also behind `cd x &&` or in `sh -c`, but not in a script the agent writes and then runs. It helps against slips, not against intent
+
+They also hold for commands that CinderTrack runs in an agent's place: in a terminal it opens, one of your quick commands it calls, a proof of a goal, the tests it named when these run again for a landing, and what keeps a surface up to date. That is so in **Auto** too, and whatever you allowed before the rule. A refused command does not run and the agent is told why. One that wants to be asked waits for your yes each time; for a landing the yes to the proof counts, and for a surface one yes counts until its command changes or a newer rule speaks of it. What a surface was refused you can still allow there yourself. In **Never ask** no rule holds here either, because the agent can run the same by itself. Behind a fence they hold only for terminals, which stand outside it.
+
+Rules are for agents. They do not stop what you type into a terminal, a button you press on a surface after you allowed its command, or what you set yourself: the command that tests a project, the one after a landing, those for new folders and the one before a schedule. An agent that has the project's own tests run runs your command, so no rule stops that.
+
+Before an agent begins with a goal it may ask on one card for commands it will need. Those you tick run without another question, letter for letter, in the folder of that goal, for the chat that works on it and not for its subagents, until the goal is over. A rule of yours that refuses such a command or wants to be asked goes first. The card allows nothing where the chat only reads or plans, and nothing behind a fence. If nobody answers for ten minutes the agent begins with what it recommends, and none of the commands is allowed by that.
+
+An agent that wants a command run as proof of a goal needs the same permission as for running it itself. In a mode that asks, you allow that exact command for the project.
+
+A project can let goals land without your press, under **Land without me**. It is off at first, for each project by itself. With it on, a text from a stranger that misleads an agent can get code into your local branch, if that code passes the tests its goal was proven by, which may be only those of what was changed (all of the project's tests run only when new work is merged in first), and stays within the rule: the files it must not touch, its size, and that another agent has read it, where you ask for that. Nothing is pushed that a press would not push, a goal begun with an API key never lands by this rule, each waits a minute in which you can say no, and what has landed can be taken back. Name in the rule every file that decides what runs, such as `package.json` and what your tests start.
+
+Subagents that an agent starts get no wider permission than the agent has. With subagents of any provider, as for a new user and at Balanced and Thorough, an agent may call any other that is installed and signed in here, which uses the plan of that one; the settings can keep it to its own kind or to those you choose. What a subagent asks permission for is asked of you, not of the agent that started it. Under **Settings**, **How it works**, you can let that agent answer instead: **Agents may give subagents permission**, off at first. Then an agent in **Auto** or **Never ask** says yes or no, each time for that one act. What a rule of yours refuses stays refused, and you are still asked about what a rule of yours wants to be asked about, what names a file such a rule speaks of or one that is closed to agents, a change that does not say what it changes, what is too long for the agent to be shown whole, what a subagent asks that may only read or plan, and what CinderTrack itself asks. With rules for files, that goes for every search and every command that cannot be read with certainty too. A script that opens such a file, or a command that copies the whole folder above it, is not seen. What the agent leaves without an answer comes to you, and then only you can answer it. An agent that asks you itself never answers for its subagents. A text from a stranger that misleads a subagent may mislead the agent above it too, so leave this off where agents work on such texts. A new user has subagents switched on, as many at once as an agent asks for. Where you switch them off, some agents still bring subagents of their own that CinderTrack cannot switch off. The settings name those.
+
+Agents reach your other chats only if you allow it, under **Settings**, **Permissions and tools**: not at all, to read them, or to write to them too. They stay within their project unless you open that wider, and a project that is closed itself stays closed to all others. A message from an agent is marked as one, for you and for the agent that gets it. It answers no permission and no question. You are asked before one goes to a chat that may do more without asking than the chat it comes from, and after five that an agent has sent without a word of yours.
+
+There you also decide whether agents may open terminals. A command they run there needs the same permission as one of their own: in a mode that asks, you see it first, and a chat that only reads runs nothing. An agent types only into terminals it has opened. It reads yours only if you allow that as well, and what stands in them then goes to its provider. What such a terminal runs goes on after the turn, until you or the agent end it. The same holds for a development server of the project: you have agreed to its command first, the agent needs its permission for it as well, and it ends only one it started itself.
+
+The built-in browser keeps agents away from CinderTrack itself, from what the agents' own programs listen on, from your home network and from programs of other projects, until you allow an address. It hands a page only files from the folder the chat works in. An agent that may run commands can still reach all of these with a command.
+
+Text from outside, such as an issue or a web page, can mislead an agent. CinderTrack marks what starts a schedule from outside as information and not as an order, but no such mark is certain to hold. Do not let an agent work without asking on text that strangers write.
+
+## What the fence holds
+
+In **Behind a fence** an agent asks nothing, and your operating system keeps it where it belongs: `sandbox-exec` on a Mac, `bubblewrap` on Linux, which you install. Where no fence can be made, the agent is not started. It never falls back to **Never ask**. On Linux it has a `/tmp` of its own and does not see the sockets of Docker, Podman and your session, but a program that listens on a socket elsewhere can still be asked. There a link in the project that leads to what is closed, such as `.claude`, cannot be held in its place, so no agent is started behind a fence in such a project.
+
+| | Held? |
+|---|---|
+| Files outside: anywhere but the folder of the chat, its further folders, what Git needs for a commit, and what the agent keeps of its own | Yes, they cannot be written |
+| Your keys: `~/.ssh`, cloud and GitHub sign-ins, the keychain, browser profiles, CinderTrack's own data | Yes, they cannot be read |
+| What would start later: Git's hooks and settings, the programs, settings, hooks and tool servers of agents | Yes, they cannot be changed |
+| Others that would do it in its place: running programs, Docker, services of the system | Yes, it cannot reach them |
+| A proof the agent asks for | Yes, it runs behind the same fence |
+| **The network** | **No.** What it can read it can also send |
+| The project's own secrets, such as `.env`, and what `~/.npmrc` and other settings hold | No, it can read them |
+| What the agent keeps of its own, such as its chats and its sign-in | No, it needs them |
+| What you run later of what it wrote, and the project's commands after a landing you pressed | No, they run as you |
+
+- **Claude** has a fence of its own around its commands. Its own tools for files are held by CinderTrack, and a tool server of yours stands outside and asks. So does a command that your settings of Claude take out of its sandbox, or that an `ask` rule there names, such as `Bash(git push:*)`. **Codex** has one too, also around its edits. All others stand behind ours, whole.
+- Commands that your own settings of Claude take out of its sandbox (`excludedCommands`) stand outside, so each one asks you.
+- **Pi** renews its sign-in in `auth.json`, so it may write that file behind the fence too. A key there that begins with `!` is a command that Pi runs when it starts. When such a key is there that was not before Pi first worked behind a fence, CinderTrack does not start Pi, names the file, and leaves it to you. A Pi you start yourself in a terminal does not look for that. `trust.json`, in which Pi keeps the folders you trust, stays open to it as well: an agent behind the fence can mark a folder as trusted for a Pi that you start in a terminal.
+- **DeepSeek Harness** with the plugin of OpenCode Console may make its locks in the plugin's folder, `~/.local/share/opencode-console`. The plugin's program, its sign-in, its log and what it knows of your set-up stay closed there. So a sign-in that has run out is not renewed behind the fence: start `dsh` once in a terminal.
+- A command in a terminal tab stands outside, so each one asks you, in this mode too.
+- Temporary files go to a folder of the project's own in CinderTrack's data, not to `/tmp`. So do the caches of npm, pip, Go and Cargo: what one project puts there no other one runs.
+- A program that brings a fence of its own, such as some browsers and Swift's builds, does not run inside. Choose **Ask first** for such work.
+- A folder that holds your home or CinderTrack's data can have no fence.
+
+## What a folder brings along
+
+A folder may come from a stranger. Hooks, tool servers, plugins and settings in it that an agent would load by itself, its quick commands, the development servers of its `.claude/launch.json`, the commands it names for new folders of chats, the commands behind its saved surfaces, hooks and programs named in its `.git`, and those of a repository on this computer that it pushes to start only after you agreed to them, once for each project, and you are asked again when one of them has changed. What CinderTrack cannot read or does not know counts as something that starts. What you are not asked about is text, such as `CLAUDE.md`, words for a chat that a project keeps beside its quick commands (you see them before they are sent, and by their key they only come into the message box), skills whose head only describes them, scripts that an agreed command calls or that lie beside a skill, what changes later behind a link that leads out of the folder to more than 2000 files or 256 MB and that you agreed to, what lies in a further folder that you gave a chat beside its project (Claude loads the skills there), skills that Claude finds in deeper folders while it works there, what your own settings of an agent start (`~/.claude`), and what an agent you added yourself reads from a folder.
+
+An agent that cannot leave these things out is not started in such a folder until you agree. DSH keeps to a folder but not out of its `.git` when it may edit freely; what it writes there is asked about like anything that came with the folder, though your own Git in a terminal runs it.
+
+**The icon of a project** is found without a question. CinderTrack looks for a small picture with a usual name, such as `favicon.svg` or `logo.png`, in the folder, its usual places for such files and, in a repository, the packages in it. It follows no link out of the folder, runs nothing and fetches nothing. The app shows it only as an image, and opened by its own address it can run no script. Whoever may see the project sees it.
+
+## Code that is fetched later
+
+The library of Anthropic that Claude needs comes from npm to your computer and lies in `~/.cindertrack/libraries`. Before it is used it is compared with a checksum that belongs to this version of CinderTrack; a file that differs is thrown away.
+
+## What an API key can do
+
+A key can begin goals in the projects and repositories it names, answer their questions, send them back, land them and drop them. It can also begin chats there, each in a folder and on a branch of its own, write to these, read what their agents answer, and stop them.
+
+It cannot:
+
+- read chats, files or settings, or see other goals
+- allow a command, answer a permission, let an agent call others, spend API credits or write to a chat that may do more, raise a budget or let files over 50 MB into a commit: only you can, in the app
+- work without permissions, unless you switched on **Agents need not ask for permission** for this key
+- push, or open a pull request, where the project does not, unless you switched on **Its goals may push** for this key. Even then it cannot change a branch that the project leaves alone. Both switches are off at first, and off for keys made before they were there
+
+A key is shown once and stored as a hash. It can have an end, and a budget for goals and chats with Claude; in these no agent helps whose use cannot be counted against it. When you take a key back:
+
+- its connections close, and its goals and chats at work stop; their branches stay
+- a goal that is ready stays ready for you. One that waits in line to land leaves the line
+- a goal that is landing ends before its next step, with nothing pushed or merged into your branch and no merge half done, and asks you. A command that tests it runs to its end first
+- a push or a merge into your branch that has begun by then is not broken off. The landing ends as usual, with the project's command after it, and the chat of the goal says that it was too late. You can take the landing back
+
+After ten wrong keys in a minute, further wrong ones are turned away.
+
+Landing changes your repository, and pushes if the project is set to push or the key may. A goal can land by itself as soon as it is ready, at Nothing added it needs no proof at all, and at Frugal it is ready when its agent says that there are no tests. Whoever writes the wish steers an agent on your computer, so give a key only to programs that strangers cannot start. With **Agents need not ask for permission**, whoever holds the key can run any command.
+
+A schedule that is started by a call has a key of its own. The call must be signed with it and be less than five minutes old.
+
+## What a page made by an agent can do
+
+It can show things, run its own script and, after you press something in it, send your input to the agent. The frame shows which agent made it.
+
+A link in it does not open by itself. CinderTrack shows the whole address under the page, and only your press on that opens it, in a new tab. Read the address first: a page can write into it what it shows.
+
+It cannot read the app around it, your sign-in or stored data, and it cannot load anything from the network in the usual ways. A command behind a page runs only after you have allowed that command, word for word. A changed command asks again. It runs with your own rights and outside the fence, also for a page of a chat that works behind one. The page can also show the state of goals, chats and Git, and files within the project, and these need no permission.
+
+**What stays open:** in Safari, and in any browser without the `Connection-Allowlist` rule that Chrome has, a hostile page can still make the browser look up a server name and connect to it, and by its choice of names pass on what it shows.
+
+Do not type passwords into a page or form made by an agent. What you enter goes to the agent and its provider.
+
+## Your other computers
+
+CinderTrack uses your own `ssh` with your configuration and keys. It never asks for or stores a password or an SSH key. You confirm the key a machine shows the first time, unless your `ssh` knows it already. If the key changes, nothing connects.
+
+The CinderTrack on that machine treats this one as a signed-in device, and the sign-in for it is stored in your data folder. Whoever controls this computer therefore controls the connected ones too. The other way round, a connected machine gets no way in here.
+
+## What leaves your computer
+
+CinderTrack has no server and collects no usage data. Your agents send your prompts and code to their own providers, as they do without CinderTrack. Beyond that, the app makes these calls:
+
+- **npm, for Claude**: the first time you choose Claude, your computer fetches Anthropic's Agent SDK (1.7 MB, once for each version). It is under Anthropic's own terms, so CinderTrack does not contain it. Your registry and proxy settings for npm are respected. Without a network Claude says what is missing, and the other agents work.
+- **npm, for versions**: when you open an agent's page in the settings, it asks the npm registry for the newest version of your installed agents, at most once a day each. Only the package name is sent.
+- **npm, for a new version of this app**: only when you press **Update** or run `cindertrack update`. Your own npm fetches the package `cindertrack` from the registry you have set, into `~/.cindertrack/versions`, and from then on the command `cindertrack` starts what lies there. Whoever can write into that folder can run a program as you; no agent behind a fence can.
+- **Anthropic, for credits**: when you enter an API key, one request checks it.
+- **Plan limits**: while you look at the list or at **Usage**, it asks how much of your plan is used, at most every five minutes and less often after a refusal. For Claude, Codex and Antigravity the agent's own program asks its provider. For OpenCode Go the app itself asks `opencode.ai`, with the key OpenCode keeps in its data folder. That key is read each time, goes to no other address and stands in no log. Each agent's page has a switch for it.
+- **Codex Cloud**: only when you press a button on Codex's page. Codex's own program then asks OpenAI with your sign-in, and a task you begin runs there.
+- **Git and GitHub**: it runs your own `git` and `gh`, for example to push, or to show the state of a pull request, or of the issue a chat works on, which is read again at most every half hour while you open that chat. A schedule that waits for GitHub asks every 2 to 30 minutes, and so does a chat that follows its pull request, until the checks pass or a day goes by without news. Logs and remarks reach an agent marked as words from outside; while it follows a pull request by itself, only remarks of the project's own people do. For somebody's pull request no hook of Git runs when its folder is made.
+- **A report of a bug**: only when you press **Open on GitHub**. The page of GitHub then opens with your words, the versions of the app, the system, your agents and the browser, and the last errors of the log in its address. Folders, names, addresses, keys and what other programs said are taken out before, by rules that can miss something: read it, and delete what nobody should see.
+- **Rings**: if you switch them on, an encrypted message goes through the push service of your browser's maker, such as Apple or Google.
+- **Webhooks**: only if you add one. CinderTrack then calls that address when something happens, signed with a key of its own. It tells what happened and the ids of the chat, never its words unless you switch that on, and never a command. A name that leads to this computer or its network is not called, and no answer leads a call elsewhere; such an address works only if you type its number.
+- **Your other computers**: over SSH. When CinderTrack is installed there, npm on that machine downloads two packages, and Claude's library when you choose Claude there.
+- **The built-in browser and MCP tools**: they connect to the addresses you or an agent open, and to the tool servers you set up.
+- **A newer version**: an installed CinderTrack, the desktop app too, asks GitHub's public list of releases once a day. The question names nobody, and you can switch it off under Version and space. A checkout asks nobody.
+- **A CinderTrack elsewhere**: the desktop app opens the address you type in a window of its own, which gets nothing of the app and nothing of this computer's CinderTrack.
+
+## What is not protected
+
+- **Your data folder.** Its files are readable only by your user account, but most of them are not encrypted. They hold your chats, for the search also the words of chats you began in the agents' own programs, the sign-ins for other computers, an API key you entered for credits and, for each running chat, a copy of your shell's environment with any keys in it. Every program that runs as you can read them, agents included. So can anyone with a backup of the whole folder.
+- **Hooks you switch off** leave the agent's file and wait in your data folder, as they stood, until you switch them on. Trying a hook runs its command for real, with your rights and in the project's folder; one that came with a folder nobody agreed to cannot be tried.
+- **The token of a chosen GitHub account.** If you choose an account of `gh` for a project, its token goes into the environment of the agents and terminals that start there, and so into the copy of the environment named above. Any program they start can read it. CinderTrack takes it out of what agents tell before anything of that is written down, and out of what Git and its hooks say; checks of goals, hooks and invited people do not get it. The repository's settings hold only the name of the account. A terminal shows what is printed in it.
+- **What is sealed, and against what.** In the database, `cindertrack.db`, the values of environment variables you set in the app, the keys of schedules that are called, and what the sign-ins and rings of your devices need are encrypted (AES-256-GCM). The key is `cindertrack.key` beside it. This helps when the database gets away alone: in a backup, a synced folder, a bug report, or as one of the copies made before an update. It does not help against a program that runs as you, or somebody who has the folder, because the key lies there too. If the key file is lost, CinderTrack starts all the same, names what has to be entered again, and your devices sign in anew.
+- **Plain `http` on a network.** On your own computer, `http://127.0.0.1` never leaves the machine. If you name an `http://` address of a proxy in `CINDERTRACK_ADDRESSES`, others on that network can read everything, the sign-in included. Use `https://`.
+- **An address open to the internet.** If you use Tailscale Funnel or a public proxy, anyone can reach the page that asks for a code. The settings warn you about Funnel.
+- **What agents send.** Your prompts and code go to the provider of each agent, under its terms.
+- **What a phone or browser keeps.** So that it opens at once and without a connection, a signed-in browser keeps the lists and the last 60 rows of the ten chats opened last, unencrypted, in its own storage. Left out are what commands printed, the contents of changed files and what was typed as an answer. Signing the device out empties it, from elsewhere at the first moment it reaches the computer again: a lost phone that never comes back keeps them.
+- **Rings.** They are encrypted on the way, but show names and words on a locked screen. A ring also brings the question along, with its command, for the page to show at once; that is not on the locked screen. **Hide what a ring says** leaves all of it out.
+- **A code for the Home Screen.** While you use CinderTrack in Safari on an iPhone, it leaves a sign-in code in a cookie, for the app you may put on the Home Screen. It works once and ends after five minutes. Until then, another program on this computer that you open from Safari under the same name could read it.
+- **The first moment of `start --open`.** Other users of the same computer can briefly see the sign-in code in the list of processes.
+
+## Report a problem
+
+Please do not open a public issue for a security hole. Use GitHub's private form instead: in the repository [emberlinelabs/cindertrack](https://github.com/emberlinelabs/cindertrack), open **Security**, then press **Report a vulnerability**. Only the maintainers can read what you write there.
+
+Say what you did, what happened and which version you use: `npx cindertrack --version` prints it. Leave out real keys and private code.

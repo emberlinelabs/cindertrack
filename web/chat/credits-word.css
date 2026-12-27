@@ -1,0 +1,10 @@
+@layer screens {
+  .credits-word {
+    position: relative; flex: 0 1 auto; min-inline-size: 0; margin-inline: auto var(--space-10); overflow: hidden; color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap; text-overflow: ellipsis;
+    @media (hover: hover) { &:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
+    /* who pays is worth a line of its own where the controls leave no room */
+    &[data-line] { display: none; align-self: start; overflow: visible; &::after { content: ''; position: absolute; inset: -14px 0; } }
+  }
+  @media (width < 760px) { .credits-word { display: none; &[data-line] { display: block; } } }
+  @container talk-foot (width < 480px) { .credits-word { display: none; &[data-line] { display: block; } } }
+}

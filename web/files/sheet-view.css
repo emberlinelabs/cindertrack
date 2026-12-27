@@ -1,0 +1,13 @@
+@layer screens {
+  .sheet {
+    flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; outline-offset: -2px; font-size: var(--size-small); line-height: 1.75rem;
+    > .sheet-rows { position: relative; min-width: max-content; }
+    .sheet-row {
+      position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; grid-template-columns: var(--columns); min-width: 100%; height: 1.75rem; border-block-end: 1px solid var(--line);
+      > span { min-width: 0; padding-inline: var(--space-8); overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+      > [aria-hidden] { color: var(--faint); text-align: end; user-select: none; }
+    }
+    .sheet-heads { position: sticky; z-index: 1; background: var(--raised); font-weight: 600; }
+  }
+  .sheet-wait { padding: var(--space-12) var(--space-16); color: var(--faint); }
+}

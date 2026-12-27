@@ -1,0 +1,13 @@
+/* A mark keeps the colours of its maker: it is a picture, so no name inside one can meet that of another. */
+@layer parts {
+  .logo {
+    display: inline-grid; place-items: center; flex: none; width: var(--logo, 14px); height: var(--logo, 14px);
+    color: var(--soft); font-size: var(--size-small); font-weight: 600; line-height: 1;
+    &[data-of] { background: var(--day) center / auto var(--fit) no-repeat; print-color-adjust: exact; }
+    &[data-tint] { background: var(--ink); mask: var(--day) center / auto var(--fit) no-repeat; }
+  }
+  :root[data-look="night"] .logo[data-of]:not([data-tint]) { background-image: var(--night); }
+  @media (prefers-color-scheme: dark) { :root:not([data-look="day"]) .logo[data-of]:not([data-tint]) { background-image: var(--night); } }
+  /* Where the reader brings their own colours, a tinted mark takes their ink: a plain ground would be painted away. */
+  @media (forced-colors: active) { .logo[data-tint] { forced-color-adjust: none; background: CanvasText; } }
+}

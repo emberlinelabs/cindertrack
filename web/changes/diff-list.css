@@ -1,0 +1,100 @@
+@layer screens {
+  .diff-list {
+    position: relative; flex: 1; min-height: 0; overflow: hidden auto; outline: 0; overscroll-behavior: contain;
+    &:focus-visible { box-shadow: inset 0 0 0 2px var(--fire-text); }
+    > .all { position: relative; }
+    .placed { position: absolute; inset: 0 0 auto; }
+    > .stuck { position: sticky; inset-block-start: 0; z-index: 2; height: 0; }
+  }
+  .diff-file {
+    display: flex; align-items: center; gap: var(--space-8); height: 2.5rem; padding-inline: var(--space-16); border-block: 1px solid var(--line); background: var(--raised);
+    .placed:first-child > & { border-block-start-color: transparent; }
+    > h3 { flex: 1; min-width: 0; }
+    > h3 > button {
+      &:has(> small > bdi:empty) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+      display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-content: center; align-items: baseline; column-gap: var(--space-8); width: 100%; height: calc(2.5rem - 2px); text-align: start; white-space: nowrap;
+      > .lucide { align-self: center; color: var(--faint); }
+      > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+      > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: var(--size-small); font-weight: 400; }
+    }
+    /* it says that a file is seen: there when one is at this file, or when it is ticked */
+    > .tick {
+      position: relative; display: grid; place-items: center; flex: none; order: -1; width: 18px; height: 18px; margin-inline-end: calc(-18px - var(--space-8)); z-index: 1; border: 1px solid var(--edge); border-radius: var(--corner-small); background: var(--raised); color: transparent; --icon: 12px;
+      &::after { content: ""; position: absolute; inset: -8px; @media (pointer: coarse) { inset: -14px; } }
+      &:not([aria-checked="true"]) > svg { visibility: hidden; }
+      &[aria-checked="true"] { border-color: transparent; background: var(--soft); color: var(--ground); }
+      &[aria-checked="true"] { margin-inline-end: 0; ~ .file-sign { display: none; } }
+      @media (hover: hover) { &:not([aria-checked="true"], :focus-visible) { opacity: 0; } }
+      @media (hover: none) { margin-inline-end: 0; }
+      &:active { background: var(--lift); }
+    }
+    &:hover > .tick { opacity: 1; }
+    /* the menu shows when one is at this file; under a finger it is always there */
+    > .over-of { opacity: 0; }
+    &:hover > .over-of, &:focus-within > .over-of, > .over-of:has([aria-expanded="true"]) { opacity: 1; }
+    @media (pointer: coarse) { > .over-of { opacity: 1; } }
+    @media (width < 760px) { height: 2.75rem; > h3 > button { height: calc(2.75rem - 1px); } }
+  }
+  .file-counts {
+    position: relative; inset-block-start: 1.5px; display: flex; flex: none; gap: var(--space-6); text-align: end; font-size: var(--size-small);
+    > [data-plus] { color: var(--plus); }
+    > [data-minus] { color: var(--minus); }
+    > :empty { display: none; }
+  }
+  .diff-hidden {
+    display: flex; align-items: center; min-height: 26px; padding-inline-end: var(--space-12); color: var(--faint); font-size: var(--size-small);
+    > button:first-child { display: flex; align-items: center; flex: 1; min-width: 0; min-height: 26px; gap: 0; text-align: start; white-space: nowrap; @media (hover: hover) { &:hover { color: var(--ink); } } &:active { color: var(--ink); background: var(--raised); } }
+    .lead { display: grid; place-items: center; flex: none; width: 52px; }
+    code { min-width: 0; margin-inline-start: var(--space-12); overflow: hidden; text-overflow: ellipsis; }
+    @media (width < 760px), (pointer: coarse) { min-height: 44px; > button:first-child { min-height: 44px; } }
+  }
+  .diff-list .ln {
+    display: grid; grid-template-columns: 36px 16px minmax(0, 1fr); direction: ltr; font-family: var(--face-code); font-size: var(--size-small); line-height: 1.25rem; font-variant-ligatures: none;
+    > button { position: relative; align-self: start; height: 1.25rem; padding-inline-end: var(--space-8); color: var(--faint); font: inherit; text-align: end; user-select: none; }
+    > u { color: var(--faint); text-align: center; text-decoration: none; user-select: none; }
+    > code { min-width: 0; padding-inline: var(--space-2) var(--space-8); font-size: inherit; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; > small { color: var(--faint); font-family: var(--face-app); } }
+    :is(ins, del) { text-decoration: none; }
+    mark { margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); border-radius: 3px; color: inherit; }
+    &[data-kind="added"] { background: var(--plus-row); box-shadow: inset 3px 0 var(--plus); > u { color: var(--plus); } mark { background: var(--plus-word); } }
+    &[data-kind="removed"] { background: var(--minus-row); box-shadow: inset 3px 0 var(--minus); > u { color: var(--minus); } mark { background: var(--minus-word); } }
+    &[data-kind="none"] { background: var(--low); }
+    &[data-picked] > button { box-shadow: inset 2px 0 var(--fire-text); color: var(--ink); }
+    > button:active { background: var(--line-strong); color: var(--ink); }
+    @media (hover: hover) { > button:hover { color: var(--ink); background: var(--line-strong); border-radius: 3px; } }
+    /* a finger is wider than a number */
+    @media (pointer: coarse) { > button::after { content: ""; position: absolute; inset: 0 -16px 0 0; } }
+  }
+  .diff-list .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); > .ln + .ln { border-inline-start: 1px solid var(--line); } }
+  /* what is about a file stays in sight while one moves along its lines */
+  .diff-list[data-long] {
+    --longest: 0; overflow: auto; direction: ltr;
+    /* all as wide as the longest line, or what sticks would have no room to do so: a letter of code is 0.6 of its size, in every face */
+    .placed { width: max-content; min-width: max(100%, calc(var(--longest) * 0.6 * var(--size-small) + 64px)); }
+    &[data-paired] .placed { min-width: max(100%, calc(var(--longest) * 1.2 * var(--size-small) + 128px)); }
+    .placed > :not(.ln, .pair), > .stuck > * { position: sticky; inset-inline-start: 0; box-sizing: border-box; width: 100cqi; }
+    > .stuck { width: 100cqi; inset-inline-start: 0; }
+    .placed > .remark { width: calc(100cqi - 52px - var(--space-12)); inset-inline-start: 52px; }
+    .ln { grid-template-columns: 36px 16px minmax(calc(var(--longest) * 1ch), 1fr); > code { white-space: pre; } }
+    .pair { grid-template-columns: 1fr 1fr; }
+    /* where the words begin is not where the lines do: these stay at the side the scrolling begins from */
+    :dir(rtl) > & :is(.placed > :not(.ln, .pair), .stuck > *) { direction: rtl; inset-inline: auto 0; }
+    :dir(rtl) > & .placed > .remark { inset-inline: auto 52px; }
+  }
+  .diff-list .said-of-file { display: flex; align-items: center; min-height: 34px; padding: var(--space-4) var(--space-16); color: var(--faint); font-size: var(--size-small); text-wrap: pretty; }
+  .diff-waits { overflow: hidden; padding: var(--space-8) var(--space-16); color: var(--faint); font-size: var(--size-small); }
+  .diff-pictures {
+    display: flex; flex-wrap: wrap; gap: var(--space-12); padding: var(--space-12) var(--space-16);
+    > figure { flex: 1 1 160px; min-width: 0; }
+    img { max-width: 100%; max-height: 320px; border-radius: var(--corner); background: var(--low); }
+    figcaption { padding-block-start: var(--space-4); color: var(--faint); font-size: var(--size-small); }
+  }
+  .diff-list .remark {
+    display: flex; align-items: center; gap: var(--space-4); margin-block: var(--space-6) var(--space-8); margin-inline: 52px var(--space-12); padding-block: var(--space-6); padding-inline: var(--space-12) var(--space-6);
+    border: 1px solid var(--line-strong); border-radius: var(--corner); background: var(--raised);
+    &:focus-within { border-color: var(--edge); }
+    &:has(> p) { flex-wrap: wrap; }
+    > p { flex-basis: 100%; color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; }
+    > textarea { flex: 1; min-width: 0; min-height: 20px; max-height: 160px; field-sizing: content; resize: none; background: none; color: var(--ink); outline: 0; }
+    @media (width < 760px) { flex-wrap: wrap; margin-inline-start: var(--space-16); > textarea { flex-basis: 100%; } }
+  }
+}

@@ -1,0 +1,12 @@
+/* links that look like one choice: each is an address of its own */
+@layer parts {
+  .page-tabs {
+    display: flex; gap: var(--space-2); inline-size: fit-content; max-inline-size: 100%; padding: var(--space-2); border-radius: var(--corner); background: light-dark(var(--raised), var(--low)); overflow-x: auto; scrollbar-width: none;
+    > a {
+      flex: none; display: flex; align-items: center; gap: var(--space-6); min-block-size: calc(var(--tall) - 2 * var(--space-2)); padding-inline: var(--space-12); border-radius: calc(var(--corner) - var(--space-2)); outline-offset: -2px; color: var(--soft);
+      &[aria-current] { background: light-dark(var(--over), var(--lift)); color: var(--ink); font-weight: 500; }
+      @media (hover: hover) { &:hover { color: var(--ink); } }
+      @media (width < 760px), (pointer: coarse) { min-block-size: 44px; }
+    }
+  }
+}

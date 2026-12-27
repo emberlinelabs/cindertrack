@@ -1,0 +1,10 @@
+@layer screens {
+  .ask-row {
+    & .mark-line p { white-space: pre-line; overflow-wrap: anywhere; }
+    & .answer { color: var(--ink); font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+    & .mark-line > div > div + div { margin-block-start: var(--space-8); }
+    & .prose { padding-block: var(--space-4) var(--space-12); margin-inline-start: var(--space-24); }
+    & > .answer { margin-inline-start: var(--space-24); }
+  }
+  :is(.ask-row, .mark-line) .by { display: block; color: var(--faint); font-size: var(--size-small); }
+}

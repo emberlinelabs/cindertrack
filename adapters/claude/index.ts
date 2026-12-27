@@ -1,0 +1,47 @@
+import type { Adapter } from '../contract.ts';
+import { withFence } from '../fence.ts';
+import { about } from './about.ts';
+import { credits } from './credits.ts';
+import { find } from './find.ts';
+import { readLimits } from './limits.ts';
+import { answerOnce } from './once.ts';
+import { agents, commands, models } from './models.ts';
+import { forget } from './rules.ts';
+import { openClaude } from './open.ts';
+import { outside } from './outside.ts';
+import { library } from './sdk.ts';
+
+export const claude: Adapter = {
+  ...about,
+  abilities: {
+    steer: true, now: true, takesBack: true,
+    resume: true,
+    branch: true,
+    cutBack: true,
+    images: true,
+    changeInChat: true,
+    fold: true,
+    nativeGoal: true,
+    permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'own'),
+    fence: 'own',
+    asks: ['permission', 'question', 'plan', 'form'],
+    ownHelpers: 'can-switch-off',
+    skills: 'per-chat',
+    tools: 'mcp',
+    beginsAs: true,
+    copyInTerminal: 'claude --resume {session} --fork-session',
+    suggests: true,
+    layers: true,
+  },
+  credits,
+  find,
+  models,
+  agents,
+  commands,
+  readLimits,
+  answerOnce,
+  open: openClaude,
+  forget,
+  library,
+  ...outside,
+};

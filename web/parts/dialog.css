@@ -1,0 +1,22 @@
+@layer parts {
+  .dialog {
+    /* As wide as its answers need to stand in one row. */
+    width: fit-content; min-width: min(420px, 100% - var(--space-32)); max-width: min(36rem, 100% - var(--space-32)); max-height: calc(100dvh - var(--space-32)); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+    border: 0; border-radius: var(--corner-sheet); background: var(--over); color: var(--soft); box-shadow: var(--over-shadow);
+    opacity: 0; transition: opacity var(--quick), scale var(--quick), display var(--quick), overlay var(--quick); transition-behavior: allow-discrete;
+    > div { display: grid; gap: var(--space-8); padding: var(--space-20); overflow-wrap: anywhere; text-wrap: pretty; > :not(footer) { contain: inline-size; } }
+    h2 { color: var(--ink); font-size: var(--size-figure); line-height: var(--lead-figure); text-wrap: balance; }
+    footer { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space-6); margin-block-start: var(--space-12); }
+    &::backdrop { background: var(--shade); opacity: 0; transition: opacity var(--quick), display var(--quick), overlay var(--quick); transition-behavior: allow-discrete; }
+    &[open] {
+      opacity: 1; transition: opacity var(--open) var(--ease-out), scale var(--open) var(--ease-out);
+      @starting-style { opacity: 0; scale: 0.97; }
+      &::backdrop { opacity: 1; @starting-style { opacity: 0; } }
+    }
+  }
+  @media (width < 760px) {
+    /* at the thumb */
+    .dialog { margin-block-end: calc(var(--keyboard, 0px) + max(var(--space-16), var(--safe-bottom))); footer { display: grid; justify-content: stretch; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .dialog, .dialog[open] { scale: 1; } }
+}

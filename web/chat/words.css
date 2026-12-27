@@ -1,0 +1,86 @@
+@layer screens {
+  .head-words {
+    /* what was asked is a thing that somebody laid there: on the right, with the time under it; in `beside` it is as wide as the talk (layouts/transcript.css) */
+    display: grid; justify-items: end; row-gap: var(--space-4); padding-block: var(--space-24) var(--space-10);
+    font-size: var(--size-read); line-height: var(--lead-read);
+
+    & h2 { max-width: 84%; padding: var(--space-10) var(--space-16); border-radius: var(--corner-box) var(--corner-box) var(--corner-small) var(--corner-box); background: var(--raised); font-weight: 400; }
+    /* files alone say themselves what they are; for a screen reader their names still head the turn */
+    &[data-wordless] h2 { position: absolute; max-height: 1lh; overflow: hidden; clip-path: inset(50%); .all { display: none; } }
+  }
+
+  :is(.head-words, .went-with) {
+    & .step { display: flex; align-items: center; min-height: 18px; padding-inline-end: var(--space-4); color: var(--faint); font-size: var(--size-small); font-weight: 400; & > .ways { display: none; } }
+    & .more { order: -1; margin-block: calc(-1 * var(--space-6)); --icon: 14px; @media (hover: hover) { opacity: 0; } }
+    &:is(:hover, :focus-within) .more, & .more:has([aria-expanded="true"]) { opacity: 1; }
+  }
+
+  /* What went with it lies right under the words, and the time under both. By the row's own mark: see transcript.css. */
+  [data-kind="head"][data-before="attached"] > .head-words { padding-block-end: var(--space-6); > .step { display: none; } }
+  .went-with {
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; row-gap: var(--space-4); padding-block-end: var(--space-10);
+
+    > .with-words { justify-content: end; max-width: 84%; padding: 0; }
+  }
+  [data-kind="head"]:hover + [data-kind="attached"] .more { opacity: 1; }
+
+  @keyframes goes-under { to { opacity: 1; } }
+  /* Before that it is not there for a finger either. Its ground covers the time at once and only its words come slowly: two texts never lie over each other. */
+  @keyframes comes-over { from { color: transparent; visibility: hidden; } }
+  /* a line of it that lies over the talk on a phone, where the request stays: layouts/transcript.css */
+  .head-words .brief { display: none; }
+
+  :is(.head-words, .said-words) {
+    & p { font-size: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; max-width: var(--measure); }
+    & [data-cut] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; overflow: hidden; }
+    & .all { display: block; min-height: 24px; color: var(--faint); font-size: var(--size-small); font-weight: 400; }
+    @media (hover: hover) { & .all:hover { color: var(--ink); } }
+  }
+
+  /* mostly it is taken up at once, and then nothing is said */
+  .on-its-way { animation: on-its-way 0s 500ms backwards; }
+  @keyframes on-its-way { from { visibility: hidden; } }
+
+  .said-words {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-24); align-items: baseline;
+    width: fit-content; max-width: 84%; margin-block: var(--space-8); margin-inline: auto 0; padding: var(--space-10) var(--space-16); background: var(--raised); border-radius: var(--corner-box) var(--corner-box) var(--corner-small) var(--corner-box);
+    font-size: var(--size-read); line-height: 1.5;
+
+    & .step { display: flex; align-items: center; color: var(--faint); font-size: var(--size-small); font-weight: 400; }
+    & .more { margin-block: calc(-1 * var(--space-6)); margin-inline-end: calc(-1 * var(--space-6)); --icon: 14px; }
+    & .from { color: var(--faint); font-size: var(--size-small); font-weight: 400; }
+    & .from { display: block; }
+  }
+
+  .thought {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--space-8); color: var(--faint); font-size: var(--size-app); line-height: var(--lead-read);
+
+    & > .lucide { --icon: 14px; justify-self: center; height: 1lh; }
+    & > .prose { font-size: inherit; }
+  }
+
+  .with-words {
+    --tall-one: 160px;
+    display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-8); min-width: 0; padding-block: var(--space-10) var(--space-4); font-size: var(--size-app); font-weight: 400;
+
+    & :is(button, .file) { max-width: 100%; border-radius: var(--corner-tray); overflow: clip; border: 1px solid var(--line-strong); }
+    /* Nobody knows the size of a picture before it is there, so its place is as high from the first moment. */
+    & button { background: var(--low); }
+    & img { display: block; width: 120px; height: 96px; object-fit: cover; }
+    /* one alone is looked at, and shown whole; several are looked through */
+    & button:only-of-type { min-width: 96px; > img { width: auto; max-width: 100%; height: var(--tall-one); margin-inline: auto; object-fit: scale-down; } }
+    & .file { display: inline-flex; align-items: center; gap: var(--space-6); min-height: 32px; padding-inline: var(--space-10); color: var(--soft); > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    @media (hover: hover) { & button:hover { border-color: var(--edge); } & .file:hover { background: var(--raised); color: var(--ink); } }
+  }
+
+  @media (width < 760px) {
+    .with-words { --tall-one: 128px; }
+    .head-words { padding-block: var(--space-16) var(--space-6); & h2 { max-width: 88%; } }
+    .went-with { padding-block-end: var(--space-6); > .with-words { max-width: 88%; } }
+  }
+  /* beside the time there is less room for it to be wide */
+  .said-words .with-words { --tall-one: 96px; }
+  @media (width < 760px), (pointer: coarse) {
+    .head-words .all, .said-words .all, .with-words .file { min-height: 44px; }
+  }
+}

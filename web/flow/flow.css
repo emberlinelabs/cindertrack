@@ -1,0 +1,125 @@
+@layer screens {
+  .flow-note { padding: var(--space-12) var(--space-16); color: var(--faint); text-wrap: pretty; }
+  .flow {
+    display: flex; flex: 1; flex-direction: column; min-block-size: 0; container: flow / inline-size;
+    small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+    .unseen { position: absolute; clip-path: inset(50%); }
+  }
+  /* nothing moves by itself here: what comes in above is taken off the scroll (`still.ts`) */
+  .flow-in { flex: 1; min-block-size: 0; overflow: hidden auto; overflow-anchor: none; padding: 0 var(--space-16) calc(var(--space-24) + var(--safe-bottom)); }
+  .flow-who > .button { margin-block-start: var(--space-4); margin-inline-start: calc(-1 * var(--space-10)); }
+
+  .flow-top {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-12); padding-block: var(--space-4) var(--space-6);
+    > .over-of { min-inline-size: 0; max-inline-size: 100%; }
+    /* what does not fit beside the name goes under it, whole */
+    > p { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); > span { display: inline-block; white-space: nowrap; &:not(:last-child)::after { content: "·"; margin-inline: 0.35em; } } }
+  }
+  .flow-times {
+    position: relative; block-size: calc(var(--size-small) * var(--lead-small) + var(--space-4)); border-block-end: 1px solid var(--line);
+    > small { position: absolute; white-space: nowrap; }
+    > small:not([data-edge]) { translate: -50%; &:dir(rtl) { translate: 50%; } }
+    > small[data-edge="end"] { inset-inline-end: 0; }
+    /* so long nobody worked: it stands over the break */
+    > small[data-gone] { padding-inline: var(--space-4); border-inline: 1px solid var(--line-strong); }
+  }
+  .flow-head > small { display: none; }
+
+  .flow-agent {
+    position: relative; display: grid; grid-template: "who who time" auto "lane lane lane" auto "doing context tokens" auto / minmax(0, 1fr) auto auto; align-items: baseline;
+    margin-inline: calc(-1 * var(--space-8)); padding: var(--space-8); border-radius: var(--corner);
+    &[data-on] { background: var(--lift); }
+    @media (hover: hover) { &:not([data-on]):hover { background: var(--low-hover); } }
+    > .who {
+      grid-area: who; display: flex; align-items: baseline; gap: var(--space-6); min-inline-size: 0;
+      > .logo { align-self: center; }
+      > button {
+        min-inline-size: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-align: start; text-overflow: ellipsis; white-space: nowrap; outline: 0;
+        /* the whole line is what one presses */
+        &::after { content: ""; position: absolute; inset: 0; border-radius: var(--corner); }
+        &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; }
+      }
+      > small { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    > :is(.time, .doing, .context, .tokens) { font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap; }
+    > :is(.time, .context, .tokens) { text-align: end; }
+    > .time { grid-area: time; padding-inline-start: var(--space-12); color: var(--soft); }
+    > .doing { grid-area: doing; min-inline-size: 0; overflow: hidden; color: var(--soft); text-overflow: ellipsis; > code { font-size: inherit; } }
+    > .context, > .tokens { padding-inline-start: var(--space-10); color: var(--faint); }
+    > .context { grid-area: context; } > .tokens { grid-area: tokens; }
+    .in-column { display: none; }
+    /* who was called stands under who called, on a line that comes down from there */
+    --in: 0px;
+    &[data-depth="1"] { --in: 20px; } &[data-depth="2"] { --in: 40px; } &[data-depth="3"] { --in: 60px; }
+    &:not([data-depth="0"]) > .who {
+      padding-inline-start: var(--in);
+      &::before { content: ""; position: absolute; inset-block-start: calc(-1 * var(--space-8)); inset-inline-start: calc(var(--in) - 5px); inline-size: 10px; block-size: 1.625rem; border: solid var(--line-strong); border-width: 0 0 1px; border-inline-start-width: 1px; border-end-start-radius: var(--corner-small); pointer-events: none; }
+    }
+  }
+  .flow-lane {
+    grid-area: lane; position: relative; block-size: 4px; margin-block: 8px var(--space-6);
+    &::before { content: ""; position: absolute; inset-block-start: 1.5px; inset-inline: 0; block-size: 1px; background: var(--line-strong); }
+    > i { position: absolute; inset-block: 0; min-inline-size: 3px; border-radius: 2px; background: var(--faint); }
+    > [data-kind="now"] { background: var(--ink); }
+    > [data-kind="waits"] { background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); }
+    > [data-kind="failed"] { inset-block: -2px; border-radius: 2px; background: var(--minus); }
+    /* the line is broken where the time is */
+    > [data-kind="break"] { border-radius: 0; border-inline: 1px solid var(--line-strong); background: var(--panel); }
+  }
+  .flow-agent[data-on] > .flow-lane > :is([data-kind="break"], [data-kind="waits"]) { background: var(--lift); }
+
+  .flow-what { margin-block-start: var(--space-12); border-block-start: 1px solid var(--line); padding-block-start: var(--space-6); > .flow-note { padding-inline: 0; } }
+  .flow-log {
+    > header {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); min-block-size: 2.125rem; padding-block: var(--space-4);
+      > h3 { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+      > small { white-space: nowrap; }
+      /* where they do not fit beside a long name they go under it */
+      > .acts {
+        display: flex; flex: none; align-items: center; margin-inline: auto calc(-1 * var(--space-6));
+        > a { display: flex; align-items: center; block-size: var(--tall); padding-inline: var(--space-10); border-radius: var(--corner); color: var(--soft); white-space: nowrap; @media (hover: hover) { &:hover { background: var(--lift); color: var(--ink); } } }
+      }
+    }
+    > .choice { margin-block: var(--space-2) var(--space-8); }
+    > .button { margin-inline-start: calc(-1 * var(--space-10)); }
+    ol ol { padding-inline-start: var(--space-16); }
+  }
+  .flow-day { padding-block: var(--space-10) var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+  .flow-entry {
+    position: relative; display: grid; grid-template-columns: minmax(2.4rem, max-content) var(--icon) minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: center; min-block-size: 1.875rem;
+    > time { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap; }
+    > .lucide { color: var(--faint); }
+    > small { white-space: nowrap; }
+    > :is(a, button) {
+      min-inline-size: 0; overflow: hidden; border-radius: var(--corner); color: var(--soft); text-align: start; text-overflow: ellipsis; white-space: nowrap; outline: 0;
+      > code, > span > code { color: var(--ink); }
+      &::after { content: ""; position: absolute; inset: 0; border-radius: var(--corner); }
+      &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; }
+      @media (hover: hover) { &:hover { color: var(--ink); } }
+    }
+    > button { display: flex; align-items: center; gap: var(--space-4); > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; } > .lucide { color: var(--faint); transition: rotate var(--quick); } &[aria-expanded="true"] > .lucide { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } } }
+    &[data-wrong] { > .lucide, > a, > a > code { color: var(--minus); } }
+    &[data-waits] > a { color: var(--fire-text); font-weight: 500; }
+  }
+
+  /* with room for it the lines are a table, and what they did stands beside them */
+  @container flow (width >= 860px) {
+    .flow-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: minmax(0, 1fr); overflow: hidden; padding: 0; }
+    .flow-who, .flow-what { min-block-size: 0; overflow: hidden auto; overflow-anchor: none; padding: 0 var(--space-20) var(--space-24); }
+    .flow-what { margin: 0; border-block-start: 0; border-inline-start: 1px solid var(--line); }
+    .flow-head, .flow-agent { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 4.5rem 4.25rem 4rem; column-gap: var(--space-12); }
+    .flow-head { padding-block-end: var(--space-4); > .flow-times { grid-column: 2; border: 0; } > small { display: block; text-align: end; } }
+    .flow-agent {
+      grid-template-areas: "who lane time context tokens" "doing . . . ."; row-gap: var(--space-2); align-items: center;
+      > :is(.time, .context, .tokens) { padding: 0; color: var(--soft); text-align: end; }
+      > .doing { padding-inline-start: calc(var(--in) + var(--icon) + var(--space-6)); color: var(--faint); }
+      .in-words { position: absolute; clip-path: inset(50%); } .in-column { display: inline; }
+      &:not([data-depth="0"]) > .who::before { block-size: 1.75rem; inset-block-start: -10px; }
+    }
+    .flow-lane { margin: 0; }
+  }
+  @media (width < 760px), (pointer: coarse) {
+    .flow-entry { min-block-size: 44px; }
+    .flow-log > header { min-block-size: 44px; align-items: center; }
+  }
+}

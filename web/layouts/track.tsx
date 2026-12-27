@@ -1,0 +1,100 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { z } from 'zod';
+import type { GoalLine } from '../../protocol/goals.ts';
+import { askersByGoal } from '../crew/state.ts';
+import { BrandMark } from '../frame/brand.tsx';
+import { goalBeside, goalsInOrder } from '../frame/goal-steps.ts';
+import { addressOf, go, goUp } from '../frame/place.ts';
+import { useIsLow } from '../frame/width.ts';
+import { goalsOfChat, type Group } from '../goals/facts.ts';
+import { GoalRow } from '../goals/goal-line.tsx';
+import { LandAll, pressable } from '../goals/land-all.tsx';
+import { useAsked } from '../live/use-asked.ts';
+import { useLists } from '../live/use-store.ts';
+import { Button } from '../parts/button.tsx';
+import { Fuse } from '../parts/fuse.tsx';
+import { Mark } from '../parts/mark.tsx';
+import { Piece } from '../frame/pieces.tsx';
+import { share, t } from '../words/words.ts';
+import './track.css';
+
+/** The stops in the order a goal travels; everywhere else what waits longest for the person comes first. */
+const stops = ['working', 'needsYou', 'ready', 'done'] as const;
+const marks = { working: 'working', needsYou: 'asks', ready: 'ready', done: 'done' } as const;
+/** So many of a stop are seen, and of what is done none; the rest is a press away. */
+const atFirst = { working: 2, needsYou: 2, ready: 2, done: 0 };
+
+const SpentSchema = z.object({ used: z.number().nullable(), cap: z.number().nullable() });
+
+/** The line over the talk: the head of the chat stands on it, its goals hang from it. */
+export function Track({ chatId, openId, isPhone, head }: { chatId: string; openId: string | null; isPhone: boolean; head: (at: HTMLElement | null) => void }) {
+  const { goals, chats } = useLists();
+  const groups = goalsOfChat(goals, chatId, askersByGoal(chats));
+  const isLow = useIsLow();
+  const isSmall = isPhone || isLow || openId !== null;
+  const { value: spent } = useAsked(SpentSchema, isSmall || groups.length === 0 ? null : `/api/chats/${encodeURIComponent(chatId)}/goals`, String(goals.length));
+  return (
+    <>
+      <section className="track" data-small={isSmall || undefined} data-open={openId !== null || undefined} data-bare={groups.length === 0 || undefined} aria-label={t('goal.ofChat')}>
+        <BrandMark />
+        <div className="track-head" ref={head} />
+        {groups.length > 0 && (
+          <ol className="track-stops">
+            {stops.flatMap((name) => groups.filter((group) => group.name === name)).map((group) => (
+              <Stop key={group.name} group={group} chatId={chatId} openId={openId} isSmall={isSmall} isPhone={isPhone}>
+                {group.name === 'done' && !isSmall && spent?.used != null && <p className="track-spent">{spent.cap === null ? t('goal.share', { share: share(spent.used) }) : t('goal.stopsAt', { share: share(spent.used), cap: share(spent.cap) })}</p>}
+              </Stop>
+            ))}
+          </ol>
+        )}
+        {openId && <><i className="line-to" aria-hidden /><i className="line-down" aria-hidden /></>}
+      </section>
+      {!isPhone && chats.find(({ id }) => id === chatId)?.state === 'working' && <Fuse working down />}
+    </>
+  );
+}
+
+function Stop({ group: { name, goals }, chatId, openId, isSmall, isPhone, children }: { group: Group; chatId: string; openId: string | null; isSmall: boolean; isPhone: boolean; children: React.ReactNode }) {
+  const first = goals[0]!;
+  const [most, setMost] = useState(atFirst[name]);
+  const rest = isSmall ? 0 : goals.length - most;
+  const canLandAll = name === 'ready' && !isSmall && pressable(goals).length > 1;
+  return (
+    <li className="track-stop" data-group={name} data-here={goals.some(({ id }) => id === openId) || undefined}>
+      {name === 'working' && <Fuse working />}
+      <Mark state={marks[name]} />
+      <h2><a href={addressOf(isPhone ? { view: 'goals', chatId } : { view: 'goal', goalId: first.id })}><span className="stop-name">{t(`goal.groups.${name}`)}</span> <span className="stop-count">{goals.length}</span></a></h2>
+      {isSmall ? name === 'needsYou' && !isPhone && <Small goal={first} /> : most > 0 && <ul>{goals.slice(0, most).map((goal) => <GoalRow key={goal.id} goal={goal} leads={name === 'needsYou' && goal === first} />)}</ul>}
+      {(rest > 0 || canLandAll) && (
+        <div className="stop-foot">
+          {canLandAll && <LandAll goals={goals} />}
+          {rest > 0 && <Button kind="bare" label={t('goal.more', { count: rest })} onPress={() => setMost(goals.length)} />}
+        </div>
+      )}
+      {children}
+    </li>
+  );
+}
+
+/** What waits for the person is a press away also while they look at another goal. */
+const Small = ({ goal }: { goal: GoalLine }) => <><bdi className="stop-asks">{goal.title}</bdi><Button label={t('compare.answer')} onPress={() => go({ view: 'goal', goalId: goal.id })} /></>;
+
+/** One goal at the end of the line, in the place of the talk. */
+export function GoalOnTrack({ goalId, chatId }: { goalId: string; chatId: string }) {
+  const { goals } = useLists();
+  const open = goalsInOrder(goals, chatId);
+  const next = goalBeside(open, goalId, 1);
+  const state = open.find(({ id }) => id === goalId)?.state;
+  const alike = open.filter((goal) => goal.state === state);
+  return (
+    <div className="goal-on-track">
+      <nav>
+        <Button kind="bare" icon={ChevronLeft} label={t('frame.chat')} onPress={() => goUp({ view: 'chat', chatId })} />
+        {alike.length > 1 && <span>{t(state === 'needs-you' ? 'frame.placeAsks' : state === 'working' ? 'frame.placeWorking' : 'frame.placeReady', { index: alike.findIndex(({ id }) => id === goalId) + 1, count: alike.length })}</span>}
+        {next && next.id !== goalId && <Button icon={ChevronRight} hint={next.title} onPress={() => go({ view: 'goal', goalId: next.id })} />}
+      </nav>
+      <Piece is="GoalBody" goalId={goalId} />
+    </div>
+  );
+}

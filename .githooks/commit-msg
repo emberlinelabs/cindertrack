@@ -1,0 +1,4 @@
+#!/bin/sh
+# A program with windows may not know where Node is; then GitHub is the first to look.
+command -v node >/dev/null || exit 0
+exec node "$(dirname "$0")/names.mjs" message "$1"

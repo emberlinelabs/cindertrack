@@ -1,0 +1,7 @@
+@layer parts {
+  .counts {
+    display: inline-flex; gap: var(--space-6); white-space: nowrap; font-size: var(--size-small); line-height: var(--lead-small);
+    [data-plus] { color: var(--plus); }
+    [data-minus] { color: var(--minus); }
+  }
+}

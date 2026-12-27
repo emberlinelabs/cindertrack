@@ -1,0 +1,165 @@
+/* What an agent draws with. It looks like the app because it is made of its parts and names; the frame around it says that it is not the app. */
+@layer screens {
+  .surface-missing, .surface-none { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; }
+
+  .surface-text {
+    min-width: 0; overflow-wrap: anywhere;
+    > p { max-width: 68ch; text-wrap: pretty; }
+    &[data-small] { &, .prose { font-size: var(--size-small); line-height: var(--lead-small); } color: var(--faint); }
+    &[data-tone] { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr); gap: var(--space-8); > :is(.mark, .lucide) { margin-block-start: calc((1lh - var(--icon)) / 2); } }
+    &[data-tone="quiet"] { display: block; color: var(--faint); }
+    &[data-tone="good"] { color: var(--plus); }
+    &[data-tone="bad"] { color: var(--minus); }
+    &[data-tone="warn"] { color: var(--fire-text); }
+  }
+  .surface-word { color: var(--faint); font-size: var(--size-small); }
+  .surface-icon[data-points]:dir(rtl) { scale: -1 1; }
+
+  .surface-picture {
+    min-width: 0;
+    > button { display: block; max-width: 100%; border-radius: var(--corner); overflow: clip; cursor: zoom-in; }
+    img { max-width: 100%; max-height: 480px; object-fit: contain; }
+    figcaption { margin-block-start: var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+    &[data-fit="cover"] img { object-fit: cover; }
+    &[data-size="icon"] img { width: var(--icon); height: var(--icon); }
+    &[data-size="avatar"] img { width: var(--space-32); height: var(--space-32); border-radius: 50%; object-fit: cover; }
+    &[data-size="smallFeature"] img { max-height: 120px; }
+    &[data-size="mediumFeature"] img { max-height: 240px; }
+    &[data-size="header"] img { width: 100%; max-height: 200px; object-fit: cover; }
+  }
+  .surface-video { width: 100%; max-height: 480px; border-radius: var(--corner); background: var(--low); }
+  .surface-audio { display: grid; gap: var(--space-4); audio { width: 100%; } }
+  .surface-difference { display: grid; gap: var(--space-8); min-width: 0; > p { color: var(--soft); } }
+
+  /* ---- what holds others */
+  .surface-column, .surface-row, .surface-grid { min-width: 0; gap: var(--space-16); }
+  .surface-column {
+    display: flex; flex-direction: column; align-items: stretch;
+    > .surface-button { align-self: start; }
+    &[data-align="center"] { align-items: center; }
+    &[data-align="start"] { align-items: start; }
+    &[data-align="end"] { align-items: end; }
+  }
+  .surface-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12) var(--space-16);
+    /* what grows shares the line; what is small stands beside it */
+    > :is(.surface-column, .surface-grid, .surface-card, .surface-chart, .surface-table, .surface-log, .surface-compare, .code, .surface-progress, .surface-slider, .surface-field) { flex: 1 1 200px; }
+    &:has(> :is(.surface-column, .surface-card, .surface-chart, .surface-table, .surface-log)) { align-items: start; }
+    &:has(> .surface-button > small) { align-items: start; }
+    &[data-align="start"] { align-items: start; }
+    &[data-align="end"] { align-items: end; }
+    &[data-align="stretch"] { align-items: stretch; }
+  }
+  :is(.surface-row, .surface-column) {
+    &[data-justify="center"] { justify-content: center; }
+    &[data-justify="end"] { justify-content: end; }
+    &[data-justify="spaceBetween"] { justify-content: space-between; }
+    &[data-justify="spaceAround"] { justify-content: space-around; }
+    &[data-justify="spaceEvenly"] { justify-content: space-evenly; }
+  }
+  .surface-weighed { flex-basis: 160px; min-width: 0; }
+  .surface-grid {
+    /* as many beside each other as have room, and never more than were asked for */
+    --columns: 4;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(180px, (100% - (var(--columns) - 1) * var(--space-24)) / var(--columns))), 1fr)); gap: var(--space-20) var(--space-24); align-items: start;
+    &[data-columns="1"] { --columns: 1; }
+    &[data-columns="2"] { --columns: 2; }
+    &[data-columns="3"] { --columns: 3; }
+    &[data-columns="5"] { --columns: 5; }
+    &[data-columns="6"] { --columns: 6; }
+  }
+  .surface-card {
+    min-width: 0; padding-block-start: var(--space-12); border-block-start: 1px solid var(--line-strong);
+    > .surface-column { gap: var(--space-12); }
+    .prose > h4:first-child, .prose > h3:first-child { font-family: var(--face-app); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 600; }
+  }
+  .surface-line { width: 100%; height: 1px; border: 0; background: var(--line); }
+  .surface-upright { align-self: stretch; width: 1px; min-height: 1lh; background: var(--line); }
+
+  .surface-tabs {
+    min-width: 0;
+    > [role="tablist"] {
+      display: flex; gap: var(--space-20); overflow-x: auto; scrollbar-width: none; border-block-end: 1px solid var(--line);
+      > button {
+        position: relative; flex: none; min-height: max(36px, var(--tall)); color: var(--faint); white-space: nowrap; transition: color var(--quick);
+        &[aria-selected="true"] { color: var(--ink); font-weight: 500; &::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--ink); } }
+        &:focus-visible { outline-offset: -2px; }
+        @media (hover: hover) { &:hover { color: var(--ink); transition-duration: 0s; } }
+      }
+    }
+    > [role="tabpanel"] { padding-block-start: var(--space-16); }
+  }
+  .surface-opens {
+    min-width: 0;
+    > button { display: flex; align-items: center; gap: var(--space-8); min-height: max(2rem, var(--tall)); color: var(--soft); text-align: start; > .lucide { transition: rotate var(--open) var(--ease-out); &:dir(rtl) { scale: -1 1; } } @media (hover: hover) { &:hover { color: var(--ink); } } }
+    &[data-open] > button > .lucide { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
+    > div { padding-block: var(--space-8) var(--space-4); }
+  }
+
+  /* ---- where things stand */
+  .surface-progress {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6) var(--space-12); min-width: 0; align-items: baseline;
+    > bdi { color: var(--soft); font-size: var(--size-small); }
+    > progress {
+      grid-column: 1 / -1; appearance: none; width: 100%; height: 4px; border: 0; border-radius: 2px; overflow: clip; background: var(--lift);
+      &::-webkit-progress-bar { background: var(--lift); }
+      &::-webkit-progress-value { background: var(--soft); }
+      &::-moz-progress-bar { background: var(--soft); }
+    }
+  }
+  .surface-state {
+    display: inline-grid; grid-template-columns: var(--icon) minmax(0, auto) auto; align-items: center; justify-content: start; column-gap: var(--space-8); min-width: 0; max-width: 100%;
+    > bdi { overflow-wrap: anywhere; }
+    > small { color: var(--faint); font-size: var(--size-small); }
+    &[data-state="asks"] > small { color: var(--fire-text); }
+  }
+  .surface-steps {
+    display: grid; min-width: 0;
+    > li {
+      position: relative; padding-block: var(--space-6);
+      /* the way from one to the next */
+      &:not(:last-child)::before { content: ""; position: absolute; inset-block: calc(var(--space-6) + 1lh) calc(-1 * var(--space-6)); inset-inline-start: calc(var(--icon) / 2); width: 1px; background: var(--line-strong); }
+      > .surface-state { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr) auto; }
+      &[data-state="working"] bdi { font-weight: 500; }
+      &:is([data-state="queued"], [data-state="done"]) bdi { color: var(--soft); }
+    }
+  }
+
+  /* ---- what is entered and pressed */
+  .surface-field, .surface-choice, .surface-slider { min-width: 0; }
+  :is(.surface-field, .surface-choice, .surface-button) > small { display: block; margin-block-start: var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: pre-line; overflow-wrap: anywhere; &[data-failed] { color: var(--minus); } }
+  .surface-field {
+    max-width: 480px;
+    > label { display: block; margin-block-end: var(--space-4); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
+    > :is(textarea, input) {
+      min-height: max(2rem, var(--tall)); padding: var(--space-6) var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground);
+      &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); }
+      &[aria-invalid] { border-color: var(--minus); }
+    }
+    > textarea { display: block; width: 100%; field-sizing: content; min-height: 88px; max-height: 320px; resize: vertical; }
+  }
+  .surface-choice {
+    display: grid; justify-items: start; gap: var(--space-4);
+    > :is(span, legend) { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
+    > legend { margin-block-end: var(--space-4); }
+    > div { max-width: 100%; }
+    > input[type="search"] { height: max(2rem, var(--tall)); padding-inline: var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); }
+  }
+  .surface-tick {
+    display: flex; align-items: center; gap: var(--space-8); min-height: max(28px, var(--tall)); cursor: pointer;
+    > input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--ink); cursor: inherit; }
+  }
+  .surface-slider {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-12); max-width: 480px;
+    > label { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
+    > output { font-size: var(--size-small); line-height: var(--lead-small); }
+    > input { grid-column: 1 / -1; width: 100%; height: max(1.75rem, var(--tall)); margin: 0; accent-color: var(--ink); cursor: pointer; }
+  }
+  .surface-button { display: inline-block; max-width: 100%; min-width: 0; }
+  .surface-away {
+    display: inline-flex; align-items: center; gap: var(--space-6); min-height: var(--tall); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
+    > small { color: var(--faint); font-size: var(--size-small); }
+    @media (hover: hover) { &:hover { text-decoration-color: var(--ink); } }
+  }
+  @media (prefers-reduced-motion: reduce) { .surface-opens > button > .lucide { transition: none; } }
+}

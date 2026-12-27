@@ -1,0 +1,10 @@
+@layer screens {
+  .switches {
+    display: grid; min-width: 0;
+    > h3 { margin-block-start: var(--space-8); color: var(--soft); font-size: var(--size-small); font-weight: 500; line-height: var(--lead-small); }
+    > ul > li {
+      display: flex; align-items: center; gap: var(--space-8); min-width: 0;
+      > code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    }
+  }
+}

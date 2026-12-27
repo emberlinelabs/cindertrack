@@ -1,0 +1,38 @@
+/* What waits its turn stands over the words it will follow, one line each. */
+@layer screens {
+  .queue, .refusals {
+    min-width: 0; color: var(--soft);
+    .held { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); padding-block-end: var(--space-4); }
+    li {
+      display: flex; align-items: center; gap: var(--space-8); min-height: var(--tall); margin-inline: calc(-1 * var(--space-8)); padding-inline: var(--space-8) var(--space-2); border-radius: var(--corner); outline-offset: -2px;
+      position: relative;
+      + li::before { content: ""; position: absolute; inset: 0 var(--space-8) auto; height: 1px; background: var(--line); }
+      small { flex: none; color: var(--faint); font-size: var(--size-small); }
+      textarea { flex: 1; min-width: 0; max-height: 30dvh; margin-block: var(--space-6); padding: 0; border: 0; resize: none; outline-offset: 2px; background: none; color: var(--ink); field-sizing: content; font-size: var(--size-read); line-height: 1.375rem; }
+    }
+    .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* on a phone the words have the line, and when they go stands under them */
+    .what { display: flex; flex: 1; align-items: center; gap: var(--space-8); min-width: 0; @media (width < 760px) { flex-direction: column; align-items: stretch; gap: 0; padding-block: var(--space-4); > .text { flex: none; margin-inline-end: var(--space-4); } } }
+    li[data-whole] .what { padding-block: var(--space-6); }
+    li[data-whole] .text { max-height: 9lh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    li[data-over] { background: var(--lift); }
+    .over-of .button[data-kind="bare"] { height: var(--tool); font-size: var(--size-small); }
+    .queue-tools { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+    .queue-tools.open { gap: var(--space-6); }
+    /* on a phone, where a second line is under the words, the number and the buttons stand on the line of the words and not between the two */
+    @media (width < 760px) {
+      li:has(> .what > small) {
+        align-items: baseline;
+        /* a drawing alone has no line to stand on; the button's unseen room goes a little over the edge, or the words would sit low */
+        > .queue-tools { margin-block-start: calc(-1 * var(--space-4)); &::before { content: "\200b"; margin-inline-end: calc(-1 * var(--space-2)); } }
+      }
+    }
+  }
+  .queue { padding-block-end: var(--space-4); border-block-end: 1px solid var(--line); }
+  /* on this device only: nobody else shows these words, so they stand there whole */
+  :is(.refusals, .queue.kept) li { flex-wrap: wrap; padding-block: var(--space-4); .text { flex-basis: 100%; white-space: pre-wrap; max-height: 5lh; overflow: auto; } small { flex: 1; min-width: 0; overflow-wrap: anywhere; } }
+  .refusals li small { color: var(--minus); }
+  /* the reason has the line, and the buttons one under it */
+  @media (width < 760px) { .refusals:not(.kept) li { > small { flex-basis: 100%; } > .queue-tools { flex: 0 1 auto; flex-wrap: wrap; } } }
+  @media (hover: hover) and (pointer: fine) { .queue li:hover { background: var(--lift); } }
+}

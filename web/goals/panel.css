@@ -1,0 +1,53 @@
+@layer screens {
+  .chat-goals {
+    /* the room at the sides of a row: it is pressed over its whole width, and its words stand on the edge of the area */
+    --inset: var(--space-16);
+    --mark: var(--space-24);
+    container: goals / inline-size;
+    padding-block-end: var(--space-12);
+
+    > header {
+      display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-16);
+      padding: var(--space-10) var(--inset); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small);
+
+      h2 { margin-inline-end: auto; color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+      a { border-radius: var(--corner); }
+      @media (hover: hover) { a:hover { color: var(--ink); } }
+    }
+  }
+
+  /* the settings are a press away, the money is not */
+  @container goals (width < 440px) { .chat-goals > header > a { display: none; } }
+
+  .goal-group {
+    padding-block-end: var(--space-8);
+
+    h3 {
+      display: flex; gap: var(--space-6); padding: var(--space-6) var(--inset) var(--space-4);
+      color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); font-weight: 400;
+    }
+    &[data-group="needsYou"] > h3 { color: var(--fire-text); font-weight: 500; }
+    > summary {
+      display: flex; align-items: baseline; column-gap: var(--space-8); border-radius: var(--corner);
+      h3 { flex: none; padding-inline-end: 0; }
+      @media (hover: hover) { &:hover { background: var(--low-hover); } }
+    }
+    .goal-unit { margin-inline-start: auto; }
+    > .goal-all { display: flex; justify-content: flex-end; padding: 0 var(--inset) var(--space-6); }
+    .goal-state { display: none; }
+    .goal-done-count { display: none; }
+    .goal-done-names { min-width: 0; padding-inline-end: var(--inset); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--faint); font-size: var(--size-small); }
+    &[open] .goal-done-names { visibility: hidden; }
+  }
+
+  @media (width < 760px), (pointer: coarse) {
+    .chat-goals > header a, .goal-group > summary { min-block-size: 44px; align-items: center; }
+    .chat-goals > header a { display: inline-flex; }
+    .chat-goals > header { align-items: center; min-block-size: 44px; padding-block: 0; }
+  }
+  @media (width < 760px) {
+    /* two lines there: the second is not to lie on the line under it */
+    .chat-goals > header:has(> :nth-child(3)) { padding-block: var(--space-6) var(--space-12); > h2 { min-block-size: 44px; align-content: center; } }
+    .goal-group h3 { padding-block: var(--space-12) var(--space-6); }
+  }
+}

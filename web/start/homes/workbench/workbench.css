@@ -1,0 +1,17 @@
+/* Split Workbench: what lies beside the project and the box: the files nobody has committed yet, and the tools. The halves themselves stand in homes.css, so that they are there before this is. */
+@layer screens {
+  .bench {
+    width: 100%; max-width: 768px; margin-block-start: var(--space-24);
+    > :is(p, .notice) { margin-inline: var(--space-16); color: var(--soft); }
+    > .turn-files { margin-block: 0; background: var(--ground); > header { flex-wrap: wrap; } }
+  }
+  /* on a phone it lies between the name and the box, which stays at the foot; where there is no room for the files, their number is enough */
+  @media (width < 760px) {
+    .bench { order: -1; margin-block: 0 var(--space-24); }
+    @media (height < 640px) { .bench > .turn-files > p { display: none; } }
+  }
+  @container bench (width >= 700px) {
+    /* its first line stands beside the name of the project */
+    .home-page > .bench { position: absolute; inset-block: 0; inset-inline: 50% 0; width: auto; max-width: none; margin: 0; padding: inherit; padding-inline: var(--space-32); border-inline-start: 1px solid var(--line); overflow: auto; > .turn-files { max-width: 640px; } }
+  }
+}

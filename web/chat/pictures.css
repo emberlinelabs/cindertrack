@@ -1,0 +1,46 @@
+/* See first, then choose: over the page beside a mouse, the whole screen under a thumb. */
+@layer screens {
+  .pictures {
+    width: min(1680px, calc(100% - var(--space-32))); max-width: none; height: calc(100dvh - var(--space-32)); max-height: none; margin: auto; padding: 0; overflow: hidden;
+    border: 0; border-radius: var(--corner-tray); background: var(--ground); color: var(--soft); box-shadow: var(--over-shadow); overscroll-behavior: contain;
+    &[open] {
+      display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
+      transition: opacity var(--open) var(--ease-out), scale var(--open) var(--ease-out);
+      @starting-style { opacity: 0; scale: 0.985; }
+    }
+    &::backdrop { background: var(--shade); overflow: hidden; overscroll-behavior: contain; }
+    > header { grid-row: 1; display: flex; align-items: center; gap: var(--space-12); min-height: var(--bar); padding-inline: var(--space-16) var(--space-8); h1 { flex: 1; min-width: 0; max-height: 3lh; overflow: auto; color: var(--ink); font-size: var(--size-read); font-weight: 600; line-height: var(--lead-read); text-wrap: balance; } }
+    > .stage {
+      grid-row: 2; display: flex; gap: var(--space-16); min-height: 0; padding-inline: var(--space-16); touch-action: none; user-select: none; cursor: zoom-in;
+      &[data-near] { cursor: grab; &:active { cursor: grabbing; } }
+      &:focus-visible { outline: 0; @media (any-hover: hover) { .frame { outline: 2px solid var(--fire-text); outline-offset: -2px; } } }
+      figure[hidden] { display: none; }
+      figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; flex: 1; min-width: 0; }
+      .frame { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; overflow: hidden; border-radius: var(--corner); background: var(--low); p { color: var(--faint); } }
+      img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; transform-origin: center; }
+      img[hidden] { display: none; }
+      figcaption { padding-block: var(--space-6) 0; color: var(--ink); text-align: center; text-wrap: balance; max-height: 4lh; overflow: auto; }
+    }
+    > .picture-tools { grid-row: 3; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-8); color: var(--faint); font-size: var(--size-small); > .push { flex: 1; } }
+    > .pictures-missing { grid-row: 4; padding: var(--space-4) var(--space-16); max-height: 6lh; overflow: auto; }
+    > .answers-below {
+      grid-row: 5; max-height: 45dvh; padding: var(--space-4) var(--space-16) var(--space-16); overflow: auto; border-block-start: 1px solid var(--line);
+      > * { max-width: 760px; margin-inline: auto; }
+      .answers { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: var(--space-6); margin-block-start: var(--space-10); }
+      .instead { flex: 1 1 14rem; min-width: 0; height: var(--tall); padding-inline: var(--space-10); border: 1px solid transparent; border-radius: var(--corner); background: var(--low); color: var(--ink); }
+      /* it is the title already */
+      .asked[data-only] { display: none; }
+      .plan { max-height: 24dvh; overflow: auto; }
+    }
+  }
+  .pictures-missing { color: var(--soft); font-size: var(--size-small); overflow-wrap: anywhere; ul { color: var(--faint); } }
+  .ask-card > .pictures-missing { margin-block-start: var(--space-8); }
+  @media (width < 760px) {
+    .pictures {
+      width: 100%; height: calc(100dvh - var(--keyboard, 0px)); margin-block-start: 0; border-radius: 0; padding-block: var(--safe-top) var(--safe-bottom);
+      > .stage { padding-inline: 0; .frame { border-radius: 0; } }
+      .answers > .button { flex: 1 1 auto; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .pictures[open] { scale: 1; } }
+}

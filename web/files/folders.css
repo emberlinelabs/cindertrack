@@ -1,0 +1,32 @@
+@layer screens {
+  .folders {
+    position: relative; flex: 0 1 auto; min-height: 78px; max-height: 40%; overflow: hidden auto; padding: 0 var(--space-8) var(--space-8); outline: 0; overscroll-behavior: contain;
+    > div { position: relative; }
+    .placed { position: absolute; inset: 0 0 auto; }
+    &[data-over] { box-shadow: inset 0 0 0 1px var(--fire-text); }
+    /* the keyboard stands on a row, and the ring is drawn there */
+    &:focus-visible .file-row[data-at] { outline: 2px solid var(--fire-text); outline-offset: -2px; }
+  }
+  .file-row {
+    display: flex; align-items: center; gap: var(--space-8); height: 1.625rem; padding-inline: calc(var(--space-8) + var(--depth, 0) * var(--space-16)) var(--space-8);
+    border-radius: var(--corner); cursor: pointer; white-space: nowrap; user-select: none;
+    > .lead { display: grid; place-items: center; flex: none; width: var(--icon); color: var(--faint); }
+    > bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    > small { flex: none; color: var(--faint); font-size: var(--size-small); }
+    /* a tool is a little higher than a row of this list */
+    > .over-of { flex: none; margin-block: -1px; margin-inline: 0 calc(-1 * var(--space-6)); }
+    &:not([data-is="entry"]) > bdi, &[data-ignored] > bdi { color: var(--faint); }
+    &[aria-disabled] { cursor: default; > bdi { color: var(--faint); } }
+    &[aria-selected="true"] { background: light-dark(var(--lift), var(--raised)); }
+    &[data-over] { box-shadow: inset 0 0 0 1px var(--fire-text); }
+    &:active:not([aria-disabled]) { background: var(--lift); }
+    @media (hover: hover) { &:hover:not([aria-selected="true"], [aria-disabled]) { background: light-dark(var(--raised), var(--low-hover)); } }
+    @media (width < 760px), (pointer: coarse) { height: 2.75rem; }
+  }
+  .mirrored:dir(rtl) { scale: -1 1; }
+  .file-name {
+    display: block; width: 100%; height: 1.625rem; padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); outline-offset: -1px;
+    .files-page > & { flex: none; width: auto; margin: 0 var(--space-16) var(--space-4); }
+    @media (width < 760px), (pointer: coarse) { height: 2.75rem; }
+  }
+}

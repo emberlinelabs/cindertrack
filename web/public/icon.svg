@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22201e"/><stop offset="1" stop-color="#121110"/></linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ffc163"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff7a2e" stop-opacity=".5"/><stop offset="1" stop-color="#ff7a2e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".09"/>
+  <circle cx="44.125" cy="44.75" r="16" fill="url(#glow)"/>
+  <path d="M44.75 19.25H28a12.75 12.75 0 0 0 0 25.5h.01" fill="none" stroke="#f3ece4" stroke-width="6.5" stroke-linecap="round"/>
+  <rect x="35.25" y="41.5" width="17.75" height="6.5" rx="3.25" fill="url(#ember)"/>
+</svg>

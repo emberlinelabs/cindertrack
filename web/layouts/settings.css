@@ -1,0 +1,6 @@
+@layer layouts {
+  [data-layout="beside"] {
+    .settings-pages { padding-inline: 0; a { border-radius: 0; padding-inline: var(--space-16); } h2, .fold > button { padding-inline: var(--space-16); } > p { padding-inline: var(--space-16); } }
+    .settings-find { inline-size: calc(100% - 2 * var(--space-16)); margin-inline: var(--space-16); }
+  }
+}

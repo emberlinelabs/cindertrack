@@ -1,0 +1,16 @@
+@layer screens {
+  .page-list {
+    inset: 0 auto auto 0; min-width: 120px; max-width: calc(100vw - var(--space-16)); max-height: min(360px, 60dvh); margin: 0; padding: var(--space-4); overflow: hidden auto; overscroll-behavior: contain;
+    border: 0; border-radius: var(--corner-tray); background: var(--over); color: var(--ink); box-shadow: var(--over-shadow); font-size: var(--size-app);
+    > button {
+      display: flex; align-items: center; gap: var(--space-8); width: 100%; min-height: var(--tall); padding-inline: var(--space-8); border-radius: calc(var(--corner-tray) - var(--space-4)); text-align: start; outline: 0;
+      > .lead { display: grid; place-items: center; flex: none; width: var(--icon); }
+      &:disabled { color: var(--faint); }
+      &:focus { background: var(--lift); }
+      &:focus-visible { box-shadow: inset 0 0 0 1px var(--edge); }
+      &:active { background: var(--line-strong); }
+      @media (hover: hover) { &:hover:not(:disabled) { background: var(--lift); } }
+      @media (pointer: coarse) { min-height: 48px; }
+    }
+  }
+}

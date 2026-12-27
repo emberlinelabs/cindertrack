@@ -1,0 +1,67 @@
+/* Agent, model and effort: the button in the message box, and the sheet it opens. */
+@layer screens {
+  .model-pick {
+    > .logo { --logo: 18px; }
+    /* the name gives way first, and its level only when nothing is left of it */
+    > span { flex: 0 1e6 auto; }
+    > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: inherit; font-weight: 400; }
+  }
+  .model-sheet {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; width: 384px; max-width: 100%;
+    /* one height for every agent and for what is found: nothing jumps while one looks */
+    > .two { display: grid; grid-template-columns: 44px minmax(0, 1fr); flex: 0 1 298px; min-height: 132px; }
+    .column {
+      display: flex; flex-direction: column; min-height: 0; padding-block: var(--space-6); border-inline-end: 1px solid var(--line); overflow: hidden auto; scrollbar-width: none;
+      > [role="tablist"] { display: grid; }
+      [role="tab"], > a { position: relative; display: grid; place-items: center; flex: none; justify-self: center; align-self: center; width: 32px; height: 2rem; margin-block-end: var(--space-2); border-radius: var(--corner); color: var(--faint); --logo: 18px; @media (hover: hover) { &:hover { background: var(--lift); color: var(--ink); } } }
+      [role="tab"][aria-selected="true"] { background: var(--lift); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+      [role="tab"][data-off] > .logo { opacity: 0.4; }
+      [role="tab"][data-marked]::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-end: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+      [role="tab"]:first-child { margin-block-end: var(--space-10); &::before { content: ""; position: absolute; inset-block-end: calc(-1 * var(--space-6)); width: 20px; height: 1px; background: var(--line); } }
+    }
+    .page { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .find {
+      display: flex; align-items: center; gap: var(--space-8); flex: none; height: calc(var(--tall) + var(--space-8)); padding-inline: var(--space-12); border-block-end: 1px solid var(--line); color: var(--faint);      > input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); appearance: none; }
+    }
+    .rows { position: relative; flex: 1; min-height: 0; padding: var(--space-4); overflow: hidden auto; overscroll-behavior: contain; > section + section { margin-block-start: var(--space-8); } p { padding: var(--space-4) var(--space-8); color: var(--faint); font-size: var(--size-small); text-wrap: pretty; } }
+    .head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-8); min-height: 1.75rem; padding-inline: var(--space-8); color: var(--faint); font-size: var(--size-small);
+      > h4 { display: flex; align-items: center; gap: var(--space-6); min-width: 0; color: var(--soft); font-size: inherit; font-weight: 500; }
+      > .button { height: 1.75rem; padding-inline: 0; font-size: inherit; @media (pointer: coarse) { height: var(--tall); } }
+      > p { flex-basis: 100%; padding: 0; }
+    }
+    [role^="menuitem"] {
+      min-height: 2.125rem; white-space: nowrap;
+      > :is(bdi, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; line-height: var(--lead-app); }
+      > bdi { flex: 0 1 auto; }
+      /* smaller, and on the same line as the name */
+      > small { flex: 0 10 auto; padding-block-start: 0.125rem; text-align: start; font-weight: 400; }
+      > .dear { flex: none; margin-inline-start: auto; }
+      > .lucide { flex: none; margin-inline-start: auto; }
+      > .dear + .lucide { margin-inline-start: 0; }
+      &[aria-checked="true"] { background: var(--lift); }
+      &[data-gone] { white-space: normal; > small { flex-shrink: 1; } }
+      @media (hover: hover) { &:hover { background: var(--lift); } }
+    }
+    > .foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); flex: none; padding: var(--space-12); border-block-start: 1px solid var(--line); &:empty { display: none; } > .switch { align-self: stretch; min-height: 0; padding-block: 0; @media (pointer: coarse) { min-height: 44px; } } > p { color: var(--faint); font-size: var(--size-small); text-wrap: pretty; } }
+    .style-chip {
+      display: inline-flex; align-items: center; gap: var(--space-6); max-width: 100%; min-height: 1.75rem; padding-inline: var(--space-10); border-radius: var(--corner-pill); box-shadow: inset 0 0 0 1px var(--edge); color: var(--soft); white-space: nowrap;
+      > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 500; }
+      @media (hover: hover) { &:hover { background: var(--lift); } }
+      @media (pointer: coarse) { min-height: 44px; }
+    }
+    > .for-new { flex: none; padding-inline-start: var(--space-12); padding-block: var(--space-2); background: var(--raised); }
+  }
+  @media (width < 760px) {
+    .model-sheet {
+      width: auto; padding-block-end: max(var(--space-8), var(--safe-bottom));
+      > .two { grid-template-columns: 56px minmax(0, 1fr); flex-basis: 340px; border-block-start: 1px solid var(--line); }
+      .column :is([role="tab"], a) { width: 44px; height: 44px; margin-block-end: 0; }
+      .find { height: 48px; }
+      [role^="menuitem"] { min-height: 44px; }
+      > .foot { padding-inline: var(--space-16); }
+      /* the keyboard takes half of the screen: what is found has the rest */
+      [data-keyboard] & > :is(.foot, .for-new) { display: none; }
+    }
+  }
+}

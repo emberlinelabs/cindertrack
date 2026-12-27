@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0c0b" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f1ee" />
+    <meta name="apple-mobile-web-app-title" content="CinderTrack" />
+    <title>CinderTrack</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon-small.svg" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials" />
+    <script src="/first.js"></script>
+    <link rel="stylesheet" href="./styles/base.css" />
+    <style>
+      /* What stands here until the app draws something: over a slow line that is many seconds, and by then none of our styles has come. After a moment only, or it would flash. */
+      #begins { --under: #0d0c0b; --mark: #f3f1ee; position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--under); color: var(--mark); font: 15px/1.5 system-ui, sans-serif; }
+      #root:not(:empty) ~ #begins { display: none; }
+      #begins > * { animation: begins 0s 0.3s both; }
+      #begins p { margin: 0; opacity: 0.75; }
+      @keyframes begins { from { visibility: hidden; } }
+      @media (prefers-color-scheme: light) { :root:not([data-look="night"]) #begins { --under: #f2f1ee; --mark: #19191c; } }
+      :root[data-look="day"] #begins { --under: #f2f1ee; --mark: #19191c; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="begins" role="status"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke-linecap="round" aria-hidden="true"><g transform="translate(1.25 1.6) scale(0.7)"><path stroke="currentColor" stroke-width="6.5" d="M44.75 19.25H28a12.75 12.75 0 0 0 0 25.5h.01" /><rect x="35.25" y="41.5" width="17.75" height="6.5" rx="3.25" fill="#ff7a2e" /></g></svg><p></p></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

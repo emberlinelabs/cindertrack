@@ -1,0 +1,6 @@
+@layer parts {
+  .file-sign {
+    display: inline-grid; place-items: center; flex: none; width: 18px;
+    &:not([data-code]) { color: var(--soft); }
+  }
+}

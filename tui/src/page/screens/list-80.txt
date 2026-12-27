@@ -1,0 +1,24 @@
+ ^K Find or do                                                      ^N New chat
+
+ Awaiting decision  1
+ ? Push the kites                                                         3 min
+   kite  run git push?
+
+ Running  1
+ ╼ Captions for every kite 🪁 there is                                   12 min
+   kite  reads sled.svg
+
+ Recent  3
+   Mend the tests  kite                                                   4 min
+   עפיפונים לכל הילדים  kite                                                3 h
+   凧の説明を書く、とても長い題名なので切られる  kite                       3 h
+
+
+
+
+
+
+
+
+
+ ⏎ open   m actions   n New chat   g By project   ⇥ The talk   ^K find or do

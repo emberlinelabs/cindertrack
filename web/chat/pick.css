@@ -1,0 +1,33 @@
+/* A choice with what each means, on the part `Over`. */
+@layer screens {
+  .pick {
+    > span { min-width: 0; }
+    &[data-danger] > .lucide:first-child { color: var(--minus); }
+    @media (pointer: coarse) { min-width: var(--tool); }
+    /* the drawing says it where the words have no room; its name says the rest */
+    @media (width < 760px) { padding-inline: var(--space-6); &:not(.model-pick, [data-what="permission"]) > :not(:first-child) { display: none; } }
+    &[data-what="permission"] > .lucide:last-child:not(:first-child) { @media (width < 760px) { display: none; } }
+    @container talk-foot (width < 480px) { &:not(.model-pick, [data-what="permission"]) > :not(:first-child) { display: none; } }
+  }
+  .pick-sheet {
+    display: grid; width: 330px; max-width: 100%; @media (width < 760px) { width: auto; }
+    .head { padding: var(--space-6) var(--space-8) var(--space-4); color: var(--soft); font-size: var(--size-small); font-weight: 500; }
+    [role="group"] + [role="group"] { margin-block-start: var(--space-4); padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
+    [role^="menuitem"] {
+      align-items: flex-start; gap: var(--space-10); padding-block: var(--space-6);
+      /* on the first line, whose middle they share */
+      > .lucide { flex: none; margin-block-start: calc((1lh - var(--icon)) / 2); color: var(--soft); }
+      &[data-danger] > .lucide { color: inherit; }
+      > .says { flex: 1; min-width: 0; }
+      > .says > small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); font-weight: 400; text-wrap: pretty; }
+      > .says > small:last-child:nth-child(2) { display: block; }
+      &[role="menuitem"] > .says > small:last-child { display: inline; }
+      &[aria-checked="true"] { background: var(--lift); > .lucide:last-child { color: var(--ink); } }
+      @media (hover: hover) { &:hover { background: var(--lift); } }
+    }
+    .foot > p { padding: var(--space-6) var(--space-8); color: var(--faint); font-size: var(--size-small); text-wrap: pretty; }
+    .foot > .key { display: flex; justify-content: space-between; > kbd { font: inherit; } }
+  }
+  /* what was changed here, and one press more for all that begin from now on */
+  .for-new { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-12); padding-inline: var(--space-8) 0; border-block-start: 1px solid var(--line); > .button { color: var(--ink); font-weight: 500; } }
+}

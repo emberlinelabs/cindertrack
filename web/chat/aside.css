@@ -1,0 +1,18 @@
+@layer screens {
+  .aside {
+    position: absolute; inset-block-end: var(--space-12); inset-inline-end: var(--space-12); z-index: 2; display: grid; gap: var(--space-8); width: min(420px, 100% - 2 * var(--space-12)); max-height: min(560px, 100% - 2 * var(--space-12));
+    grid-template-rows: auto; padding: var(--space-12) var(--space-16); border-radius: var(--corner-tray); background: var(--over); box-shadow: var(--over-shadow); overflow: clip;
+
+    & header { display: flex; align-items: center; justify-content: space-between; margin-block: calc(-1 * var(--space-4)); margin-inline-end: calc(-1 * var(--space-8)); }
+    & h2 { color: var(--faint); font-size: var(--size-small); font-weight: 400; }
+    & h3 { font-weight: 500; overflow-wrap: anywhere; }
+    & blockquote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-inline-start: var(--space-12); border-inline-start: 1px solid var(--line-strong); color: var(--soft); overflow-wrap: anywhere; }
+    & form { display: flex; align-items: flex-end; gap: var(--space-8); }
+    & textarea { flex: 1; min-width: 0; max-height: 160px; resize: none; field-sizing: content; padding: var(--space-6) var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: none; }
+    & > p, & .works { color: var(--faint); font-size: var(--size-small); }
+    & .says { min-height: 0; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; }
+    & .prose { font-size: var(--size-app); line-height: var(--lead-app); }
+    & footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+  }
+  @media (width < 760px) { .aside { inset: auto var(--space-8) var(--space-8); width: auto; } }
+}

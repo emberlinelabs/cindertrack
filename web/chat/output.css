@@ -1,0 +1,15 @@
+@layer screens {
+  .output {
+    & .lines { max-height: 420px; overflow: auto; padding: var(--space-10) var(--space-12); border-radius: var(--corner); }
+    & pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--soft); font-size: var(--size-small); line-height: 1.58; }
+    & [data-bold] { color: var(--ink); }
+    & [data-faint], & [data-colour="black"] { color: var(--faint); }
+    & [data-colour="red"] { color: var(--minus); }
+    & [data-colour="green"] { color: var(--plus); }
+    & [data-colour="yellow"] { color: var(--code-type); }
+    & [data-colour="blue"] { color: var(--code-num); }
+    & [data-colour="violet"] { color: var(--code-key); }
+    & [data-colour="cyan"] { color: var(--code-cyan); }
+    & .none, &.none { padding: var(--space-6) var(--space-12) var(--space-8); color: var(--faint); font-size: var(--size-small); }
+  }
+}

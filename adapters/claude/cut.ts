@@ -1,0 +1,67 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+
+import { isFields, type Fields } from './acts.ts';
+import { trouble } from './asks.ts';
+
+/** What one line of a saved chat says about the item: the id of the line after which Claude is to go on, or nothing. */
+export function cutsAt(line: Fields, itemId: string, seen: { blocks: number }): string | undefined {
+  const { type, uuid, message } = line;
+  if (typeof uuid !== 'string' || line.isSidechain === true) return undefined;
+  // What was folded lives on in its summary, which stands right behind the mark.
+  if (line.isCompactSummary === true) return line.parentUuid === itemId ? uuid : undefined;
+  const content = isFields(message) && Array.isArray(message.content) ? message.content.filter(isFields) : [];
+  if (type === 'user') {
+    // A question has the id of its call before its own.
+    const callId = itemId.split('/')[0];
+    return content.some((block) => block.type === 'tool_result' && block.tool_use_id === callId) ? uuid : undefined;
+  }
+  if (type === 'system') return uuid === itemId && line.subtype !== 'compact_boundary' ? uuid : undefined;
+  if (type !== 'assistant' || !isFields(message)) return undefined;
+  const isSpeech = content.length === 1 && (content[0]!.type === 'text' || content[0]!.type === 'thinking');
+  if (uuid === itemId) return isSpeech ? uuid : undefined;
+  const [reply, index] = itemId.split('/');
+  // One reply is saved block by block, in the order it was written.
+  return message.id === reply && Number(index) === seen.blocks++ && isSpeech ? uuid : undefined;
+}
+
+export interface Cut {
+  uuid: string;
+  /** The chat was folded after this place. Claude finds it again only for a branch, not for the chat itself. */
+  isFolded: boolean;
+}
+
+/** Finds the place in the saved chat that belongs to a row of ours. It is refused rather than guessed: a wrong cut would stay unseen. */
+export async function findCut(environment: NodeJS.ProcessEnv, session: string, itemId: string): Promise<Cut> {
+  const projects = path.join(environment.CLAUDE_CONFIG_DIR ?? path.join(environment.HOME ?? environment.USERPROFILE ?? '', '.claude'), 'projects');
+  const folders = /^[\w-]+$/.test(session) && fs.existsSync(projects) ? fs.readdirSync(projects) : [];
+  const file = folders.map((folder) => path.join(projects, folder, `${session}.jsonl`)).find((one) => fs.existsSync(one));
+  if (file) {
+    const seen = { blocks: 0 };
+    let cut: Cut | undefined;
+    const input = fs.createReadStream(file, 'utf8');
+    try {
+      for await (const text of createInterface({ input, crlfDelay: Infinity })) {
+        const line = parsed(text);
+        if (!isFields(line)) continue;
+        const uuid = cut ? undefined : cutsAt(line, itemId, seen);
+        if (uuid) cut = { uuid, isFolded: false };
+        else if (cut && line.subtype === 'compact_boundary') cut.isFolded = true;
+      }
+      if (cut) return cut;
+    } finally {
+      input.destroy();
+    }
+  }
+  throw trouble('cannot-cut', 'Claude cannot go on from this place of the chat');
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // The last line may be cut off after a crash.
+    return undefined;
+  }
+}

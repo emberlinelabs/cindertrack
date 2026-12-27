@@ -1,0 +1,10 @@
+@layer screens {
+  .told {
+    margin-block: var(--space-2);
+    /* a sentence, not a name: it is read to its end, also on a phone */
+    > .act-line { padding-block: var(--space-6); color: var(--faint); .said-of { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; } }
+    > blockquote { margin-inline-start: var(--space-24); padding-block: var(--space-2) var(--space-8); font-size: var(--size-read); line-height: 1.4667; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+    > a { display: inline-block; margin-inline-start: var(--space-24); padding-block: var(--space-2) var(--space-8); font-size: var(--size-small); color: var(--soft); text-decoration: underline; }
+    > p { max-height: 420px; margin-inline-start: var(--space-24); padding: var(--space-4) 0 var(--space-8); overflow: auto; color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+}

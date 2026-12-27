@@ -1,0 +1,19 @@
+@layer screens {
+  .way-back {
+    inset: auto; inset-block-end: calc(56px + var(--safe-bottom)); inset-inline-start: var(--space-16); max-width: min(440px, calc(100vw - var(--space-32))); padding-block: var(--space-6); padding-inline: var(--space-12) var(--space-6);
+    border: 0; border-radius: var(--corner-tray); background: var(--over); color: var(--ink); box-shadow: var(--over-shadow);
+    &:popover-open {
+      display: flex; align-items: center; gap: var(--space-4);
+      transition: opacity var(--open) var(--ease-out), translate var(--open) var(--ease-out);
+      @starting-style { opacity: 0; translate: 0 8px; }
+    }
+    > span { flex: 1; min-width: 0; margin-inline-end: var(--space-6); overflow-wrap: anywhere; }
+    @media (width < 760px) { inset-block-end: calc(76px + var(--safe-bottom) + var(--keyboard, 0px)); inset-inline: var(--space-16); max-width: none; width: auto; }
+    /* over the message box, whose words one may be writing; where there is none it stays */
+    @supports (inset-block-end: anchor(--talk-foot top)) {
+      inset-block-end: calc(anchor(--talk-foot top, calc(48px + var(--safe-bottom))) + var(--space-8));
+      @media (width < 760px) { inset-block-end: calc(anchor(--talk-foot top, calc(68px + var(--safe-bottom) + var(--keyboard, 0px))) + var(--space-8)); }
+    }
+    @media (prefers-reduced-motion: reduce) { &:popover-open { translate: none; } }
+  }
+}

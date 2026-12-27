@@ -1,0 +1,260 @@
+/* The one place where a colour, a size, a face or a time is written down. DESIGN.md says what each is for. */
+@font-face { font-family: "Geist"; src: url("./fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist"; src: url("./fonts/geist-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Geist"; src: url("./fonts/geist-vietnamese.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Geist"; src: url("./fonts/geist-cyrillic.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Geist Mono"; src: url("./fonts/geist-mono-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist Mono"; src: url("./fonts/geist-mono-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Geist Mono"; src: url("./fonts/geist-mono-vietnamese.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+/* The others a person may choose: read only when they are. Each is drawn as wide as ours, so that lines break and columns stand where they did. */
+@font-face { font-family: "Hanken Grotesk"; src: url("./fonts/hanken-grotesk-latin.woff2") format("woff2"); font-weight: 100 900; size-adjust: 102.5%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Hanken Grotesk"; src: url("./fonts/hanken-grotesk-latin-ext.woff2") format("woff2"); font-weight: 100 900; size-adjust: 102.5%; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Hanken Grotesk"; src: url("./fonts/hanken-grotesk-vietnamese.woff2") format("woff2"); font-weight: 100 900; size-adjust: 102.5%; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Reddit Mono"; src: url("./fonts/reddit-mono-latin.woff2") format("woff2"); font-weight: 200 900; size-adjust: 106.67%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Reddit Mono"; src: url("./fonts/reddit-mono-latin-ext.woff2") format("woff2"); font-weight: 200 900; size-adjust: 106.67%; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Reddit Mono"; src: url("./fonts/reddit-mono-vietnamese.woff2") format("woff2"); font-weight: 200 900; size-adjust: 106.67%; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Google Sans Code"; src: url("./fonts/google-sans-code-latin.woff2") format("woff2"); font-weight: 300 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Google Sans Code"; src: url("./fonts/google-sans-code-latin-ext.woff2") format("woff2"); font-weight: 300 800; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Google Sans Code"; src: url("./fonts/google-sans-code-vietnamese.woff2") format("woff2"); font-weight: 300 800; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+/* What an agent writes in the palette Clay: read only when it is worn. Not a serif of the computer: those of a Mac that Chrome finds lack letters of Vietnamese. */
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-latin.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-latin-ext.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-vietnamese.woff2") format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-italic-latin.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-italic-latin-ext.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-italic-vietnamese.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+/* Stands in until the face is there, as wide and as high, so that nothing jumps. */
+/* Only for the letters Geist has: Arial knows Hebrew too, but at another size than the system's own face, which writes all that Geist cannot (Hebrew, Japanese, Korean, Chinese) and which the browser picks by `lang`. */
+@font-face { font-family: "Geist Fallback"; src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans"); size-adjust: 101.3%; ascent-override: 99.7%; descent-override: 28.6%; line-gap-override: 0%; unicode-range: U+0000-052F, U+1E00-1EFF, U+2000-2BFF; }
+
+/* In a layer, so that a layout may set a measure anew. */
+@layer theme {
+  /*
+   * The palette: light-dark(day, night). The others (palettes.css) replace this block and nothing else, so every name says what it is for and
+   * none says a hue. tests/rules.test.ts measures each pair that has to be read.
+   */
+  :root, [data-palette="cinder"] {
+    /* the coal and a pit in a sheet; a sheet; what lies on it; what is pressed; what one writes in; what lies over the page */
+    --low: light-dark(oklch(0.9581 0.004 65), oklch(0.1553 0.003 65));
+    --lower: light-dark(oklch(0.9361 0.004 65), oklch(0.1333 0.003 65));
+    --ground: light-dark(oklch(0.9908 0.0013 65), oklch(0.1926 0.003 65));
+    --raised: light-dark(oklch(0.9556 0.004 65), oklch(0.2286 0.004 65));
+    --lift: light-dark(oklch(0.9188 0.006 65), oklch(0.2711 0.005 65));
+    --box: light-dark(oklch(1 0 0), oklch(0.2152 0.004 65));
+    --over: light-dark(oklch(1 0 0), oklch(0.2414 0.004 65));
+    /* a hairline between areas and rows; the edge of a control */
+    --line: light-dark(oklch(0.9127 0.006 65), oklch(0.2797 0.004 65));
+    --edge: light-dark(oklch(0.5979 0.0115 65), oklch(0.5544 0.006 65));
+    /* text: what is read, what goes with it, what one looks up */
+    --ink: light-dark(oklch(0.2054 0.0025 67.7), oklch(0.9584 0.0029 84.6));
+    --soft: light-dark(oklch(0.3428 0.0066 76.2), oklch(0.8292 0.0039 80.6));
+    --faint: light-dark(oklch(0.4802 0.0108 78.2), oklch(0.7 0.0049 78.3));
+    /* fire: the one main act; the tip of the cord; the cord that is left, glowing low: heat is made of it */
+    --fire: light-dark(oklch(0.7 0.185 47), oklch(0.7247 0.1824 46.2));
+    --fire-text: light-dark(oklch(0.4924 0.1433 44), oklch(0.7247 0.1824 46.2));
+    --on-fire: light-dark(oklch(0.19 0.03 50), oklch(0.1724 0.03 53.8));
+    --tip: light-dark(oklch(0.6 0.21 40.7), oklch(0.95 0.08 76.2));
+    --cord: light-dark(oklch(0.78 0.115 58), oklch(0.55 0.16 46.2));
+    /* lines and proofs: more, less; as text, as the ground of a row, as the ground of a changed word */
+    --plus: light-dark(oklch(0.4903 0.1035 160.3), oklch(0.7984 0.1337 161.4));
+    --plus-row: light-dark(oklch(0.9401 0.0215 163.1), oklch(0.2499 0.0285 164.4));
+    --plus-word: light-dark(oklch(0.901 0.0448 161.7), oklch(0.3581 0.0563 162.6));
+    --minus: light-dark(oklch(0.5067 0.1914 12.5), oklch(0.745 0.1554 9.7));
+    --minus-row: light-dark(oklch(0.9497 0.0206 358.7), oklch(0.2287 0.0366 5.7));
+    --minus-word: light-dark(oklch(0.9182 0.046 359.2), oklch(0.3317 0.0782 6.7));
+    /* code, and what a program printed */
+    --code-key: light-dark(oklch(0.4914 0.1907 293.4), oklch(0.789 0.1244 298.9));
+    --code-val: light-dark(oklch(0.4878 0.1035 160.3), oklch(0.8311 0.1032 155.5));
+    --code-num: light-dark(oklch(0.4895 0.107 239.4), oklch(0.8192 0.0953 225.8));
+    --code-fn: light-dark(oklch(0.2054 0.0025 67.7), oklch(0.9584 0.0029 84.6));
+    --code-type: light-dark(oklch(0.4921 0.1007 86.4), oklch(0.8506 0.1303 86.7));
+    --shade: light-dark(oklch(0.24 0.015 55 / 0.16), oklch(0 0 0 / 0.55));
+  }
+
+  /* Lines of a chart, in this order and never more. Told apart by every eye, three to one on every ground; not orange, green or red, which mean something. Not part of a palette. */
+  :root {
+    --series-1: light-dark(oklch(0.46 0.14 255), oklch(0.53 0.14 255));
+    --series-2: light-dark(oklch(0.66 0.128 85), oklch(0.62 0.127 85));
+    --series-3: light-dark(oklch(0.46 0.16 345), oklch(0.53 0.16 345));
+    --series-4: light-dark(oklch(0.58 0.103 178), oklch(0.695 0.107 178));
+  }
+
+  /* Made out of the palette, so that no palette has to name them. */
+  :root, [data-palette] {
+    --low-hover: color-mix(in oklch, var(--low), var(--lift) 30%);
+    --raised-on-low: light-dark(var(--lower), var(--raised));
+    --line-strong: color-mix(in oklch, var(--line), var(--edge) 40%);
+    /* The ground of a line whose agent works; a warm one has as much of it as time is left. `--heat` is how strong it is, for all palettes, by day and by night. */
+    --glow: light-dark(color-mix(in oklab, var(--low), var(--cord) calc(var(--heat) * 0.75)), color-mix(in oklab, var(--low), var(--cord) var(--heat)));
+    /* the fifth colour of a terminal, between its blue and its green */
+    --code-cyan: color-mix(in oklab, var(--code-num), var(--plus) 45%);
+    /* the ember of the logo and of the pages of a new chat: the same fire in every palette */
+    --ember-hot: light-dark(#c2410c, #ff5a1f);
+    --ember-glow: light-dark(#ea580c, #ffc163);
+    --cord-low: color-mix(in oklab, var(--cord), var(--low) 45%);
+    --fire-hover: color-mix(in oklch, var(--fire), white 14%);
+    --fire-press: color-mix(in oklch, var(--fire), black 9%);
+  }
+
+  /* They grow with the thing: a chip, a button, a tray or a line, a sheet, what one writes in. A shape has its own (shapes/); a sample of ours among others has these. */
+  :root, [data-shape="cinder"] {
+    --corner-small: calc(5px * var(--round, 1));
+    --corner: calc(7px * var(--round, 1));
+    --corner-tray: calc(10px * var(--round, 1));
+    --corner-sheet: calc(14px * var(--round, 1));
+    --corner-box: calc(16px * var(--round, 1));
+    /* round at both ends, as the tools under the box of a new chat */
+    --corner-pill: calc(99px * var(--round, 1));
+  }
+
+  :root {
+    color-scheme: light dark;
+
+    /* turn it down here when the list is too warm */
+    --heat: 17%;
+
+    /* `--own-…` is what a person chose, with a comma behind it (frame/look.ts); where it is not there, ours stands in */
+    --face-app: var(--own-app,) var(--theme-app,) "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+    --face-talk: var(--own-talk,) var(--theme-talk,) var(--face-app);
+    --face-code: var(--own-code,) "Geist Mono", ui-monospace, Menlo, monospace;
+
+    /* rem, so that the person's own text size counts */
+    --size-small: 0.75rem;
+    --size-app: 0.875rem;
+    --size-read: 0.96875rem;
+    --size-figure: 1.25rem;
+    /* the name of it on pages that agents wrote */
+    --size-head: var(--size-figure);
+    --size-title: 2rem;
+    /* the name of the project on a new chat; its pages set it each their own way (start/homes) */
+    --size-hello: 2.375rem;
+    --lead-small: 1.3334;
+    --lead-app: 1.4286;
+    /* whole pixels at the sizes most people have: a talk of halves is measured half a pixel off */
+    --lead-read: 1.6129;
+    --lead-figure: 1.35;
+    --lead-title: 1.2;
+
+    --space-2: 2px; --space-4: 4px; --space-6: 6px; --space-8: 8px; --space-10: 10px; --space-12: 12px;
+    --space-16: 16px; --space-20: 20px; --space-24: 24px; --space-32: 32px; --space-36: 36px;
+
+    /* the coal one sees between the sheets */
+    --gap: 8px;
+    /* what the system draws over the top of the page: a phone its status bar, the window on a Mac its buttons (frame/desktop.css) */
+    --safe-top: env(safe-area-inset-top, 0px);
+    /* the stroke at the foot of a phone, which its keyboard covers; and, lying on its side, the notch: a phone tells it for both sides */
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    &[data-keyboard] { --safe-bottom: 0px; }
+    --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    /* the one line across all areas; a button; a tool; a row of any list with two lines: as high as the text a person set asks for */
+    --bar: 3.125rem;
+    --tall: 1.875rem;
+    --tool: 1.75rem;
+    --row: 2.75rem;
+    /* what is drawn: icons, a chevron, the line they are all drawn with */
+    --icon: 16px;
+    --icon-small: 12px;
+    --stroke: 1.5;
+    /* what a layout may set anew: the ground of the panel, the room at the sides of the talk, how wide a line of it gets */
+    --panel: var(--ground);
+    --side: 36px;
+    --talk: 776px;
+    /* how many letters a line of prose gets there */
+    --measure: 68ch;
+    /* what the talk is measured from when a person has it larger, or its lines further apart (chat/transcript.css) */
+    --read-is: var(--size-read);
+    --app-is: var(--size-app);
+    --lead-is: var(--lead-read);
+
+    --quick: 120ms;
+    --open: 160ms;
+    --slide: 260ms;
+    --burn: 3.6s;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-slide: cubic-bezier(0.32, 0.72, 0, 1);
+
+    --over-shadow: 0 0 0 1px var(--line-strong), 0 10px 30px var(--shade);
+    /* under what one writes in */
+    --box-shadow: 0 6px 22px color-mix(in oklab, var(--shade), transparent 45%);
+  }
+  :root[data-look="day"] { color-scheme: light; }
+  :root[data-look="night"] { color-scheme: dark; }
+
+  /* a finger: one step larger, everything one presses 44 px */
+  @media (width < 760px) {
+    :root {
+      --size-small: 0.8125rem; --size-app: 0.9375rem; --size-read: 1.0625rem; --size-title: 1.75rem;
+      --lead-small: 1.3847; --lead-app: 1.4; --lead-read: 1.5294;
+      --bar: 3.5rem; --side: 16px; --gap: 0px;
+      /* the beat of a phone, which every shape has its own of: a line of the list, one that rests, and the room between words and the work they announced */
+      --row: 3.75rem; --row-rest: 3.375rem; --to-work: var(--space-6);
+    }
+  }
+  @media (width < 760px), (pointer: coarse) {
+    /* what one writes in has 16 px, or an iPhone zooms the page, also when it lies on its side */
+    :root { --tall: 44px; --tool: 44px; --size-read: 1.0625rem; }
+  }
+}
+
+/* Tailwind, for arranging things in place: its own colours, sizes, faces, corners and shadows are gone, only these are left. */
+@theme inline {
+  --color-*: initial;
+  --color-low: var(--low);
+  --color-low-hover: var(--low-hover);
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-glow: var(--glow);
+  --color-lift: var(--lift);
+  --color-box: var(--box);
+  --color-over: var(--over);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-fire: var(--fire);
+  --color-fire-text: var(--fire-text);
+  --color-on-fire: var(--on-fire);
+  --color-plus: var(--plus);
+  --color-minus: var(--minus);
+
+  --font-*: initial;
+  --font-app: var(--face-app);
+  --font-talk: var(--face-talk);
+  --font-code: var(--face-code);
+
+  --text-*: initial;
+  --text-small: var(--size-small);
+  --text-small--line-height: var(--lead-small);
+  --text-app: var(--size-app);
+  --text-app--line-height: var(--lead-app);
+  --text-read: var(--size-read);
+  --text-read--line-height: var(--lead-read);
+  --text-figure: var(--size-figure);
+  --text-figure--line-height: var(--lead-figure);
+  --text-title: var(--size-title);
+  --text-title--line-height: var(--lead-title);
+
+  --font-weight-*: initial;
+  --font-weight-plain: 400;
+  --font-weight-name: 500;
+  --font-weight-strong: 600;
+
+  --radius-*: initial;
+  --radius-small: var(--corner-small);
+  --radius-control: var(--corner);
+  --radius-tray: var(--corner-tray);
+  --radius-sheet: var(--corner-sheet);
+  --radius-box: var(--corner-box);
+
+  --shadow-*: initial;
+  --shadow-over: var(--over-shadow);
+
+  --ease-*: initial;
+  --animate-*: initial;
+
+  --breakpoint-*: initial;
+  --breakpoint-desk: 760px;
+  --breakpoint-wide: 1180px;
+}

@@ -1,0 +1,236 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { AgentEvent } from '../../../protocol/events.ts';
+import { faultsOf } from '../../testkit/suite.ts';
+import { diffOf } from '../acts.ts';
+import { follow, newCourse, type Course, type Happening } from '../events.ts';
+import type { Profile } from '../profile.ts';
+import { antigravity } from '../profiles/antigravity.ts';
+import { dsh } from '../profiles/dsh.ts';
+import { opencode } from '../profiles/opencode.ts';
+
+/** Follows a written sequence. A bare object is an update of the session. */
+function told(profile: Profile, ...steps: object[]): AgentEvent[] {
+  let course: Course = newCourse('r');
+  const all: AgentEvent[] = [];
+  for (const step of steps) {
+    const happening = ('type' in step ? { at: 1, ...step } : { type: 'update', update: step, at: 1 }) as Happening;
+    const before = structuredClone(course);
+    const [next, events] = follow(course, happening, profile);
+    assert.deepEqual(course, before, 'a course was changed');
+    course = next;
+    all.push(...events);
+  }
+  return all;
+}
+const begin = { type: 'begin', person: { id: 'm1', text: 'hi', files: [] } };
+const over = { type: 'over', how: 'done' };
+const words = (text: string, more = {}) => ({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text }, ...more });
+const thought = (text: string, more = {}) => ({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text }, ...more });
+const call = (toolCallId: string, more = {}) => ({ sessionUpdate: 'tool_call', toolCallId, title: 'a label', kind: 'execute', status: 'in_progress', rawInput: { command: 'ls' }, ...more });
+const update = (toolCallId: string, more = {}) => ({ sessionUpdate: 'tool_call_update', toolCallId, ...more });
+const acts = (events: AgentEvent[]) => events.flatMap((event) => (event.type === 'act' ? [event] : []));
+const texts = (events: AgentEvent[]) => {
+  const rows = new Map<string, string>();
+  for (const event of events) if ((event.type === 'words' && event.who === 'agent') || event.type === 'thought') rows.set(event.itemId, (rows.get(event.itemId) ?? '') + event.add);
+  return [...rows.values()];
+};
+const sound = (events: AgentEvent[]) => assert.deepEqual(faultsOf(events), []);
+
+test('a call of OpenCode that runs code is named by the tools that are in it', () => {
+  const nameOf = (code: string) => {
+    const [last] = acts(told(opencode, begin, call('a', { name: 'execute', title: 'execute', kind: 'other', status: 'pending', rawInput: {} }), update('a', { status: 'completed', rawInput: { code } }), over)).slice(-1);
+    return last!.act.kind === 'other' && last!.act.name;
+  };
+  assert.equal(nameOf('const goal = await tools.cindertrack.goal_open({ title: "Faster", wish: "tools.docs.no(" });\nreturn goal'), 'cindertrack.goal_open');
+  assert.equal(nameOf('return tools["team-docs"]["find_page"]({ q: 1 })'), 'team-docs.find_page');
+  assert.equal(nameOf('await Promise.all([tools.docs.lookup({}), tools.docs.lookup({}), tools.read({ path: "a" })])'), 'docs.lookup, read');
+  assert.equal(nameOf('return 1 + 1'), 'execute');
+});
+
+test('words without a name begin a new row when something else came between, but not for a title or the context', () => {
+  const title = { sessionUpdate: 'session_info_update', title: 'x' };
+  const events = told(antigravity, begin, words('caf'), title, { sessionUpdate: 'usage_update', used: 5, size: 10 }, words('é'), call('a'), update('a', { status: 'completed' }), words('rain'), over);
+  sound(events);
+  assert.deepEqual(texts(events), ['café', 'rain']);
+});
+
+test('thoughts and words under one name are two rows', () => {
+  const events = told(dsh, begin, thought('Hm', { messageId: 'x' }), words('Ja', { messageId: 'x' }), over);
+  sound(events);
+  assert.deepEqual(texts(events), ['Hm', 'Ja']);
+});
+
+test('a call that is repeated in an odd order is one act and is told only when something changed', () => {
+  const events = told(dsh, begin, call('a'), call('a', { status: 'pending' }), call('a'), update('a', { status: 'completed' }), call('a', { status: 'completed' }), over);
+  sound(events);
+  assert.deepEqual(acts(events).map((act) => act.state), ['running', 'ok']);
+});
+
+test('an id that comes again after its end is a new act, and late news of an old one is nothing', () => {
+  const events = told(dsh, begin, call('call_0'), update('call_0', { status: 'completed' }), over, { type: 'begin' }, update('call_0', { status: 'completed' }), call('call_0'), update('call_0', { status: 'failed' }), over);
+  sound(events);
+  assert.deepEqual(acts(events).map((act) => act.state), ['running', 'ok', 'running', 'failed']);
+  assert.equal(new Set(acts(events).map((act) => act.itemId)).size, 2);
+});
+
+test('a call waits until it says what it does', () => {
+  const events = told(opencode, begin, call('a', { status: 'pending', rawInput: { cwd: '/x' } }), update('a', { status: 'in_progress', rawInput: { command: 'ls -l', cwd: '/x' } }), update('a', { status: 'completed', content: [{ type: 'content', content: { type: 'text', text: 'x' } }], rawOutput: { metadata: { exit: 2 } } }), over);
+  const act = { kind: 'run', command: 'ls -l', folder: '/x' };
+  assert.deepEqual(acts(events).map(({ act: one, state, output }) => ({ act: one, state, output })), [{ act, state: 'running', output: undefined }, { act, state: 'ok', output: { text: 'x', exitCode: 2 } }]);
+});
+
+test('a call that never ended ends with its turn and says that nobody knows', () => {
+  const [, last] = acts(told(opencode, begin, call('a'), over));
+  assert.equal(last!.state, 'failed');
+  assert.match(last!.output!.text!, /never said/);
+});
+
+test('a refused call is refused though the agent calls it failed', () => {
+  const events = told(opencode, begin, call('a'), { type: 'refused', callId: 'a' }, update('a', { status: 'failed' }), over);
+  sound(events);
+  assert.equal(acts(events).at(-1)!.state, 'refused');
+  assert.match(events.find((event) => event.type === 'said')!.text, /stopped at your refusal/);
+  // With words it goes on.
+  const goesOn = told(opencode, begin, call('a'), { type: 'refused', callId: 'a', hears: true }, update('a', { status: 'failed' }), over);
+  assert.equal(goesOn.some((event) => event.type === 'said'), false);
+});
+
+test('an agent that goes on after a refusal did not stop at it', () => {
+  const events = told(dsh, begin, call('a'), { type: 'refused', callId: 'a' }, update('a', { status: 'failed' }), words('Then not'), over);
+  assert.equal(events.some((event) => event.type === 'said'), false);
+});
+
+test('what comes with no turn open is a turn the agent began', () => {
+  const events = told(opencode, begin, words('a'), over, words('It has ended'), over);
+  sound(events);
+  assert.deepEqual(events.flatMap((event) => (event.type === 'turn-began' ? [event.woken ?? false] : [])), [false, true]);
+});
+
+const child = { _meta: { 'opencode/child-session': { id: 'ses_c', title: 'look' } } };
+const helper = [
+  call('h', { kind: 'think', rawInput: { description: 'look', prompt: 'look around' } }),
+  { type: 'aside', aside: { type: 'child', session: 'ses_c', title: 'look', state: 'working' } },
+  update('h', { status: 'completed', rawOutput: { metadata: { status: 'running', sessionID: 'ses_c' } } }),
+];
+const childOver = (state: string) => ({ type: 'aside', aside: { type: 'child', session: 'ses_c', title: 'look', state } });
+
+test('a helper works on after the turn: its act stays open, its work is its own, and its end is told', () => {
+  const events = told(opencode, begin, ...helper, words('B'), over, words('Ch', child), call('ses_c:1', child), childOver('ok'));
+  assert.deepEqual(faultsOf(events, true), []);
+  const [first] = acts(events);
+  assert.equal(first!.act.kind, 'helper');
+  assert.deepEqual(events.flatMap((event) => (event.type === 'background' ? [event.items.map((item) => item.itemId)] : [])), [[first!.itemId], []]);
+  assert.equal(events.filter((event) => event.type === 'turn-began').length, 1);
+  for (const event of events) if ((event.type === 'words' && event.add === 'Ch') || (event.type === 'act' && event.act.kind === 'run')) assert.equal(event.parent, first!.itemId);
+  assert.equal(acts(events).findLast((act) => act.itemId === first!.itemId)!.state, 'ok');
+});
+
+test('a helper that was done before its call came back is not kept in the background', () => {
+  const [first, created, back] = helper;
+  const events = told(opencode, begin, first!, created!, childOver('ok'), back!, over);
+  assert.deepEqual(faultsOf(events, true), []);
+  assert.equal(events.some((event) => event.type === 'background'), false);
+});
+
+test('a later round of a helper is in the background again', () => {
+  const events = told(opencode, begin, ...helper, over, childOver('ok'), childOver('working'), childOver('failed'));
+  assert.deepEqual(faultsOf(events, true), []);
+  assert.deepEqual(events.flatMap((event) => (event.type === 'background' ? [event.items.length] : [])), [1, 0, 1, 0]);
+});
+
+test('the to-do list is one act that ends with the turn', () => {
+  const plan = (status: string) => ({ sessionUpdate: 'plan', entries: [{ content: 'one', status, priority: 'low' }] });
+  const events = told(opencode, begin, plan('in_progress'), plan('completed'), over);
+  sound(events);
+  assert.deepEqual(acts(events).map(({ act, state }) => [act.kind === 'plan' && act.steps[0]!.state, state]), [['doing', 'running'], ['done', 'running'], ['done', 'ok']]);
+});
+
+test('the context: 0 is not known yet, and without a size the last one holds', () => {
+  const used = (now: number, size?: number) => ({ sessionUpdate: 'usage_update', used: now, size });
+  const events = told(antigravity, begin, used(0, 100), used(20, 100), used(30), used(30, 100), over);
+  assert.deepEqual(events.flatMap((event) => (event.type === 'used' ? [event.context] : [])), [{ used: 20, size: 100 }, { used: 30, size: 100 }]);
+});
+
+test('folding: who wanted it, and that it failed', () => {
+  const folded = (status: string, more = {}) => ({ sessionUpdate: 'compaction_update', compactionId: 'c', status, ...more });
+  const reasons = told(opencode, { type: 'begin', folding: true }, folded('completed'), over, begin, folded('completed'), folded('failed', { error: 'too short' }), over)
+    .flatMap((event) => (event.type === 'folded' ? [event.reason] : event.type === 'said' ? [event.text] : []));
+  assert.deepEqual(reasons, ['person', 'full', 'too short']);
+  const course = told(opencode, begin, folded('in_progress'), folded('completed'), folded('in_progress'), folded('failed'), over);
+  assert.deepEqual(course.flatMap((event) => (event.type === 'folding' ? [String(event.on)] : event.type === 'folded' ? ['folded'] : [])), ['true', 'folded', 'true', 'false']);
+});
+
+test('what the agent still knows after folding comes whole or in pieces, and never from the time before', () => {
+  const text = (words: string) => ({ type: 'text', text: words });
+  const folded = (status: string, more = {}) => ({ sessionUpdate: 'compaction_update', compactionId: 'c', status, ...more });
+  const piece = (words: string) => ({ sessionUpdate: 'compaction_summary_chunk', compactionId: 'c', content: text(words) });
+  const summaries = told(
+    opencode, begin, folded('in_progress'), piece('The '), piece('ring'), folded('completed'), folded('completed'),
+    piece('lost'), folded('failed'), folded('completed', { summary: [text('Whole')] }), over,
+  ).flatMap((event) => (event.type === 'folded' ? [event.summary] : []));
+  assert.deepEqual(summaries, ['The ring', undefined, 'Whole']);
+});
+
+test('news nobody knows is kept as an act of its name, and the turn goes on', () => {
+  const events = told(opencode, begin, { sessionUpdate: 'hologram', height: 3 }, words('a'), over);
+  sound(events);
+  assert.deepEqual(acts(events)[0]!.act, { kind: 'other', name: 'hologram', input: { height: 3 } });
+});
+
+const actFor = (profile: Profile, more: object) => acts(told(profile, begin, call('a', more)))[0]!;
+
+test('acts of each agent by its own field names', () => {
+  const as = (title: string, rawInput: object) => actFor(dsh, { title, kind: 'other', rawInput }).act;
+  assert.deepEqual(as('bash', { command: 'ls', description: 'lists' }), { kind: 'run', command: 'ls', note: 'lists' });
+  assert.deepEqual(as('read', { file_path: '/a', offset: 5, limit: 10 }), { kind: 'read', path: '/a', from: 5, to: 14 });
+  assert.deepEqual(as('grep', { pattern: 'x', path: '/a' }), { kind: 'search', query: 'x', where: '/a' });
+  assert.deepEqual(as('web_fetch', { url: 'https://a.b' }), { kind: 'fetch', address: 'https://a.b' });
+  assert.deepEqual(as('subagent', { description: 'look', prompt: 'look around' }), { kind: 'helper', title: 'look', wish: 'look around' });
+  assert.deepEqual(as('todo_write', { todos: [{ content: 'one', status: 'pending' }] }), { kind: 'plan', steps: [{ text: 'one', state: 'open' }] });
+  assert.deepEqual(as('edit', { file_path: '/a', old_string: 'x', new_string: 'y' }), { kind: 'change', files: [{ path: '/a', how: 'edit', diff: '@@ -1,1 +1,1 @@\n-x\n+y', added: 1, removed: 1 }] });
+  assert.deepEqual(as('teleport', { to: 'x' }), { kind: 'other', name: 'teleport', input: { to: 'x' } });
+  const agy = (name: string, args: object) => actFor(antigravity, { name, args, rawInput: undefined, kind: 'other' }).act;
+  assert.deepEqual(agy('run_command', { CommandLine: 'ls', Cwd: '/x' }), { kind: 'run', command: 'ls', folder: '/x' });
+  assert.equal(agy('write_file', { Path: '/a', Content: 'x' }).kind, 'change');
+  const diff = actFor(opencode, { kind: 'edit', rawInput: { path: '/a' }, content: [{ type: 'diff', path: '/a', oldText: null, newText: 'x\n' }] });
+  assert.deepEqual(diff.act, { kind: 'change', files: [{ path: '/a', how: 'new', diff: '@@ -0,0 +1,1 @@\n+x', added: 1, removed: 0 }] });
+});
+
+test('OpenCode writes a file unasked: that it was not there before stands only in its result', () => {
+  const write = (says: string) => {
+    const place = { locations: [{ path: '/p/a.txt' }] };
+    const events = told(
+      opencode, begin, call('a', { name: 'write', title: 'write', kind: 'edit', status: 'pending', locations: [], rawInput: {} }),
+      update('a', { status: 'in_progress', kind: 'edit', title: 'write', ...place, rawInput: { path: 'a.txt', content: 'x' } }),
+      update('a', { status: 'completed', ...place, content: [{ type: 'content', content: { type: 'text', text: says } }], rawOutput: { metadata: { truncated: false } } }), over,
+    );
+    return acts(events).map(({ act }) => (act.kind === 'change' ? act.files.map((file) => file.how) : act.kind));
+  };
+  assert.deepEqual(write('Created file successfully: a.txt'), [['edit'], ['new']]);
+  assert.deepEqual(write('Wrote file successfully: a.txt'), [['edit'], ['edit']]);
+});
+
+test('notes for the model are taken out of a result, and long ones are cut without cutting a letter', () => {
+  const result = (text: string) => [{ type: 'content', content: { type: 'text', text } }];
+  const [, done] = acts(told(antigravity, begin, call('a'), update('a', { status: 'failed', content: result('Created At: 1\nCompleted At: 2\nCommand exited with code 3\nout'), rawOutput: {} })));
+  assert.deepEqual(done!.output, { text: 'out', exitCode: 3 });
+  const [, long] = acts(told(dsh, begin, call('a'), update('a', { status: 'completed', content: result(`x${'🌧'.repeat(50_000)}`) })));
+  assert.ok(long!.output!.text!.length < 66_000 && long!.output!.cut! > 30_000);
+  assert.ok(long!.output!.text!.isWellFormed());
+});
+
+test('diffOf: one hunk with three lines around it', () => {
+  assert.deepEqual(diffOf('1\n2\n3\n4\n5\n6\n7\n8\n9\n', '1\n2\n3\n4\nX\nY\n6\n7\n8\n9\n'), { diff: '@@ -2,7 +2,8 @@\n 2\n 3\n 4\n-5\n+X\n+Y\n 6\n 7\n 8', added: 2, removed: 1 });
+  assert.deepEqual(diffOf('a', 'a'), { diff: '', added: 0, removed: 0 });
+});
+
+test('retries are one line that changes, and a goal is told as one', () => {
+  const meta = (_meta: object) => ({ sessionUpdate: 'session_info_update', _meta });
+  const events = told(opencode, begin, meta({ 'opencode/retry': { attempt: 2, error: { message: 'busy' } } }), meta({ 'opencode/retry': null }), meta({ 'opencode/retry': { attempt: 3 } }), meta({ 'opencode/goal': { objective: 'make it', status: 'paused', reason: 'tired' } }), over);
+  const said = events.flatMap((event) => (event.type === 'said' ? [event] : []));
+  assert.equal(said.length, 2);
+  assert.equal(new Set(said.map((one) => one.itemId)).size, 1);
+  assert.deepEqual(events.find((event) => event.type === 'native-goal'), { type: 'native-goal', text: 'make it', state: 'paused', reason: 'tired' });
+});

@@ -1,0 +1,65 @@
+@layer screens {
+  .turn-fold .wrong { margin-inline-start: var(--space-8); color: var(--minus); }
+
+  /* its sign stands in the column of the signs under it */
+  .turn-fold .fold > button { color: var(--faint); > .lucide { margin-inline: var(--space-2); } }
+
+  /* what a turn has changed is a thing of its own: a tray with the sum in its head */
+  .turn-files {
+    margin-block: var(--space-12) var(--space-4); border: 1px solid var(--line); border-radius: var(--corner-tray); overflow: clip; font-size: var(--size-app);
+
+    > header {
+      display: flex; align-items: baseline; gap: var(--space-10); padding: var(--space-8) var(--space-16); background: var(--raised);
+      > b { font-weight: 500; }
+      > a { position: relative; margin-inline-start: auto; color: var(--soft); &::after { content: ""; position: absolute; inset: -12px 0; } @media (hover: hover) { &:hover { color: var(--ink); } } }
+    }
+    > p { padding-block: var(--space-4); }
+    /* a single file fills its tray; as high as a finger needs, for this rule beats the one of a phone */
+    > p:first-child:has(> :only-child) { padding-block: 0; > * { min-height: 44px; } }
+    > .others {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); padding: var(--space-8) var(--space-16); color: var(--soft); font-size: var(--size-small); outline-offset: -2px;
+      > span { text-wrap: balance; }
+      > .lucide { flex: none; color: var(--faint); &:dir(rtl) { scale: -1 1; } }
+      &:not(:first-child) { border-block-start: 1px solid var(--line); }
+      @media (hover: hover) { &:hover { color: var(--ink); } }
+    }
+    > p > :is(button, a) {
+      display: grid; grid-template-columns: 18px auto minmax(0, 1fr) auto 12px; align-content: center; align-items: baseline; column-gap: var(--space-8); width: 100%; min-height: 30px; padding-inline: var(--space-16); text-align: start; outline-offset: -2px;
+      > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      > small { overflow: hidden; color: var(--faint); font-size: var(--size-small); text-overflow: ellipsis; white-space: nowrap; }
+      > :is(.lucide, .file-sign) { align-self: center; }
+      > .lucide { color: var(--faint); transition: rotate var(--quick) var(--ease-out); &:dir(rtl) { scale: -1 1; } }
+      &[aria-expanded="true"] { > bdi { font-weight: 500; } > .lucide { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } } }
+      &[data-how="delete"] > bdi { text-decoration: line-through; }
+      &.more { display: block; color: var(--faint); font-size: var(--size-small); }
+      @media (hover: hover) { &:hover { background: var(--raised); } }
+      &:active { background: var(--lift); }
+    }
+    > .one { border-block-start: 1px solid var(--line); background: var(--low); overflow: clip; }
+  }
+
+  .mark-line {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--space-8); padding-block: var(--space-8); color: var(--soft); font-size: var(--size-app); line-height: var(--lead-app);
+
+    & > svg { --icon: 14px; justify-self: center; height: 1lh; color: var(--faint); }
+    & p { max-width: var(--measure); overflow-wrap: anywhere; }
+    & span { display: block; color: var(--faint); font-size: var(--size-small); white-space: pre-wrap; }
+    & button {
+      position: relative; max-width: var(--measure); padding-inline-end: var(--space-20); color: inherit; text-align: start; overflow-wrap: anywhere;
+      /* It takes no room in the line, so it never stands alone in the next one. */
+      > svg { display: inline; vertical-align: -1px; margin-inline: var(--space-4) calc(-1 * var(--space-16)); color: var(--faint); transition: rotate var(--quick); &:dir(rtl) { scale: -1 1; } }
+      &[aria-expanded="true"] > svg { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
+      @media (hover: hover) { &:hover { color: var(--ink); } }
+      @media (pointer: coarse) { &::after { content: ''; position: absolute; inset: -12px 0; } }
+    }
+    &:is([data-how="failed"], [data-how="lost"]) > svg { color: var(--minus); }
+  }
+
+  /* Under the words of the line, where there is room for that. */
+  .folded > .prose { padding-block: var(--space-4) var(--space-12); color: var(--soft); @media (width >= 760px) { margin-inline-start: var(--space-24); } }
+
+  @media (width < 760px), (pointer: coarse) {
+    .turn-files > p > :is(button, a) { min-height: 44px; }
+    .turn-files > .others { padding-block: var(--space-12); }
+  }
+}

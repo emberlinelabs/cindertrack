@@ -1,0 +1,18 @@
+@layer screens {
+  /* Cinder Track and Ember Bend (CinderTrack): the drawn track and, over it, the fire. The component places both canvases;
+     until it has, and where the greeting and the message box leave no room for a track, the page stays plain. */
+  .home-track {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .home-track canvas {
+    position: absolute;
+  }
+
+  .home-track:not([data-track]) canvas {
+    display: none;
+  }
+}

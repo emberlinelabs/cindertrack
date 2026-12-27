@@ -1,0 +1,197 @@
+@layer screens {
+  /* Ember Horizon (HorizonSky): the edge of a planet across the whole page, set just above the box, and the
+     ember sun half behind it where the local hour puts it (data-sky, --sun-x). The rim is brightest at the sun and dies
+     away along the curve. The first sky of a page load plays the sunrise (data-sunrise). Everything is still but the sun,
+     which breathes, and the stars of a dark theme, which twinkle. */
+  .horizon-sky {
+    --limb-y: calc(var(--box-top, 60%) - 3.25rem);
+    --sun-size: 8.5rem;
+    --sun-sink: 50%;
+    --sky-light: 1;
+    --star-light: 0.5;
+    --sun-core: color-mix(in oklab, var(--ember-glow) 80%, white);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+
+    /* The name of the project stands on the planet, over the box: the sky is left to the sun. */
+    @media (width >= 760px) {
+      --limb-y: calc(var(--box-top, 60%) - 8rem);
+      --sun-size: 12rem;
+    }
+  }
+
+  [data-night] .horizon-sky {
+    --sun-core: color-mix(in oklab, var(--ember-glow) 22%, white);
+  }
+
+  .horizon-sky[data-sky="day"] {
+    --sun-sink: 58%;
+    --star-light: 0.25;
+  }
+
+  /* The sun is under the edge; its light still reaches over. */
+  .horizon-sky[data-sky="night"] {
+    --sun-sink: 34%;
+    --sky-light: 0.6;
+    --star-light: 0.9;
+  }
+
+  .horizon-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        ellipse 66cqw 58cqh at var(--sun-x) calc(var(--limb-y) + var(--sun-drop)),
+        color-mix(in oklab, var(--ember-glow) 18%, transparent),
+        color-mix(in oklab, var(--ember-hot) 9%, transparent) 40%,
+        transparent 78%
+      ),
+      radial-gradient(
+        circle calc(160cqw + 7rem) at 50% calc(var(--limb-y) + 160cqw),
+        color-mix(in oklab, var(--ember-hot) 20%, transparent) calc(100% - 7rem),
+        color-mix(in oklab, var(--ember-hot) 7%, transparent) calc(100% - 4.5rem),
+        transparent
+      );
+    opacity: var(--sky-light);
+  }
+
+  [data-night] .horizon-glow {
+    background:
+      radial-gradient(
+        ellipse 66cqw 58cqh at var(--sun-x) calc(var(--limb-y) + var(--sun-drop)),
+        color-mix(in oklab, var(--ember-glow) 26%, transparent),
+        color-mix(in oklab, var(--ember-hot) 17%, transparent) 40%,
+        transparent 78%
+      ),
+      radial-gradient(
+        circle calc(160cqw + 7rem) at 50% calc(var(--limb-y) + 160cqw),
+        color-mix(in oklab, var(--ember-hot) 34%, transparent) calc(100% - 7rem),
+        color-mix(in oklab, var(--ember-hot) 11%, transparent) calc(100% - 4.5rem),
+        transparent
+      );
+  }
+
+  .horizon-sun {
+    position: absolute;
+    top: calc(var(--limb-y) + var(--sun-drop));
+    left: var(--sun-x);
+    width: var(--sun-size);
+    height: var(--sun-size);
+    translate: -50% calc(var(--sun-sink) * -1);
+    scale: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      var(--sun-core) 0 19%,
+      color-mix(in oklab, var(--ember-glow) 72%, transparent) 25%,
+      color-mix(in oklab, var(--ember-hot) 26%, transparent) 54%,
+      transparent
+    );
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: horizon-sun-breathe 9s ease-in-out infinite alternate;
+    }
+  }
+
+  /* A disc in the light of the sun, and over it (::before) one a little smaller in the page"s own colour: what stays of
+     the first is the lit rim. The page"s colour must be what lies behind the sky (--background in every layout). */
+  .horizon-planet {
+    position: absolute;
+    top: var(--limb-y);
+    left: -110cqw;
+    width: 320cqw;
+    height: 320cqw;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle 52cqw at calc(110cqw + var(--sun-x)) var(--sun-drop),
+      var(--sun-core),
+      var(--ember-glow) 18%,
+      var(--ember-hot) 52%,
+      color-mix(in oklab, var(--ember-hot) 32%, var(--ground))
+    );
+  }
+
+  .horizon-planet::before {
+    content: "";
+    position: absolute;
+    inset: 1.5px;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse 80cqw 60cqh at calc(110cqw + var(--sun-x)) 0,
+      color-mix(in oklab, var(--ember-hot) 9%, var(--ground)),
+      var(--ground)
+    );
+  }
+
+  .horizon-stars {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  [data-night] .horizon-stars {
+    opacity: var(--star-light);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: horizon-stars-twinkle 7s ease-in-out infinite alternate;
+    }
+  }
+
+  [data-night] .horizon-stars:nth-child(2) {
+    animation-delay: -7s;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .horizon-sky[data-sunrise] .horizon-planet {
+      animation: horizon-planet-rise 1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    .horizon-sky[data-sunrise] .horizon-glow {
+      animation: horizon-light-in 1.4s ease-out 0.15s backwards;
+    }
+
+    .horizon-sky[data-sunrise] .horizon-sun {
+      animation:
+        horizon-sun-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards,
+        horizon-sun-breathe 9s ease-in-out 1.5s infinite alternate;
+    }
+
+    .home:has(.horizon-sky[data-sunrise]) .home-hello h1 {
+      animation: horizon-greeting-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+    }
+  }
+
+  @keyframes horizon-sun-breathe {
+    from { scale: 1; }
+    to { scale: 1.09; }
+  }
+
+  @keyframes horizon-stars-twinkle {
+    from { opacity: var(--star-light); }
+    to { opacity: calc(var(--star-light) * 0.45); }
+  }
+
+  @keyframes horizon-planet-rise {
+    from { translate: 0 2.5rem; }
+  }
+
+  @keyframes horizon-light-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes horizon-sun-rise {
+    from { translate: -50% 25%; }
+  }
+
+  @keyframes horizon-greeting-in {
+    from { opacity: 0; translate: 0 0.5rem; }
+  }
+}

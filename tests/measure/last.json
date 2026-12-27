@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-25",
+  "computer": "Apple M5",
+  "load": 16,
+  "runs": 1,
+  "numbers": {
+    "start": 597.1,
+    "list-first": 2832.4,
+    "list-again": 942.5,
+    "long-chat": 294.9,
+    "word": 134,
+    "letter": 16.9,
+    "frame": 16.8,
+    "find": 118.2,
+    "silence": 106.6,
+    "delete": 739,
+    "clearing": 45.6,
+    "memory-core": 223.8,
+    "memory-runner": 66.4,
+    "memory-page": 271.2,
+    "rest-processor": 0.6,
+    "rest-writes": 1,
+    "line-hour": 72.2
+  }
+}

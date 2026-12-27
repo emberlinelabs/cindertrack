@@ -1,0 +1,15 @@
+@layer screens {
+  .surface-mention {
+    display: flex; align-items: center; gap: var(--space-8); min-height: max(40px, var(--tall)); padding-inline: var(--space-12); border: 1px solid var(--line); border-radius: var(--corner); transition: background-color var(--quick);
+    > .lucide { color: var(--faint); }
+    > bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    > small { flex: none; color: var(--faint); font-size: var(--size-small); }
+    &[aria-current] { background: var(--raised); }
+    @media (hover: hover) { &:hover { background: var(--low-hover); transition-duration: 0s; } }
+  }
+  .surface-tab {
+    max-width: 160px;
+    > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  .surface-opened:not(:has(.made > *)) { min-height: 320px; }
+}

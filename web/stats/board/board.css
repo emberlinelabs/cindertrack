@@ -1,0 +1,144 @@
+@layer screens {
+  /* Each measure has one colour, on its figure, in the course over time and nowhere else. */
+  .board, .board [data-of] { --of: var(--series-4); }
+  .board { [data-of="price"] { --of: var(--series-2); } [data-of="tokens"] { --of: var(--series-3); } :is([data-of="chats"], [data-of="turns"]) { --of: var(--series-1); } }
+  .board {
+    container: board / inline-size; margin-block-start: var(--space-20); --under: var(--ground);
+    path, line { vector-effect: non-scaling-stroke; }
+    .course { fill: none; stroke: var(--of); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .under-it { fill: var(--of); fill-opacity: 0.14; stroke: none; }
+    h2 > small { margin-inline-start: var(--space-4); color: var(--faint); font-size: inherit; font-weight: 400; }
+    > .stats-main + .figures { margin-block-start: var(--space-12); }
+  }
+
+  .figures {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10);
+    > div {
+      position: relative; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; padding: var(--space-12) var(--space-16) 44px; border: 1px solid var(--line); border-radius: var(--corner-tray);
+      > dt { display: flex; align-items: center; gap: var(--space-8); color: var(--soft); &::before { content: ""; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--of); } }
+      > dd {
+        display: contents;
+        > b { font-size: var(--size-figure); line-height: var(--lead-figure); font-weight: 600; font-variant-numeric: proportional-nums; white-space: nowrap; }
+        > small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
+      }
+      > svg { position: absolute; inset-inline: 0; inset-block-end: 0; inline-size: 100%; block-size: 2rem; overflow: visible; &:dir(rtl) { transform: scaleX(-1); } }
+    }
+    @container board (width >= 640px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .stats .over-time {
+    margin-block-start: var(--space-24);
+    > header { align-items: start; padding-block-end: var(--space-16); }
+    h2 { font-weight: 400; color: var(--soft); > b { display: block; color: var(--ink); font-size: var(--size-figure); line-height: var(--lead-figure); font-weight: 600; font-variant-numeric: proportional-nums; } }
+    > .plot {
+      position: relative; block-size: 200px; touch-action: pan-y; outline-offset: var(--space-4);
+      > svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; &:dir(rtl) { transform: scaleX(-1); } }
+      line { stroke: var(--line); stroke-width: 1; }
+      > .scale { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 1fr; pointer-events: none; }
+      small { justify-self: start; align-self: start; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+      /* over the curve a number of the axis is still to be read */
+      > .scale > small { padding-inline-end: var(--space-4); background: var(--under); }
+      > .here {
+        position: absolute; inset-block: 0; inline-size: 1px; background: var(--edge); pointer-events: none;
+        > i { position: absolute; inset-inline-start: -4px; inline-size: 9px; block-size: 9px; margin-block-start: -4.5px; border-radius: 50%; background: var(--of); box-shadow: 0 0 0 2px var(--under); }
+        > span { position: absolute; inset-block-start: 0; inset-inline-start: var(--space-10); display: grid; padding: var(--space-6) var(--space-10); border-radius: var(--corner); background: var(--over); box-shadow: var(--over-shadow); white-space: nowrap; > b { font-weight: 500; } }
+        &[data-side="end"] > span { inset-inline: auto var(--space-10); }
+      }
+    }
+    > .day-marks { display: flex; justify-content: space-between; gap: var(--space-8); margin-block-start: var(--space-6); > small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap; } }
+  }
+
+  .day-open { display: flex; align-items: center; min-block-size: var(--tall); margin-block-start: var(--space-4); > p { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+  .plot[data-opens] { cursor: pointer; }
+
+  /* beside what used it, where there is room; else under it */
+  .board-parts {
+    display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--space-36);
+    @container board (width >= 940px) { grid-template-columns: minmax(0, 1fr) 320px; }
+  }
+
+  .activity {
+    > header { row-gap: 0; > output { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+    .weeks-of-days {
+      display: flex; gap: var(--space-10); max-inline-size: 340px;
+      > p { display: grid; grid-template-rows: repeat(7, 1fr); flex: none; > small { align-self: center; color: var(--faint); font-size: var(--size-small); line-height: 1; } > :nth-child(2) { grid-row: 3; } > :nth-child(3) { grid-row: 5; } }
+      > svg { flex: 1; min-inline-size: 0; outline-offset: var(--space-4); &:dir(rtl) { transform: scaleX(-1); } }
+    }
+    /* as warm as agents worked long on that day: the heat of the list, in four steps */
+    [data-level] { fill: light-dark(var(--lift), var(--raised)); }
+    [data-level="1"] { fill: color-mix(in oklab, var(--cord) 35%, var(--under)); } [data-level="2"] { fill: color-mix(in oklab, var(--cord) 58%, var(--under)); } [data-level="3"] { fill: color-mix(in oklab, var(--cord) 80%, var(--under)); } [data-level="4"] { fill: var(--cord); }
+    [data-here] { stroke: var(--ink); stroke-width: 1.5; }
+    > .levels { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); max-inline-size: 340px; margin-block-start: var(--space-6); > svg { inline-size: 56px; } > small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+    > dl {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block-start: var(--space-16);
+      > div { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); min-block-size: var(--tall); padding-block: var(--space-8); border-block-start: 1px solid var(--line); }
+      > .large { grid-column: auto; display: block; border: 0; padding-block: 0 var(--space-12); }
+      dt { flex: none; color: var(--soft); }
+      dd { min-inline-size: 0; text-align: end; > small { margin-inline-start: var(--space-8); color: var(--faint); font-size: var(--size-small); } > a { display: inline-block; max-inline-size: 100%; overflow: hidden; vertical-align: bottom; text-overflow: ellipsis; white-space: nowrap; @media (hover: hover) { &:hover { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } } } }
+      > .large > dd { text-align: start; > b { display: block; font-size: var(--size-figure); line-height: var(--lead-figure); font-weight: 600; font-variant-numeric: proportional-nums; } > small { margin: 0; } }
+    }
+  }
+  .by-what > header > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-12); margin-inline-end: auto; > small { color: var(--faint); font-size: var(--size-small); } }
+  .by-what > header:has(> p) > h2 { margin-inline-end: 0; }
+  .how-counted { margin-block-start: var(--space-24); p { max-inline-size: 68ch; color: var(--faint); text-wrap: pretty; } p + p { margin-block-start: var(--space-8); } }
+
+  .used-table {
+    container: used / inline-size;
+    table { inline-size: 100%; border-collapse: collapse; }
+    caption, thead th:first-child > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: clip; clip-path: inset(50%); }
+    th { font-weight: 400; text-align: start; }
+    thead {
+      color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small);
+      button { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 1.5rem; border-radius: var(--corner); white-space: nowrap; @media (hover: hover) { &:hover { color: var(--ink); } } }
+      [aria-sort] > button { color: var(--ink); font-weight: 500; }
+      th:not(:first-child) { padding-inline-start: var(--space-20); text-align: end; }
+    }
+    td { inline-size: 1%; padding-inline-start: var(--space-20); color: var(--soft); text-align: end; white-space: nowrap; &[data-by] { color: var(--ink); font-weight: 500; } }
+    tbody {
+      tr { border-block-start: 1px solid var(--line); }
+      th, td { block-size: 2.5rem; padding-block: var(--space-6); }
+      th {
+        max-inline-size: 0; inline-size: 100%;
+        > :is(a, button) { display: flex; align-items: center; max-inline-size: 100%; min-block-size: var(--space-24); text-align: start; border-radius: var(--corner); }
+        bdi { display: block; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .logo { display: inline-block; vertical-align: -3px; margin-inline-end: var(--space-6); }
+        @media (hover: hover) { > :is(a, button):hover { text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } }
+        /* the bar alone: an agent's mark before a name is one too */
+        > svg { display: block; inline-size: 100%; block-size: 3px; margin-block-start: var(--space-4); }
+      }
+    }
+    small { display: block; overflow: hidden; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+    rect { fill: var(--edge); rx: 1.5px; }
+    > .button { margin-block-start: var(--space-4); margin-inline-start: calc(-1 * var(--space-10)); }
+
+    /* no room for columns: their heads stand over the table to sort by, the number it is sorted by beside the name, and the others under it with their names */
+    @container used (width < 560px) {
+      table, tbody { display: block; }
+      thead { display: block; > tr { display: flex; column-gap: var(--space-4); overflow-x: auto; scrollbar-width: none; } th:not(:first-child) { flex: none; padding: 0; > button { padding-inline: var(--space-8); border-radius: var(--corner); } &[data-by] > button { background: var(--lift); color: var(--ink); } } th:first-child { position: absolute; } }
+      tbody {
+        tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-12); padding-block: var(--space-8); }
+        th, td { block-size: auto; padding: 0; }
+        th { flex: 1 1 100%; max-inline-size: 100%; inline-size: auto; }
+        tr:has([data-by]) > th { flex: 1 1 0; min-inline-size: 60%; }
+        td { inline-size: auto; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); order: 1; }
+        td[data-by] { order: 0; margin-inline-start: auto; color: var(--ink); font-size: inherit; line-height: inherit; }
+        td:not([data-by])[data-name]::before { content: attr(data-name) " "; }
+        th > svg { margin-block: var(--space-6) var(--space-2); }
+        th bdi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+        /* what follows begins a line of its own */
+        tr:has([data-by])::after { content: ""; flex: 0 0 100%; order: 0; }
+      }
+    }
+  }
+  /* in the panel: from edge to edge as its other pages, and no page with a name of its own */
+  .stats.stats-beside {
+    max-inline-size: none; padding: var(--space-8) var(--space-16) calc(var(--space-36) + var(--safe-bottom));
+    > header { row-gap: var(--space-6); > h2 { min-inline-size: 0; max-inline-size: 100%; margin-inline-end: auto; overflow: hidden; font-size: var(--size-read); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } > p { flex: 1 1 100%; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+    > .board { margin-block-start: var(--space-12); --under: var(--panel); > .stats-note { margin-block: 0 var(--space-12); } }
+    .stats-main { margin-block-end: var(--space-4); color: var(--ink); font-weight: 500; }
+  }
+  @media (width < 760px), (pointer: coarse) {
+    .used-table { thead button { min-block-size: 44px; } tbody th > :is(a, button) { min-block-size: 44px; } }
+    .activity > dl > div:not(.large) { min-block-size: 44px; }
+  }
+}

@@ -1,0 +1,13 @@
+@layer screens {
+  .over.beside {
+    /* what will run is seen in full before it does */
+    .command { display: grid; justify-items: start; row-gap: 0; height: auto; padding-block: var(--space-6); > code { max-width: min(360px, 78vw); color: var(--faint); font-size: var(--size-small); white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; } }
+    .none { max-width: 260px; padding: var(--space-4) var(--space-8); color: var(--faint); font-size: var(--size-small); text-wrap: pretty; }
+    .further-folders { padding-inline: var(--space-8) 0; max-width: min(360px, 78vw); > li { justify-content: space-between; } }
+    .page {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); padding: var(--space-4);
+      > input { flex: 1; min-width: min(240px, 60vw); height: var(--tall); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); &[aria-invalid] { border-color: var(--minus); } }
+      > p { width: 100%; max-width: 260px; color: var(--minus); font-size: var(--size-small); }
+    }
+  }
+}

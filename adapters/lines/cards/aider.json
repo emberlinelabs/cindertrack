@@ -1,0 +1,48 @@
+{
+  "name": "aider",
+  "label": "Aider",
+  "speaks": "text",
+  "untried": true,
+  "program": ["aider"],
+  "install": {"command": "python -m pip install aider-install && aider-install", "address": "https://aider.chat/docs/install.html"},
+  "environment": {"AIDER_ANALYTICS": "false"},
+  "signIn": {
+    "command": "export OPENAI_API_KEY=…",
+    "keys": ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "XAI_API_KEY"],
+    "says": ["API key"]
+  },
+  "begin": [
+    {"put": "message-file", "as": ["--message-file", "{}"]},
+    "--no-pretty",
+    "--no-fancy-input",
+    "--no-check-update",
+    "--no-show-release-notes",
+    "--no-gitignore",
+    "--no-auto-commits",
+    "--no-dirty-commits",
+    {"put": "permission"},
+    {"put": "model", "as": ["--model", "{}"]},
+    {"put": "effort", "as": ["--reasoning-effort", "{}"]},
+    {"put": "scratch", "as": ["--chat-history-file", "{}/chat.md", "--input-history-file", "{}/input"]}
+  ],
+  "permissions": {
+    "edits": ["--yes-always", "--no-suggest-shell-commands"],
+    "free": ["--yes-always"],
+    "read": ["--dry-run", "--yes-always", "--no-suggest-shell-commands"]
+  },
+  "helpers": "none",
+  "drop": [
+    "Aider v",
+    "Main model:",
+    "Weak model:",
+    "Editor model:",
+    "Model:",
+    "Git repo:",
+    "Repo-map:",
+    "Tokens:",
+    "Cost:",
+    "Warning: Input is not a terminal"
+  ],
+  "asks": ["don't ask again"],
+  "places": {"project": {"instructions": ["CONVENTIONS.md"]}}
+}

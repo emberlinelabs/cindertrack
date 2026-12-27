@@ -1,0 +1,8 @@
+@layer screens {
+  .later {
+    display: grid; min-width: 260px;
+    > .own { display: flex; align-items: center; gap: var(--space-6); margin-block-start: var(--space-4); padding: var(--space-6) var(--space-4) var(--space-2); border-block-start: 1px solid var(--line-strong); }
+    input { flex: 1; min-width: 0; height: var(--tall); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); }
+    @media (hover: hover) { > button:hover { background: var(--lift); } }
+  }
+}

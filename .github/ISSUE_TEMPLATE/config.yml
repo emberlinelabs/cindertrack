@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security hole
+    url: https://github.com/emberlinelabs/cindertrack/security/policy
+    about: Please report it privately and not as an issue.

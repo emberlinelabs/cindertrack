@@ -1,0 +1,5 @@
+@layer screens {
+  .apart {
+    .switch { padding: var(--space-6) var(--inset) var(--space-10); > small { white-space: pre-line; } }
+  }
+}

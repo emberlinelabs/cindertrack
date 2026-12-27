@@ -1,0 +1,32 @@
+# Several agents
+
+Each chat has an agent of its own, and they all work at the same time. The list on the left sorts them by who needs you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../pictures/list-night.webp">
+  <img src="../pictures/list-day.webp" alt="The list of chats: two that await a decision, two that run, one of them with its subagents opened, and older ones below.">
+</picture>
+
+**Awaiting decision** comes first, then **Running**, then what has ended and you have not seen. `N` takes you to the question that has waited longest.
+
+## Choose who does it
+
+Press the name of the agent in the message box. There you choose the agent, its model and how much effort it takes. In a chat that has begun, another agent can go on from where the first one stopped.
+
+An agent that is missing: **Settings**, **Add an agent**.
+
+## Keep them out of each other's way
+
+Two agents in one folder write into the same files. Give each chat **A folder of its own** when you begin it. [Changes and Git](git.md) says how their work comes together again.
+
+## Let an agent call others
+
+Ask for it: "Have two subagents look for mistakes in this, one of them Codex." The subagents stand under their chat, in the list and at the end of the talk, where you can open or stop each of them. Who may call whom is set under **Settings**, **How it works**, **Give work to other agents**.
+
+## Keep an eye on the plan
+
+At the foot of the list stands how much of your plan is used. Open it for all agents, or **Usage** in the settings for the days before. Under **How it works** you can set a share of the week at which a goal or a chat stops and asks you.
+
+## Two at a glance
+
+**Open a second chat beside this one** stands at the top of a chat. **All goals** shows those of every project, by who needs you.

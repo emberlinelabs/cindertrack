@@ -1,0 +1,35 @@
+/* Several chats with the same words. The parts of all of them stand on the same lines; on a phone one fills the width and the next one shows its edge. */
+@layer screens {
+  .compare-page {
+    display: flex; flex-direction: column; min-height: 100%;
+    > .notice { margin: var(--space-12) var(--space-16) 0; }
+  }
+  .compare {
+    display: grid; flex: 1; grid-auto-columns: minmax(300px, 1fr); grid-auto-flow: column; grid-template-rows: auto auto minmax(160px, 1fr) auto; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  }
+  .compare-one {
+    display: grid; grid-row: 1 / -1; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; min-width: 0; scroll-snap-align: start;
+    & + & { border-inline-start: 1px solid var(--line); }
+    > header { display: flex; align-items: center; gap: var(--space-8); min-width: 0; padding: var(--space-12) var(--space-16) var(--space-6); > [role="status"] { flex: none; margin-inline-start: auto; color: var(--faint); font-size: var(--size-small); } }
+    h2 { min-width: 0; overflow: hidden; font-size: var(--size-read); font-weight: 600; line-height: var(--lead-read); text-overflow: ellipsis; white-space: nowrap; }
+    > dl {
+      display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-4) var(--space-12); align-content: start; padding: var(--space-6) var(--space-16) var(--space-12); font-size: var(--size-small); line-height: var(--lead-small);
+      dt { color: var(--faint); }
+      dd { overflow-wrap: anywhere; > a { text-decoration: underline; text-underline-offset: 3px; } }
+    }
+    > .compare-answer { min-width: 0; padding: var(--space-12) var(--space-16); overflow-wrap: anywhere; border-block-start: 1px solid var(--line); }
+    > .compare-take { min-width: 0; }
+  }
+  .list-compared {
+    position: relative; display: flex; align-items: center;
+    > .list-helpers { position: absolute; inset-inline-start: 0; width: var(--space-32); padding: 0; }
+    > a {
+      display: flex; align-items: center; gap: var(--space-6); width: 100%; min-height: 28px; padding-inline: var(--space-32) var(--space-8); border-radius: var(--corner); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small);
+      > svg { width: 14px; height: 14px; }
+      @media (hover: hover) { &:hover { background: var(--low-hover); color: var(--ink); } }
+      &[aria-current] { color: var(--ink); }
+    }
+  }
+  @media (width < 760px) { .compare { grid-auto-columns: calc(100% - var(--space-32)); scroll-snap-type: x mandatory; } }
+  @media (width < 760px), (pointer: coarse) { .list-compared > a { min-height: 44px; } }
+}

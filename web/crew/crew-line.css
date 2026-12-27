@@ -1,0 +1,11 @@
+@layer screens {
+  .crew-line {
+    display: flex; align-items: center; gap: var(--space-8); width: calc(100% - 2 * var(--side)); max-width: calc(var(--talk) - 2 * var(--side)); min-height: var(--tall); margin-inline: auto; color: var(--soft); font-size: var(--size-small);
+    > p { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--space-10); min-width: 0; }
+    /* its words end where those of the talk do */
+    .button { margin-inline-end: calc(-1 * var(--space-8)); }
+    > .folder-left { flex: 1; justify-content: space-between; }
+    /* on the page of a helper no box follows, and the edge of the phone is next */
+    .talk-foot > &:last-child { margin-block-end: var(--safe-bottom); }
+  }
+}

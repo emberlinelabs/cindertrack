@@ -1,0 +1,18 @@
+@layer screens {
+  .diff-view {
+    font-family: var(--face-code); font-size: var(--size-small); font-weight: 400; line-height: 1.25rem;
+
+    & .ln { display: grid; grid-template-columns: 36px 16px minmax(0, 1fr); }
+    & .ln > i { font-style: normal; color: var(--faint); text-align: end; padding-inline-end: var(--space-8); user-select: none; }
+    & .ln > u { text-decoration: none; color: var(--faint); text-align: center; user-select: none; }
+    & .ln > code { font-size: inherit; white-space: pre-wrap; overflow-wrap: anywhere; padding-inline: var(--space-2) var(--space-8); tab-size: 2; }
+    & [data-kind="plus"] { background: var(--plus-row); box-shadow: inset 3px 0 var(--plus); }
+    & [data-kind="minus"] { background: var(--minus-row); box-shadow: inset 3px 0 var(--minus); }
+    & [data-kind="plus"] > :is(i, u) { color: var(--plus); }
+    & [data-kind="minus"] > :is(i, u) { color: var(--minus); }
+    & mark { color: inherit; border-radius: 3px; padding-inline: var(--space-2); margin-inline: calc(-1 * var(--space-2)); }
+    & [data-kind="plus"] mark { background: var(--plus-word); }
+    & [data-kind="minus"] mark { background: var(--minus-word); }
+    & .skip { display: flex; align-items: center; gap: var(--space-12); min-height: 26px; padding-inline: var(--space-20) var(--space-12); color: var(--faint); font-family: var(--face-app); }
+  }
+}

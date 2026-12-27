@@ -1,0 +1,56 @@
+@layer screens {
+  .prose {
+    font-size: var(--size-read); line-height: var(--lead-read); overflow-wrap: anywhere;
+
+    & > * + *, & li > * + * { margin-block-start: var(--space-8); }
+    & :is(p, h3, h4, ul, ol, blockquote) { max-width: var(--measure); }
+    & p { text-wrap: pretty; }
+    & :is(h3, h4) { font-weight: 600; text-wrap: balance; }
+    & > :is(h3, h4):not(:first-child) { margin-block-start: var(--space-20); }
+    /* a block of its own has more room round it than one paragraph from the next */
+    & :is(.code, blockquote):not(:first-child), & :is(.code, blockquote) + :not(h3, h4) { margin-block-start: var(--space-12); }
+    & strong { font-weight: 600; }
+
+    & :is(ul, ol) { padding-inline-start: var(--space-24); }
+    & ul { list-style: disc; }
+    & ol { list-style: decimal; }
+    & li + li { margin-block-start: var(--space-4); }
+    & .contains-task-list { list-style: none; padding-inline-start: 0; }
+    & .task-list-item input { margin-inline-end: var(--space-8); vertical-align: -0.1em; }
+
+    & blockquote { color: var(--soft); padding-inline-start: var(--space-16); border-inline-start: 1px solid var(--line-strong); }
+    & hr { border: 0; border-block-start: 1px solid var(--line); margin-block: var(--space-16); }
+
+    & :not(pre) > code { padding: var(--space-2) var(--space-6); border-radius: var(--corner); background: var(--raised); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    /* one sign is enough: the line under it and its colour say that it leads somewhere */
+    & a code { padding: 0; background: none; }
+    & a { color: var(--code-num); text-decoration: underline; text-decoration-color: var(--faint); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    & .path > [aria-hidden] { margin-inline-end: var(--space-4); white-space: nowrap; user-select: none; }
+    & .path .file-sign { --icon: 1em; width: auto; vertical-align: -0.125em; }
+    & .host { display: inline-block; color: var(--faint); font-size: var(--size-small); }
+
+    /* where the columns fill the room to the point only their lines can say that there are more */
+    & .sideways { --reach: var(--space-36); overflow-x: auto; overscroll-behavior-x: contain; margin-block: var(--space-8) var(--space-12); font-size: var(--size-app); line-height: var(--lead-app); }
+    & table { width: 100%; border-collapse: collapse; }
+    & th { font-weight: 400; color: var(--faint); font-size: var(--size-small); text-align: start; padding-block: var(--space-4) var(--space-6); white-space: nowrap; }
+    & td { border-block-start: 1px solid var(--line); padding-block: var(--space-6); vertical-align: baseline; }
+    & :is(th, td) { padding-inline-end: var(--space-24); min-width: max(9ch, var(--room) + var(--space-24)); overflow-wrap: break-word; }
+    & :is(th, td):last-child { padding-inline-end: 0; }
+    & [data-ends] { text-align: end; }
+    & [data-middle] { text-align: center; }
+
+    & .shown { display: block; border-radius: var(--corner-tray); overflow: clip; border: 1px solid var(--line); max-width: 100%; }
+    & .shown img { max-width: 100%; max-height: 360px; }
+    & .strange { color: var(--faint); font-size: var(--size-small); text-align: start; & u { text-decoration-color: var(--line-strong); text-underline-offset: 3px; } }
+
+    @media (hover: hover) {
+      & a:hover { text-decoration-color: var(--ink); }
+      & .strange:hover { color: var(--ink); }
+    }
+    @media (width < 760px), (pointer: coarse) {
+      /* a finger is wider than a line of text, which stays as it is */
+      & :is(a, .strange) { position: relative; }
+      & :is(a, .strange)::after { content: ""; position: absolute; inset: calc((1lh - 46px) / 2) 0; }
+    }
+  }
+}

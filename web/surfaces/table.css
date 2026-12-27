@@ -1,0 +1,30 @@
+@layer screens {
+  .surface-table {
+    min-width: 0;
+    > header {
+      display: flex; align-items: center; gap: var(--space-12); margin-block-end: var(--space-8);
+      > input { flex: 0 1 260px; min-width: 0; height: max(1.875rem, var(--tall)); padding-inline: var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: none; &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); } }
+      > span { color: var(--faint); font-size: var(--size-small); white-space: nowrap; }
+    }
+    > .sideways { overflow: auto; border-radius: var(--corner); &[data-long] { max-height: min(440px, 60dvh); overflow-anchor: none; } }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; &[data-long] { table-layout: fixed; } }
+    caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* the head stays while the rows pass under it */
+    th { position: sticky; inset-block-start: 0; z-index: 1; padding: 0; background: var(--surface-ground, var(--ground)); border-block-end: 1px solid var(--line-strong); text-align: start; font-weight: 400; }
+    th > button {
+      display: flex; align-items: center; gap: var(--space-4); width: 100%; min-height: max(30px, var(--tall)); padding-inline-end: var(--space-16); color: var(--faint); font-size: var(--size-small); white-space: nowrap;
+      > span.small { width: var(--icon-small); }
+      &:focus-visible { outline-offset: -2px; }
+      @media (hover: hover) { &:hover { color: var(--ink); } }
+    }
+    th[aria-sort] > button { color: var(--ink); font-weight: 500; }
+    td { height: 2rem; padding-block: var(--space-6); padding-inline: 0 var(--space-16); border-block-end: 1px solid var(--line); vertical-align: baseline; overflow-wrap: anywhere; }
+    tr[aria-hidden] > td { height: auto; padding: 0; border: 0; }
+    [data-long] td { padding-block: 0; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    :is(td, th):last-child, th:last-child > button { padding-inline-end: var(--space-4); }
+    td[data-number] { text-align: end; }
+    th[data-number] > button { flex-direction: row-reverse; }
+    @media (hover: hover) { tbody tr:not([aria-hidden]):hover { background: var(--low-hover); } }
+  }
+  :is([data-in="panel"], [data-in="full"]) .surface-table > .sideways[data-long] { max-height: max(320px, 100dvh - 260px); }
+}

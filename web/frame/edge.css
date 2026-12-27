@@ -1,0 +1,13 @@
+@layer parts {
+  .edge {
+    position: relative; z-index: 3; width: var(--space-8); margin-inline: calc(-1 * var(--space-4)); cursor: col-resize; touch-action: none; outline: 0;
+    &::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 3px; width: 1px; background: var(--edge); opacity: 0; transition: opacity var(--quick); }
+    &[data-area="list"] { grid-area: talk; justify-self: start; }
+    &[data-area="panel"] { grid-area: panel; justify-self: start; }
+    /* a finger takes hold of more than a line */
+    @media (pointer: coarse) { &::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); } }
+    @media (hover: hover) { &:hover::after { opacity: 1; transition-delay: 120ms; } }
+    &:focus-visible::after, [data-dragged] &:active::after { opacity: 1; background: var(--fire-text); }
+  }
+  [data-dragged] { cursor: col-resize; user-select: none; iframe { pointer-events: none; } }
+}

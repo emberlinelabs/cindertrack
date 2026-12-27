@@ -1,0 +1,21 @@
+@layer screens {
+  .surface-log {
+    min-width: 0;
+    > p { margin-block-end: var(--space-4); color: var(--soft); font-size: var(--size-small); }
+    > div { position: relative; > .button { position: absolute; inset-block-end: var(--space-8); inset-inline-end: var(--space-16); box-shadow: var(--over-shadow); background: var(--over); } }
+    pre {
+      max-height: 320px; overflow: auto; overscroll-behavior: contain; padding: var(--space-10) var(--space-12); border-radius: var(--corner); background: var(--raised); color: var(--soft);
+      font-size: var(--size-small); line-height: 1.58; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
+      > button { display: block; min-height: var(--tall); margin-block-end: var(--space-6); color: var(--faint); font-family: var(--face-app); text-decoration: underline; text-underline-offset: 3px; }
+    }
+    .block { display: block; }
+    [data-bold] { color: var(--ink); }
+    [data-faint], [data-colour="black"] { color: var(--faint); }
+    [data-colour="red"] { color: var(--minus); }
+    [data-colour="green"] { color: var(--plus); }
+    [data-colour="yellow"] { color: var(--code-type); }
+    [data-colour="blue"] { color: var(--code-num); }
+    [data-colour="violet"] { color: var(--code-key); }
+    [data-colour="cyan"] { color: var(--code-cyan); }
+  }
+}

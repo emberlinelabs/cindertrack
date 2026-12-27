@@ -1,0 +1,64 @@
+/* What was asked, in `beside`: it stays while one reads its answer. What stands in chat/ is `inline`, where it is a thing on the right that goes with the text. */
+@layer layouts {
+  [data-layout="beside"] {
+    /* it lies over the words: a button without a ground would let them through */
+    .transcript > .to-end .button { background: var(--over); }
+
+    /* it is over its own rows only */
+    .transcript [data-kind="head"] { position: sticky; inset-block-start: 0; z-index: 1; }
+    .transcript [data-kind="head"]:not(:has([data-stays])) { position: static; }
+    /* over a keyboard, over a question or on its side it would take up to half of what is left to read */
+    @container talk-read (height < 380px) { .transcript [data-kind="head"] { position: static; } }
+    .head-words {
+      grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-24); justify-items: stretch; align-items: baseline; padding-block: var(--space-12); padding-inline: var(--space-16); background: var(--raised); line-height: 1.4667;
+      h2 { max-width: none; padding: 0; border-radius: 0; background: none; }
+      .step { display: grid; justify-items: end; padding: 0; > * { grid-area: 1 / 1; } > .ways { display: flex; align-items: center; margin-block: calc(-1 * var(--space-6)); margin-inline-end: calc(-1 * var(--space-6)); --icon: 14px; } > .more { grid-column: 2; margin-inline-end: calc(-1 * var(--space-6)); } }
+      .step[data-pinned] > .ways ~ time, .step:not([data-pinned]) > .ways { visibility: hidden; }
+      [data-cut] { -webkit-line-clamp: 4; }
+      /* What goes under it fades away over the height of a line. Only what has begun to go under: a row in its own place is read as any other. */
+      &:has(> [data-pinned])::after { content: ""; position: absolute; inset: 100% 0 auto; height: var(--space-24); background: linear-gradient(var(--ground), transparent); pointer-events: none; opacity: 0; animation: goes-under linear both; animation-timeline: --turn; animation-range: exit-crossing 0px exit-crossing var(--space-24); }
+    }
+    /* the words begin on the left here, and so does what went with them; the time stays in the box */
+    .head-words[data-wordless] h2 { position: static; max-height: none; clip-path: none; .all { display: block; } }
+    .went-with { justify-items: start; > .with-words { justify-content: start; max-width: 100%; } > .step { display: none; } }
+    /* The same thing as the message box at the other end. Its row is ground: what goes under it is seen neither over it nor in its corners. */
+    @media (width >= 760px) {
+      .transcript [data-kind="head"] { padding-block: var(--space-12); background: var(--ground); }
+      .head-words { border: 1px solid var(--line); border-radius: var(--corner-box); }
+      /* As wide while it waits as with its arrows later, or the words would break anew. shortcut: Chinese needs 13rem, give it that when somebody sees a line jump there. */
+      .head-words > .step { min-width: 10.5rem; }
+    }
+    /* A band from edge to edge: a phone has no room for a second edge. */
+    @media (width < 760px) {
+      /* the band has a fade of its own */
+      .transcript > .page::before { content: none; }
+      .transcript [data-kind="head"] { max-width: none; width: 100%; }
+      /* what was just sent stands within the last row, which has sides */
+      .transcript .last > [data-kind="head"] { width: auto; margin-inline: calc(-1 * var(--side)); }
+      .went-with { padding-block: var(--space-10); }
+      /* by the row's own mark, not `head + …`: see chat/transcript.css */
+      .transcript [data-after="head"]:not([data-kind="fold"], [data-kind="attached"]) { padding-block-start: var(--space-12); }
+      .head-words {
+        grid-template-columns: minmax(0, 1fr); padding-block: var(--space-12) var(--space-6);
+        h2 { font-weight: 500; }
+        [data-cut] { -webkit-line-clamp: 3; }
+        .step { grid-template-columns: 1fr auto; justify-items: stretch; }
+        .ways { margin-block: 0; margin-inline: calc(-1 * var(--space-6)); > :first-child { margin-inline-end: auto; } }
+      }
+      /* It stands still by its lower end, so that nothing moves: its words go with the page, and once they are gone one line of them lies over what is
+         under them. Where the browser cannot tell when that is, all of it stays as on a desk. */
+      @supports (animation-timeline: view()) {
+        .transcript [data-kind="head"]:has(> [data-brief]) { inset-block-start: calc(50px - var(--tall-head, 50px)); }
+        .head-words[data-brief] {
+          .step { position: relative; }
+          .brief {
+            position: absolute; inset-block: calc(-1 * var(--space-12)) 0; inset-inline: 0 44px; display: block; padding-block-start: var(--space-12); background: var(--raised); color: var(--ink); font-size: var(--size-read); font-weight: 500; text-align: start;
+            animation: comes-over linear both; animation-timeline: --turn; animation-range: exit-crossing calc(var(--tall-head, 50px) - 50px) exit-crossing calc(var(--tall-head, 50px) - 26px);
+            > bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          }
+          &:has(> [data-pinned])::after { animation-range: exit-crossing calc(var(--tall-head, 50px) - 50px) exit-crossing calc(var(--tall-head, 50px) - 26px); }
+        }
+      }
+    }
+  }
+}

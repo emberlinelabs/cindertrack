@@ -1,0 +1,91 @@
+@layer screens {
+  .act-line {
+    /* what one looks up stands right behind the words, and not at the far edge */
+    display: grid; grid-template-columns: 16px minmax(0, max-content) auto auto; justify-content: start; column-gap: var(--space-8); align-content: center; align-items: baseline; width: calc(100% + 2 * var(--space-8));
+    /* the room over and under it is its own: a least height gives none to a line that takes two */
+    min-height: 28px; margin-inline: calc(-1 * var(--space-8)); padding: var(--space-4) var(--space-8); border-radius: var(--corner);
+    color: var(--soft); text-align: start; font-size: var(--size-app); line-height: var(--lead-app);
+    transition: background-color var(--quick);
+
+    & > :first-child { align-self: center; justify-self: center; }
+    /* as high as the first line, so that it stands beside that one, also where there are two */
+    & > .lucide { --icon: 14px; align-self: start; height: 1lh; color: var(--faint); }
+    & .said-of { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* a long command is cut where it ends, also in a line from right to left, and what stands behind it is not */
+    & .said-of:has(> code) { display: flex; align-items: baseline; white-space: pre; > :is(code, .gist) { min-width: 0; overflow: hidden; text-overflow: ellipsis; } > .gist { flex-shrink: 100; } }
+    /* what was done stands behind what runs, in a quieter ink */
+    & .gist, & .gist code { color: var(--faint); }
+    & .end { display: flex; align-items: center; gap: var(--space-10); color: var(--faint); font-size: var(--size-small); white-space: nowrap; &:empty { display: none; } }
+    & .waits { color: var(--fire-text); }
+    &[data-tone="live"] { color: var(--ink); }
+    &[data-tone="failed"] > .lucide, & .why { color: var(--minus); }
+    @media (hover: hover) { &:hover { background: var(--raised); color: var(--ink); transition-duration: 0s; } }
+    &:active { background: var(--lift); }
+  }
+  /* between the words of the talk a line is read, and has one face; code is code in an open group */
+  [data-row]:not([data-in-run]) > .act-row > .act-line code { font: inherit; }
+  /* what went well is the second line of the words over it */
+  [data-row] > .act-row > .act-line[data-tone="quiet"] {
+    min-height: 28px; color: var(--faint);
+
+    & > .small { transition: rotate var(--quick) var(--ease-out); &:dir(rtl) { scale: -1 1; } @media (prefers-reduced-motion: reduce) { transition: none; } }
+    &[aria-expanded="true"] > .small { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
+    @media (hover: hover) { &:hover { color: var(--ink); } }
+    /* a finger gets its height without the line growing */
+    @media (width < 760px), (pointer: coarse) { position: relative; &::after { content: ''; position: absolute; inset: -8px 0; } }
+  }
+  .act-row {
+    & .why-line { margin-inline-start: var(--space-24); padding-block-end: var(--space-4); color: var(--faint); font: 400 var(--size-small) / 1.5 var(--face-code); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    & .inside { margin-block: var(--space-2) var(--space-8); margin-inline: var(--space-24) 0; border-radius: var(--corner); background: var(--low); overflow: clip; }
+    /* its tools lie over it, and not over what stays at the top of the page */
+    & .inside { position: relative; isolation: isolate; }
+    & .inside :is(.copy, .open-file) { --icon: 14px; }
+    & .open-file { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; display: grid; place-items: center; width: var(--tool); height: var(--tool); color: var(--faint); border-radius: var(--corner); }
+    @media (hover: hover) { & .open-file { opacity: 0; } & .inside:hover .open-file, & .open-file:focus-visible { opacity: 1; } & .open-file:hover { color: var(--ink); background: var(--lift); } }
+    & .inside > .copy { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; }
+    /* code runs from left to right everywhere: its tools stand where its lines end */
+    & .inside:dir(rtl) > .copy, & .inside:dir(rtl) .open-file { inset-inline: var(--space-2) auto; }
+    & .inside > .copy ~ .output .lines { padding-inline-end: calc(var(--tool) + var(--space-4)); }
+    & .inside .code { font-size: var(--size-small); }
+    & .inside .code > pre { max-height: 420px; }
+    & .code + .output .lines { padding-block-start: 0; }
+    & .note { padding: var(--space-8) var(--space-12) 0; color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; }
+    & .note a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+    & .raw { padding: var(--space-2) var(--space-4); > .button { color: var(--faint); font-size: var(--size-small); } > .code { margin-block-start: var(--space-4); } }
+    & .file + .file { border-block-start: 1px solid var(--line); }
+    & dl { padding: var(--space-8) var(--space-12); font-size: var(--size-small); line-height: 1.5; }
+    & dl > div { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); column-gap: var(--space-12); }
+    & dt { color: var(--faint); }
+    & dd { color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--face-code); max-height: 240px; overflow-y: auto; }
+
+    & .made { display: flex; flex-wrap: wrap; gap: var(--space-8); margin: var(--space-2) 0 var(--space-8); margin-inline-start: var(--space-24); }
+    & .made button { border-radius: var(--corner); overflow: clip; border: 1px solid var(--line); }
+    & .made img { display: block; height: 132px; max-width: 240px; object-fit: cover; }
+    & .made[data-small] { gap: var(--space-6); > button { min-width: 64px; height: 64px; color: var(--soft); font-size: var(--size-small); } img { width: 64px; height: 100%; } @media (width < 760px) { > button { min-width: 60px; height: 60px; } img { width: 60px; } } }
+  }
+
+  .act-file {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding-inline: var(--space-12); min-height: 32px;
+    color: var(--faint); font-size: var(--size-small);
+
+    & a { display: inline-flex; gap: var(--space-8); min-width: 0; min-height: inherit; align-items: center; color: var(--ink); font-size: var(--size-app); overflow: hidden; white-space: nowrap; }
+    & a span { color: var(--faint); font-size: var(--size-small); overflow: hidden; text-overflow: ellipsis; }
+    @media (hover: hover) { & a:hover bdi { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); } }
+  }
+
+  /* the way to all the lines of something long */
+  .rest { display: block; width: 100%; padding: var(--space-6) var(--space-12) var(--space-8); color: var(--faint); font: 400 var(--size-small) / 1.4 var(--face-app); text-align: start; }
+  @media (hover: hover) { .rest:hover { color: var(--ink); } }
+
+  @media (width < 760px), (pointer: coarse) {
+    .act-line, .act-file { min-height: 44px; }
+    .rest { min-height: 44px; }
+    /* as low as the line it becomes when it is through, so that nothing moves then; a finger gets its height all the same */
+    [data-row]:not([data-in-run]) > .act-row > .act-line[data-tone="live"] { position: relative; min-height: 2.125rem; &::after { content: ''; position: absolute; inset: -5px 0; } }
+  }
+  @media (width < 760px) {
+    /* two lines fit into the height a finger needs, so what a run is summed up in is seen there too */
+    .act-line .said-of:has(> .summed) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+    .act-row :is(.inside, .made, .why-line) { margin-inline-start: 0; }
+  }
+}

@@ -1,0 +1,121 @@
+/* A chat is lit by what is left of its heat: at work it lies on glowing ground, warm it fades, then it is ash. As it stands here it is the line of `inline`; layouts/list.css has what `beside` does differently. */
+@layer screens {
+  .chat-line {
+    position: relative; border-radius: var(--corner-tray); border-block: 1px solid transparent; background-clip: padding-box; -webkit-touch-callout: none; transition: background-color var(--slide);
+    > a {
+      display: grid; grid-template: "logo name name" auto "logo under time" auto / 16px minmax(0, 1fr) auto; column-gap: var(--space-10); align-content: center;
+      height: var(--row); padding-inline: var(--space-12) var(--space-10); border-radius: inherit; outline: 0; user-select: none;
+      &:focus-visible { outline: 2px solid var(--fire-text); outline-offset: -2px; }
+      > :is(.logo, .marked) { grid-area: logo; place-self: center; }
+    }
+    b {
+      display: flex; align-items: center; grid-area: name; min-width: 0; color: var(--ink); font-weight: 400; line-height: 1.25rem;
+      > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .under {
+      grid-area: under; display: flex; gap: var(--space-6); min-width: 0; color: var(--faint); font-size: var(--size-small); line-height: 1.0625rem; white-space: nowrap;
+      > :is(.where, .on-machine) { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+      > .on-machine { max-width: 40%; }
+      > em {
+        min-width: 0; color: var(--soft); font-style: normal; overflow: hidden; text-overflow: ellipsis;
+        /* a long command is cut, what stands behind it is not: "run git push…?" */
+        &:has(code, .words) > bdi { display: flex; align-items: baseline; white-space: pre; }
+        /* cut where they end, also in a line that runs the other way */
+        .words { overflow: hidden; text-overflow: ellipsis; }
+      }
+      > .row-work { overflow: hidden; text-overflow: ellipsis; &[data-wrong] { color: var(--minus); } }
+      /* told by the dot */
+      > .unseen { position: absolute; clip-path: inset(50%); }
+    }
+    code { overflow: hidden; word-spacing: -0.22em; text-overflow: ellipsis; }
+    time { grid-area: time; color: var(--faint); font-size: var(--size-small); line-height: 1.0625rem; white-space: nowrap; &[data-soon] { color: var(--fire-text); } }
+    .pinned { grid-row: 1; grid-column: 3; place-self: center end; color: var(--faint); }
+    /* The arrow of its helpers has a column of its own before the time, in every line the same one. */
+    &:has(.crew-fold) {
+      display: grid; grid-template-columns: minmax(calc(var(--space-12) + 16px), auto) minmax(0, 1fr) auto auto; column-gap: var(--space-10);
+      > * { grid-column: 1 / -1; }
+      > a { grid-row: 1; grid-template-areas: "logo name name name" "logo under fold time"; grid-template-columns: subgrid; }
+      .crew-fold { grid-area: 1 / 3 / 2 / 4; }
+      time { min-width: 2.75rem; text-align: end; }
+      .pinned { grid-column: 4; }
+    }
+    .crew-fold {
+      align-self: end; display: grid; place-items: center; width: 28px; height: 55%; margin-inline: -6px; border-radius: var(--corner-small); color: var(--faint);
+      &:focus-visible { outline: 2px solid var(--fire-text); outline-offset: -2px; }
+    }
+    /* Whose helpers are all through has nothing to tell by it. */
+    @media (hover: hover) { &:not(:hover, :has(:focus-visible)) .crew-fold[data-rests][aria-expanded="false"] { opacity: 0; } }
+    > .fuse { inset-inline: var(--space-12) var(--space-10); }
+
+    &[data-heat="working"] { background-color: var(--glow); }
+    &[data-heat="warm"] { background-color: color-mix(in oklab, var(--low), var(--glow) calc(var(--warm, 0) * 80%)); }
+    &:is([data-heat="needs"], [data-new]) b { font-weight: 500; }
+    &[data-heat="needs"] em { color: var(--fire-text); }
+    &[data-heat="older"] .logo { opacity: 0.75; }
+
+    &[data-heat="older"]:not([data-on], [data-new]) b { color: var(--soft); }
+    &[data-marked] { background-color: var(--lift); }
+    &[data-on] { background-color: light-dark(var(--ground), var(--raised)); box-shadow: inset 0 0 0 1px var(--line-strong); b { font-weight: 600; } }
+    @media (hover: hover) { &:not([data-on]):hover { background-color: color-mix(in oklab, var(--lift) 45%, var(--low)); transition: none; } }
+    &:is([data-held], :active:not(:has(button:active))) { background-color: var(--lift); }
+    &[data-new] b::after { content: ""; flex: none; width: 6px; height: 6px; margin-inline-start: var(--space-6); border-radius: 50%; background: var(--ink); }
+
+    &[data-helper] {
+      /* a helper of a helper stands a step further in, under the one that called it */
+      --in: 0px; &[data-depth="1"] { --in: var(--space-16); } &[data-depth="2"] { --in: calc(2 * var(--space-16)); } &[data-depth="3"] { --in: calc(3 * var(--space-16)); } &[data-depth="4"] { --in: calc(4 * var(--space-16)); }
+      > a { height: 2.5rem; padding-inline-start: calc(var(--space-32) + var(--in)); }
+      .under > .mark {
+        flex: none; align-self: center; translate: 0 -1px;
+        /* told by the glow and by the question; only a reader of the screen needs the word */
+        &:is([data-state="working"], [data-state="asks"]) { position: absolute; clip-path: inset(50%); }
+      }
+      &[data-heat="needs"] b { font-weight: 500; }
+      &:not([data-heat="needs"]) {
+        > a { height: 1.75rem; grid-template: "logo name under time" auto / 16px fit-content(60%) minmax(0, 1fr) auto; align-items: baseline; }
+        > .chat-menu { inset-block-start: 0; }
+        /* what it does is not told in two letters: without room for a word it wraps out of sight, and its mark stays, at the end in every line */
+        .under { flex-flow: row-reverse wrap; height: 1lh; overflow: hidden; &::before { content: "\200b"; order: -1; align-self: baseline; width: 0; margin-inline-start: calc(-1 * var(--space-6)); } > em { flex: 1 1 4rem; } }
+        > a:not(:has(> time)) > .under { grid-column-end: -1; }
+      }
+      &[data-over] :is(b, .mark, em) { color: var(--faint); }
+    }
+
+    /* The button takes the room of the time, or of the mark where there is none, so nothing makes way for it. */
+    > .chat-menu { position: absolute; inset-inline-end: var(--space-4); inset-block-start: calc((var(--row) - var(--tool)) / 2); opacity: 0; }
+    &:is(:has(:focus-visible), :has(.chat-menu [aria-expanded="true"], .beside)) { > .chat-menu { opacity: 1; } :is(time, .under:last-child > .mark) { visibility: hidden; } }
+    @media (hover: hover) { &:hover { > .chat-menu { opacity: 1; } :is(time, .under:last-child > .mark) { visibility: hidden; } } }
+    .short { display: none; }
+  }
+  /* A finger points at nothing, so the button is always there: on the second line, where the name keeps its room, with its sign on the edge of the words. */
+  @media (hover: none) {
+    .chat-line {
+      > .chat-menu { opacity: 1; inset-inline-end: calc(var(--space-10) - 14px); inset-block-start: calc(var(--row) - var(--tool) + 1px); > button { color: var(--faint); } }
+      &[data-helper]:not([data-heat="needs"]) > .chat-menu { inset-block-start: 0; }
+      time, > a:not(:has(> time)) > .under { margin-inline-end: var(--space-24); }
+    }
+  }
+  /* Such as a tablet: its lines are as low as the button, which takes the end of the whole line. */
+  @media (hover: none) and (width >= 760px) { .chat-line { .crew-fold { position: relative; &::after { content: ""; position: absolute; inset: -12px -8px; } } > a { padding-inline-end: var(--space-36); } > .chat-menu { inset-block-start: 0; } time, > a:not(:has(> time)) > .under { margin-inline-end: 0; } } }
+  @media (width < 760px) {
+    .chat-line {
+      /* what stands in it stands on the edge of the page; the line of its warmth goes from there to there */
+      > a, &:not([data-helper]) > a { padding-inline: var(--space-8); }
+      &:has(.crew-fold) { grid-template-columns: minmax(calc(var(--space-8) + 16px), auto) minmax(0, 1fr) auto auto; time { min-width: 2.25rem; } }
+      > .fuse { inset-inline: var(--space-8); }
+      > .chat-menu { inset-inline-end: calc(var(--space-8) - 14px); }
+      /* its sign in the middle of the second line, however high a shape has the row; the room for the finger ends with the row */
+      &:not([data-helper]) > .chat-menu svg { translate: 0 calc((var(--tool) + 1.375rem - var(--row)) / 2); }
+      &[data-helper] > a { padding-inline-start: calc(var(--space-32) + var(--in)); }
+      /* what rests has no line of warmth under it, and needs no room for one */
+      &[data-heat="older"]:not([data-helper]) { --row: var(--row-rest); }
+      b { line-height: 1.375rem; }
+      .under, time { line-height: 1.1875rem; }
+      .crew-fold { width: 44px; height: 100%; margin-inline: -14px; > svg { translate: 0 0.6875rem; } }
+      > a:has(> .under > .short) { height: auto; min-height: var(--row); padding-block: var(--space-10) var(--space-8); }
+      .long { display: none; }
+      .short { display: block; }
+      &[data-helper] > a { height: 3.25rem; }
+      &[data-helper]:not([data-heat="needs"]) > a { height: 2.75rem; }
+    }
+  }
+}

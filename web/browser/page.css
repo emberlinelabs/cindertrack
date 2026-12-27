@@ -1,0 +1,58 @@
+@layer screens {
+  .browser-page {
+    > .notice { flex: none; margin: 0 var(--space-12) var(--space-8); }
+    > .panel-nothing { flex: 1; }
+  }
+  .window-tabs {
+    display: flex; flex: none; gap: var(--space-2); padding: var(--space-6) var(--space-12) 0; overflow: auto hidden; scrollbar-width: none;
+    > li {
+      display: flex; align-items: center; flex: 0 1 168px; min-width: 96px; height: var(--tall); border-radius: var(--corner); color: var(--faint);
+      > button:first-child {
+        display: flex; align-items: center; gap: var(--space-6); flex: 1; min-width: 0; height: 100%; padding-inline: var(--space-8) 0; border-radius: inherit; text-align: start;
+        > .logo { flex: none; }
+        > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      }
+      &[data-on] { background: var(--lift); color: var(--ink); }
+      @media (hover: hover) { &:not([data-on]):hover { background: var(--low-hover); color: var(--soft); } }
+      @media (pointer: coarse) { height: 44px; min-width: 128px; }
+    }
+  }
+  .browser-tools {
+    display: flex; align-items: center; flex: none; min-width: 0; min-height: 44px; padding-inline: var(--space-8) var(--space-12);
+    > :last-child { margin-inline-start: var(--space-2); }
+  }
+  .browser-set {
+    display: flex; align-items: flex-start; gap: var(--space-4); flex: none; max-height: 50%; padding-block: var(--space-4) var(--space-10); padding-inline: var(--space-16) var(--space-12); overflow: hidden auto; border-block-start: 1px solid var(--line);
+    > .switches { flex: 1; }
+  }
+  /* who types an address on a phone sees it: what stands beside it is back when they are done */
+  @media (width < 760px) { .browser-tools:has(> .address > input:focus:not(:read-only)) { > :not(.address), > .address > :not(input, ul) { display: none; } } }
+  .browser-picture {
+    position: relative; display: flex; flex: 1; min-height: 0; border-block-start: 1px solid var(--line);
+    &[data-points] { cursor: crosshair; }
+  }
+  .browser-says {
+    display: flex; align-items: center; gap: var(--space-8); flex: none; min-height: 44px; padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-12); border-block-start: 1px solid var(--line); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small);
+    > .logo { flex: none; }
+    > span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+  }
+  .browser-faults {
+    flex: none; max-height: 45%; padding-inline: var(--space-16) var(--space-12); overflow: hidden auto; border-block-start: 1px solid var(--line);
+    li {
+      display: flex; align-items: flex-start; gap: var(--space-8); padding-block: var(--space-6); border-block-start: 1px solid var(--line); font-size: var(--size-small); line-height: var(--lead-small);
+      > p { flex: 1; min-width: 0; color: var(--faint); overflow-wrap: anywhere; > code { font-size: inherit; color: var(--minus); } }
+    }
+  }
+  .browser-begin {
+    flex: 1; min-height: 0; overflow: hidden auto; border-block-start: 1px solid var(--line);
+    > .row { margin-inline: var(--space-8); }
+  }
+
+  @media (width < 760px) {
+    /* the address and the tools stand at the thumb, as in the browsers of phones */
+    .browser-page { > .browser-tools { order: 1; } > .notice { margin-block-start: var(--space-8); } }
+    .browser-tools { min-height: 56px; padding: var(--space-6) var(--space-4) max(var(--space-6), var(--safe-bottom)); border-block-start: 1px solid var(--line); > :last-child { margin: 0; } }
+    .browser-picture, .browser-begin, .browser-set { border-block-start: 0; }
+    .browser-set { padding-block-start: var(--space-8); border-block-end: 1px solid var(--line); }
+  }
+}

@@ -1,0 +1,52 @@
+@layer screens {
+  .editor-place {
+    flex: 1; min-height: 0; font-family: var(--face-code); font-size: var(--size-small); line-height: 1.25rem; font-variant-ligatures: none;
+    [data-code-size="normal"] & { font-size: var(--size-app); line-height: 1.375rem; }
+    [data-code-size="large"] & { font-size: var(--size-read); line-height: 1.5rem; }
+    .changed-line { box-shadow: inset 2px 0 var(--plus); }
+    :is(.tok-keyword, .tok-operatorKeyword, .tok-modifier, .tok-self, .tok-heading) { color: var(--code-key); }
+    :is(.tok-string, .tok-string2, .tok-url) { color: var(--code-val); }
+    :is(.tok-number, .tok-bool, .tok-atom, .tok-literal) { color: var(--code-num); }
+    :is(.tok-definition, .tok-propertyName, .tok-macroName, .tok-labelName, .tok-link) { color: var(--code-fn); }
+    :is(.tok-typeName, .tok-className, .tok-namespace) { color: var(--code-type); }
+    :is(.tok-comment, .tok-meta) { color: var(--faint); }
+    .tok-heading, .tok-strong { font-weight: 600; }
+    .tok-emphasis { font-style: italic; }
+    .cm-search {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-36); font-family: var(--face-app); font-size: var(--size-small);
+      > br { display: none; }
+      .cm-textfield { height: 1.75rem; margin: 0; padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); font-size: inherit; }
+      .cm-button { height: 1.75rem; margin: 0; padding-inline: var(--space-8); border: 0; border-radius: var(--corner); background: var(--lift); color: var(--ink); font-size: inherit; }
+      label { display: inline-flex; align-items: center; gap: var(--space-4); margin: 0; font-size: inherit; color: var(--soft); }
+      > button[name="close"] { inset-block: var(--space-6) auto; inset-inline: auto var(--space-12); width: 1.75rem; height: 1.75rem; color: var(--faint); font-size: var(--size-read); }
+      @media (width < 760px), (pointer: coarse) { :is(.cm-textfield, .cm-button), > button[name="close"] { min-height: 44px; } }
+    }
+  }
+  .files-page {
+    > .notice { flex: none; max-height: 60%; margin: var(--space-8) var(--space-12); > div { overflow: hidden auto; } }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-block-start: var(--space-8); > .button { margin: 0; } }
+    .theirs { max-height: 200px; margin-block-start: var(--space-8); overflow: auto; font-size: var(--size-small); white-space: pre-wrap; color: var(--soft); }
+    .download { color: var(--soft); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; @media (hover: hover) { &:hover { color: var(--ink); } } }
+  }
+  .file-parts {
+    display: flex; align-items: center; gap: var(--space-8); flex: none; padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-12); border-block-start: 1px solid var(--line); color: var(--faint); font-size: var(--size-small);
+    > span { flex: 1; min-width: 0; }
+  }
+  .markdown-page {
+    flex: 1; min-height: 0; overflow: hidden auto; padding: var(--space-12) var(--space-16) var(--space-32); outline: 0; overscroll-behavior: contain;
+    > nav {
+      display: flex; flex-wrap: wrap; gap: 0 var(--space-12); padding-block-end: var(--space-8); margin-block-end: var(--space-12); border-block-end: 1px solid var(--line);
+      > button { min-height: 26px; color: var(--faint); font-size: var(--size-small); @media (hover: hover) { &:hover { color: var(--ink); } } &:active { color: var(--fire-text); } @media (pointer: coarse) { min-height: 44px; } }
+    }
+  }
+  .media-view {
+    display: flex; flex-direction: column; flex: 1; gap: var(--space-8); min-height: 0; padding: var(--space-12) var(--space-16);
+    > button { flex: 0 1 auto; min-height: 0; overflow: auto; border-radius: var(--corner); text-align: start; }
+    img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    > button[data-whole] img { max-width: none; max-height: none; }
+    > audio { width: 100%; }
+    > video { min-height: 0; max-width: 100%; }
+    > iframe { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: var(--corner); background: var(--low); }
+    > p { flex: none; color: var(--faint); font-size: var(--size-small); }
+  }
+}

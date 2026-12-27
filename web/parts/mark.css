@@ -1,0 +1,13 @@
+@layer parts {
+  .mark {
+    flex: none; width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round;
+    color: var(--ink);
+    > * { vector-effect: non-scaling-stroke; }
+    &:is([data-state="working"], [data-state="done"], [data-state="unchecked"], [data-state="queued"]) { color: var(--faint); }
+    &[data-state="passed"] { color: var(--plus); }
+    &[data-state="failed"] { color: var(--minus); }
+  }
+  .mark [data-solid] { fill: currentColor; stroke: none; }
+  .mark [data-hole] { stroke: var(--ground); }
+  .mark [data-ember] { stroke: var(--fire-text); stroke-width: 2; }
+}

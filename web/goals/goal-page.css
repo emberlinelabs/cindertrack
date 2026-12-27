@@ -1,0 +1,110 @@
+@layer screens {
+  .goal-body {
+    --inset: var(--space-16);
+    --mark: var(--space-24);
+    container: goal / inline-size;
+
+    > header {
+      display: grid; grid-template-columns: var(--mark) minmax(0, 1fr) auto; align-items: baseline; padding: var(--space-16) var(--inset) 0;
+      h2 { font-size: var(--size-figure); line-height: var(--lead-figure); text-wrap: balance; overflow-wrap: anywhere; }
+      > p { grid-column: 2 / -1; display: flex; justify-content: space-between; gap: var(--space-12); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+      .mark { align-self: center; }
+      /* over the line below, which would take presses at its foot */
+      .goal-menu { position: relative; align-self: center; margin-block: calc(-1 * var(--space-4)); margin-inline-end: calc(-1 * var(--space-6)); }
+    }
+    /* what was reached needs no word that says so: whoever listens hears it */
+    > :is(.goal-wish, .goal-proofs, .goal-work) > h3 { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: clip; clip-path: inset(50%); }
+    > section {
+      padding-block-start: var(--space-12);
+      > h3 { padding: 0 var(--inset) var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); font-weight: 400; }
+    }
+    > .goal-asker { padding-block-start: var(--space-6); padding-inline-start: calc(var(--inset) + var(--mark)); }
+    > .goal-question { padding-block: var(--space-10) 0; padding-inline: calc(var(--inset) + var(--mark)) var(--inset); }
+    > .notice { margin: var(--space-10) var(--inset); }
+    .goal-loading { padding: var(--space-12) var(--inset); color: var(--faint); }
+  }
+
+  .goal-body > .goal-wish { padding-block-start: var(--space-2); .goal-question + & { padding-block-start: var(--space-16); } }
+  .goal-wish blockquote { padding-block: 0; padding-inline: calc(var(--inset) + var(--mark)) var(--inset); max-inline-size: 68ch; color: var(--soft); white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
+
+  /* What a check came to is large, what it stands for small beside it; where there is room they stand side by side. */
+  .goal-proofs {
+    .goal-proof {
+      display: grid; grid-template-columns: max(var(--mark), var(--space-24)) minmax(0, 1fr) auto; align-items: baseline; padding: var(--space-4) var(--inset);
+      > .mark { align-self: center; }
+      > small { grid-column: 2; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+      > .lucide { display: none; }
+    }
+    > p { padding: 0 var(--inset) var(--space-4); color: var(--soft); text-wrap: pretty; }
+    .goal-proof-name { overflow-wrap: anywhere; text-wrap: pretty; > small { margin-inline: var(--space-6); color: var(--faint); font-size: var(--size-small); } }
+    .goal-proof-about { min-width: 0; color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; code { font-size: inherit; } }
+    &:not([data-proven]) .goal-proof-name { color: var(--soft); > code { display: inline-block; max-inline-size: 100%; font-size: var(--size-small); } }
+    .goal-offer {
+      display: flex; flex-wrap: wrap; gap: var(--space-8); padding-block: var(--space-4) var(--space-6); padding-inline: calc(var(--inset) + var(--mark)) var(--inset);
+      > p { flex-basis: 100%; color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; > code { font-size: var(--size-small); } }
+      > .notice { flex-basis: 100%; }
+    }
+    summary { border-radius: var(--corner); }
+    @media (hover: hover) { summary:hover .goal-proof-about { color: var(--ink); } }
+    details > :not(summary) { margin-block: var(--space-2) var(--space-8); }
+    .goal-proof-command { color: var(--faint); overflow-wrap: anywhere; }
+    .goal-proof-words { color: var(--soft); white-space: pre-line; max-inline-size: 68ch; }
+  }
+  .goal-body > .goal-proofs:not(:has(li)) { display: none; }
+  .goal-body > .goal-proofs[data-proven] {
+    margin-block-start: var(--space-12); margin-inline: calc(var(--inset) + var(--mark)) var(--inset); padding-block-start: 0; border-block: 1px solid var(--line);
+    li { padding-block: var(--space-10); & + li { border-block-start: 1px solid var(--line); } }
+    .goal-proof { grid-template: "name about" auto / auto minmax(0, 1fr); column-gap: var(--space-12); padding: 0; > .mark { display: none; } > small { grid-column: 1 / -1; } }
+    .goal-proof-name { font-size: var(--size-read); font-weight: 500; }
+    /* what lies in it has its sides already */
+    .goal-offer { padding-inline: 0; }
+    .goal-proof-about { text-align: end; }
+    [data-state="failed"] ~ .goal-proof-name { color: var(--minus); }
+    @container goal (width >= 460px) {
+      > ul { display: flex; }
+      li { flex: 1 1 0; min-width: 0; padding-block: var(--space-12); padding-inline: var(--space-16) var(--space-10); &:first-child { padding-inline-start: 0; } & + li { border-block-start: 0; border-inline-start: 1px solid var(--line); } }
+      .goal-proof { grid-template: "name name" auto "mark about" auto / 16px minmax(0, 1fr); gap: var(--space-4) var(--space-6); > .mark { display: block; grid-area: mark; width: 14px; height: 14px; } }
+      .goal-proof-name { grid-area: name; font-size: var(--size-figure); line-height: 1.3; }
+      .goal-proof-about { grid-area: about; text-align: start; }
+    }
+  }
+
+  .goal-decided {
+    li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-12); padding: var(--space-6) var(--inset); overflow-wrap: anywhere; & + li { border-block-start: 1px solid var(--line); } }
+    p { grid-column: 1; color: var(--soft); text-wrap: pretty; }
+    .taken { color: var(--ink); font-weight: 500; }
+    li > .button { grid-area: 1 / 2 / span 2; }
+    li > :is(.goal-answers, .notice) { grid-column: 1 / -1; }
+    .goal-answers { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-start: var(--space-8); }
+  }
+
+  /* who did it, in one line that wraps */
+  .goal-work summary {
+    display: flex; align-items: center; gap: var(--space-6); min-block-size: 28px; padding-inline: var(--inset); border-radius: var(--corner);
+    > .lucide { transition: rotate var(--quick) var(--ease-out); &:dir(rtl) { scale: -1 1; } }
+    > .goal-work-who { min-width: 0; overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+    @media (hover: hover) { &:hover > .goal-work-who { color: var(--ink); } }
+    @media (width < 760px), (pointer: coarse) { min-block-size: 44px; }
+  }
+  .goal-work details[open] > summary > .lucide { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
+  .goal-work { color: var(--faint); font-size: var(--size-small); ul { display: flex; flex-direction: column; gap: var(--space-2); padding-inline: var(--inset); } :is(&, details) > a { display: inline-flex; align-items: center; min-block-size: 28px; margin-inline-start: var(--inset); color: var(--soft); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } }
+  .goal-work li {
+    display: flex; align-items: center; gap: var(--space-6); min-block-size: 22px;
+    .goal-work-who { min-width: 0; color: var(--soft); overflow-wrap: anywhere; > a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); } > small { color: var(--faint); font-size: var(--size-small); } }
+    > span:not(.goal-work-who, .logo) { min-inline-size: 40px; color: var(--faint); font-size: var(--size-small); text-align: end; white-space: nowrap; }
+    > .goal-work-now[data-asks] { color: var(--fire-text); }
+  }
+
+  @media (width < 760px), (pointer: coarse) {
+    .goal-proofs summary { position: relative; &::after { content: ""; position: absolute; inset: -11px 0; } }
+    .goal-work li { position: relative; min-block-size: 44px; .goal-work-who > a::after { content: ""; position: absolute; inset: 0; } }
+    .goal-work :is(&, details) > a { min-block-size: 44px; min-inline-size: 44px; }
+  }
+  @media (width < 760px) {
+    /* the sign beside the first line of a name that takes two, and all words under the name on one edge */
+    .goal-body > header > .mark { align-self: start; margin-block-start: calc((var(--size-figure) * var(--lead-figure) - 1rem) / 2); }
+    .goal-body > header > .goal-menu { align-self: start; margin-block-start: calc((var(--size-figure) * var(--lead-figure) - var(--tool)) / 2); }
+    .goal-body > .goal-wish { padding-block-start: var(--space-8); }
+    .goal-proofs > p { padding-inline-start: calc(var(--inset) + var(--mark)); }
+  }
+}

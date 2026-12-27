@@ -1,0 +1,22 @@
+// @vitest-environment node
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test } from 'vitest';
+
+const root = path.join(import.meta.dirname, '../..');
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
+
+/** A heading of these stands there only at times, or says nothing to look for: with one agent, one key, one server or one skill open, or once something was put away. */
+const atTimes = [
+  'settings.newer.out', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.fast', 'settings.agent.command', 'settings.agent.own', 'settings.agent.found', 'settings.credits.name', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends',
+  'desk.copies.would', 'desk.helpers.on', 'settings.scope', 'desk.field.for', 'desk.servers.form', 'desk.servers.of', 'desk.whoHas', 'desk.servers.folder', 'desk.skills.of', 'desk.leftBehind', 'desk.prompts.send', 'desk.where', 'desk.words',
+  'settings.api.projects', 'settings.api.made', 'settings.people.gone', 'schedule.agent', 'settings.space.clearedName',
+];
+
+test('every heading and every row of the settings is found by its name', () => {
+  const held = new Set([...(read('settings/pages.tsx') + read('settings/settings.tsx')).matchAll(/'([a-z]\w*(?:\.[\w-]+)+)'/g)].map(([, key]) => key));
+  const heads = globSync('settings/{,desk/}*.tsx', { cwd: root }).filter((file) => !/\/(?:pages|settings)\.tsx$/.test(file))
+    .flatMap((file) => [...read(file).matchAll(/<(?:Part|Line|TextLine|Switch)\s+(?:key=\S+\s+)?(?:name|label)=\{t\('([\w.-]+)'/g)].map(([, key]) => key!));
+  expect(heads.length).toBeGreaterThan(50);
+  expect([...new Set(heads)].filter((key) => !held.has(key) && !atTimes.includes(key))).toEqual([]);
+});

@@ -1,0 +1,17 @@
+/* What scrolls sideways fades at the side where more of it stands, and only there. A browser without scroll timelines draws nothing. */
+@layer parts {
+  @property --goes-on-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --goes-on-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @keyframes goes-on-start { to { --goes-on-start: var(--reach); } }
+  @keyframes goes-on-end { from { --goes-on-end: var(--reach); } }
+  .goes-on {
+    --reach: var(--space-16); --to: right; --start: 0; --end: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--to), black, transparent) var(--start) 0 / var(--goes-on-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--to), transparent, black) var(--end) 0 / var(--goes-on-end) 100% no-repeat no-clip;
+    /* the second counts for nothing, but without one the build writes 0s, and all is at its end */
+    animation: goes-on-start 1s linear both, goes-on-end 1s linear both; animation-timeline: scroll(self inline); animation-range: 0 var(--reach), calc(100% - var(--reach)) 100%;
+    &:dir(rtl) { --to: left; --start: 100%; --end: 0; }
+  }
+}

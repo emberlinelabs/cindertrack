@@ -1,0 +1,4 @@
+@layer layouts {
+  /* a row there reaches further, so its list does too: marks stay on the edge of the head */
+  [data-layout="beside"] .schedule-group { margin-inline: calc(-1 * var(--space-16)); > h2 { padding-inline: var(--space-16); } }
+}

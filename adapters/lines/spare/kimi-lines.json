@@ -1,0 +1,60 @@
+{
+  "name": "kimi-lines",
+  "label": "Kimi CLI",
+  "speaks": "lines",
+  "untried": true,
+  "program": ["kimi"],
+  "install": {"address": "https://moonshotai.github.io/kimi-cli/en/guides/getting-started.html"},
+  "signIn": {"command": "kimi login", "keys": ["KIMI_API_KEY", "MOONSHOT_API_KEY"], "says": ["kimi login"]},
+  "begin": [
+    "--print",
+    "--output-format=stream-json",
+    {"put": "permission"},
+    {"put": "session", "as": ["--session", "{}"]},
+    {"put": "model", "as": ["--model", "{}"]},
+    {"put": "more-folders", "as": ["--add-dir", "{}"]},
+    {"put": "skills-folder", "as": ["--skills-dir", "{}"]},
+    {"put": "servers-file", "as": ["--mcp-config-file", "{}"]}
+  ],
+  "goOn": [
+    "--print",
+    "--output-format=stream-json",
+    {"put": "permission"},
+    {"put": "session", "as": ["--session", "{}"]},
+    {"put": "model", "as": ["--model", "{}"]},
+    {"put": "more-folders", "as": ["--add-dir", "{}"]},
+    {"put": "skills-folder", "as": ["--skills-dir", "{}"]},
+    {"put": "servers-file", "as": ["--mcp-config-file", "{}"]}
+  ],
+  "session": "ours",
+  "permissions": {"free": []},
+  "servers": {"at": ["mcpServers"]},
+  "rules": [
+    {"when": {"role": "assistant", "content.0": {"there": false}}, "then": "words", "text": "content"},
+    {"when": {"role": "assistant", "content.0": {"there": true}}, "each": "content", "is": {"type": "text"}, "then": "words", "text": "text"},
+    {"when": {"role": "assistant", "content.0": {"there": true}}, "each": "content", "is": {"type": "think"}, "then": "thought", "text": "think"},
+    {
+      "when": {"role": "assistant", "tool_calls.0": {"there": true}},
+      "each": "tool_calls",
+      "then": "act",
+      "id": "id",
+      "name": "function.name",
+      "input": "function.arguments"
+    },
+    {"when": {"role": "tool"}, "then": "act-over", "id": "tool_call_id", "output": "content"}
+  ],
+  "kindOf": "role",
+  "tools": {
+    "Shell": "execute",
+    "ReadFile": "read",
+    "WriteFile": "edit",
+    "StrReplaceFile": "edit",
+    "Glob": "search",
+    "Grep": "search",
+    "SearchWeb": "search",
+    "FetchURL": "fetch",
+    "Task": "think",
+    "Agent": "think"
+  },
+  "exit": {"fine": [0], "means": {"75": "the provider is busy or its limit is reached; the same message may work later"}}
+}

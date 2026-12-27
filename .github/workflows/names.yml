@@ -1,0 +1,23 @@
+# The title of a pull request becomes the commit on `main`, so it is looked at as one. Some seconds: nothing is installed.
+name: names
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+concurrency:
+  group: names-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # What `main` asks for, not what the pull request makes of it.
+      - uses: actions/checkout@v5
+        with: { ref: '${{ github.event.pull_request.base.sha }}', sparse-checkout: .githooks }
+      - run: node .githooks/names.mjs pull-request
+        # Never written into the command itself: whoever opens a pull request chooses these words.
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}

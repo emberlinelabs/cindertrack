@@ -1,0 +1,69 @@
+import { ChevronRight, LayoutPanelTop, X } from 'lucide-react';
+import type { MouseEvent } from 'react';
+import type { SurfaceLine } from '../../protocol/surfaces.ts';
+import { addressOf, go, usePlace } from '../frame/place.ts';
+import { tellFailed } from '../list/way-back.ts';
+import { act } from '../live/act.ts';
+import { useLists, useSurfaceLine } from '../live/use-store.ts';
+import { Button } from '../parts/button.tsx';
+import { Logo } from '../parts/logo.tsx';
+import { Menu, type MenuItem } from '../parts/menu.tsx';
+import { Row } from '../parts/row.tsx';
+import { moment, t } from '../words/words.ts';
+import { agentOf, titleOf } from './names.ts';
+import './mention.css';
+
+const isPlain = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+const placeOf = (surfaceId: string) => addressOf({ view: 'surface', surfaceId });
+
+/** In the talk, where an agent put up a screen: one line that opens it. */
+export function SurfaceMention({ surfaceId, onOpen }: { surfaceId: string; /** It opens in its place. The link still leads to the panel. */ onOpen?: () => void }) {
+  const line = useSurfaceLine(surfaceId);
+  const place = usePlace();
+  if (!line) return null;
+  const isOpen = place.view === 'surface' && place.surfaceId === surfaceId;
+  return (
+    <a className="surface-mention" href={placeOf(surfaceId)} aria-current={isOpen ? 'page' : undefined} onClick={onOpen && ((event) => { if (isPlain(event)) { event.preventDefault(); onOpen(); } })}>
+      <LayoutPanelTop aria-hidden />
+      <bdi>{titleOf(line)}</bdi>
+      <small>{line.beingMadeIn ? t('surface.beingMade') : line.closedAt !== null ? t('surface.closedOnes') : line.version > 1 ? t('surface.version', { version: line.version }) : ''}</small>
+      <ChevronRight aria-hidden className="small" />
+    </a>
+  );
+}
+
+const ofChat = (lines: SurfaceLine[], chatId: string) => lines.filter((line) => line.chatId === chatId).sort((a, b) => b.changedAt - a.changedAt);
+const mostTabs = 3;
+
+/** For the row of tabs over the panel: the screens of this chat that are open, the last changed first, and the others in a menu. */
+export function SurfaceTabs({ chatId }: { chatId: string }) {
+  // Leafing through the pages of the panel is no way one would want to walk back.
+  const show = (surfaceId: string) => go({ view: 'surface', surfaceId }, { replace: place.view !== 'chat' });
+  const lines = ofChat(useLists().surfaces, chatId);
+  const place = usePlace();
+  const now = place.view === 'surface' ? place.surfaceId : null;
+  const open = lines.filter(({ closedAt }) => closedAt === null);
+  // The one that is open keeps its place in the row, however long ago it was changed.
+  const inRow = new Set([...open.slice(0, mostTabs), ...open.filter(({ id }) => id === now)]);
+  const rest = lines.filter((line) => !inRow.has(line));
+  if (lines.length === 0) return null;
+  const items: (MenuItem | 'line')[] = [
+    ...rest.map((line) => ({ label: titleOf(line), fact: line.closedAt === null ? moment(line.changedAt) : t('surface.closedOnes'), icon: <Logo of={line.madeBy} />, onPress: () => show(line.id) })),
+    ...(rest.length > 0 && open.length > 1 ? ['line' as const] : []),
+    ...(open.length > 1 ? [{ label: t('surface.closeAll'), icon: X, onPress: () => { for (const { id } of open) void act({ type: 'surface-close', surfaceId: id, closed: true }).catch(tellFailed); } }] : []),
+  ];
+  return (
+    <>
+      {[...inRow].map((line) => <span key={line.id}><a className="surface-tab" href={placeOf(line.id)} aria-current={line.id === now ? 'page' : undefined} title={titleOf(line)} onClick={(event) => { if (!isPlain(event)) return; event.preventDefault(); show(line.id); }}><bdi>{titleOf(line)}</bdi></a></span>)}
+      {items.length > 0 && <Menu button={<Button icon={LayoutPanelTop} hint={t('surface.all')} />} items={items} />}
+    </>
+  );
+}
+
+const lineOf = (line: SurfaceLine) => <Row key={line.id} lead={<Logo of={line.madeBy} />} name={line.title} under={<span>{t('surface.by', { agent: agentOf(line.madeBy), time: moment(line.changedAt) })}</span>} href={placeOf(line.id)} />;
+
+/** In a goal: what somebody pinned of the screens that were made for it. */
+export function PinnedSurfaces({ goalId }: { goalId: string }) {
+  const pinned = useLists().surfaces.filter((line) => line.goalId === goalId && line.pinned && line.closedAt === null);
+  return pinned.length > 0 && <section className="surface-pinned"><h3>{t('surface.pinned')}</h3>{pinned.map(lineOf)}</section>;
+}

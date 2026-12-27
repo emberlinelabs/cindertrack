@@ -1,0 +1,10 @@
+@layer screens {
+  .tools {
+    --icon: 14px;
+    /* the drawing of the first button, and not its unseen room, stands where the words begin */
+    display: flex; flex-wrap: wrap; align-items: center; margin-inline-start: calc((var(--icon) - var(--tool)) / 2); padding-block: var(--space-4); color: var(--faint);
+
+    & > .by { margin-inline-start: var(--space-8); color: var(--faint); font-size: var(--size-small); }
+    & time { margin-inline-start: var(--space-4); }
+  }
+}

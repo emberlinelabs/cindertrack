@@ -1,0 +1,8 @@
+@layer screens {
+  .ignored {
+    > ul { max-block-size: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+    li { padding: var(--space-4) var(--inset); overflow-wrap: anywhere; }
+    > p { padding: var(--space-4) var(--inset); color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; }
+    .switch { padding: var(--space-6) var(--inset) var(--space-10); }
+  }
+}

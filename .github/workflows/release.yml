@@ -1,0 +1,92 @@
+# Only by hand, and only on a tag: Actions > release > Run workflow > the tag. It makes a draft that a person reads and publishes; nothing
+# goes to npm from here.
+name: release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: It is a tag, and the tag is the version
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./desktop/package.json').version")"
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, system: mac }
+          - { os: windows-latest, system: win }
+          - { os: ubuntu-latest, system: linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - { if: matrix.system == 'mac', name: Ten paths of a person, run: npx playwright-core install chrome webkit && npm run build:web && node --test tests/demo/paths.ts }
+      - if: matrix.system == 'linux'
+        # It names the packages of `ct` only here: they are of this release, and before it nothing could fetch them.
+        run: node tui/pack.mjs --name && npm pack --pack-destination desktop/out
+      # By itself, for the packages run scripts of their own while they are installed: those have no business with the key below.
+      - { working-directory: desktop, run: npm ci }
+      - working-directory: desktop
+        run: npm run build -- ${{ matrix.system }}
+        env:
+          # Only an app that was built here asks here for a newer version.
+          CINDERTRACK_RELEASES: ${{ github.repository }}
+          # Without them the Mac app is signed by nobody, and macOS says so to whoever opens it.
+          CSC_LINK: ${{ matrix.system == 'mac' && secrets.MAC_CERTIFICATE || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.system == 'mac' && secrets.MAC_CERTIFICATE_PASSWORD || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.system }}
+          path: |
+            desktop/out/*.dmg
+            desktop/out/*.exe
+            desktop/out/*.AppImage
+            desktop/out/*.deb
+            desktop/out/*.tgz
+          if-no-files-found: error
+  # `ct`, the program for a terminal: a package for each system, which npm fetches beside `cindertrack`.
+  terminal:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, system: darwin-arm64, target: aarch64-apple-darwin }
+          - { os: macos-latest, system: darwin-x64, target: x86_64-apple-darwin }
+          - { os: ubuntu-latest, system: linux-x64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, system: linux-arm64, target: aarch64-unknown-linux-musl }
+          - { os: windows-latest, system: win32-x64, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - { working-directory: tui, run: 'rustup target add ${{ matrix.target }}' }
+      - { working-directory: tui, run: cargo test --locked }
+      - { working-directory: tui, run: 'cargo build --release --locked --target ${{ matrix.target }}' }
+      # It ends here if a crate has a licence that was not agreed to.
+      - run: node tui/pack.mjs ${{ matrix.system }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'ct-${{ matrix.system }}', path: tui/out/*.tgz, if-no-files-found: error }
+  draft:
+    needs: [build, terminal]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { path: files, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "CinderTrack ${GITHUB_REF_NAME#v}" --generate-notes files/*
+        env:
+          GH_TOKEN: ${{ github.token }}

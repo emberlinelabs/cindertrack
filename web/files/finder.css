@@ -1,0 +1,21 @@
+@layer screens {
+  .file-finder {
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+    > .by { padding: var(--space-6) var(--space-16) var(--space-8); }
+    > ul { position: relative; flex: 0 1 auto; min-height: 0; overflow: hidden auto; padding: 0 var(--space-8); overscroll-behavior: contain; }
+    li {
+      display: flex; align-items: center; gap: var(--space-8); min-height: 28px; padding-inline: var(--space-8); border-radius: var(--corner); cursor: pointer; white-space: nowrap;
+      > .lead { display: grid; place-items: center; flex: none; width: var(--icon); color: var(--faint); }
+      > .words { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; > code { font-size: var(--size-small); color: var(--soft); } }
+      > small { flex: 1 1 0; min-width: 96px; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: var(--size-small); }
+      /* a hit in a text is read first, and where it stands goes to the end */
+      &:has(> .words > code) { > .words { flex: 1 1 0; } > small { flex: 0 1 auto; text-align: end; direction: ltr; } }
+      mark { background: none; color: var(--ink); font-weight: 600; }
+      &[aria-selected="true"] { background: var(--lift); }
+      &:active { background: var(--line-strong); }
+      @media (hover: hover) { &:hover:not([aria-selected="true"]) { background: var(--low-hover); } }
+      @media (width < 760px), (pointer: coarse) { min-height: 44px; }
+    }
+    > p { padding: var(--space-8) var(--space-16); color: var(--faint); font-size: var(--size-small); }
+  }
+}

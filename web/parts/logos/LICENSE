@@ -1,0 +1,151 @@
+The marks of the agents, each from its maker, fetched 2026-12-25. Every mark and name belongs to its
+maker and is used here only to name the agent it stands for. No maker endorses CinderTrack or is tied
+to it. No licence below gives a right to a mark as a trademark.
+
+The shapes are as their makers give them. Taken out of the files: the XML declaration, comments,
+descriptions, rules and parts that draw nothing, and the shadows of the whale in dsh.svg, which
+WebKit draws wrong. The bitmaps are made 72 pixels wide, in sRGB,
+without metadata. The screen draws some files larger or smaller so that all marks look as large, and
+draws copilot.svg and cline.svg in the colour of the text.
+
+claude.svg
+  Claude, of Anthropic
+  https://www.anthropic.com/press-kit (Claude logos/4 Claude icon/SVG/ClaudeIcon-Rounded.svg)
+  No licence of the file. https://www.anthropic.com/legal/trademark-guidelines asks for permission to use their marks.
+
+codex.svg, codex-night.svg
+  Codex, of OpenAI
+  https://openai.com/brand/ (OpenAI-logos.zip, the Blossom in black and in white)
+  Brand guidelines of that page: as provided, only for OpenAI services, no endorsement implied.
+
+pi.svg
+  Pi, of Earendil Inc.
+  https://pi.dev/logo.svg
+  The product's own site; the repository earendil-works/pi is MIT.
+
+antigravity.svg
+  Antigravity, of Google
+  https://antigravity.google/assets/brand/press/Google-Antigravity-Press-Kit.zip (the symbol in full colour)
+  No licence of the file. https://about.google/brand-resource-center/ asks for permission to use Google brand features.
+
+cursor.svg, cursor-night.svg
+  Cursor, of Anysphere
+  https://cursor.com/brand (cursor-brand-assets.zip, Cube/SVG/CUBE_2D_LIGHT.svg and CUBE_2D_DARK.svg)
+  Brand guidelines of that page; no licence of the file.
+
+dsh.svg
+  DeepSeek Harness (DSH), of DeepSeek
+  https://github.com/deepseek-ai/deepseek-harness/blob/HEAD/apps/desktop/resources/icon-macos.svg
+  MIT. BRAND_GUIDELINES.md there asks that nothing suggests an endorsement.
+
+grok.svg
+  Grok, of xAI
+  https://grok.com/images/favicon.svg
+  The product's own site; no licence of the file. The brand page of xAI could not be read.
+
+opencode.svg, opencode-night.svg
+  OpenCode, of Anomaly
+  https://opencode.ai/brand (opencode-logo-light-square.svg and opencode-logo-dark-square.svg)
+  The maker's brand kit; the repository anomalyco/opencode is MIT.
+
+gemini.png
+  Gemini CLI, of Google
+  https://geminicli.com/icon.png
+  Apache-2.0, as packages/vscode-ide-companion/assets/icon.png of google-gemini/gemini-cli, the same picture.
+
+qwen.svg
+  Qwen Code, of Qwen Team
+  https://github.com/QwenLM/qwen-code/blob/HEAD/packages/desktop/bootstrap/qwen-code-logo.svg
+  Apache-2.0.
+
+copilot.svg
+  GitHub Copilot, of GitHub
+  https://github.com/primer/octicons/blob/HEAD/icons/copilot-24.svg
+  MIT.
+
+goose.svg
+  Goose, of Block and the authors of goose
+  https://github.com/aaif-goose/goose/blob/HEAD/ui/desktop/src/images/icon.svg
+  Apache-2.0.
+
+crush.png
+  Crush, of Charmbracelet, Inc.
+  https://github.com/charmbracelet/crush/blob/HEAD/internal/ui/notification/crush-icon-solo.png
+  FSL-1.1-MIT (FSL-1.1-MIT-crush.txt), which gives no right to the mark.
+
+kilo.svg
+  Kilo, of Kilo Code
+  https://kilo.ai/favicon/favicon.svg
+  The product's own site; the repository Kilo-Org/kilocode is MIT.
+
+kimi.png
+  Kimi CLI, of Moonshot AI
+  https://github.com/MoonshotAI/kimi-cli/blob/HEAD/web/public/logo.png
+  Apache-2.0.
+
+droid.svg
+  Droid, of Factory
+  https://factory.ai/favicon.svg
+  The product's own site; no licence of the file.
+
+cline.svg
+  Cline, of Cline Bot Inc.
+  https://cline.bot/assets/branding/logos/cline-icon-dark.svg
+  The product's own site; the repository cline/cline is Apache-2.0.
+
+aider.png
+  Aider, of the authors of Aider
+  https://github.com/Aider-AI/aider/blob/HEAD/aider/website/assets/icons/apple-touch-icon.png
+  Apache-2.0.
+
+amp.svg
+  Amp, of Amp
+  https://ampcode.com/favicon.svg
+  The product's own site; no licence of the file.
+
+continue.svg, continue-night.svg
+  Continue, of Continue Dev, Inc.
+  https://github.com/continuedev/continue/tree/HEAD/docs/logo (light.svg and dark.svg)
+  Apache-2.0.
+
+Apache-2.0, whose text is in APACHE-2.0.txt: Copyright 2025 Google LLC (Gemini CLI); Copyright 2025
+Qwen (Qwen Code); Copyright 2024 Block, Inc. (goose); Copyright 2026 Cline Bot Inc.; Copyright 2023
+Continue Dev, Inc.
+
+NOTICE of Kimi CLI:
+  Kimi Code CLI
+  Copyright 2025 Moonshot AI
+  This product includes software developed at Moonshot AI (https://www.moonshot.ai/).
+  The Kimi Code CLI project (formerly Kimi CLI) contains or reuses code that is licensed under the
+  Apache 2.0 license from OpenAI Codex (https://github.com/openai/codex), Copyright 2025 OpenAI.
+
+NOTICE of Qwen Code Desktop Shell:
+  Copyright 2026 Qwen Team
+  This distribution includes Qwen Code and the Node.js runtime. Qwen Code is licensed under the Apache
+  License 2.0. Node.js license notices are included with the bundled runtime.
+
+MIT License
+
+Copyright (c) 2026 DeepSeek
+Copyright (c) 2026 Earendil Inc.
+Copyright (c) 2025 opencode
+Copyright (c) 2026 Kilo Code
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,31 @@
+@layer screens {
+  .sign-in {
+    display: flex; flex-direction: column; gap: var(--space-12); max-width: 390px; min-height: 100dvh; margin-inline: auto; padding: calc(88px + var(--safe-top)) var(--space-24) var(--space-24);
+    > .brand { width: 2.75rem; height: 2.75rem; }
+    > h1 { font-size: var(--size-title); line-height: var(--lead-title); text-wrap: balance; }
+    > p { color: var(--soft); text-wrap: pretty; }
+    > small { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
+    > .button { width: 100%; height: 44px; }
+    > form {
+      display: grid; gap: var(--space-6);
+      > label { color: var(--faint); font-size: var(--size-small); }
+      > input {
+        height: 52px; padding-inline: var(--space-12); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--raised); outline: 0;
+        font-family: var(--face-code); font-size: var(--size-figure); font-weight: 500;
+        &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; }
+        &[aria-invalid] { border-color: var(--minus); }
+      }
+      > p { color: var(--minus); font-size: var(--size-small); }
+      > .button { width: 100%; height: 44px; margin-block-start: var(--space-6); }
+    }
+  }
+  .scan {
+    display: grid; gap: var(--space-8);
+    > video { width: 100%; aspect-ratio: 1; border-radius: var(--corner); background: var(--raised); object-fit: cover; }
+    > p { color: var(--soft); font-size: var(--size-small); text-align: center; &[role="alert"] { color: var(--minus); text-align: start; } }
+    > .button { width: 100%; height: 44px; }
+  }
+  .code-shown { padding: var(--space-12); border-radius: var(--corner); background: var(--raised); font-size: var(--size-figure); font-weight: 500; user-select: all; }
+  .away-notice { flex: none; width: calc(100% - 2 * var(--side)); max-width: calc(var(--talk) - 2 * var(--side)); margin: 0 auto var(--space-8); }
+  .newer-page { flex: none; padding: var(--space-8); }
+}

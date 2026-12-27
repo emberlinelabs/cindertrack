@@ -1,0 +1,69 @@
+@layer screens {
+  .helper-row {
+    /* the mark is 16 wide and stands 8 before the name: what opens begins under that */
+    --under: calc(var(--space-24) + var(--from, 0px));
+    position: relative;
+
+    & > .line { display: flex; align-items: center; gap: var(--space-4); }
+    & .who {
+      flex: 1; display: grid; grid-template: "logo name end" auto ". now end" auto / 16px minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: center; min-width: 0;
+      padding-block: var(--space-8); padding-inline-start: var(--from, 0px); border-radius: inherit; color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); text-align: start;
+      &:focus-visible { outline-offset: -2px; }
+      > .logo { grid-area: logo; }
+    }
+    & .unfold {
+      display: grid; flex: none; place-items: center; width: var(--tool); height: var(--tool); border-radius: var(--corner); color: var(--faint);
+      > svg { width: 16px; height: 16px; &:dir(rtl) { scale: -1 1; } }
+      &[aria-expanded="true"] > svg { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
+      @media (hover: hover) { &:hover { background: var(--lift); color: var(--ink); } }
+      &:active { background: var(--lift); }
+    }
+    & .name { grid-area: name; display: flex; align-items: baseline; gap: var(--space-8); min-width: 0; white-space: pre; font-size: var(--size-app); line-height: var(--lead-app); > * { overflow: hidden; text-overflow: ellipsis; } > bdi { color: var(--ink); font-weight: 500; } }
+    & .gist, & .end { color: var(--faint); font-size: var(--size-small); }
+    & .gist { flex-shrink: 100; }
+    & .end { grid-area: end; display: flex; gap: var(--space-10); white-space: nowrap; }
+    /* with nothing to stop, the time ends where that word ends in the rows beside it */
+    & > .line:not(:has(.button)) .end { padding-inline-end: var(--space-8); }
+    & .now {
+      grid-area: now; display: flex; align-items: center; gap: var(--space-6); min-width: 0; white-space: nowrap; code { font-size: inherit; }
+      > * { flex: none; }
+      > .at { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; > bdi:has(code) { display: flex; align-items: baseline; white-space: pre; > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; /* one line, however many the command has */ white-space: nowrap; } } }
+    }
+    & .why { color: var(--minus); }
+    & .waits { color: var(--fire-text); }
+    & :is(.runs-on, .wish) { margin-inline-start: var(--under); padding-block-end: var(--space-8); font-size: var(--size-small); }
+    & .runs-on { padding-block-end: var(--space-2); color: var(--faint); }
+    & .wish { max-width: 68ch; max-height: 180px; overflow-y: auto; color: var(--soft); white-space: pre-wrap; > span { color: var(--faint); } }
+  }
+  /* In a tray of many it is one line, but for a phone, which has no room for that. */
+  @media (width >= 760px) {
+    .helper-row[data-look="many"] .who { grid-template: "logo name now end" auto / 16px fit-content(60%) minmax(0, 1fr) auto; padding-block: var(--space-4); }
+    /* it stands behind the name already */
+    .helper-row:not([data-look]) > .runs-on:not(:last-child) { display: none; }
+  }
+  /* There the name has the first line for itself; what it runs on stands in what opens. */
+  @media (width < 760px) {
+    .helper-row:not([data-look="line"]) .who { grid-template-areas: "logo name name" ". now end"; .gist { display: none; } }
+  }
+  /* a list in which every name is strong has none */
+  .helper-row[data-look="many"] .name > bdi { font-weight: inherit; }
+  /* In the talk its ground, its height and its colours are those of a line of work (`act-row.css`); here stands only what is in it. */
+  .helper-row > .act-line {
+    position: relative; align-items: center;
+    /* the way it leads is as large as the line, but for what else is pressed there */
+    &::after { content: none; }
+    > .said-of { display: flex; align-items: center; gap: var(--space-8); outline: 0; text-align: start; &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; } }
+    .name { flex: 0 1 auto; gap: 0; > bdi { color: inherit; font-weight: inherit; } &:not(:last-child) > bdi { color: var(--ink); } }
+    /* a long result is cut, and not the name before it */
+    .now { flex: 0 99999 auto; min-width: 3.5rem; font-size: var(--size-small); }
+    > .end { grid-area: auto; }
+    .end .button, .unfold { position: relative; z-index: 1; }
+    .unfold { height: auto; align-self: stretch; margin-block: calc(-1 * var(--space-4)); margin-inline: calc(-1 * var(--space-8)); > svg { width: 12px; height: 12px; } }
+  }
+  @media (width < 760px), (pointer: coarse) {
+    .helper-row .unfold { width: 44px; height: 44px; }
+    .helper-row > .act-line .unfold { height: auto; }
+    /* two things to press stand in it, and the next one right under it: here the line itself is as high as a finger */
+    [data-row] > .act-row.helper-row[data-look] > .act-line { min-height: 44px; }
+  }
+}

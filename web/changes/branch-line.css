@@ -1,0 +1,20 @@
+@layer screens {
+  .branch-line {
+    > .now, > .request { display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding-block: var(--space-4); padding-inline: var(--space-8) var(--space-12); > span:has(> .over-of) { display: flex; min-width: 0; } .over-of { min-width: 0; max-width: 100%; } }
+    > .request { padding-inline-start: var(--space-16); border-block-end: 1px solid var(--line); > .over-of { flex: 1 1 96px; margin-inline-start: calc(-1 * var(--space-4)); } }
+    .stands { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--size-small); }
+    /* how it stands is worth more than the end of its title */
+    > .request > .stands { flex: 0 1 auto; }
+    > .in-the-way, > .late { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); padding: var(--space-8) var(--space-16); border-block-end: 1px solid var(--line); > p { flex: 1 1 200px; color: var(--soft); font-size: var(--size-small); } }
+    /* what happens is read first, the answers stand below it */
+    > .late[role="group"] > p { flex-basis: 100%; }
+    > .new-request {
+      display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-block-end: 1px solid var(--line);
+      > textarea { width: 100%; min-height: 60px; max-height: 200px; field-sizing: content; padding: var(--space-6) var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); resize: none; }
+      > div:last-child { display: flex; gap: var(--space-6); }
+      > p { color: var(--faint); font-size: var(--size-small); &[role="alert"] { color: var(--minus); } }
+      > .over-of { align-self: start; margin-inline-start: calc(-1 * var(--space-8)); }
+    }
+    .panel-foot:has(> &) { border-block-start: 1px solid var(--line); }
+  }
+}

@@ -1,0 +1,41 @@
+@layer parts {
+  .over-of { display: inline-flex; min-width: 0; anchor-name: --over; anchor-scope: --over; }
+  .over {
+    min-width: 180px; max-width: min(360px, calc(100vw - var(--space-16))); max-height: min(520px, 70dvh); padding: var(--space-4);
+    overflow: hidden auto; overscroll-behavior: contain;
+    border: 0; border-radius: var(--corner-tray); background: var(--over); color: var(--ink); box-shadow: var(--over-shadow);
+    font-size: var(--size-app); line-height: var(--lead-app); font-weight: 400; text-align: start; white-space: normal;
+    @supports (position-area: block-end) {
+      inset: auto; margin-block: var(--space-4); margin-inline: 0; position-anchor: --over; position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+    transform-origin: 20px 0;
+    /* it leaves faster than it came, and stays in the top layer until it has */
+    &:not(:popover-open) { opacity: 0; transition: opacity var(--quick) var(--ease-out), overlay var(--quick) allow-discrete, display var(--quick) allow-discrete; }
+    &:popover-open {
+      transition: opacity var(--open) var(--ease-out), scale var(--open) var(--ease-out);
+      @starting-style { opacity: 0; scale: 0.97; }
+    }
+    /* what the keyboard calls is there at once */
+    &[data-by="by-key"] { transition: none; }
+    &[data-fills] {
+      max-width: calc(100vw - var(--space-16)); padding: 0; &:popover-open { display: flex; flex-direction: column; }
+      /* on the side with more room, and never higher than that */
+      @supports (position-area: block-end) { position-try-order: most-height; max-height: min(560px, 100% - var(--space-8)); }
+    }
+  }
+  /* at the thumb: a sheet at the lower edge, whatever button it came from */
+  @media (width < 760px) {
+    .over {
+      position: fixed; inset: auto 0 var(--keyboard, 0px); width: 100%; max-width: none; max-height: min(88dvh, 100dvh - var(--keyboard, 0px) - var(--safe-top) - var(--space-8)); margin: 0; position-area: none;
+      padding: var(--space-8) var(--space-8) max(var(--space-16), var(--safe-bottom)); border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
+      /* the handle */
+      &::before { content: ""; display: block; flex: none; width: 36px; height: 4px; margin: 0 auto var(--space-6); border-radius: 2px; background: var(--line-strong); }
+      &:popover-open { transition: translate var(--slide) var(--ease-slide), opacity var(--open); transform-origin: initial; @starting-style { opacity: 1; scale: 1; translate: 0 100%; } }
+      &:not(:popover-open) { opacity: 1; translate: 0 100%; transition: translate var(--quick) var(--ease-slide), overlay var(--quick) allow-discrete, display var(--quick) allow-discrete; }
+      &::backdrop { background: var(--shade); }
+      &[data-fills] { max-width: none; max-height: min(88dvh, 100dvh - var(--keyboard, 0px) - var(--safe-top) - var(--space-8)); padding: 0; &::before { margin-block-start: var(--space-8); } }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .over { &:popover-open { scale: 1; translate: 0; } &:not(:popover-open) { translate: 0; transition: none; } } }
+}

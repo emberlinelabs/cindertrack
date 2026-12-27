@@ -1,0 +1,19 @@
+@layer screens {
+  .formula {
+    unicode-bidi: isolate;
+    &[data-display], &[data-long] { display: block; max-width: 100%; overflow: auto hidden; overscroll-behavior-x: contain; }
+    &[data-display] { padding-block: var(--space-6); }
+    &[data-written] { overflow-wrap: anywhere; white-space: pre-wrap; }
+    /* as wide as it is, so that its beginning can be reached too */
+    & > math { inline-size: max-content !important; }
+    /* what the browser gives a cell and a fraction, which our own reset has taken */
+    & > math * { margin: revert; padding: revert; }
+    &[data-display] > math { min-inline-size: 100%; }
+    /* Safari leaves out how far the library moves a hat or a dot down, until something changes its style; what stands aside is moved at once */
+    @supports (-webkit-backdrop-filter: blur(1px)) {
+      & :is(.wbk-acc, .wbk-sml-acc, .wbk-med-acc, .wbk-lrg-acc) { position: relative; inset-block-start: 0.431em; transform: none !important; }
+    }
+  }
+  /* what a formula moves aside stays in its paragraph */
+  .prose > :has(.formula) { overflow-x: clip; }
+}

@@ -1,0 +1,19 @@
+@layer parts {
+  .field {
+    display: grid; gap: var(--space-4); min-width: 0;
+    > label { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
+    > span {
+      display: flex; align-items: center; gap: var(--space-6); height: max(2rem, calc(var(--tall) + 2px)); padding-inline: var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground);
+      &:focus-within { border-color: var(--fire-text); outline: 1px solid var(--fire-text); }
+      &:has([aria-invalid]) { border-color: var(--minus); }
+      > input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; }
+      > span { flex: none; color: var(--faint); font-size: var(--size-small); }
+    }
+    &[data-kind="number"] > span {
+      width: fit-content; > input { width: 7ch; text-align: end; }
+      /* millions, and the wider figures of another face */
+      @supports (field-sizing: content) { > input { width: auto; min-width: 7ch; field-sizing: content; } }
+    }
+    > small { color: var(--minus); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; }
+  }
+}

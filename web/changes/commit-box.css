@@ -1,0 +1,11 @@
+@layer screens {
+  .commit-box {
+    display: flex; flex-direction: column; gap: var(--space-6); flex: none; margin: 0 var(--space-12) var(--space-8); padding: var(--space-10) var(--space-12); border: 1px solid var(--line-strong); border-radius: var(--corner-tray); background: var(--raised);
+    &:focus-within { border-color: var(--edge); }
+    > textarea { width: 100%; min-height: 40px; max-height: 180px; field-sizing: content; resize: none; background: none; color: var(--ink); outline: 0; }
+    > p { color: var(--faint); font-size: var(--size-small); }
+    > [role="alert"] { color: var(--minus); }
+    .writing { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--soft); }
+    > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+  }
+}

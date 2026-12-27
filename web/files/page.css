@@ -1,0 +1,18 @@
+@layer screens {
+  .files-page {
+    .files-body, .file-open { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+    .file-open { border-block-start: 1px solid var(--line); }
+    /* without an open file the folders have all the room */
+    .folders:last-child { flex: 1; max-height: none; }
+    /* over the keyboard of a phone there is room for one of them */
+    @media (width < 760px) { [data-keyboard] & .files-body:has(> .file-open) > .folders { display: none; } }
+    /* wide enough for both: the folders stand beside the text */
+    @container (width >= 720px) {
+      .files-body:has(> .file-open) { flex-direction: row; border-block-start: 1px solid var(--line); }
+      .folders:not(:last-child) { flex: 0 0 260px; max-height: none; padding-block-start: var(--space-8); border-inline-end: 1px solid var(--line); }
+      .file-open { border: 0; }
+    }
+    .bin { display: flex; flex-direction: column; max-height: 200px; overflow: hidden auto; > li { display: flex; align-items: center; gap: var(--space-8); min-height: var(--tall); > bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .button { margin: 0; } } }
+  }
+  .upload-line { display: flex; align-items: center; flex: none; padding-block: 0 var(--space-4); padding-inline: var(--space-16) var(--space-8); color: var(--soft); font-size: var(--size-small); > span { flex: 1; } }
+}

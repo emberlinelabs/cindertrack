@@ -1,0 +1,141 @@
+// Every screen of the app and the way to it, for `sheets.ts`. Found by addresses and names in the code, never by words: they are looked at in
+// sixteen languages.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Page } from 'playwright-core';
+import type { ProjectLine } from '../../protocol/wire.ts';
+import { asked } from './told.ts';
+import { openWorld, type World } from './world.ts';
+import { until } from '../../core/chats/tests/world.ts';
+
+export interface Known {
+  world: World;
+  chat(title: string): string;
+  goal(title: string): string;
+  project(name: string): string;
+  schedule: string;
+}
+export interface Screen {
+  at(known: Known): string;
+  /** What has to stand there before the picture is taken. */
+  waits?: string;
+  then?(page: Page, known: Known): Promise<unknown>;
+  /** The window grows to all that can be scrolled to. */
+  isTall?: true;
+  /** `out`: nobody is signed in. `bare`: in a world with nothing in it. `away`: the core goes down while one looks. */
+  how?: 'out' | 'bare' | 'away';
+  /** Made anew in each language, because the core writes its words down. */
+  isMade?: string;
+  only?: 'desk' | 'phone';
+}
+
+const press = (selector: string, which: 'first' | 'last' = 'first') => (page: Page) => page.locator(selector).filter({ visible: true })[which]().click();
+const settings = (page: string): Screen => ({ at: () => `/settings/${page}`, waits: '.leaf h1', isTall: true });
+const beside = (title: string, view: string, waits: string, file?: string): Screen => ({ at: ({ chat }) => `/chat/${chat(title)}/${view}${file ? `?path=${encodeURIComponent(file)}` : ''}`, waits });
+
+export const settingsPages = ['work', 'look', 'chat', 'projects', 'keys', 'skills', 'servers', 'instructions', 'helpers', 'plugins', 'hooks', 'commands', 'copies', 'agent-claude', 'agent-codex', 'machines', 'devices', 'people', 'outside', 'space', 'api', 'webhooks', 'server'];
+export const scenes = ['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'workbench', 'none'];
+
+export const screens: Record<string, Screen> = {
+  list: { at: () => '/', waits: '.chat-line' },
+  new: { at: ({ project }) => `/new?in=${project('harbour-board')}`, waits: '.composer' },
+  working: { at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript table' },
+  done: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre' },
+  permission: { at: ({ chat }) => `/chat/${chat('The boats of today')}`, waits: '.ask-card' },
+  choose: { at: ({ chat }) => `/chat/${chat('A colour for the board')}`, waits: '.ask-card' },
+  pictures: { at: ({ chat }) => `/chat/${chat('A picture for the front page')}`, waits: '.transcript' },
+  'goal-working': { at: ({ goal }) => `/goal/${goal('The board reads fewer rows')}` },
+  'goal-asks': { at: ({ goal }) => `/goal/${goal('A picture for the front page')}` },
+  'goal-ready': { at: ({ goal }) => `/goal/${goal('Warn before a seed gets too old')}` },
+  goals: { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}/goals` },
+  all: { at: () => '/goals' },
+  helper: { at: ({ chat }) => `/chat/${chat('odd-days')}` },
+  changes: beside('Seeds that get too old', 'changes', '.panel-body *'),
+  difference: beside('Seeds that get too old', 'changes', '.panel-body *', 'src/expiry.js'),
+  files: beside('Why the board is empty at night', 'files', '.panel-body *'),
+  file: beside('Why the board is empty at night', 'files', '.panel-body *', 'src/departures.js'),
+  terminal: beside('Why the board is empty at night', 'terminal', '.xterm'),
+  flow: beside('A quicker board', 'flow', '.flow-agent'),
+  schedules: { at: () => '/schedules' },
+  schedule: { at: ({ schedule }) => `/schedules/${schedule}` },
+  'schedule-new': { at: () => '/schedules/new' },
+  statistics: { ...settings('stats'), waits: '.stats' },
+  finder: { at: () => '/', waits: '.chat-line', async then(page) { await page.keyboard.press('Meta+k'); await page.locator('dialog input, [popover] input').filter({ visible: true }).first().fill('board'); } },
+  'chat-menu': { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}`, waits: '.transcript', then: press('.talk header [aria-haspopup="menu"]', 'last') },
+  'model-menu': { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}`, waits: '.composer', then: press('.composer .set .over-of:nth-of-type(2) > button') },
+  trust: { at: ({ project }) => `/new?in=${project('tide-clock')}`, waits: '.trust-card' },
+  credits: { at: ({ chat }) => `/chat/${chat('Opening times for the winter')}`, waits: '.ask-card', isMade: asked.spent },
+  'sign-in': { at: () => '/', waits: '.sign-in', how: 'out' },
+  empty: { at: () => '/', waits: 'h1', how: 'bare' },
+  away: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', how: 'away' },
+  ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
+};
+
+/** The made-up world, and what else is needed to see every screen. */
+export async function openFull(folder: string): Promise<Known> {
+  const world = await openWorld(folder);
+  try {
+    const { act, ask, beginChat } = world;
+    const harbour = await world.project('harbour-board');
+    const named = async (title: string, project: string, adapter: string, model: string, text: string) => {
+      const chatId = await beginChat(project, adapter, text, { options: { model, effort: 'medium' } });
+      await until(`"${title}" asks`, () => world.chat(chatId)?.state === 'asking');
+      await act({ type: 'name', chatId, title });
+    };
+    await named('The boats of today', harbour, 'claude', 'opus', asked.allow);
+    await named('A colour for the board', harbour, 'codex', 'gpt', asked.choose);
+    await ask('/api/credits/key', { agent: 'claude', key: 'made-up-key-7KQ2' });
+    await ask('/api/credits', { agent: 'claude', how: 'ask', given: 100, bound: 40 });
+
+    // What stands in the agents' own files, for the pages about them.
+    const skill = (name: string, what: string) => `---\nname: ${name}\ndescription: ${what}\n---\n\n${what}\n`;
+    const servers = { harbour: { command: 'node', args: ['/opt/harbour/server.js', '--read-only'] }, weather: { type: 'http', url: 'https://weather.example/mcp' } };
+    for (const [file, text] of Object.entries({
+      '.claude/skills/timetable/SKILL.md': skill('timetable', 'How the timetable is read, which pier is which, and what a new row needs before it may be added.'),
+      '.claude/skills/plain-words/SKILL.md': skill('plain-words', 'Short sentences for signs and notices.'),
+      '.codex/skills/timetable/SKILL.md': skill('timetable', 'How the timetable is read, which pier is which, and what a new row needs before it may be added.'),
+      '.claude/agents/proof-reader.md': '---\nname: proof-reader\ndescription: Reads a text aloud and marks where one stumbles\nmodel: sonnet\n---\n\nRead slowly.\n',
+      '.claude/CLAUDE.md': '# How I like it\n\nSmall steps, and say what you left out.\n',
+      '.codex/AGENTS.md': '# How I like it\n\nSmall steps.\n',
+      '.claude.json': JSON.stringify({ mcpServers: servers }),
+      '.codex/config.toml': '[mcp_servers.harbour]\ncommand = "node"\nargs = ["/opt/harbour/server.js"]\n',
+    })) {
+      const at = path.join(world.folder, 'home', file);
+      mkdirSync(path.dirname(at), { recursive: true });
+      writeFileSync(at, text);
+    }
+
+    const clock = path.join(world.work, 'tide-clock');
+    mkdirSync(path.join(clock, '.claude'), { recursive: true });
+    writeFileSync(path.join(clock, '.claude/settings.json'), JSON.stringify({ hooks: { PostToolUse: [{ matcher: 'Edit', hooks: [{ type: 'command', command: 'npx prettier --write "$CLAUDE_FILE_PATH"' }] }] }, env: { TIDE_STATION: 'saltby' } }, null, 2));
+    writeFileSync(path.join(clock, '.mcp.json'), JSON.stringify({ mcpServers: { tides: { command: 'node', args: ['tools/tides-server.js', '--station', 'saltby'] } } }, null, 2));
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: clock });
+    await ask('/api/projects', { kind: 'folder', path: clock });
+
+    const night = world.chats().find(({ title }) => title === 'Why the board is empty at night')!;
+    await ask('/api/shells', { projectId: harbour, chatId: night.id, line: 'git log --oneline --stat | head -20' });
+    const { projects } = await ask<{ projects: ProjectLine[] }>('/api/projects');
+    const { schedules } = await ask<{ schedules: { id: string; name: string }[] }>('/api/rounds');
+    const idOf = (what: string, one: { id: string } | undefined) => { if (!one) throw new Error(`There is no ${what} in the made-up world`); return one.id; };
+    return {
+      world, schedule: idOf('schedule', schedules[0]),
+      chat: (title) => idOf(`chat "${title}"`, world.chats().findLast((one) => one.title === title)),
+      goal: (title) => idOf(`goal "${title}"`, world.goals().find((one) => one.title === title)),
+      project: (name) => idOf(`project "${name}"`, projects.find((one) => one.name === name)),
+    };
+  } catch (error) {
+    await world.stop();
+    throw error;
+  }
+}
+
+/** The chat of a screen that the core has to write in the language of now. */
+export async function makeChat({ world }: Known, title: string, text: string): Promise<void> {
+  const before = world.chats().find((one) => one.title === title && !one.archivedAt);
+  if (before) await world.act({ type: 'archive', chatId: before.id, archived: true });
+  const chatId = await world.beginChat(await world.project('harbour-board'), 'claude', text, { options: { model: 'opus', effort: 'medium' } });
+  await until(`"${title}" asks`, () => world.chat(chatId)?.state === 'asking');
+  await world.act({ type: 'name', chatId, title });
+  await until(`the name "${title}"`, () => world.chat(chatId)?.title === title);
+}

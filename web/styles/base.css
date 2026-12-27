@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; &[data-size="small"] { font-size: 93.75%; } &[data-size="large"] { font-size: 112.5%; } }
+  html, body { height: 100%; overflow-x: clip; }
+  /* Han, kana and Hangul fill their square, so their lines stand further apart; a Korean word stays whole while it fits. */
+  :root:is(:lang(ja), :lang(ko), :lang(zh)) { --lead-read: 1.75; }
+  :root:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+  /* A name of another direction keeps its own order, but stands on the edge of the page's; code and paths run from left to right everywhere. */
+  bdi, :not(pre) > code { text-align: -webkit-match-parent; text-align: match-parent; }
+  code, kbd, samp, pre { direction: ltr; unicode-bidi: isolate; }
+  /* an empty field with dir="auto" would turn its hint around */
+  :placeholder-shown { direction: inherit; text-overflow: ellipsis; }
+  /* a clock reads from left to right in every language; Safari would turn 09:00 into 00:09 */
+  :is(input[type="time"], input[type="date"], input[type="datetime-local"]) { direction: ltr; }
+  body {
+    background: var(--ground); color: var(--ink); caret-color: var(--fire); accent-color: var(--fire);
+    font: 400 var(--size-app) / var(--lead-app) var(--face-app); font-size-adjust: var(--fit-app, none);
+    font-variant-numeric: tabular-nums; font-synthesis: none;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    scrollbar-color: var(--line-strong) transparent; scrollbar-width: thin;
+    /* a grey flash over what one pressed; every part answers a press itself */
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { font-size: inherit; font-weight: 600; }
+  button, a, summary, label { touch-action: manipulation; }
+  button, summary, [role="button"], select { cursor: pointer; }
+  :disabled, [aria-disabled="true"] { cursor: not-allowed; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  code, kbd, pre, samp { font-family: var(--face-code); font-size-adjust: var(--fit-code, none); font-variant-ligatures: none; }
+  /* a key that was switched off is not drawn beside what it did */
+  kbd:empty { display: none; }
+  /* what a person or an agent wrote, also while it is being written */
+  .wrote { font-family: var(--face-talk); font-size: var(--size-read); line-height: var(--lead-read); font-size-adjust: var(--fit-talk, var(--fit-app, none)); }
+  /* the mono face looks larger than the sans at the same size */
+  code { font-size: 0.923em; direction: ltr; unicode-bidi: isolate; }
+  ::placeholder { color: var(--faint); opacity: 1; }
+  /* the browser's own is blue */
+  ::-webkit-search-cancel-button { appearance: none; width: var(--icon-small); height: var(--icon-small); background: var(--faint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain; cursor: pointer; }
+  ::selection { background: var(--cord); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--fire-text); outline-offset: 1px; border-radius: var(--corner); }
+  svg { flex: none; }
+  /* one line for every icon, however large it is drawn */
+  .lucide {
+    width: var(--icon); height: var(--icon); stroke-width: var(--stroke);
+    > * { vector-effect: non-scaling-stroke; }
+    &.small { width: var(--icon-small); height: var(--icon-small); }
+  }
+  /* what points along the line points the other way where one writes the other way */
+  :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right, .lucide-arrow-up-right, .lucide-corner-down-right, .lucide-panel-left, .lucide-panel-right, .lucide-undo-2):dir(rtl) { scale: -1 1; }
+  /* under 16 px an iPhone zooms the page when one begins to write */
+  @media (width < 760px), (pointer: coarse) { input, textarea, select { font-size: max(1rem, 1em); } }
+}

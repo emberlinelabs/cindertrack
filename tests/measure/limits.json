@@ -1,0 +1,19 @@
+{
+  "start": 1500,
+  "list-first": 2500,
+  "list-again": 500,
+  "long-chat": 800,
+  "word": 150,
+  "silence": 100,
+  "delete": 1000,
+  "clearing": 100,
+  "memory-core": 250,
+  "memory-runner": 70,
+  "memory-page": 300,
+  "rest-processor": 1,
+  "rest-writes": 1,
+  "letter": 50,
+  "frame": 50,
+  "find": 300,
+  "line-hour": 100
+}

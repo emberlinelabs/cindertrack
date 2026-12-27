@@ -1,0 +1,10 @@
+@layer screens {
+  .take-over {
+    padding-block: var(--space-12) max(var(--space-16), var(--safe-bottom)); border-block-start: 1px solid var(--line);
+    /* on the edges of what is read above it */
+    > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-16); width: calc(100% - 2 * var(--side)); max-width: calc(var(--talk) - 2 * var(--side)); margin-inline: auto; }
+    .notice { flex: 1 0 100%; }
+    p { flex: 1 1 260px; min-width: 0; max-width: 68ch; color: var(--soft); text-wrap: pretty; }
+    @media (width < 760px) { .button:not([data-tool]) { flex: 1 1 100%; } }
+  }
+}

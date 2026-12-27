@@ -1,0 +1,136 @@
+import { z } from 'zod';
+import { noLine, Refused } from './connection.ts';
+import { hmac } from './hmac.ts';
+
+// The half of the sign-in that no cookie holds; `core/auth/gate.ts` says what for and how. It never leaves this browser.
+
+const storedAs = 'cindertrack.key';
+/** For the service worker, which sees no `localStorage`. */
+const forWorker = ['cindertrack', '/key'] as const;
+const DoorSchema = z.object({ door: z.string(), now: z.number(), key: z.string().optional(), program: z.string().optional() });
+
+/** Where nothing can be stored, it lives as long as the page. */
+let held: string | null = null;
+let door = '';
+let ahead = 0;
+let program = 'npx cindertrack';
+let asking: Promise<void> | null = null;
+/** The same address again as long as its ticket is good: another one would load the picture anew. */
+const tickets = new Map<string, { key: string; day: number; address: string }>();
+
+function stored(): string | null {
+  try {
+    return localStorage.getItem(storedAs);
+  } catch {
+    return held;
+  }
+}
+
+/** Null when this device is signed out. */
+export function keepKey(key: string | null): void {
+  held = key;
+  try {
+    if (key) localStorage.setItem(storedAs, key);
+    else localStorage.removeItem(storedAs);
+  } catch {
+    // Full or forbidden.
+  }
+  giveToWorker(key).catch(() => {});
+}
+
+async function giveToWorker(key: string | null): Promise<void> {
+  // Not there on a plain http address, and neither is the worker.
+  if (!('caches' in globalThis)) return;
+  const [box, name] = forWorker;
+  const cache = await caches.open(box);
+  await (key ? cache.put(name, new Response(key)) : Promise.all([cache.delete(name), caches.delete('rings')]));
+}
+
+/** Another word for each sign-in, that says nothing of the key. Empty: signed out. */
+export function whose(): string {
+  const key = stored();
+  return key ? hmac(key, 'whose') : '';
+}
+
+const askDoor = () => fetch('/api/door', { method: 'POST', signal: AbortSignal.timeout(10_000) });
+/** What `early-door.js` has asked for this page, while its files were still on their way. */
+const early = globalThis as { askedDoor?: Promise<Response> | undefined };
+
+/** Asks which core is there. A page that is signed in from before there were keys gets its own with that. */
+export function meet(): Promise<void> {
+  const asked = early.askedDoor;
+  early.askedDoor = undefined;
+  asking ??= (asked?.catch(askDoor) ?? askDoor())
+    .then(async (answer) => {
+      if (!answer.ok) throw new Error(`The door: ${answer.status}`);
+      const said = DoorSchema.parse(await answer.json());
+      door = said.door;
+      ahead = said.now - Date.now();
+      program = said.program ?? program;
+      if (said.key) keepKey(said.key);
+    })
+    .finally(() => (asking = null));
+  return asking;
+}
+
+/** How the command is called on the computer of this core. */
+export const programThere = (): string => program;
+
+/** That this page has the key, for the core that runs now and no other. Empty: it has none. */
+export function proof(): string {
+  const key = stored();
+  return key ? hmac(key, `door ${door}`) : '';
+}
+
+/** Refused with this proof: was it only one for a core that is gone? Rejects when nobody answers. */
+export async function isStale(used: string): Promise<boolean> {
+  await meet();
+  return proof() !== used;
+}
+
+/** `fetch` for everything the core answers under `/api`. Rejects with `Refused` when nobody answers. */
+export async function toCore(where: string, init: RequestInit = {}): Promise<Response> {
+  const send = (mine: string) => fetch(where, mine ? { ...init, headers: { ...(init.headers as Record<string, string>), 'x-cindertrack-proof': mine } } : init).catch((error) => {
+    throw init.signal?.aborted ? error : new Refused(noLine);
+  });
+  // Only while it is being asked anyway.
+  if (asking) await asking.catch(() => {});
+  const used = proof();
+  const answer = await send(used);
+  if (answer.status !== 401 || !(await isStale(used).catch(() => false))) return answer;
+  return send(proof());
+}
+
+/** Sends a file, for `fetch` does not say how much has gone out. `begun` gets the request before it goes, and again if it has to go twice. */
+export function sendToCore(where: string, body: Blob, begun: (request: XMLHttpRequest) => void, mayGoAgain = true): Promise<XMLHttpRequest> {
+  const used = proof();
+  const request = new XMLHttpRequest();
+  return new Promise((resolve) => {
+    begun(request);
+    request.addEventListener('loadend', async () => {
+      const goesAgain = request.status === 401 && mayGoAgain && (await isStale(used).catch(() => false));
+      resolve(goesAgain ? sendToCore(where, body, begun, false) : request);
+    });
+    request.open('POST', where);
+    if (used) request.setRequestHeader('x-cindertrack-proof', used);
+    request.send(body);
+  });
+}
+
+/** A line to the core: an address that begins with "/". */
+export const lineToCore = (where: string, used = proof()): WebSocket =>
+  new WebSocket(location.origin.replace(/^http/, 'ws') + where, used ? ['cindertrack', used] : []);
+
+/** An address under `/api` for what the browser fetches by itself: a picture, a download, a frame. It opens this one thing, until tomorrow. */
+export function forBrowser(where: string): string {
+  const key = stored();
+  if (!key) return where;
+  const day = Math.floor((Date.now() + ahead) / (24 * 60 * 60_000));
+  const known = tickets.get(where);
+  if (known?.key === key && day - known.day <= 1) return known.address;
+  const { pathname, search } = new URL(where, location.href);
+  const address = pathname + search;
+  const made = `${address}${search ? '&' : '?'}ticket=${day}.${hmac(key, `file ${day} ${address}`).slice(0, 32)}`;
+  tickets.set(where, { key, day, address: made });
+  return made;
+}

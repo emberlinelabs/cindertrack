@@ -1,0 +1,17 @@
+@layer screens {
+  .editor {
+    min-inline-size: 0; overflow: hidden; font-size: var(--size-small); direction: ltr;
+    /* under 16 px a phone zooms in on what is written in */
+    @media (pointer: coarse) { font-size: var(--size-read); }
+    .tok-keyword, .tok-operatorKeyword, .tok-modifier { color: var(--code-key); }
+    .tok-string, .tok-string2, .tok-url, .tok-link { color: var(--code-val); }
+    .tok-number, .tok-bool, .tok-atom, .tok-literal { color: var(--code-num); }
+    .tok-definition, .tok-propertyName, .tok-labelName { color: var(--code-fn); }
+    .tok-typeName, .tok-className, .tok-namespace, .tok-macroName { color: var(--code-type); }
+    .tok-comment, .tok-meta { color: var(--faint); }
+    .tok-strong { font-weight: 600; }
+    .tok-emphasis { font-style: italic; }
+    .tok-link { text-decoration: underline; text-underline-offset: 3px; }
+    .tok-invalid { color: var(--minus); }
+  }
+}

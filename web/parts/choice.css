@@ -1,0 +1,31 @@
+@layer parts {
+  .choice {
+    display: inline-flex; flex-wrap: wrap; gap: var(--space-2); max-width: 100%; padding: var(--space-2); border-radius: var(--corner); background: light-dark(var(--raised), var(--low));
+    > label {
+      position: relative; display: grid; flex: auto; place-items: center; min-height: calc(var(--tall) - 2 * var(--space-2)); padding-inline: var(--space-12); border-radius: calc(var(--corner) - var(--space-2)); color: var(--soft); cursor: pointer;
+      transition: color var(--quick), background-color var(--quick);
+      /* pressed in the edge of the track too */
+      > input { position: absolute; inset: calc(-1 * var(--space-2)); width: calc(100% + 2 * var(--space-2)); height: calc(100% + 2 * var(--space-2)); opacity: 0; cursor: inherit; }
+      > span { display: flex; align-items: center; gap: var(--space-6); }
+      &:has(:checked) { background: light-dark(var(--over), var(--lift)); color: var(--ink); font-weight: 500; }
+      &:has(:focus-visible) { outline: 2px solid var(--fire-text); outline-offset: 1px; }
+      @media (hover: hover) { &:hover { color: var(--ink); transition-duration: 0s; } }
+    }
+    &[data-pills] {
+      padding: 0; background: none; font-size: var(--size-small); line-height: var(--lead-small);
+      > label { flex: none; min-height: 1.5rem; padding-inline: var(--space-10); border-radius: var(--corner-pill); color: var(--faint); &:has(:checked) { background: var(--lift); } }
+      @media (width < 760px), (pointer: coarse) { > label > input { inset-block: calc((1.5rem - 44px) / 2); height: 44px; } }
+    }
+    &[data-long] {
+      display: grid; gap: 0; width: 100%; padding: 0; background: none;
+      > label {
+        place-items: center start; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--space-8); padding: var(--space-8) 0; background: none; color: var(--ink); border-radius: var(--corner);
+        > input {
+          position: static; opacity: 1; appearance: none; width: 14px; height: 14px; margin: 1px; border: 1px solid var(--edge); border-radius: 50%; outline: 0;
+          &:checked { border: 4.5px solid var(--ink); }
+        }
+        > small { grid-column: 2; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); font-weight: 400; text-wrap: pretty; }
+      }
+    }
+  }
+}

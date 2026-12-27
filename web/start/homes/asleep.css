@@ -1,0 +1,4 @@
+/* With nobody at the page, or a dialog over it, a picture stands where it is; only what comes up once (`data-once`) goes on, or on an empty battery it would never be seen. */
+@layer screens {
+  .home[data-home][data-asleep] .home-ground :not([data-once]) { &, &::before, &::after { animation-play-state: paused; } }
+}

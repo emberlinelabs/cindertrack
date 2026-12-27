@@ -1,0 +1,10 @@
+@layer screens {
+  .issues {
+    /* what stands in it begins where the words of the box begin, and what lights up goes a little beyond */
+    > .panel-seek, > ul { margin-inline: calc(-1 * var(--space-8)); }
+    > .panel-seek { padding: 0 var(--space-8); border: 0; }
+    > p { padding-block: var(--space-4); color: var(--soft); overflow-wrap: anywhere; }
+    > ul { max-height: 30dvh; margin-block: var(--space-2) 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+    > ul[aria-busy] { opacity: .5; }
+  }
+}

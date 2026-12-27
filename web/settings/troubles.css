@@ -1,0 +1,7 @@
+@layer screens {
+  .troubles {
+    ul { display: grid; gap: var(--space-4); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+    a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; @media (hover: hover) { &:hover { text-decoration-color: currentColor; } } }
+    @media (width < 760px), (pointer: coarse) { a { display: block; padding-block: var(--space-12); } ul { gap: 0; } }
+  }
+}

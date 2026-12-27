@@ -1,0 +1,9 @@
+@layer screens {
+  .dev-servers {
+    flex: 1; min-width: 0;
+    > h3 { color: var(--soft); font-size: var(--size-small); font-weight: 500; line-height: var(--lead-small); }
+    > .row { margin-inline: calc(-1 * var(--space-8)); }
+    > p { display: flex; align-items: center; gap: var(--space-8); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+    pre { max-height: 40dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--size-small); }
+  }
+}

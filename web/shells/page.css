@@ -1,0 +1,49 @@
+@layer screens {
+  .terminal-page, .terminal-window { --terminal: light-dark(var(--over), var(--low)); }
+  .terminal-page {
+    > .notice { margin: 0 var(--space-12) var(--space-8); }
+    .name-field {
+      flex: 0 1 200px; min-width: 0; height: var(--tall); margin-inline-start: calc(-1 * var(--space-6)); padding-inline: var(--space-6);
+      border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); outline-offset: -1px;
+    }
+  }
+  .terminal-window {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; border-block-start: 1px solid var(--line); background: var(--terminal);
+    > .panel-seek { border: 0; border-block-end: 1px solid var(--line); background: var(--panel); }
+    > footer {
+      display: flex; align-items: center; gap: var(--space-12); flex: none; min-height: 44px; padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-12);
+      border-block-start: 1px solid var(--line); background: var(--panel); color: var(--soft); font-size: var(--size-small);
+      > span { flex: 1; min-width: 0; text-wrap: pretty; }
+    }
+  }
+  .terminal-place {
+    position: relative; flex: 1; min-width: 0; min-height: 0; margin-block: var(--space-12) var(--space-4); margin-inline: var(--space-16) var(--space-4);
+    font-family: var(--face-code); overflow: hidden;
+    /* fingers are heard by the page, and nothing of the browser's own comes up under them */
+    touch-action: none; user-select: none; -webkit-touch-callout: none;
+    &[data-follows] { overflow: auto; }
+    .xterm { height: 100%; }
+    /* its own style sheet stands in no layer, and black shows under the last line */
+    .xterm-viewport { background: transparent !important; }
+    @media (width < 760px) { margin-inline-start: var(--space-12); }
+  }
+  .terminal-handle {
+    position: absolute; z-index: 10; inset: 0 auto auto 0; width: 44px; height: 44px; margin-block: -10px 0; margin-inline: -22px 0; touch-action: none;
+    &[hidden] { display: none; }
+    &::after { content: ""; position: absolute; inset: 10px 15px auto; height: 14px; border-radius: 50%; background: var(--fire); }
+    &[data-end="from"]::after { border-start-end-radius: 0; }
+    &[data-end="to"]::after { border-start-start-radius: 0; }
+  }
+  .terminal-text { max-height: 40dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--size-small); }
+
+  .terminal-window > .ports {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); flex: none; padding-block: var(--space-2); padding-inline: var(--space-8) var(--space-12);
+    border-block-end: 1px solid var(--line); background: var(--panel); color: var(--faint); font-size: var(--size-small);
+    > li { display: flex; align-items: center; gap: var(--space-2); }
+  }
+  .saved-commands {
+    display: flex; flex-direction: column; padding: 0 var(--space-8);
+    > li { display: flex; align-items: center; gap: var(--space-8); min-width: 0; }
+    code { min-width: 0; overflow-wrap: anywhere; color: var(--faint); }
+  }
+}

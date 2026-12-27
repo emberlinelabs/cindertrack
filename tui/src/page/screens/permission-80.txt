@@ -1,0 +1,24 @@
+   Push the kites                                                  kite  Claude
+
+   Push it                                                                hh:mm
+
+ ▸ Waits for your permission: git push origin main
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+ ? Claude wants to run a command  waiting 4 min
+
+   git push origin main
+   Folder  /w/kite
+   Claude says  “So that the others get it”
+
+    Run it once  ⏎    Always allow…      Refuse  esc
+ › Or tell Claude to do something else…
+ ⏎ choose   ↑↓ another answer   esc Refuse   ⇥ Chats   ^K find or do

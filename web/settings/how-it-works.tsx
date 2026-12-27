@@ -1,0 +1,255 @@
+import { useState } from 'react';
+import { mostLayers, standardLayers, type Level, type SkillId, type Way } from '../../protocol/goals.ts';
+import type { Agent, SettingsAnswer, Worth } from '../../protocol/services.ts';
+import { effortWord } from '../chat/models.ts';
+import { addressOf } from '../frame/place.ts';
+import { Button } from '../parts/button.tsx';
+import { Choice } from '../parts/choice.tsx';
+import { Logo } from '../parts/logo.tsx';
+import { Menu } from '../parts/menu.tsx';
+import { Notice } from '../parts/notice.tsx';
+import { Switch } from '../parts/switch.tsx';
+import { least } from '../stats/numbers.ts';
+import { duration, facts, number, share, short, t, upperFirst } from '../words/words.ts';
+import { useAgents, useSettings, type Moved, type SettingsHere } from './ask.ts';
+import { endOf, nextStep } from './caps.ts';
+import { AsAll, GiveBack, Leaf, Line, Part, ScopeMenu, sourceOf, Stepper, Troubles, useScope, withSource } from './pieces.tsx';
+
+type Here = SettingsHere & { answer: SettingsAnswer };
+/** They only make sense together, so a project gives them back together. */
+const switches = ['level', 'wants', 'readFrom', 'skills', 'delegation', 'goals'] as const;
+
+function MovedBy({ moved, by }: { moved: Moved; by: Moved[] }) {
+  return moved && by.includes(moved) ? <Notice level="info">{t(`settings.work.moved.${moved}`)}</Notice> : null;
+}
+
+function Levels({ settings }: { settings: Here }) {
+  const { answer: { values, costs }, change, moved } = settings;
+  // A set of one's own is no choice: it is what the switches below have become.
+  const levels: Level[] = ['plain', 'saver', 'balanced', 'thorough', ...(values.level === 'own' ? ['own' as const] : [])];
+  return (
+    <Part
+      name={t('settings.work.level')}
+      note={Object.keys(costs).length > 0 && t('settings.work.costNote')}
+      aside={<AsAll settings={settings} names={[...switches]} />}
+    >
+      <div role="radiogroup" className="levels" aria-label={t('settings.work.level')} title={t('settings.work.reminds')}>
+        {levels.map((level) => (
+          <label key={level} className="level">
+            <input type="radio" name="level" checked={values.level === level} onChange={() => change({ set: { level } })} />
+            <span>{t(`settings.levels.${level}`)}</span>
+            <small>{t(`settings.work.does.${level}`)}</small>
+            {costs[level] !== undefined && <output>{costs[level] < least ? upperFirst(t('stats.less', { share: share(least) })) : share(costs[level])}</output>}
+          </label>
+        ))}
+      </div>
+      <MovedBy moved={moved} by={['delegation']} />
+    </Part>
+  );
+}
+
+const inOrder: SkillId[] = ['lean', 'land', 'read-again', 'try-it', 'explain'];
+
+function Skills({ settings }: { settings: Here }) {
+  const { answer, change } = settings;
+  const { values, skills } = answer;
+  const sum = skills.reduce((all, { id, tokens }) => all + (values.skills[id] ? tokens : 0), 0);
+  return (
+    <Part name={t('settings.work.skills')} note={<span title={t('settings.work.skillsOff')}>{facts(t('settings.work.skillsNote'), t('settings.work.skillsOn', { tokens: sum }))}</span>}>
+      {inOrder.map((id) => {
+        const { tokens = 0, replacedBy = null } = skills.find((skill) => skill.id === id) ?? {};
+        return (
+          <div key={id} className="skill">
+            <Switch
+              label={t(`settings.work.skill.${id}.name`)}
+              hint={replacedBy ? t('settings.work.replacedBy', { path: replacedBy }) : t(`settings.work.skill.${id}.does`)}
+              on={values.skills[id] ?? false}
+              onChange={(on) => change((now) => ({ set: { skills: { ...now.skills, [id]: on } } }))}
+            />
+            <output>{number(tokens)}</output>
+          </div>
+        );
+      })}
+      <div className="leaf-switch"><Switch label={t('settings.work.goals')} hint={t('settings.work.goalsNote')} on={values.goals} onChange={(goals) => change({ set: { goals } })} /></div>
+      <div className="leaf-switch"><Switch label={t('settings.work.surfaces')} hint={withSource(t('settings.work.surfacesNote'), sourceOf(answer, ['surfaces']))} on={values.surfaces} onChange={(surfaces) => change({ set: { surfaces } })} /><GiveBack settings={settings} names={['surfaces']} /></div>
+      <div className="leaf-switch"><Switch label={t('settings.work.holds')} hint={withSource(t('settings.work.holdsNote'), sourceOf(answer, ['holds']))} on={values.holds} onChange={(holds) => change({ set: { holds } })} /></div>
+    </Part>
+  );
+}
+
+function Provider({ agent, delegation, onChange }: { agent: Agent; delegation: Way['delegation']; onChange: (how: (delegation: Way['delegation']) => Way['delegation']) => void }) {
+  const { id, label, models, installed, signedIn, state } = agent;
+  const mine = delegation.providers.find(({ adapter }) => adapter === id);
+  const others = (now: Way['delegation']) => now.providers.filter(({ adapter }) => adapter !== id);
+  const allow = (upTo: string | null, atOnce = mine?.atOnce) => onChange((now) => ({ ...now, providers: [...others(now), { adapter: id, upTo, ...(atOnce !== undefined && { atOnce }) }] }));
+  // Without a limit of all together, one provider can still be held to a few.
+  const most = delegation.atOnce ?? 8;
+  const atOnce = mine?.atOnce === undefined ? delegation.atOnce : Math.min(mine.atOnce, most);
+  const shown = atOnce === null ? t('settings.work.noLimit') : number(atOnce);
+  const hold = (count?: number) => onChange((now) => ({ ...now, providers: [...others(now), { adapter: id, upTo: mine!.upTo, ...(count !== undefined && { atOnce: count }) }] }));
+  const lead = <Logo of={id} />;
+  if (!installed && state === 'known') return null;
+  if (signedIn === false) return <Line lead={lead} name={label} note={t('settings.work.notSignedIn')}><a className="leaf-link" href={addressOf({ view: 'settings', page: `agent-${id}` })}>{t('settings.work.toSignIn')}</a></Line>;
+  return (
+    <div className="provider">
+      {lead}
+      <Switch label={label} on={mine !== undefined} onChange={(on) => (on ? allow(null) : onChange((now) => ({ ...now, providers: others(now) })))} />
+      {mine && (models.length > 0 || most > 1) && (
+        <span className="provider-most">
+          {models.length > 0 && <><small>{t('settings.work.upTo')}</small><Menu
+            button={<Button opens label={models.find((model) => model.id === mine.upTo)?.label ?? mine.upTo ?? t('settings.work.anyModel')} />}
+            items={[
+              { label: t('settings.work.anyModel'), on: mine.upTo === null, onPress: () => allow(null) },
+              ...models.toSorted((a, b) => b.rank - a.rank).map((model) => ({ label: model.label, on: model.id === mine.upTo, onPress: () => allow(model.id) })),
+            ]}
+            find={models.length > 9}
+          /></>}
+          {most > 1 && <Menu
+            button={<Button opens label={shown} hint={t('settings.work.atOnce')} />}
+            // As many as of all together is no limit of its own.
+            items={[
+              ...(delegation.atOnce === null ? [{ label: t('settings.work.noLimit'), on: atOnce === null, onPress: () => hold() }] : []),
+              ...Array.from({ length: most }, (_, index) => index + 1).map((count) => ({ label: number(count), on: count === atOnce, onPress: () => hold(count === delegation.atOnce ? undefined : count) })),
+            ]}
+          />}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Delegation({ settings: { answer: { values, all, helpersLeftOn }, change, moved } }: { settings: Here }) {
+  const { value } = useAgents();
+  const { delegation } = values;
+  const layers = delegation.layers ?? standardLayers;
+  const holdsLayers = value?.agents.filter(({ installed, abilities }) => installed && abilities.layers).map(({ label }) => label) ?? [];
+  const set = (how: (now: Way['delegation']) => Way['delegation']) => change((now) => ({ set: { delegation: how(now.delegation) } }));
+  /** "Chosen" means nothing until one is: the list is there at once, and the first one switched on makes it so. The last one off ends it (`over`), and the list stays for another one. */
+  const [choosing, setChoosing] = useState<'now' | 'over' | null>(null);
+  const how = choosing === 'now' ? 'chosen' : delegation.how;
+  const choose = (next: (now: Way['delegation']) => Way['delegation']) => {
+    setChoosing(next(delegation).providers.length === 0 ? 'over' : 'now');
+    return set((now) => {
+      const { providers, ...rest } = next(now);
+      return { ...rest, providers, how: providers.length > 0 ? 'chosen' : now.how === 'chosen' ? 'off' : now.how };
+    });
+  };
+  return (
+    <Part
+      name={t('settings.work.delegation')}
+      aside={
+        <Choice
+          name={t('settings.work.delegation')}
+          value={how}
+          options={(['off', 'same', 'any', 'chosen'] as const).map((one) => ({ value: one, label: t(`settings.work.how.${one}`) }))}
+          onChange={(next) => {
+            setChoosing(next === 'chosen' ? 'now' : null);
+            if (next !== 'chosen' || delegation.providers.length > 0) set((now) => ({ ...now, how: next }));
+          }}
+        />
+      }
+    >
+      <MovedBy moved={moved} by={['level', 'wants']} />
+      {(how === 'chosen' || choosing !== null) && value?.agents.filter(({ installed, isMet }) => installed && isMet !== false).map((agent) => <Provider key={agent.id} agent={agent} delegation={delegation} onChange={choose} />)}
+      {delegation.how !== 'off' && (
+        <Line name={t('settings.work.atOnce')}>
+          {/* No limit stands above eight. */}
+          <Stepper name={t('settings.work.atOnce')} text={delegation.atOnce === null ? t('settings.work.noLimit') : number(delegation.atOnce)} end={delegation.atOnce === null ? 1 : delegation.atOnce <= 1 && -1} onStep={(by) => set((now) => { const next = Math.max(1, (now.atOnce ?? 9) + by); return { ...now, atOnce: next > 8 ? null : next }; })} />
+        </Line>
+      )}
+      {delegation.how !== 'off' && holdsLayers.length > 0 && (
+        <Line name={t('settings.work.layers')} note={t('settings.work.layersNote', { agents: holdsLayers })}>
+          <Stepper name={t('settings.work.layers')} text={number(layers)} end={layers <= 1 ? -1 : layers >= mostLayers && 1} onStep={(by) => set((now) => ({ ...now, layers: Math.min(mostLayers, Math.max(1, (now.layers ?? standardLayers) + by)) }))} />
+        </Line>
+      )}
+      {delegation.how !== 'off' && (
+        <div className="leaf-switch">
+          <Switch label={t('settings.work.parentAllows')} hint={t('settings.work.parentAllowsNote')} on={delegation.parentAllows ?? false} onChange={(parentAllows) => set((now) => ({ ...now, parentAllows }))} />
+        </div>
+      )}
+      {/* One for all projects, so it stands where all of them are meant. */}
+      {delegation.how !== 'off' && all === null && (
+        <div className="leaf-switch">
+          <Switch label={t('settings.chat.helpers')} hint={t('settings.chat.helpersNote')} on={values.helpersOnStop === 'stop'} onChange={(isOn) => change({ set: { helpersOnStop: isOn ? 'stop' : 'leave' } })} />
+        </div>
+      )}
+      {helpersLeftOn.length > 0 && <Notice level="info">{t('settings.work.leftOn', { agents: helpersLeftOn })}</Notice>}
+      {delegation.how === 'off' && <p className="leaf-sum">{t('settings.work.needsDelegation')}</p>}
+    </Part>
+  );
+}
+
+function Caps({ settings }: { settings: Here }) {
+  const { answer: { values: { caps } }, change } = settings;
+  const cap = (of: 'goal' | 'chat', name: string, note?: string) => (
+    <Line name={name} note={note}>
+      <Stepper name={name} text={caps[of] === null ? t('settings.work.never') : share(caps[of])} end={endOf(caps[of])} onStep={(by) => change((now) => ({ set: { caps: { ...now.caps, [of]: nextStep(now.caps[of], by) } } }))} />
+    </Line>
+  );
+  return (
+    <Part name={t('settings.work.stop')} note={t('settings.work.stopNote')} aside={<AsAll settings={settings} names={['caps']} />}>
+      {cap('goal', t('settings.work.perGoal'))}
+      {cap('chat', t('settings.work.perChat'), t('settings.work.perChatNote'))}
+    </Part>
+  );
+}
+
+/** So many goals that climbed are worth a word. */
+const enough = 5;
+/** What little effort first has come to here. Nothing of it is said before it was measured. */
+function WorthLine({ worth: { unit, low, before }, isOn, onOff }: { worth: Worth; isOn: boolean; onOff: () => void }) {
+  if (low.goals < enough) return null;
+  const said = (value: number) => (unit === 'share' ? share(value) : short(value));
+  const isKnown = low.median !== null && before.median !== null;
+  return (
+    <div className="leaf-sum">
+      <p>{t('settings.work.worth.through', { first: low.first, count: low.goals })}</p>
+      <p>{isKnown
+        ? t(unit === 'share' ? 'settings.work.worth.both' : 'settings.work.worth.tokens', { low: said(low.median!), before: said(before.median!), effort: before.effort ? effortWord(before.effort) : t('box.ownEffort') })
+        : t('settings.work.worth.few', { low: low.goals, before: before.goals })}</p>
+      {/* A tenth less is the least that is more than chance. */}
+      {isKnown && low.median! > 0.9 * before.median! && <p>{t('settings.work.worth.not')} {isOn && <Button kind="bare" label={t('settings.work.worth.off')} onPress={onOff} />}</p>}
+    </div>
+  );
+}
+
+function Effort({ settings }: { settings: Here }) {
+  const { answer: { values: { climbs }, worth }, change } = settings;
+  return (
+    <Part name={t('settings.work.effort')} aside={<AsAll settings={settings} names={['climbs']} />}>
+      <div className="leaf-switch"><Switch label={t('box.asMuch')} hint={t('settings.work.climbsNote')} on={climbs} onChange={(on) => change({ set: { climbs: on } })} /></div>
+      {worth && <WorthLine worth={worth} isOn={climbs} onOff={() => void change({ set: { climbs: false } })} />}
+    </Part>
+  );
+}
+
+/** Minutes, or the next morning. One set elsewhere to another number is none of these. */
+const waits = { never: null, '10': 10, '60': 60, morning: 'morning' } as const satisfies Record<string, Way['goOnAfter']>;
+type Wait = keyof typeof waits;
+
+function GoOn({ settings }: { settings: Here }) {
+  const { answer: { values: { goOnAfter } }, change } = settings;
+  const labels: Record<Wait, string> = { never: t('settings.work.goOnNever'), '10': duration(10 * 60_000), '60': duration(60 * 60_000), morning: t('settings.work.morning') };
+  return (
+    <Part name={t('settings.work.goOn')} note={t('settings.work.goOnNote')} aside={<AsAll settings={settings} names={['goOnAfter']} />}>
+      <Choice
+        name={t('settings.work.goOn')}
+        value={goOnAfter === null ? 'never' : (String(goOnAfter) as Wait)}
+        options={(['never', '10', '60', 'morning'] as const).map((value) => ({ value, label: labels[value] }))}
+        onChange={(next) => change({ set: { goOnAfter: waits[next] } })}
+      />
+    </Part>
+  );
+}
+
+export function HowItWorks() {
+  const [scope] = useScope();
+  const settings = useSettings(scope);
+  const here = settings.answer && ({ ...settings, answer: settings.answer } satisfies Here);
+  return (
+    <Leaf name={t('settings.work.name')} aside={<ScopeMenu />} note={t('settings.work.from')}>
+      <Troubles settings={settings} />
+      {here && <><Levels settings={here} /><Skills settings={here} /><Delegation settings={here} /><Effort settings={here} /><Caps settings={here} /><GoOn settings={here} /></>}
+    </Leaf>
+  );
+}

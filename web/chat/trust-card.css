@@ -1,0 +1,16 @@
+/* The card of a question (`ask-card.css`), with the box still under it: no fuse, for no agent waits. */
+@layer screens {
+  .trust-card {
+    margin-block-end: var(--space-8);
+    > p { max-width: 68ch; text-wrap: pretty; }
+    > .fold { margin-block-start: var(--space-8); }
+    .brought {
+      max-height: 40dvh; overflow: auto; overscroll-behavior: contain; padding: var(--space-4) var(--space-12); border-radius: var(--corner); background: var(--low);
+      li { padding-block: var(--space-8); + li { border-block-start: 1px solid var(--line); } }
+      span { color: var(--ink); overflow-wrap: anywhere; }
+      small { color: var(--faint); font-size: var(--size-small); }
+      /* a hook may be a whole script */
+      pre { max-height: 12lh; margin-block-start: var(--space-2); overflow: auto; color: var(--soft); font-size: var(--size-small); }
+    }
+  }
+}

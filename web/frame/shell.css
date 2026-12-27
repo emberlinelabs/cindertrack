@@ -1,0 +1,113 @@
+/* Two sheets, the talk and the panel, side by side on the coal the list lies on. `beside` has one sheet between two beds of coal: layouts/frame.css. */
+@layer screens {
+  .app {
+    --list-w: clamp(220px, var(--own-list, var(--list-first, 18rem)), 420px);
+    --panel-w: var(--own-panel, var(--panel-first, 440px));
+    position: relative; display: grid; column-gap: var(--gap); padding-block: var(--gap); padding-inline-end: var(--gap); background: var(--low); grid-template: "list talk panel" minmax(0, 1fr) / var(--list-w) minmax(0, 1fr) 0; height: calc(100dvh - var(--keyboard, 0px)); margin-inline: var(--safe-side); overflow: clip;
+    &[data-folded] { --list-w: 0px; > .list { display: none; } }
+    &[data-panel="beside"] { grid-template-columns: var(--list-w) minmax(0, var(--talk-most, 1fr)) minmax(360px, clamp(360px, var(--panel-w), 100vw - var(--list-w) - 380px - 3 * var(--gap))); }
+    &[data-panel="wide"] { grid-template-columns: var(--list-w) 0 minmax(0, 1fr); > .talk { display: none; } > .panel { margin-inline-start: calc(-1 * var(--gap)); } }
+
+    /* a closed panel leaves no second gap behind */
+    &:not([data-panel="beside"], [data-panel="wide"]) > .talk { margin-inline-end: calc(-1 * var(--gap)); }
+    &[data-folded] > .talk { margin-inline-start: 0; }
+    > .list { grid-area: list; background: var(--low); }
+    > .talk { grid-area: talk; background: var(--sky, none) var(--ground); }
+    /* a plain page for people who ask for more contrast or less transparency */
+    @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) { > .talk { background-image: none; } }
+    > .panel { grid-area: panel; background: var(--panel); }
+    > :is(.list, .talk, .panel) { display: flex; flex-direction: column; min-width: 0; min-height: 0; outline: 0; }
+    > :is(.talk, .panel) { border: 1px solid var(--line); border-radius: var(--corner-sheet); overflow: clip; }
+    @media (width < 760px) { > :is(.talk, .panel) { border: 0; border-radius: 0; } }
+
+    .on-phone { display: none; }
+  }
+  :where(.app) .bar {
+    display: flex; flex: none; align-items: center; gap: var(--space-4); height: calc(var(--bar) - 1px); border-block-end: 1px solid transparent;
+    /* the installed app of an iPhone draws under its status bar */
+    box-sizing: content-box; padding-block-start: var(--safe-top);
+  }
+
+  :is(.talk, .track-head) {
+    > .bar {
+      padding-inline: var(--side) var(--space-10);
+      > :is(h1, .chat-name) { flex: 1; }
+      > .on-desk:first-child { margin-inline: calc(-1 * var(--space-24)) var(--space-4); }
+      /* what the chat offers comes last */
+      > .over-of { order: 1; }
+      > .close-here { order: 2; }
+      h1 { min-width: 0; font-size: var(--size-read); line-height: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    > .talk-body { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden auto; }
+    /* half as wide with a second chat beside it, whatever the window has */
+    > .talk-foot { anchor-name: --talk-foot; container: talk-foot / inline-size; position: relative; display: flex; flex: none; flex-direction: column; min-width: 0; }
+  }
+  /* a page that is all of the view has its name at the head of it */
+  @media (width >= 760px) {
+    .talk[data-page] > .bar:has(> h1:not(.on-phone)) { height: auto; padding-block: var(--space-32) var(--space-8); border-color: transparent; > h1 { font-size: var(--size-title); line-height: var(--lead-title); font-weight: 600; } }
+  }
+  .chat-name {
+    display: flex; align-items: baseline; gap: var(--space-10); min-width: 0;
+    /* where it works has the room the name leaves, and always a quarter; of that the branch gives way first */
+    p { display: flex; flex: 0 100000 auto; align-items: center; gap: var(--space-6); min-width: 25%; overflow: hidden; color: var(--faint); font-size: var(--size-small); white-space: nowrap; }
+    /* the way to where it came from, as high as a finger: over the name, which is no button. What stands beside it has the same room, or it would stand higher. */
+    @media (pointer: coarse) { p:has(> a) { --under: calc((var(--tall) - 1lh) / 2); --over: calc(var(--tall) - 1lh - var(--under)); margin-block: calc(-1 * var(--over)) calc(-1 * var(--under)); > * { padding-block: var(--over) var(--under); } } }
+    /* the project is whole, but for a very long name with something beside it */
+    p > bdi { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    p > span:not(.project-mark) { display: flex; flex: 0 100000 auto; align-items: center; gap: var(--space-4); min-width: min(100%, 3.5rem); > svg { flex: none; } > bdi { overflow: hidden; text-overflow: ellipsis; } }
+    /* whose helper it is, and the way back there */
+    p > a { position: relative; display: flex; align-items: center; gap: var(--space-4); min-width: 0; color: var(--soft); > span { overflow: hidden; text-overflow: ellipsis; } &::after { content: ""; position: absolute; inset: -8px 0; } @media (hover: hover) { &:hover { color: var(--ink); } } }
+    p > a > svg { flex: none; width: var(--icon-small); height: var(--icon-small); &:dir(rtl) { scale: -1 1; } }
+    .stuck { max-width: 70%; color: var(--ink); > svg { flex: none; width: var(--icon-small); height: var(--icon-small); color: var(--minus); } > span { display: block; overflow: hidden; text-overflow: ellipsis; } }
+  }
+  .list-folded { display: flex; align-items: center; gap: var(--space-6); }
+  .waits-line { display: none; }
+  .held { flex: none; padding: var(--space-12); }
+
+  .veil { grid-area: talk; z-index: 4; background: var(--shade); cursor: default; outline-offset: -4px; transition: opacity var(--open); @starting-style { opacity: 0; } }
+
+  .app[data-panel="drawer"] > .panel {
+    /* measured by the whole page, not by its own column, which is empty then */
+    position: absolute; z-index: 5; grid-area: 1 / 1 / -1 / -1; inset-block: var(--gap); inset-inline-end: var(--gap); width: min(var(--panel-w), 100% - 120px); height: auto; box-shadow: var(--over-shadow);
+    transition: translate var(--slide) var(--ease-slide);
+    @starting-style { translate: 100% 0; &:dir(rtl) { translate: -100% 0; } }
+  }
+
+  /* two chats in the place of one and the panel; the one that hears the keys has its name in full ink and a line under its head */
+  .app[data-two] {
+    grid-template: "list talk second panel" minmax(0, 1fr) / var(--list-w) minmax(0, 1fr) minmax(0, 1fr) 0;
+    > .talk { margin-inline-end: 0; }
+    > .talk ~ .talk { grid-area: second; margin-inline-end: calc(-1 * var(--gap)); }
+    > .veil { grid-column: talk-start / second-end; }
+    > .talk:not([data-focus]) > .bar h1 { color: var(--soft); font-weight: 500; }
+    > .talk[data-focus] > .bar { border-color: var(--ink); }
+  }
+
+  /* a phone: one area at a time, going back as the phone does it */
+  @media (width < 760px) {
+    .app {
+      grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+      > :is(.list, .talk, .panel) { grid-area: 1 / 1; border: 0; }
+      > .edge { display: none; }
+      &[data-front="list"] > :is(.talk, .panel), &[data-front="talk"] > :is(.list, .panel), &[data-front="panel"] > :is(.list, .talk) { display: none; }
+      .on-phone { display: contents; }
+      .on-desk { display: none; }
+    }
+    :is(.talk, .track-head) > .bar { padding-inline: var(--space-4) var(--space-4); > h1:first-child { padding-inline-start: var(--space-12); } h1 { line-height: 1.3125rem; } }
+    .chat-name {
+      display: block; padding-inline-start: var(--space-4);
+      :is(p, .stuck) { max-width: none; line-height: 1.0625rem; }
+      /* no further than the head reaches */
+      p:has(> a) { --under: var(--space-8); }
+      .lucide { width: var(--icon-small); height: var(--icon-small); }
+    }
+    .waits-line {
+      display: flex; align-items: center; gap: var(--space-8); min-height: 44px; padding-inline: var(--space-16); border-block-start: 1px solid var(--line); color: var(--soft);
+      > b { font-weight: 500; color: var(--ink); }
+      &[data-others] { white-space: nowrap; > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+      > .small { margin-inline-start: auto; color: var(--faint); }
+      &:active { background: var(--raised); }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .app[data-panel="drawer"] > .panel { transition: none; } }
+}

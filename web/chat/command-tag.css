@@ -1,0 +1,4 @@
+/* The command a message begins with: a thing that is called, not a word of the sentence. */
+@layer screens {
+  .command-tag { padding: 1px var(--space-4); border-radius: var(--corner-small); background: var(--line-strong); font-size: var(--size-app); font-weight: 500; }
+}

@@ -1,0 +1,252 @@
+# Changelog
+
+What a person can do with each release. The newest stands first.
+
+## 0.1.0 (2026-12-27)
+
+- Begin with nothing added: agents call subagents of any provider, as many as they need, and open goals, take skills, are asked to name chats, go on after a limit and compact long chats only once you switch that on. New branches are called `feat/…` or `bugfix/…`.
+- On Linux, an agent works behind a fence and leaves no empty files in the project. Where a link leads to what must stay closed, it is not started and you are told which. Where Git is too old to merge, you are told so.
+- Update with one press, or with `cindertrack update`, while agents work: the new version is tried with a copy of your data first, and if it breaks in its first minute the one before comes back by itself.
+- Find out how something is done in eight short guides, one press away in the settings and with `⌘K`.
+- Report a bug from the settings or with `⌘K`: an issue is written for you, with the versions and the last errors, without folders, names and keys. You read it before it goes to GitHub.
+- Find your way in eleven pages of settings instead of twenty-five: what belongs together is one page with tabs, and every old address still leads to its place.
+- Make what you write a goal with one press behind the plus of the message box, in a new chat or in one that rests. Where nothing was added, that chat alone goes to Frugal, so that its tests have to pass.
+- Read the menu of a chat at a glance: nine lines, with all that rings under Notifications and what is rarer under More.
+- Run Claude, Codex, Pi and other coding agents side by side, each with the sign-in it already has.
+- Tell the agents apart at a glance, each by its maker's own mark in its own colours, subagents in the list too. Rest on a subagent there to see its model and effort.
+- Choose how buttons, menus and cards look, apart from the colours: a style goes with every palette and every layout, and offers the colours it was drawn for. The slider of the effort is cut by it too: Linen, Paper and Shell write the name of each step into it. On a phone each has its own distances, and every page begins on one edge.
+- Open the folder of a chat, or any single file, in the editor you pick from its menu: VS Code, Cursor, Zed, Xcode, a JetBrains one, whichever are on the computer.
+- Close or restart the app while agents work, and find everything they did when you come back. After an update each chat goes on with the new version from its next message, once its agent rests.
+- Answer what an agent asked on its card or by writing in the chat: both close the question.
+- See the pictures and files of a message with its words from the moment you send it, one picture alone whole; nothing jumps when the agent takes it up.
+- Speak to an agent while it works: Enter goes into its turn, `⌘⏎` has Claude read it at once (a running command goes on in the background, one that has only just begun may start over), and what is not read yet can be hurried, put off, dragged to another place, taken back or deleted.
+- In a terminal, `ct` clears a chat, puts back only the files, undoes a going back, has the agent read a message at once with `Alt T`, and shows thoughts whole and what an agent still knows of a compacted chat.
+- In a terminal, `ct` also mutes and moves chats, ties them to an issue, opens a copy in the agent's own program, runs a project's commands and development servers, and shows how your plan was used in the weeks before.
+- Give an agent a goal, see the proof that it is reached, and commit, merge or open a pull request with one button.
+- An agent proves its goal with the tests of what it changed, where it may run them without asking you; all tests of the project run when a landing merges in new work.
+- Choose how much checking you want with four levels, for a project or for one chat alone, and set a share of your plan at which work stops and asks you.
+- Let an agent run as it comes, without goals, skills or reminders of CinderTrack. It is the level "Nothing added", for all projects, for one, or for one chat.
+- Agents may show a chart, a form, a live board or a design to try on a screen of their own, at every level. One switch turns that off.
+- Ask any agent for subagents of its own kind or another: where they are off, one card shows what would start and changes that chat with your yes.
+- At Balanced and Thorough an agent may call any other that is signed in here, look up its models and efforts, and give a subagent another model for its next task. The settings can keep it to its own provider or to chosen ones.
+- Read all an agent said and thought, also when it is done: only what it ran, read and changed folds away, into one quiet line each time, with a sign for what it was and a word on what failed, also while the next command runs.
+- Read along while an agent writes, also on a phone: a long chat or a long piece of code does not slow the page down.
+- Tell a file an agent names from other words at a glance: its name is a link in colour, with a sign for its kind before it. The same signs stand in the lists of changes.
+- See an agent's subagents as one group, in the chat and behind an arrow in the list: who each is, what it does now and what it found.
+- Open any subagent with one press, from the chat, the list, the page of a goal or Flow. One that an agent called by itself has a page too, with what it was asked and all it did, live while it works, and it can be stopped there where its agent allows that.
+- See when nothing has checked a change yet, and have another agent review it with one press before it lands.
+- Let a Claude chat go on with API credits when the plan is used up, asked or by itself, up to a bound in dollars that you set.
+- Allow or refuse single commands, and answer once for each project whether what its folder brings along may start. A search through a folder asks you first where it would open a file that holds keys or that a rule of yours closes.
+- Be told before Pi starts when a key that runs a command turned up in its sign-ins after it worked behind a fence.
+- Open the app on your phone over your own Tailscale network, write without a connection, and get a ring when something needs you.
+- Put the app on the Home Screen of an iPhone also after you signed in in Safari: opened within 5 minutes, it signs in by itself.
+- Open that address with one press also where another program has the usual one: the phone gets another port, and an address whose program is gone can be taken over.
+- Write on an iPhone with the message box right above the keyboard, in a chat and in a new one.
+- See the chats and goals of your other computers in the same list, and invite people to a CinderTrack of their own on yours.
+- Find the chats you began in the agents' own programs in the list by themselves, each in its project and in order of time, with the sign of a terminal. OpenCode, Antigravity and Cursor are asked again every five minutes while you look, and an agent whose chats cannot be read says why.
+- Find what was said in any chat with ⌘K, with or without accents, and in the middle of a Chinese or Japanese sentence. A chat found by its name shows the place in it too.
+- Start agents on a schedule, on events at GitHub, or by a call; start goals from scripts through an API.
+- Let agents build tables, charts, forms and small pages inside the app, and watch Claude's grow.
+- Work in a calmer window: warm near-black by night and coal orange by day, each agent's mark in a column of its own, settings as plain rows, and on a phone the name of what an agent may do.
+- Choose among three layouts. In the new one, Track, goals travel from stop to stop on a line above the chat, and an open goal takes the place of the chat.
+- Use the app in 16 languages, or in a terminal with `ct`, built from source.
+- Let agents read your other chats, or write to them too, and take up the further work they propose with one press. Off until you switch it on.
+- Start and stop the development servers of `.claude/launch.json` beside the browser, with their address and their terminal, and let agents do so too; ask agents to look at the pages they changed before their turn ends.
+- Gather notes on a page in the browser: point at several things or draw on a picture of it, say something to each, and put all into the message at once.
+- Let agents list and close their own browser windows, and shut down a simulator they started.
+- Change Claude's and OpenCode's own permission rules on the agent's page, for you or for a project, and there also Claude's sandbox in full, up to three reserve models, Code Mode and its checkup, and how much Codex tells of its reasoning.
+- See and change Antigravity's hooks beside those of Claude and Codex.
+- Name an effort and a branch in a call of the API, and ask it which projects, agents, models and efforts a key may use.
+- Set for each provider how many of its subagents work at once, within the number for all.
+- Have new chats named for you, and choose first the agent and then the model that gives the name.
+- Type "/" and find a command by who brought it, the project, you, the agent or a plugin; a command you chose stands in the message as a tag, with what may follow it.
+- Choose the size of code in files, whether their lines have numbers, and whether long lines wrap.
+- Switch the rings of the desktop app off, and see how loaded the computer is beside what runs on it; all of that can be copied as text.
+- Begin new chats as one of your Codex profiles or your own Claude agents by default, and list, begin, read and take over tasks of Codex Cloud on Codex's page.
+- Let agents open a terminal beside the chat, run a command or a saved server in it, and read what it prints, each command with the permission one of their own needs.
+- Let an agent look after its subagents and stop one, hand files to a page and press single keys in it, and touch the iOS simulator. You can touch the simulator on the page too, with the program AXe.
+- Hand failing checks of a pull request, with the end of their logs, or the remarks of a review to the agent with one press, or let a chat follow its pull request until the checks pass.
+- Read somebody's pull request and send your remarks as one review, or open it in a folder of its own. A new chat can also begin in a worktree you have already.
+- Make worktrees by hand, merge one into your branch whole or as one commit, and clean up all that are done with one press. You choose where they stand and how their branches are named, and each has ports of its own.
+- See in the history of a branch where others were merged into it, drawn beside the commits.
+- Step between the changes, the commits, the branches, the worktrees and the pull requests in one row, with pull and push under all but an open pull request.
+- See the changes of your branch against any other branch, and take back the last commit that is not pushed: its changes stay, and its words wait for the next one.
+- Begin a worktree at any branch and chat there at once, and remove one but keep its branch. Choose which branch a pull request goes into, also before yours is pushed.
+- See the hooks of Claude and Codex in one place, write and switch them there, and try one with a made-up event before an agent runs it.
+- Choose Claude's output style, its sandbox, when it compacts its context and which model takes over, on its page.
+- Have your own addresses called when something needs you, is ready, fails or is done, signed, and see how the last calls went.
+- Choose which events ring, and let an open page play a sound or say the name of the chat.
+- See under Usage what your work takes in time, cost, tokens and share of the plan, by day, project, chat, goal, model and effort, and on a tab for each provider how long its plan lasts and what used each week or month of it. The tab Stats beside a chat says the same of that chat and its project, and Permission rules says what asked you most, with the way to a rule that ends it.
+- See in Flow who works on a turn, a chat or a goal: each agent and subagent has a lane on one axis of time, with what it does now, its context and its tokens, and under them a log of all they did. Press one to see its log alone, or to stop it.
+- Bring back the tab of the panel you closed last, and those before it, from its plus, also after the page was loaded anew. `W` shows Flow and `S` Stats; both keys can be changed.
+- See what the last weeks used in tokens and at list prices, and what each effort took.
+- Have the agent write the title and the text of a pull request, along the template of the project, and change them before they are sent.
+- See and discard in a chat only the lines it wrote itself, also in a file that you or another chat had changed before.
+- Open what a landed goal changed at any time later, in the goal and in the changes of its chat.
+- Have a goal count what its agent changed before opening it, and see when there is nothing to commit, and which files are not counted.
+- Write over the whole width of the message box on a phone, and take the message Claude suggests with the arrow at its end. What waits to be read there stands with its buttons on one line.
+- See beside the message how full the context of a chat is, as a small ring with its share, measured by where its agent compacts it. A press asks whether to compact it, and says when a cold cache makes that dearer.
+- A new chat begins with the agent, model and effort of the last one in its project, and what was chosen for a message lives as long as its words.
+- Keep an agent with its model, effort and permission as a preset, and choose it for a chat, for a schedule, or for a subagent by its name.
+- Let another agent go on in the same chat: it is told what was said, and the one before takes up its own session when it comes back.
+- Begin a chat as one of your own agents, or with a profile of Codex, and branch one into a folder of its own.
+- Put only the files back to an earlier message and keep the talk, undo a going back until something new is said, or begin a new chat in its own folder with the files as they were then.
+- Find files, commits and branches of the project in ⌘K too, and fetch, pull and push from there.
+- Go through the chats, change the effort, fold the work and open each panel by a key, and switch off any key you do not want.
+- A chat begun from a GitHub issue keeps the link: its number and whether it is still open stand at the head of the chat.
+- Keep words you often say as quick commands, your own or the project's: one press lays them into the message box or sends them.
+- Open a copy of a chat in the program of Claude, Codex, Pi or OpenCode, in a terminal beside it, and take over from there what was said in it.
+- Quote what you marked into a new chat, and go from a quote in the message box back to where it stands.
+- Move a chat into any folder, not only into another project.
+- See every parameter an agent gave to a tool, and read on a phone with more room: the message box folds while you scroll up.
+- Save a chat in the form of OpenCode, and read one of its sessions in.
+- Mute a chat: it rings nowhere, and its news stands in the list as ever. Copy the id its agent knows it by.
+- See the pictures of several steps at a glance under their one line, how many lines a command printed, and the files a turn changed by its commands.
+- Put an issue into a message by `#` and its number or a word of it.
+- Let Claude suggest your next message, and write with the keys of vim. Both are off until you switch them on.
+- Set the text size, the line spacing and the width of chats by themselves, apart from the rest of the app.
+- See under each effort what your own turns with it usually take of the week.
+- Add models by their id, hide those you never use, and put some first.
+- See the version of each Claude model, which model an agent takes by itself, and the provider by its name, such as OpenCode Go, as soon as CinderTrack is updated.
+- Install an agent with one press, and install, update or remove its plugins, each by its own command in a terminal on the page.
+- Pick a well-known tool server from a short list, each with the page of its maker.
+- Lay any key of the app elsewhere; one that is taken already is said, and each comes back to its first with a press.
+- Go back after an update: a copy of your data is made before its shape changes, and the last two are kept.
+- Keys and tokens you enter are sealed in the database, so a copy of it alone gives none of them away.
+- Answer fewer questions: commands that only read pass, a question offers the beginning of a command, and you can write rules that allow, ask or refuse.
+- See how much of your plan is used without a turn, now also for OpenCode Go and Antigravity.
+- See at the foot of the list of chats how much of your plan is used, on a phone in its head. It turns red from 80 % on, and a press shows every plan with its limits, when each begins anew and where this pace leads. Choose in Settings, Appearance whose plans stand there, three at most.
+- See beside "tests passed" which command passed, and which test command was still red in the same round.
+- Say yes once to the project's own test command, and never twice to a command you have allowed in the chat already.
+- Decide for each API key whether its goals may push where the project does not. Keys that exist may not.
+- Keep a long chat cheap: it is compacted once, just before the provider forgets it. When that moment has passed, **Compact first** stands beside Send.
+- Merge what a chat did in a folder of its own, or open a pull request for it, also when the agent never opened a goal.
+- Go on in a fresh session when a chat is full: the agent writes down what is needed first, and all that was said stays above.
+- Begin a chat without a project: it works in a private folder of its own.
+- Move a chat into another project. The agent begins anew there and is told what was said.
+- Give a chat further folders to work in beside its project.
+- Go on with a chat in the agent's own program and come back: what was said there stands in the chat, and the agent knows it.
+- Follow a link in a page an agent made: the app shows where it leads and opens it in a new tab, and the page stays.
+- With many tabs open in the panel, turn the wheel over them to reach the first ones; the row fades where more stand.
+- A new look: the list of chats glows where agents work and cools downward, the talk and the panel lie as sheets on it, what an agent changed is one thing with its files, a finished goal shows its results large.
+- A new chat opens on one of seven home pages, or on an empty one: Ember Forge, Horizon, Rift, Cinder Track, Ember Bend, Summer Lagoon or Split Workbench. Choose in Settings, Look. Each says in large letters which project your words go to, and leads to another at a press; the workbench shows the files you have not committed yet. With no chat at work, the ember of Cinder Track and Ember Bend strolls slowly along.
+- Look at the changes, the files and a terminal of a project before you begin a chat in it.
+- The servers a terminal and the browser offer are those of the project, without the ones an agent runs for itself.
+- A diagram in a chat has its own size, so that its letters can be read; a wide one is pushed sideways, and a press opens it large.
+- A long cell in a table of many columns keeps a width one can read, and a table fades at the side where it goes on.
+- Send the same words to several models at once, see their answers, changes and costs side by side, and take one of them.
+- Find what was said in chats you began in a terminal or brought along, before you open them.
+- When one thing an agent says cannot be kept, the chat says so and goes on, and a full disk is said in the app until there is room.
+- Started when you sign in to the computer, CinderTrack comes back by itself after a failure, and its agents have what your shell sets: your search path, keys and settings.
+- Commit files whose names are not UTF-8, and no longer see a file called deleted because its folder cannot be read.
+- See in the changes how far a branch is behind the one it was cut from, and bring it up to date there.
+- Take a commit of another branch over into yours, from the history.
+- Esc ends only the taking of a key in a form, and asks once more before a page with something written in it is left.
+- When a value cannot be kept, a sentence in your language says which field and what is wanted, and nothing is changed in silence.
+- The font chosen for the chat is worn by the chat: what you and the agent write, also while you write it.
+- The theme Clay brings its own serif along, so the accents of Vietnamese stand where they belong in every browser.
+- Let chats that nobody touched for days, or whose work has landed, be put away by themselves. Off at first.
+- Mark several chats, with ⌘ or Shift or from the menu of one, and put them away, snooze, move or delete them together. Mark a chat as unread.
+- Find, read and continue the chats you began in the programs of OpenCode, Antigravity (its desktop app too) and DSH, and in Cursor where it lists them.
+- See what chats you brought along used in past weeks, by day, project and model, before you open them.
+- In `ct`, what a goal asks stands in its chat and can be answered there. A line an agent broke stays a line, a command you allowed no longer reads as waiting, and a new chat shows every line you write.
+- `ct -p` says what the agent asks when it needs you.
+- `cindertrack pair` draws a code only for an address a phone can open, and else says what is missing. The page that asks for a code names the command as you call it.
+- `cindertrack stop` says which agents and terminals go on, and `stop --all` ends them too. `cindertrack remove` ends everything, takes back the start at login, and says what stays and how to delete it.
+- Begin a chat from an issue at GitHub: behind the plus of a new chat you find it, and read it over before you send it.
+- Name a project as you like, and put one away with its chats; it is all back when you choose the folder again.
+- Under "All projects" the older versions of agent files are those of every project, and each goes back to where it was.
+- A large picture is made smaller, says how large it goes, and can go as it was with one press on it. A file that is no picture says so.
+- Usage counts what a model thought also where an agent, such as OpenCode, tells it apart.
+- Usage counts what came out of a cache once, also for an agent that counts it within its input.
+- Where the provider says how much of the week is used, that is the number: what CinderTrack reckons for chats, goals and caps adds up to no more.
+- Search and usage know old OpenCode chats before you open them, and say how many chats they will not know and why.
+- See in the list what a chat at rest has changed, or how its pull request stands. Give a project a sign, and put projects in an order of your own.
+- Open the first nine chats of the list with the keys 1 to 9, and send with ⌥ and Enter to go on to the next chat that waits.
+- Hear in one line, at most once a day, that the disk gets full, with the way to what can go. With hardly any room left, schedules wait.
+- What you say with a "no" stands in the talk without opening anything, and an agent that goes on with it is no longer said to have stopped.
+- Choosing a folder begins where you typed the command. A data folder that cannot be written is said with the way on, and a page without its CinderTrack names the command that starts it.
+- In the desktop app, a window that was closed opens again where you were, and ⌘W closes it.
+- Deleting a large chat for good no longer makes the app stand still while the database becomes smaller, and it now becomes smaller while agents work too.
+- Agents cannot open CinderTrack's own data, such as the file that lets anyone into the app: Codex by no means, Claude, OpenCode and Pi with none of their tools for files.
+- Find every heading of the settings by its name; a row that only a project has opens with a project chosen.
+- Find a setting by the word you would use for it, such as notification, theme or password, in all 16 languages. The agents stand first in the list.
+- Keep twenty agents in order: with more than eight, the settings show the five you last chatted with and fold the others, and a skill, an MCP server or an instruction file says in words how many agents have it.
+- Let an agent work without asking and still keep it in its folder: “Behind a fence” is a new permission, on a Mac and on Linux with bubblewrap. Your system keeps it from writing elsewhere and from reading your keys. It does not hold the network.
+- DeepSeek Harness works behind a fence with the plugin of OpenCode Console too. Before, each turn ended with “Blocked until … policy loads”.
+- Have a command such as `npm ci` run in each new folder of a chat, and another before the folder is taken away, set by you or brought by the repository once you agreed.
+- A chat in a folder of its own begins from the newest code on your server, and says so when the server did not answer or a file you wanted along could not come.
+- When a goal is ready, see whether its tests fail without its change, and read first the pieces no test would miss. Your computer tries it in a copy, without using your plan. It can be switched off for a project.
+- Read and accept the plan of any agent that can plan, or say what to change, before it builds anything.
+- See what each permission was about, and what you said with a no, in the talk itself. A file that is too large holds the message until you leave it out.
+- Find with ⌘K also each page of the settings, by the word you have for it, the panels of the open chat, and all that can be done with it: commit, stop, choose a model, change to night.
+- An agent that is given a skill as words takes it as it stands, and no longer fails to load it first. An answered permission leaves the message box when its turn is over.
+- After a merge took the folder of a chat along, the message box says that the agent goes on without what it had read there, with a new chat beside it.
+- Read the commit message of a goal before it lands, and change it: it stands folded over the button.
+- The levels say what they do where you choose one, "All goals" stands in the menu of the list, and a turn says the same number of lines as its goal.
+- See what runs on the computer with its memory, stop just one agent, terminal or server, restart now or once nothing works, and hear when a newer version is out. In the desktop app the last chats have keys, and a CinderTrack elsewhere opens by its address.
+- The app on your phone opens at once, with the chats as they were, also while the computer is away. A ring brings its question along, and on an iPhone from iOS 18.4 it opens the right chat by itself.
+- Let a script begin a chat through the API, go on with it, follow what its agent writes and stop it, within the same bounds its key has for goals.
+- Choose for each project whose name and address stand under its commits, and which account of `gh` works there. Show a file in the system's file manager.
+- Land several ready goals with one press: one after the other, each tested on top of the last. One that is red or in conflict stops only itself, and the project's command after a merge runs once, at the end.
+- Take back what a goal has landed, also after others landed on it: one new commit undoes it, and what came later stays. Then work on it again, in a folder of its own with the old change in it.
+- Let a project land small, proven goals by themselves: you say how large, which files never, and whether another agent has to have read them. Off at first. Each waits a minute, stands under "Landed without you" until you have seen it, and one ring a day tells how many there are.
+- Answer once, before an agent begins: it asks on one card for the commands it will need and what it wants to know, with what it recommends chosen already. What you allow there ends with the goal.
+- Let an agent go on when you do not answer: with what it recommends, after a time you set, and only where another answer later costs little. The goal shows what was decided without you, and you can change it with one press, also after it has landed. Off until you set a time.
+- Choose “As much as it takes” as an effort: a goal begins low and goes up a step only when CinderTrack has seen its proof fail, up to the effort you have set. Its goal says which steps it took. Nobody has it who did not choose it.
+- Press the logo to come back to the home page, from a chat, a page or the settings.
+- Know a project by its own icon, found in its folder, or by the emoji you gave it, wherever it is named.
+- Choose a project in one list everywhere: those you use on top, by name, older ones folded, and a field that finds them all. **New** asks in which project first; its key goes straight to the last one.
+- Rename a project, pin it to the top or put it away with its chats from its menu in the list of chats.
+- Choose “As much as it takes” as an effort: a goal begins low and goes up a step only when CinderTrack has seen its proof fail, up to the effort you have set. Its goal says which steps it took. Nobody has it who did not choose it. A chat is offered it once it has a goal and the settings allow it.
+- Choose agent, model and effort behind one button: the agents stand at the side, a search finds the models of all of them, and the effort is a slider that says what a turn of yours usually takes. What you used last and your presets stand behind the clock.
+- Find behind the plus of the message box all that goes with a message or is done with its chat: files, a folder, commands and skills, tools and plugins, another time, a schedule, drafts put aside, and how full the context is. What cannot be done now says why.
+- Clear the context of a chat: its agent forgets all of it at once, without a summary, and what was said stays above a line.
+- Choose Claude's output style beside its model.
+- Choose what an agent may do in fewer words, each with a sign: Ask first (was “Ask before acting”), Auto (was “Use its judgement”), Edit files (was “Edit files freely”), Never ask, Plan only, and behind “More” Read only and Behind a fence.
+- Your rules that refuse a command or want you to be asked now also hold for what agents have the app run: commands in terminals, proofs, tests before a landing and what keeps a surface up to date.
+- Taking a goal back undoes it on the server too when its landing was pushed, however the project lands by now. Where a server keeps the work, the goal says so before the press and after it.
+- Working again on a goal that was taken back begins one round, also when it is pressed in two windows at once.
+- When you take an API key back, its goals do not land any more: those in line leave it, and one that is landing ends before it pushes or merges, or says that it was too late.
+- The menus, the mark in the menu bar and the dialogs of the desktop app speak all 16 languages.
+- On a phone each chat in the list shows the button of its menu, beside the long press. Delete stands at the end of the menu, also of a chat that was not put away.
+- A new chat that was still being sent when the page was loaded anew is shown until it has begun. In `ct`, pressing Ctrl+C twice no longer loses the draft.
+- "Go on in a fresh session" says why it cannot while something runs in the background. Before, the agent kept its old memory without a word.
+- Begin a chat as one of the agents that Claude brings along, such as Explore or Plan, beside your own.
+- What an agent thinks stands in the chat whole, like its messages, and parts the steps before it from those after it. The switch for it is in the settings, under Chat.
+- Open the line that says a context was compacted, and read what the agent still knows of all that stands above it. Claude, OpenCode and Pi tell it, Codex does not.
+- See that an agent makes its context shorter, and for how long it has been at it, in the chat and in the list. Before, the chat stood still without a word.
+- Between two commands the list says whether an agent thinks or answers, also in a chat with a goal. A goal to look at is named before subagents that still work, and a subagent that only has a command left in the background says which.
+- All that goes on for a chat stands once, in one tray under its answer: every subagent with the mark of its agent, its model and effort, what it is at and its task, whoever made it, and commands. Four or more are one line, with how many of them wait for you and how long the oldest has run. Open it for each of them, or stop all at once. Where a subagent was called, the chat has one short line, which says what came of it once it is done; many called in a row are one line together.
+- A long command of a subagent stays on one line, so the talk no longer jumps with each one it runs.
+- A subagent that another subagent called stands under that one in the list of chats and in the tray of what goes on, also while its caller waits for it. Before, it was nowhere to be seen there.
+- Say how deep an agent's own subagents may call more of their own, from one layer to five (Settings, How it works). Claude keeps to it, and Codex as long as its `multi_agent_v2` is off.
+- Let an agent in Auto or Never ask answer what its subagents ask permission for, one act at a time, instead of asking you each time (Settings, How it works). It is off at first, and what your rules always ask about still comes to you.
+- A limit your plan does not have any more, such as the one of five hours, is not shown any longer. Before, it stood there at 0 %.
+- A chat without a project keeps to a folder of its own, also one you brought along, and deleting it takes no file of another chat with it.
+- A remark on a change stays with its line when the file changes, and says so when that line is gone.
+- Moving or deleting an open file saves first what you wrote in it. Where it cannot be saved, the file stays where it is.
+- When an agent does not take a message with files while it works, the files come back into the message box with its words.
+- Removing a webhook or a value of the environment asks first.
+- What was put aside for a pull comes back piece by piece, whatever fails on the way. A commit of files that somebody else committed meanwhile says that nothing was left.
+- A pull request a chat follows is told to it once, also when the app was ended in the middle.
+- Copy the command an agent asks about from its card. A menu behind "…" gives the focus back when it closes.
+- Lists and tables follow a new text size at once, and in a language that runs from right to left a chart, the arrow of a choice and the line above a chat stand where they belong.
+- A terminal in the browser that gets no answer tries again after 10 seconds, and a link to a whole disk in a project no longer holds the app up.
+- When your folders cannot be loaded at the first start, the page says so and offers to try again.
+- When you take back a folder you shared, what a page of an agent ran in it ends and does not begin again.
+- `ct` lets you agree only to what you have seen to its end, says when it could not read something, and waits no longer than 3 seconds for a CinderTrack that does not answer.
+- See that an agent thinks, and for how long, from the moment it takes up your message until its first word.
+- Go back to right before a message, or branch a new chat from there, in the menu of the message itself.
+- On a phone, see in a chat which other chat has waited longest for you, and open it with one press.
+- See the history of a branch before the first message of a new chat, and in every view of the changes which files a merge stopped at.
+- Let Antigravity and other agents use CinderTrack's own tools without a question each time, and allow anything but a command or a change with one press, however long its details are. Where a tool server of yours or of the project has a name like CinderTrack's, you are asked.
+- A file over 50 MB goes into a commit only with your own yes. An API key cannot give it.
+- A chat you read in from a file asks before it changes anything, whatever it was allowed where it came from.
+- A hook that came with a project is tried only once you agreed to what the project brings along, also while it is switched off.
+- Write in the same chat on two devices and lose nothing: the newer words stay in the box, the older ones lie among your put-aside drafts.
+- See the signs that hide in a text, such as one that turns the order of the letters, written out in every view of the changes.
+- Read why something could not be loaded, and try again right there: the bin, the discarded changes, a table, the schedules of a goal, the agents.
+- Go from line to line of a change with the arrow keys and write a remark on it without a mouse.
+- Find a tool's form half filled in as you left it, and the message of a commit you began, also after the page was loaded anew.
+- `ct` shows a lasting rule, a command and an address to their last sign before your yes counts, and what changed in a folder is new each time you open the page.

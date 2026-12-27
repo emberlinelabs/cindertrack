@@ -1,0 +1,133 @@
+@layer screens {
+  /* The bed of coals of Ember Forge. The heap is drawn once (make-coals.mjs)
+     in two pictures with the heat in other lumps; the second fades in and out over the first, so the coals glow in turn
+     and only opacity moves. Idle it smoulders with six sparks; while a session runs it burns bright and quick with all
+     twelve; while one waits the light beats slowly. */
+  .forge-bed {
+    --bed-floor: calc(100% - var(--box-top, 60%) - 1.5rem);
+    --bed-height: 7.5rem;
+    --bed-pace: 1;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+
+    /* In the middle of the column the message box leaves the floor free. */
+    @media (width >= 760px) {
+      --bed-floor: 0px;
+      --bed-height: clamp(8.5rem, 14.4cqw, 16rem);
+    }
+  }
+
+  [data-heat="works"] .forge-bed {
+    --bed-pace: 0.45;
+  }
+
+  .forge-bed-glow {
+    position: absolute;
+    inset: auto 0 var(--bed-floor);
+    height: 48cqh;
+    background: radial-gradient(
+      ellipse 60% 100% at 50% 100%,
+      color-mix(in oklab, var(--ember-hot) 15%, transparent),
+      color-mix(in oklab, var(--ember-hot) 6%, transparent) 46%,
+      transparent 76%
+    );
+    opacity: 0.8;
+    transition: opacity 0.6s ease-out;
+  }
+
+  [data-night] .forge-bed-glow {
+    background: radial-gradient(
+      ellipse 60% 100% at 50% 100%,
+      color-mix(in oklab, var(--ember-hot) 24%, transparent),
+      color-mix(in oklab, var(--ember-hot) 9%, transparent) 46%,
+      transparent 76%
+    );
+  }
+
+  [data-heat="works"] .forge-bed .forge-bed-glow {
+    opacity: 1;
+  }
+
+  [data-heat="asks"] .forge-bed .forge-bed-glow {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: forge-beat 2.4s ease-in-out infinite;
+    }
+  }
+
+  .forge-coals {
+    position: absolute;
+    bottom: var(--bed-floor);
+    left: 50%;
+    width: max(100%, calc(var(--bed-height) * 6.95));
+    height: var(--bed-height);
+    translate: -50% 0;
+    background: url("./coals-a.webp") 50% 100% / 100% 100% no-repeat;
+  }
+
+  /* On a phone the bed ends behind the message box; its cut edge must not show in the gutters beside the box. */
+  .forge-bed::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 var(--bed-floor);
+    height: 2rem;
+    background: linear-gradient(to top, var(--ground), transparent);
+
+    @media (width >= 760px) {
+      display: none;
+    }
+  }
+
+  .forge-coals-flare {
+    background-image: url("./coals-b.webp");
+    opacity: 0.4;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: forge-flare calc(7s * var(--bed-pace)) ease-in-out infinite alternate;
+    }
+  }
+
+  .forge-spark {
+    position: absolute;
+    bottom: calc(var(--bed-floor) + var(--bed-height) * 0.45);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--ember-glow) 0%, var(--ember-hot) 70%, transparent 100%);
+    box-shadow: 0 0 6px 1px color-mix(in oklab, var(--ember-hot) 55%, transparent);
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: forge-spark-rise var(--spark-duration, 9s) ease-out var(--spark-delay, 0s) infinite;
+    }
+  }
+
+  .home:not([data-heat="works"]) .forge-bed .forge-spark:nth-of-type(n + 8) {
+    display: none;
+  }
+
+  /* With the phone"s keyboard open the greeting comes down to where the coals burn, so only their glow stays. */
+  @container (width < 760px) and (height < 28rem) {
+    .forge-coals,
+    .forge-spark {
+      display: none;
+    }
+  }
+
+  @keyframes forge-flare {
+    from { opacity: 0.05; }
+    to { opacity: 0.95; }
+  }
+
+  @keyframes forge-beat {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  @keyframes forge-spark-rise {
+    0% { translate: 0 0; scale: 1; opacity: 0; }
+    10% { opacity: 1; }
+    60% { opacity: 0.75; }
+    100% { translate: var(--spark-drift, 0px) -58cqh; scale: 0.5; opacity: 0; }
+  }
+}

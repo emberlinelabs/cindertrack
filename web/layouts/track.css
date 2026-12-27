@@ -1,0 +1,141 @@
+/*
+ * `track`: one line comes out of the logo. Over the sheets it carries the goals, each at its stop; beside the talk it carries the turns; it ends in the box one writes in,
+ * or at the button that lands a goal. The bright part is the way to what is open, the rest is there to be taken. The chats and the stops lie on the coal, round one corner.
+ */
+@layer layouts {
+  .app[data-track] {
+    /* where the line runs beside the words, and where the words begin */
+    --rail: 28px;
+    --lit: light-dark(var(--faint), var(--soft));
+    --dim: var(--line-strong);
+    /* the words stand at the line and not in the middle, so what a wide window has to spare goes to the panel */
+    --panel-first: clamp(440px, 100vw - 1200px, 900px);
+    /* the widths a person can choose, and the room for the line */
+    @media (width >= 760px) { --side: 56px; --talk: 800px; [data-talk-width="narrow"] & { --talk: 680px; } [data-talk-width="wide"] & { --talk: 1120px; } }
+    grid-template-areas: "list track track" "list talk panel"; grid-template-rows: auto minmax(0, 1fr);
+    /* from the ember of the logo to the edge of the sheet */
+    --before: calc(var(--list-w) + var(--gap) - 41px);
+    &[data-folded] { --before: -4px; > .track > .brand-mark { display: none; } }
+    &[data-panel="wide"] { grid-template-areas: "list track track" "list panel panel"; > .fuse { display: none; } }
+
+    > .list { padding-block-start: 0; }
+    > .list > .bar { border-color: transparent; .brand { visibility: hidden; width: 1.625rem; } }
+    > .list > .bar + * { margin-block-start: var(--space-10); }
+    > .talk > .talk-body, > .talk > .talk-foot { position: relative; }
+    @media (width >= 760px) { > .talk::before { content: ""; position: absolute; z-index: 1; inset-block: 0 var(--space-16); inset-inline-start: calc(var(--rail) - 2px); width: 2px; background: var(--lit); pointer-events: none; } > .talk { position: relative; } }
+  }
+
+  .track {
+    grid-area: track; container: track / inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; padding-block-end: var(--space-12);
+    > .brand-mark {
+      position: absolute; inset-block-start: calc(var(--bar) - 36px); inset-inline-start: calc(-1 * var(--before) - 39px); width: 51px; height: 51px; fill: none; stroke: var(--ink); stroke-width: 6; pointer-events: none;
+      rect { stroke: none; } stop { stop-color: var(--fire); } stop[data-hot] { stop-color: var(--tip); }
+    }
+    > .track-head { display: block; }
+    /* the way that is there, and the way that is taken */
+    &:not([data-bare])::before { content: ""; position: absolute; inset-block-start: calc(var(--bar) - 1px); inset-inline: var(--rail) 0; height: 2px; background: var(--dim); }
+    &:not([data-open])::after {
+      content: ""; position: absolute; z-index: 1; inset-block: calc(var(--bar) - 1px) -1px; inset-inline-start: calc(-1 * var(--before)); width: calc(var(--before) + var(--rail) + 1px);
+      border: 0 solid var(--lit); border-block-start-width: 2px; border-inline-end-width: 2px; border-start-end-radius: var(--corner-sheet); pointer-events: none;
+    }
+  }
+
+  .track-stops {
+    display: flex; gap: var(--space-24); min-width: 0; padding-inline: var(--side) var(--space-16); list-style: none;
+    .mark { z-index: 2; }
+    > .track-stop {
+      position: relative; display: grid; flex: 1 1 0; max-width: 26rem; grid-template-columns: var(--space-24) minmax(0, 1fr) auto; align-content: start; min-width: 0; padding-block-start: var(--space-8);
+      &[data-group="needsYou"] { flex-grow: 1.3; max-width: 34rem; > h2 { color: var(--fire-text); font-weight: 500; } }
+      &[data-group="done"] { flex: 0 1 10rem; }
+      /* it stands on the line, which passes behind it */
+      > .mark { position: absolute; inset-block-start: calc(var(--icon) / -2); inset-inline-start: 0; box-sizing: content-box; padding-inline: var(--space-4); margin-inline-start: calc(-1 * var(--space-4)); background: var(--low); }
+      > h2 { grid-column: 2; font-size: var(--size-small); line-height: 1.5rem; font-weight: 400; color: var(--faint); white-space: nowrap; a { position: relative; &::after { content: ""; position: absolute; inset: -8px; } } @media (hover: hover) { a:hover { color: var(--ink); } } }
+      > .fuse { inset: -1px 0 auto; inset-inline-end: calc(-1 * var(--space-24)); }
+      /* the glow of a line reaches past its words, also where the list scrolls */
+      > ul { grid-column: 2 / -1; max-height: 40dvh; overflow: hidden auto; overscroll-behavior: contain; margin-inline-start: calc(-1 * var(--space-8)); padding-block-start: var(--space-2); padding-inline-start: var(--space-8); }
+      > .stop-foot { display: flex; flex-wrap: wrap; grid-column: 2 / -1; gap: var(--space-4) var(--space-16); padding-block-start: var(--space-4); > .button { margin-inline-start: calc(-1 * var(--space-8)); } }
+    }
+    .goal-row {
+      --inset: var(--space-8); --mark: 0px;
+      margin-inline: calc(-1 * var(--space-8)) 0;
+      > .fuse, > .goal-row-line > .mark { display: none; }
+      .goal-title { grid-column: 2 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      /* the name has the whole of its line, the time stands with what is done */
+      .goal-facts { grid-area: 2 / 2; } .goal-end { grid-area: 2 / 3; color: var(--faint); }
+      &[data-state="needs-you"] { .goal-title { grid-column: 2; } .goal-end { grid-row: 1; } }
+      &[data-state="working"] { background: var(--glow); }
+      & + .goal-row { margin-block-start: var(--space-2); }
+      > .goal-question { padding-block-end: var(--space-4); }
+    }
+    .track-spent { grid-column: 2; padding-block-start: var(--space-8); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
+  }
+  @container track (width < 1060px) {
+    .track-stops { gap: var(--space-16); }
+    .track-stops > .track-stop[data-group="done"] { flex: 0 0 auto; }
+    .track-spent { display: none; }
+  }
+  @container track (width < 900px) { .track-stops .stop-asks { visibility: hidden; } }
+  @media (width >= 760px) { .track[data-open] .fuse { display: none; } }
+  .track[data-small] .track-stops > .track-stop {
+    grid-template-columns: var(--space-24) auto minmax(0, 1fr) auto; align-items: center; column-gap: 0; min-height: 2.5rem; padding-block-start: var(--space-8);
+    > .stop-asks { padding-inline: var(--space-8); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+    > .button { grid-column: 4; margin: 0; }
+  }
+
+  /* the turns of a talk stand on the line: a ring is what was asked, a thick stretch the time an agent worked */
+  @media (width >= 760px) {
+    .app[data-track] .transcript {
+      [data-row], .ghost { position: relative; margin-inline: var(--side); }
+      .head-words { justify-items: stretch; .step { justify-self: end; } h2 { max-width: none; border-radius: var(--corner-box); } }
+      .went-with { justify-items: stretch; > .with-words { justify-content: start; max-width: 100%; } > .step { justify-self: end; } }
+      [data-kind="head"]::before, [data-kind="fold"]::before { content: ""; position: absolute; z-index: 2; box-sizing: border-box; box-shadow: 0 0 0 4px var(--ground); }
+      [data-kind="head"]::before { inset-block-start: 41px; inset-inline-start: calc(var(--rail) - var(--side) - 6px); width: 12px; height: 12px; border: 2px solid light-dark(var(--faint), var(--soft)); border-radius: 50%; background: var(--ground); }
+      [data-kind="fold"]::before { inset-block: 6px; inset-inline-start: calc(var(--rail) - var(--side) - 3px); width: 6px; border-radius: 3px; background: var(--lit); box-shadow: none; }
+    }
+    /* and it ends where the person acts */
+    .app[data-track] .talk-foot {
+      background: var(--ground); z-index: 2;
+      &::before { content: ""; position: absolute; inset-block: -2px 48px; inset-inline-start: calc(var(--rail) - 2px); width: calc(var(--side) - var(--rail) + 2px); clip-path: inset(2px 0 0); border: 0 solid var(--lit); border-block-end-width: 2px; border-inline-start-width: 2px; border-end-start-radius: var(--corner-sheet); pointer-events: none; }
+      > * { margin-inline: var(--side); }
+      > .land-bar { margin-block-end: var(--space-16); border: 1px solid var(--line-strong); border-radius: var(--corner-box); background: var(--raised); grid-template-columns: minmax(0, 1fr) auto; align-items: center; > :not(p, .land-bar-acts) { grid-column: 1 / -1; } }
+    }
+  }
+
+  /* While the agent of this chat works the way to it is the cord itself: it glows low, and a light runs down it to the box. */
+  .app[data-at-work] { --lit: var(--cord-low); }
+  .app[data-track] > .fuse { position: relative; z-index: 2; grid-area: talk; margin-inline-start: calc(var(--rail) - 1px); }
+
+  /* a goal hangs from its stop */
+  .track-stop[data-here] { anchor-name: --stop-here; > h2 { color: var(--ink); font-weight: 600; } }
+  .track > :is(.line-to, .line-down) { display: none; }
+  /* a browser that cannot find the stop draws no line to it, rather than half of one */
+  @supports (inset-inline-end: anchor(--stop-here start)) {
+    .track > :is(.line-to, .line-down) { display: block; z-index: 1; position: absolute; }
+    .track > .line-to { inset-block-start: calc(var(--bar) - 1px); inset-inline-start: calc(-1 * var(--before)); inset-inline-end: anchor(--stop-here start); height: 2px; background: var(--lit); }
+    .track > .line-down {
+      inset-block: calc(var(--bar) + var(--space-8)) 0; inset-inline-start: calc(var(--rail) - 1px); inset-inline-end: calc(anchor(--stop-here start) - 9px); border: 0 solid var(--lit); border-block-end-width: 2px; border-inline-end-width: 2px; border-end-end-radius: var(--corner-sheet); pointer-events: none;
+    }
+  }
+  /* what was not checked is a gap in the line */
+  .goal-on-track .goal-proofs:not([data-proven]) .goal-proof {
+    grid-template-columns: 0 minmax(0, 1fr) auto; padding-inline: 0;
+    > .mark:first-child { position: relative; z-index: 2; box-sizing: content-box; inset-inline-start: calc(var(--rail) - var(--side) - 9px); padding-block: 5px; margin-block: -5px; background: var(--ground); }
+  }
+  .goal-on-track {
+    flex: none; padding-inline: var(--side); max-width: 1100px;
+    > nav { display: flex; align-items: center; font-size: var(--size-small); > :first-child { margin-inline-end: auto; } margin-inline: calc(-1 * var(--space-8)); padding-block: var(--space-12) 0; color: var(--faint); }
+    > .goal-body { --inset: 0px; --mark: 0px; }
+    .goal-body > header { position: relative; > h2, > p { grid-column: 1 / 3; } > .goal-menu { grid-area: 1 / 3; } > .mark { position: absolute; z-index: 2; inset-inline-start: calc(var(--rail) - var(--side) - 8px); inset-block-start: calc(var(--space-16) + 6px); box-shadow: 0 0 0 4px var(--ground); border-radius: 50%; background: var(--ground); } }
+  }
+
+  @media (width < 760px) {
+    .app[data-track] {
+      grid-template: "track" auto "area" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); --before: -20px;
+      > :is(.talk, .panel) { grid-area: area; }
+      &[data-tab="goals"] > .panel > .bar { display: none; }
+      .waits-line:not([data-others]) { display: none; }
+    }
+    .track { padding-block-end: var(--space-6); background: var(--ground); --low: var(--ground); > .brand-mark { display: none; } > .line-down { display: none; } &:not([data-open])::after { content: none; } &:not([data-bare])::before { inset-inline: 0; } }
+    .track[data-small] .track-stops { gap: 0; padding-inline: var(--space-16) 0; > .track-stop { display: block; flex: 1 1 auto; min-height: 44px; padding-inline-end: var(--space-8); padding-block-start: var(--space-10); > h2 { line-height: var(--lead-small); white-space: nowrap; .stop-name { display: block; overflow: hidden; text-overflow: ellipsis; } .stop-count { position: absolute; inset-block-start: -19px; inset-inline-start: 18px; z-index: 2; padding-inline: var(--space-4); background: var(--low); color: var(--ink); font-weight: 600; } } > .fuse { inset-inline: 0; } } }
+  }
+}

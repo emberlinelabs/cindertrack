@@ -1,0 +1,273 @@
+/*
+ * Kokonut UI: every thing is a panel laid in a shell, a rim of thin ink that also holds its head and its foot. What one presses is a pill, the open tab a
+ * full one, and what is counted comes in small blocks. Drawn after github.com/kokonut-labs/kokonutui (MIT).
+ */
+@layer worn {
+  @scope ([data-shape="kokonut"]) to ([data-shape]) {
+    /* here, so that a layout still sets its own */
+    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.8125rem; --row-rest: 3.4375rem; --to-work: var(--space-6); } }
+
+    .button {
+      padding-inline: var(--space-12); border-radius: var(--corner-pill); font-weight: 500;
+      @media (width >= 760px) { padding-inline: calc(var(--space-16) - 1px); }
+      &[data-kind="bare"] { padding-inline: calc(var(--space-8) - 1px); }
+      &[data-tool] { padding: 0; }
+      &[data-kind="main"]:not([aria-disabled]) { box-shadow: inset 0 1px 0 var(--shine), 0 1px 2px var(--shade); }
+      &[data-kind="main"][aria-disabled] { background: var(--pit); }
+      @media (hover: hover) {
+        &:hover:not([aria-disabled], [data-kind="main"]) { background: var(--wash-more); }
+        &[data-kind="main"]:hover:not([aria-disabled], :active) { background: color-mix(in oklab, var(--fire), var(--ground) 14%); }
+      }
+    }
+
+    /* a track with a pill in it */
+    .choice:not([data-long], [data-pills]) {
+      border-radius: calc(var(--tall) / 2); background: var(--pit);
+      > label { border-radius: var(--corner-pill); &:has(:checked) { box-shadow: var(--hairline), 0 1px 2px var(--shade); } }
+    }
+    .choice[data-pills] > label:has(:checked) { background: var(--wash); }
+
+    .switch > input {
+      width: 32px; border: 0; background: var(--edge);
+      &::before { width: 14px; height: 14px; background: light-dark(var(--ground), var(--ink)); box-shadow: 0 1px 2px var(--shade); }
+      &:checked { background: var(--ink); &::before { translate: 14px 0; background: var(--ground); } }
+      &:checked:dir(rtl)::before { translate: -14px 0; }
+    }
+    .switch[data-off] > input:checked { background: color-mix(in oklab, var(--ink), var(--ground) 45%); }
+
+    .field > span { border: 0; border-radius: var(--corner-tray); background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); &:focus-within { outline: 2px solid var(--fire-text); outline-offset: 0; } }
+    .field > span:has([aria-invalid]) { box-shadow: inset 0 0 0 1px var(--minus); }
+
+    .over {
+      @media (width >= 760px) { border-radius: var(--corner-sheet); }
+      [role^="menuitem"] { border-radius: calc(var(--corner-sheet) - var(--space-4)); padding-inline: var(--space-10); }
+    }
+    .dialog { border: var(--space-4) solid var(--frame); border-radius: var(--corner-box); background-clip: padding-box; box-shadow: var(--hairline), 0 12px 32px -16px var(--shade); }
+    .notice { border-radius: var(--corner-tray); background: var(--card); box-shadow: var(--hairline); &[data-named] { border-color: transparent; } }
+    .code { background: var(--card); box-shadow: inset var(--hairline); .button { background: var(--card); box-shadow: var(--space-4) 0 var(--card), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--card); @media (hover: hover) { &:hover:not([aria-disabled]) { background: color-mix(in oklab, var(--card), var(--ink) 10%); } } } }
+    .row { border-radius: var(--corner-tray); }
+
+    kbd {
+      padding: 1px 5px; border-radius: var(--corner-small); background: var(--card); box-shadow: 0 0 0 1px var(--hair), 0 1px 0 var(--hair);
+      color: var(--faint); font: 500 var(--size-small) / 1.3 var(--face-app);
+    }
+    /* the key of the main act sits in the end of its pill */
+    .button > kbd { margin-inline-end: calc(-1 * var(--space-6)); border-radius: var(--corner-pill); }
+    .button[data-kind="main"] > kbd { background: color-mix(in oklab, var(--on-fire), transparent 88%); box-shadow: none; color: inherit; }
+
+    /* what passed is a full round */
+    .mark[data-state="passed"] { padding: 3px; border-radius: 50%; background: var(--plus); color: var(--ground); stroke-width: 2; }
+
+    /* what is left is counted in blocks */
+    .fuse:not([data-rim], [data-down])::before {
+      background: linear-gradient(90deg, var(--cord), var(--tip)); mask: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 12px);
+    }
+    .fuse[data-working]:not([data-rim], [data-down])::before { background: var(--cord-low); }
+    .fuse:not([data-rim], [data-down], [data-working])::after { content: none; }
+    .fuse[data-working]:not([data-rim], [data-down])::after { background: linear-gradient(90deg, transparent, var(--tip)); }
+    .fuse[data-rim]:not([data-working]) { background: linear-gradient(90deg, var(--cord), var(--tip) calc(var(--left) * 100%), transparent calc(var(--left) * 100% + 1px)); }
+  }
+}
+
+@layer shapes {
+  @scope ([data-shape="kokonut"]) to ([data-shape]) {
+    /* at work: a ring of eight blocks, as what is counted comes in blocks, that goes on by one at a time */
+    @media (forced-colors: none) {
+      :not(.track-stop, .goal-on-track header) > .mark[data-state="working"] {
+        border-radius: 50%; scale: 0.86; background: conic-gradient(var(--line-strong) 12.5%, var(--fire-text));
+        mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), var(--ink) calc(100% - 3px)) intersect, repeating-conic-gradient(var(--ink) 0 30deg, transparent 0 45deg);
+        @media (prefers-reduced-motion: no-preference) { animation: mark-turns 960ms steps(8) infinite; }
+        > * { display: none; }
+      }
+    }
+    :scope {
+      --corner-small: 5px; --corner: 8px; --corner-tray: 12px; --corner-sheet: 16px; --corner-box: 20px; --corner-pill: 99px;
+      --pit: color-mix(in oklab, var(--ink), transparent 95%);
+      --shell: light-dark(color-mix(in oklab, var(--ink), transparent 95%), color-mix(in oklab, var(--ink), transparent 97.5%));
+      --hair: color-mix(in oklab, var(--ink), transparent 91%);
+      --wash: color-mix(in oklab, var(--ink), transparent 92%);
+      --wash-more: color-mix(in oklab, var(--ink), transparent 86%);
+      --hairline: 0 0 0 1px var(--hair);
+      --over-shadow: 0 0 0 1px var(--line-strong), 0 8px 24px -8px var(--shade);
+      --track: color-mix(in oklab, var(--panel), var(--ink) 5%);
+      --shine: light-dark(color-mix(in oklab, var(--over), transparent 82%), transparent);
+      --card: light-dark(var(--over), var(--raised));
+      --frame: light-dark(var(--raised), var(--low));
+    }
+
+    /* the effort: a track with a pill in it that goes from name to name; as dots, a round in the same track */
+    .effort-slider {
+      --step-name: block; --track: var(--pit); --track-corner: var(--corner-pill); --pick: light-dark(var(--over), color-mix(in oklab, var(--over), var(--ink) 18%)); --pick-shadow: var(--hairline), 0 1px 2px var(--shade);
+      --knob: 20px; --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--over), var(--ink)); --knob-shadow: 0 1px 2px var(--shade); --rail: 10px; --rail-ground: var(--wash);
+      @media (pointer: coarse) { --knob: 26px; }
+    }
+
+    /* the open tab is the full pill in the track */
+    :is(.tabs, .page-tabs) {
+      align-self: center; padding: var(--space-2); border-radius: var(--corner-pill); background: var(--pit);
+      > :is(a[aria-current], :has(> a[aria-current])) { border-radius: var(--corner-pill); background: none; box-shadow: none; }
+      a { height: var(--tall); padding-inline: var(--space-12); border: 0; border-radius: var(--corner-pill); outline-offset: 0; &[aria-current] { background: var(--ink); color: var(--ground); > span { color: inherit; } } @media (width < 760px) { padding-inline: var(--space-8); } }
+    }
+    .tabs {
+      background: var(--track);
+      /* the track has its own end, and the pill is not to fade at it */
+      &:has(> :last-child:is([aria-current], :has(> a[aria-current]))) { mask: none; }
+      /* the tabs that go on beside the open one end at it */
+      > :has(> a[aria-current]) { background: var(--track); border-radius: 0; }
+      /* room for the cross, which stands on the pill */
+      > [data-opened] {
+        > a { padding-inline-end: var(--space-32); @media (pointer: coarse) { &[aria-current] { padding-inline-end: var(--tool); } &:not([aria-current]) { padding-inline-end: var(--space-12); } } }
+        > a[aria-current] + button { color: var(--ground); }
+      }
+    }
+    .panel > .bar:has(> .tabs) { padding-inline-start: var(--space-8); }
+    /* the tabs of a browser and those an agent draws are cut as these */
+    .window-tabs, .surface-tabs > [role="tablist"] {
+      gap: 0; inline-size: fit-content; max-inline-size: 100%; padding: var(--space-2); border: 0; border-radius: calc(var(--tall) / 2 + var(--space-2)); background: var(--pit);
+      > * { border-radius: var(--corner-pill); &:is([data-on], [aria-selected="true"]) { background: var(--ink); color: var(--ground); :is(.button, .lucide) { color: inherit; } &::after { content: none; } } }
+      > button { padding-inline: var(--space-12); }
+    }
+    .window-tabs { inline-size: auto; margin: var(--space-6) var(--space-12) 0; }
+
+    /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
+    :is(
+      .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > .file, .act-row .made > button
+    ) {
+      border-color: transparent; background: var(--wash); box-shadow: none;
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--wash-more); } }
+    }
+    .usage-all, .cm-button, .key-row div > button, .list-order .over-of > button, .usage-gauge, .flow-log .acts > a { border-radius: var(--corner-pill); }
+    /* over a picture a wash alone would let it through */
+    .home-now { background: linear-gradient(var(--wash) 0 0) var(--box); font-weight: 500; }
+
+    /* the fields that screens draw themselves, as the part is */
+    :where(
+      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+    ) {
+      border: 1px solid var(--edge); border-radius: var(--corner-tray); background-color: var(--card);
+      &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: transparent; outline: 2px solid var(--fire-text); outline-offset: -1px; }
+      &[aria-invalid] { border-color: var(--minus); }
+    }
+    .list-seek { --seek: var(--card); --seek-line: var(--edge); --corner: var(--corner-tray); > button:first-child { @media (hover: hover) { &:hover { background: var(--lift); } } &:active { background: var(--line-strong); } } }
+    .find-field { border-color: transparent; &:active { background-color: var(--wash); } }
+    :is(.list-seek, .finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.3 var(--face-app); }
+    .finder .hit, .settings-pages a { border-radius: var(--corner-tray); }
+
+    /* what lies over the page: as round as a menu, and in a frame where it is a window */
+    .suggestions, .page-list, .address > ul, .way-back, .find-bar, .over-text { --corner-tray: var(--corner-sheet); }
+    .aside, .quote { border-radius: var(--corner-sheet); }
+    @media (width >= 760px) {
+      .keys-sheet, .finder, .pictures, .markup { border: var(--space-4) solid var(--frame); border-radius: var(--corner-box); background-clip: padding-box; box-shadow: var(--hairline), 0 12px 32px -16px var(--shade); }
+      .finder > div { max-height: calc(min(640px, 100dvh - 160px) - 2 * var(--space-4)); }
+    }
+
+    /* a panel in its shell: the rim is the border, so nothing in it moves */
+    :is(.composer, .ask-card) {
+      border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline);
+      > .fuse[data-rim] { inset: 0; border-radius: calc(var(--corner-box) - var(--space-4)); }
+    }
+    .composer {
+      > .top { margin-block-start: -3px; }
+      @media (width >= 760px) { > .set { margin-block-end: -3px; } }
+      /* the rim took the room a boxed key would need */
+      kbd { padding: 0; background: none; box-shadow: none; }
+      &:has(> .top textarea:focus) { box-shadow: var(--hairline), inset 0 0 0 1px var(--edge); }
+      &[data-over] { box-shadow: var(--hairline), inset 0 0 0 1px var(--fire-text); }
+      .send:disabled { background: var(--pit); box-shadow: none; }
+      &:not(.ask-card ~ *) .send:not(:disabled, .stop) { box-shadow: inset 0 1px 0 var(--shine), 0 1px 2px var(--shade); }
+    }
+    .ask-card {
+      padding: calc(var(--space-12) + 1px); box-shadow: var(--hairline), inset 0 0 0 1px color-mix(in oklab, var(--fire-text), transparent 20%);
+      &:focus { box-shadow: var(--hairline), inset 0 0 0 1px var(--fire-text); }
+      > header { font-size: var(--size-app); font-weight: 500; }
+      > .what { border-radius: var(--corner); background: var(--pit); box-shadow: inset var(--hairline); }
+      .instead { padding-inline: var(--space-12); border-radius: var(--corner-pill); }
+      .answers { background: var(--card); .button { padding-inline: var(--space-12); } }
+    }
+    /* each answer to choose from is a small block, the chosen one a piece of the panel */
+    .question .options {
+      display: grid; gap: var(--space-4);
+      li + li { border: 0; }
+      button { padding: var(--space-8) var(--space-12); border-radius: var(--corner-tray); background: var(--pit); @media (hover: hover) { &:hover { background: var(--wash); } } &[aria-checked="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); } }
+    }
+    /* a small panel in its shell */
+    .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
+    @media (width >= 760px) { .talk-foot > .land-bar { border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); } }
+    .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--card); border-color: transparent; box-shadow: var(--hairline); }
+    .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre, .act-row > .inside { background: var(--card); box-shadow: inset var(--hairline); }
+    .act-row > .inside .code { box-shadow: none; }
+
+    /* what an agent did and thought: its sign in a small round panel; what opens from a line strings its own on the line under that one */
+    .act-line { grid-template-columns: 20px minmax(0, max-content) auto auto; }
+    .thought { grid-template-columns: 20px minmax(0, 1fr); }
+    .act-line > .lucide:first-child, .thought > .lucide { box-sizing: border-box; align-self: start; width: 20px; height: 20px; padding: var(--space-4); border-radius: 50%; background: var(--card); box-shadow: var(--hairline); color: var(--soft); }
+    .act-line[data-tone="failed"] > .lucide:first-child { box-shadow: 0 0 0 1px color-mix(in oklab, var(--minus), transparent 50%); color: var(--minus); }
+    .act-row > :is(.inside, .why-line) { margin-inline-start: calc(var(--space-24) + var(--space-4)); }
+    .transcript [data-in-run] > * { isolation: isolate; padding-inline-start: var(--inset, 0px); &::before { z-index: -1; inset-inline-start: calc(var(--inset, 0px) + 9.5px); } }
+    [data-in-run] > .act-row { display: flow-root; }
+    /* the line ends at the last of them, and runs on beside what is open */
+    .transcript [data-in-run="ends"] > :not(:has(> .inside))::before { inset-block-end: 50%; }
+
+    /* a shell with a head: the head lies on the shell, the lines on the panel */
+    :is(.turn-files, .background, .goal-body > .goal-files) {
+      padding: 0 var(--space-4) var(--space-4); border: 0; border-radius: var(--corner-sheet); background: var(--shell); box-shadow: inset var(--hairline);
+      > :is(header, h3) { background: none; } &:not(.background) > :is(header, h3) { padding-inline: var(--space-12); }
+      &:not(:has(> :is(header, h3))) { padding-block-start: var(--space-4); }
+    }
+    :is(.turn-files, .background) > :not(header) { border-radius: var(--corner-tray); background: var(--card); box-shadow: inset var(--hairline); }
+    /* here each file is a piece of the panel */
+    .goal-files > .goal-file {
+      overflow: clip; background: var(--card); > summary { background: inherit; }
+      :not(.goal-file) + & { border-start-start-radius: var(--corner-tray); border-start-end-radius: var(--corner-tray); }
+      &:last-child { border-end-start-radius: var(--corner-tray); border-end-end-radius: var(--corner-tray); }
+    }
+
+    /* what was asked, where it is a box, has the hairline of a panel */
+    [data-kind="head"] > .head-words { border-color: var(--hair); }
+
+    /* no shell in a shell */
+    .goal-row .goal-body > .goal-files { padding: 0; background: none; }
+    .goal-row .figures > div { border: 1px solid var(--line); border-radius: var(--corner-tray); background: none; box-shadow: none; }
+    /* where the reader brings their own colours a shadow is painted away */
+    @media (forced-colors: active) { :is(.turn-files, .background, .goal-body > .goal-files) { border: 1px solid; } }
+
+    /* what was opened there is a piece of its own */
+    .turn-files > .one { margin-block-start: var(--space-4); border: 0; }
+
+    /* what is chosen */
+    .level { border-color: transparent; border-radius: var(--corner-tray); }
+    :is(.level, .hello-folder):has(:checked), .plan-periods tr[data-on] { background: var(--wash); }
+    .hello-folder { border-radius: var(--corner-tray); }
+    .plan-plot .here { fill: var(--lift); }
+    .model-sheet [role="tab"][aria-selected="true"] { border-radius: var(--corner-pill); box-shadow: var(--hairline), 0 1px 2px var(--shade); }
+    .usage-panel li > svg { mask: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 12px); }
+
+    /* a goal that waits or is open: its name on the shell, what it says on the panel, what lands it on the shell again */
+    .goal-row:is([data-open], [data-group="needsYou"] *) {
+      --inset: var(--space-12);
+      margin-block: var(--space-10); padding: var(--space-4); border: 0; border-radius: var(--corner-box); background: var(--shell); box-shadow: inset var(--hairline);
+      > .goal-row-line { margin: 0; padding: var(--space-6) var(--space-12); }
+      > :is(.goal-body, .goal-question) { padding: var(--space-12); border-radius: calc(var(--corner-box) - var(--space-4)); background: var(--card); box-shadow: inset var(--hairline); }
+      > .goal-asker { padding: var(--space-6) var(--space-12); }
+      > .land-bar { margin: 0; padding: var(--space-12); border: 0; }
+    }
+    .goal-row[data-open] > .goal-body { --inset: 0px; }
+    .panel .goal-row:is([data-open], [data-group="needsYou"] *) { margin-inline: var(--space-8); }
+    @container goals (width >= 560px) {
+      .goal-group[data-group="needsYou"] .goal-row:not([data-open]) > .goal-row-line { grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: var(--space-10); > .goal-facts { padding: 0; } }
+    }
+
+    /* what was reached: a tile for each */
+    .goal-body > .goal-proofs[data-proven] {
+      margin-inline: var(--inset); border: 0;
+      > ul { gap: var(--space-8); }
+      li:nth-child(n) { padding: var(--space-10) var(--space-12); border: 0; border-radius: var(--corner); background: var(--pit); }
+    }
+    /* a stop on the line of `track`: the round covers it, with a little of the sheet around */
+    .goal-on-track .goal-proofs:not([data-proven]) .goal-proof > .mark[data-state="passed"] { box-sizing: border-box; margin-block: 0; padding: 3px; background: var(--plus); box-shadow: 0 0 0 5px var(--ground); }
+  }
+}

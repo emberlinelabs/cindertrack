@@ -1,0 +1,50 @@
+{
+  "name": "gemini-lines",
+  "label": "Gemini CLI",
+  "speaks": "lines",
+  "untried": true,
+  "program": ["gemini"],
+  "install": {"address": "https://geminicli.com/docs/get-started/installation/"},
+  "signIn": {"command": "gemini", "keys": ["GEMINI_API_KEY", "GOOGLE_API_KEY"], "says": ["Auth method", "GEMINI_API_KEY"]},
+  "begin": [
+    "--output-format",
+    "stream-json",
+    {"put": "permission"},
+    {"put": "model", "as": ["--model", "{}"]},
+    {"put": "more-folders", "as": ["--include-directories", "{}"]}
+  ],
+  "goOn": [
+    "--resume",
+    {"put": "session"},
+    "--output-format",
+    "stream-json",
+    {"put": "permission"},
+    {"put": "model", "as": ["--model", "{}"]},
+    {"put": "more-folders", "as": ["--include-directories", "{}"]}
+  ],
+  "session": "theirs",
+  "permissions": {"read": ["--approval-mode", "plan"], "edits": ["--approval-mode", "auto_edit"], "free": ["--approval-mode", "yolo"]},
+  "rules": [
+    {"when": {"type": "init"}, "then": "identity", "session": "session_id", "model": "model"},
+    {"when": {"type": "message", "role": "user"}, "then": "nothing"},
+    {"when": {"type": "message", "role": "assistant"}, "then": "words", "text": "content", "grows": true},
+    {"when": {"type": "tool_use"}, "then": "act", "id": "tool_id", "name": "tool_name", "input": "parameters"},
+    {"when": {"type": "tool_result"}, "then": "act-over", "id": "tool_id", "output": "output", "failed": {"status": "error"}},
+    {"when": {"type": "error"}, "then": "said", "level": "warning", "text": "message"},
+    {"when": {"type": "result"}, "then": "over", "failed": {"status": "error"}, "error": "error.message"},
+    {"when": {"type": "result"}, "then": "used", "input": "stats.input_tokens", "output": "stats.output_tokens"}
+  ],
+  "tools": {
+    "run_shell_command": "execute",
+    "Bash": "execute",
+    "read_file": "read",
+    "write_file": "edit",
+    "replace": "edit",
+    "glob": "search",
+    "grep_search": "search",
+    "google_web_search": "search",
+    "web_fetch": "fetch",
+    "write_todos": "todo"
+  },
+  "exit": {"fine": [0], "means": {"42": "the message or an option was not understood", "53": "it reached the most steps one turn may have"}}
+}

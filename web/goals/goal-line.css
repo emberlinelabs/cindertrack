@@ -1,0 +1,58 @@
+@layer screens {
+  .goal-asker { padding: 0 var(--inset) var(--space-10); > a { position: relative; color: var(--fire-text); font-weight: 500; &::after { content: ""; position: absolute; inset: -12px 0; } } }
+  .goal-row {
+    position: relative; border-radius: var(--corner-tray);
+
+    .goal-row-line {
+      display: grid; grid-template-columns: var(--mark) minmax(0, 1fr) auto; column-gap: 0; align-items: baseline;
+      padding: var(--space-6) var(--inset); border-radius: inherit;
+      transition: background-color var(--quick);
+      @media (hover: hover) { &:hover { background: var(--low-hover); transition: none; } }
+      &:active { background: var(--lift); }
+      .mark { align-self: center; }
+    }
+    .goal-state { display: none; }
+    .goal-title { grid-area: 1 / 2; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+    .goal-facts {
+      grid-column: 2 / -1; display: flex; align-items: center; gap: var(--space-6); min-width: 0; min-block-size: 1.3334em;
+      color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small);
+      > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      &:empty { display: none; }
+    }
+    .goal-end { grid-area: 1 / 3; padding-inline-start: var(--space-12); color: var(--soft); font-size: var(--size-small); white-space: nowrap; }
+    &:is([data-state="done"], [data-state="dropped"]) .goal-title { color: var(--soft); font-weight: 400; }
+    /* beside the line and not in it: a link holds no button */
+    > .goal-menu { position: absolute; inset-block-start: var(--space-2); inset-inline-end: calc(var(--inset) - var(--space-6)); }
+    &[data-open]:has(> .goal-menu) .goal-end { padding-inline-end: calc(var(--tool) + var(--space-2)); }
+    > .fuse { position: absolute; inset-inline: calc(var(--inset) + var(--mark)) var(--inset); inset-block-end: 0; }
+    > .goal-question { padding-block: 0 var(--space-10); padding-inline: calc(var(--inset) + var(--mark)) var(--inset); }
+  }
+
+  .goal-question {
+    > p { max-inline-size: 62ch; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
+    > p + .code { margin-block-start: var(--space-8); }
+    .goal-answers { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-start: var(--space-8); }
+    .goal-question-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); margin-block-start: var(--space-6); color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; }
+    .goal-question-away { margin-block-start: var(--space-6); color: var(--faint); font-size: var(--size-small); }
+  }
+
+  /* one line of the talk; opened, it runs on into the area that shows it */
+  .goal-mention {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-8);
+    min-block-size: 32px; margin-inline: calc(-1 * var(--space-8)); padding: var(--space-4) var(--space-8); border-radius: var(--corner);
+    transition: background-color var(--quick);
+    @media (hover: hover) { &:hover { background: var(--raised); transition: none; } }
+    &:active { background: var(--lift); }
+    .goal-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+    .goal-mention-state { color: var(--faint); font-size: var(--size-app); white-space: nowrap; }
+    .goal-mention-go { color: var(--faint); }
+    &[data-state="needs-you"] .goal-mention-state { color: var(--ink); }
+    &:is([data-state="done"], [data-state="dropped"]) .goal-title { color: var(--soft); font-weight: 400; }
+  }
+
+  @media (width < 760px), (pointer: coarse) {
+    .goal-row .goal-row-line { min-block-size: 44px; }
+    .goal-mention { min-block-size: 48px; }
+  }
+  @media (width < 760px) { .goal-mention .goal-mention-state { display: none; } }
+}

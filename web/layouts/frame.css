@@ -1,0 +1,56 @@
+/* The shell in `beside`, a hearth: one lit sheet, the talk, from edge to edge, and coal on both sides of it. What is open has the ground of the area that shows it. */
+@layer layouts {
+  [data-layout="beside"] {
+    --list-first: 17.25rem;
+    --panel-first: 496px;
+    --start: 712px;
+    --gap: 0px;
+    .app > .talk { border-block: 0; border-radius: 0; }
+    .app > .panel { border: 0; border-radius: 0; }
+    .app[data-panel="drawer"] > .panel { border-inline-start: 1px solid var(--line); }
+    .app > :is(.talk, .panel) > .bar { border-color: var(--line); }
+    .app[data-panel="beside"]:not([style*="--own-panel"]) { grid-template-columns: var(--list-w) minmax(0, max(760px, 45%)) minmax(496px, 1fr); }
+
+    .list > .bar {
+      padding-inline: var(--space-16) var(--space-4); border-color: var(--line);
+      .button:not([data-tool]), .button { background: none; border-color: transparent; color: var(--soft); font-weight: 400; padding-inline: var(--space-6); @media (hover: hover) { &:hover { background: var(--lift); color: var(--ink); } } &[data-tool] { padding: 0; color: var(--faint); } }
+      > .on-desk { order: 1; }
+      @media (width < 760px) { &:not(:has(> .brand-home > strong)) { padding-inline: var(--space-4) var(--side); } }
+    }
+    .list > .ways { align-items: center; min-height: 40px; padding-block: 0; }
+
+    .talk > .bar { padding-inline-start: var(--space-32); h1 { font-size: var(--size-app); } }
+    .chat-name p { font-size: var(--size-app); }
+    /* the open panel has its own button for that */
+    .talk > .bar > .panel-here[data-open] { display: none; }
+
+    .panel > .bar { padding-inline-start: 0; }
+    .tabs {
+      gap: 0; margin-block-end: -1px;
+      > span { align-items: stretch; }
+      a { height: auto; padding-inline: var(--space-12); border-radius: 0; > span { font-size: inherit; } }
+      a[aria-current] { padding-inline: var(--space-16); background: var(--panel); border-inline: 1px solid var(--line); }
+      > :first-child > a[aria-current] { border-inline-start: 0; }
+      > [data-opened] > a { padding-inline-end: var(--space-32); }
+    }
+    .open-more { margin-inline-start: auto; & + .panel-tools { margin-inline-start: 0; } }
+    .goal-ways { border-block-end: 1px solid var(--line); }
+
+    @media (width < 760px) {
+      .list > .bar { > .find-here, > .new-here { display: contents; } > .settings-here { display: none; } }
+      .list > .bar .button { > span { display: none; } width: var(--tool); padding: 0; }
+      .list > .thumb { display: none; }
+      .talk > .bar { padding-inline-start: var(--space-4); h1 { font-size: var(--size-read); } }
+      .chat-name p { font-size: var(--size-small); }
+      .places {
+        display: flex; grid-area: 2 / 1; background: var(--low); border-block-start: 1px solid var(--line); padding-block-end: var(--safe-bottom);
+        > a {
+          position: relative; display: grid; flex: 1; justify-items: center; align-content: center; gap: var(--space-2); height: 3.625rem; color: var(--faint); font-size: var(--size-small); line-height: 1rem; --icon: 20px;
+          > span { position: absolute; inset-block-start: var(--space-8); inset-inline-start: calc(50% + 14px); color: var(--ink); font-weight: 600; }
+          &[aria-current] { color: var(--ink); font-weight: 600; }
+        }
+      }
+      .panel > .bar .tabs > :first-child > a[aria-current] { border-inline-start: 1px solid var(--line); }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+# Goals
+
+A goal is a piece of work with an end you can check. The agent cannot just say that it is done: it names a command, such as your tests, and CinderTrack runs that command itself.
+
+## Set one
+
+Press the plus in the message box, choose **Make it a goal**, and write what shall be true in the end:
+
+> The list of orders opens in under a second. Measure it before and after.
+
+You can do that in a new chat or in one that rests. From a terminal, inside the project:
+
+```sh
+npx cindertrack goal "The list of orders opens in under a second" --wait
+```
+
+## Look at it
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../pictures/goal-night.webp">
+  <img src="../pictures/goal-day.webp" alt="A goal that is ready for review: what was asked, what proves it, what was not checked, who did what, the changed files, and a button that merges and pushes.">
+</picture>
+
+When it is ready, the chat stands under **Awaiting decision**. The card shows what you asked for, what proves it, and what nobody has checked. If the project has no tests, it says so.
+
+- Not right yet? Press **Request changes…** and say what is missing.
+- Right? Press the orange button. It says what it will do: commit, merge, push, or open a pull request.
+- Changed your mind later? Open the goal again, and **Take back…** undoes what came with it.
+
+Which of these the button does is set for each project under **Settings**, **Projects**, **Landing the code**.
+
+## Decide how much is checked
+
+| Level | What a goal has to show |
+|---|---|
+| **Nothing added** | How the app begins. A goal you set yourself still has to pass the tests |
+| **Frugal** | The tests pass, or a note that there are none |
+| **Balanced** | Also a review by another agent, for larger or riskier changes |
+| **Thorough** | Also a review of every change, and an agent that tries to break it |
+
+Choose it under **Settings**, **How it works**, or for one chat over the words of its first message. More checking uses more of your plan.
+
+To keep your own open files as they are, let the goal work in [a folder of its own](git.md#work-in-a-folder-of-its-own).

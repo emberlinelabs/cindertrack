@@ -1,0 +1,8 @@
+@layer screens {
+  /* over what `.blocked` says, whichever sheet comes last */
+  .composer .blocked.as-goal {
+    padding-block-start: var(--space-8);
+    /* a short one stands beside the mark, a long one under it, whole */
+    > p { flex: 0 1 auto; }
+  }
+}

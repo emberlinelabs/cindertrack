@@ -1,0 +1,7 @@
+@layer screens {
+  .cold-word {
+    display: flex; align-items: center; justify-content: flex-end; gap: var(--space-10); padding-block: var(--space-6) 0; color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small);
+    p { min-inline-size: 0; text-wrap: pretty; }
+    .button { flex: none; }
+  }
+}

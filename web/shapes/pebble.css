@@ -1,0 +1,204 @@
+/*
+ * shadcn/ui in Rhea, the cut its AI Elements wear: pills in their hairline, fields that are a soft fill without an edge, wide round cards, medium type,
+ * and what an agent did as a plain line that hangs its output on a hairline. Drawn after github.com/shadcn-ui/ui (MIT).
+ */
+@layer worn {
+  @scope ([data-shape="shadcn"]) to ([data-shape]) {
+    /* here, so that a layout still sets its own */
+    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.625rem; --to-work: var(--space-6); } }
+
+    .button {
+      font-weight: 500;
+      &[data-kind="bare"] { padding-inline: calc(var(--space-10) - 1px); }
+      /* it gives by a pixel and does not shrink */
+      &:active:not([aria-disabled]) { scale: 1; translate: 0 1px; @media (prefers-reduced-motion: reduce) { translate: none; } }
+    }
+
+    /* one soft track, and the one that is on lies on it: white by day, in a hairline by night */
+    .choice:not([data-long], [data-pills]) {
+      padding: 3px; background: var(--wash);
+      > label {
+        min-height: calc(var(--tall) - 6px); padding-inline: var(--space-10); border-radius: var(--corner); font-weight: 500;
+        > input { inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); }
+        &:has(:checked) { background: light-dark(var(--over), var(--wash)); box-shadow: var(--on); }
+        &:not(:has(:checked), :hover) { color: var(--faint); }
+      }
+    }
+    .choice[data-pills] > label { font-weight: 500; &:has(:checked) { background: light-dark(var(--over), var(--wash)); box-shadow: var(--on); } }
+
+    .switch > input {
+      width: 32px; height: 20px; border: 0; background: var(--edge);
+      &::before { width: 16px; height: 16px; background: light-dark(var(--over), var(--ink)); box-shadow: 0 1px 2px var(--shade); }
+      &:checked { background: var(--ink); &::before { background: var(--ground); } }
+    }
+    .switch[data-off] > input:checked { background: color-mix(in oklab, var(--ink), var(--ground) 45%); }
+
+    .field {
+      gap: var(--space-8);
+      > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+      > span { background: var(--wash); &:not(:focus-within, :has([aria-invalid])) { border-color: transparent; } &:focus-within { outline: 3px solid var(--halo); } }
+    }
+
+    .over {
+      > h3 { font-weight: 400; }
+      @media (width >= 760px) { hr { margin-inline: calc(-1 * var(--space-4)); } }
+      /* a field of its own at the head; what scrolls under it is not seen beside it */
+      > input[type="search"] { top: 0; width: 100%; margin: 0 0 var(--space-4); border: 0; border-radius: var(--corner); background: color-mix(in oklab, var(--over), var(--ink) 7%); box-shadow: 0 0 0 var(--space-4) var(--over); @media (width < 760px) { box-shadow: 0 0 0 var(--space-8) var(--over); } }
+    }
+    .dialog { box-shadow: var(--deep); > div { padding: var(--space-24); } h2 { font-weight: 500; } &::backdrop { backdrop-filter: blur(8px); } }
+    .row { border-radius: calc(var(--corner) - var(--space-4)); }
+    .tip { padding: var(--space-6) var(--space-12); }
+    .notice:not([data-named]) { padding: var(--space-10) var(--space-16); border: 1px solid var(--line); background: var(--over); }
+    .notice[data-named] { border-color: var(--line); background: var(--over); }
+    .code { background: var(--raised); box-shadow: var(--hair); .button { box-shadow: var(--space-4) 0 var(--raised), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--raised); &:not(:hover) { background: var(--raised); } } }
+
+    kbd:not(.button > kbd) { min-width: 1.25rem; padding: 0 var(--space-4); border-radius: var(--corner-small); background: var(--wash); color: var(--soft); font: 500 var(--size-small) / 1.6 var(--face-app); text-align: center; }
+  }
+}
+
+@layer shapes {
+  @scope ([data-shape="shadcn"]) to ([data-shape]) {
+    /* at work: an open ring that turns, with nothing under it */
+    @media (forced-colors: none) {
+      :not(.track-stop, .goal-on-track header) > .mark[data-state="working"] {
+        box-sizing: border-box; border: 1.5px solid var(--fire-text); border-inline-end-color: transparent; border-radius: 50%; scale: 0.86;
+        @media (prefers-reduced-motion: no-preference) { animation: mark-turns 1s linear infinite; }
+        > * { display: none; }
+      }
+    }
+    :scope {
+      --corner-small: 5px; --corner: 18px; --corner-tray: 18px; --corner-sheet: 24px; --corner-box: 18px; --corner-pill: 99px;
+      --wash: light-dark(color-mix(in oklab, var(--ink), transparent 95%), color-mix(in oklab, var(--ink), transparent 93%));
+      --rim: color-mix(in oklab, var(--line), var(--edge) 15%);
+      --on: inset 0 0 0 1px light-dark(transparent, var(--line-strong)), 0 1px 2px light-dark(var(--shade), transparent);
+      --halo: color-mix(in oklab, var(--edge), transparent 65%);
+      --hair: 0 0 0 1px light-dark(color-mix(in oklab, var(--ink), transparent 93%), color-mix(in oklab, var(--ink), transparent 90%));
+      --over-shadow: var(--hair), 0 10px 24px -6px var(--shade); --deep: var(--hair), 0 20px 40px -8px var(--shade);
+      --open: 100ms;
+      @media (width < 760px), (pointer: coarse) { --corner: 22px; --corner-box: 24px; }
+    }
+
+    /* the effort: a white round on a thin rail, with a halo where one points at it */
+    .effort-slider {
+      --knob: 16px; --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--over), var(--ink)); --knob-lift: 0 2px 4px var(--shade); --knob-shadow: var(--knob-lift); --rail-ground: var(--rim);
+      @media (pointer: coarse) { --knob: 24px; }
+      @media (hover: hover) { > .rail:hover { --knob-shadow: 0 0 0 4px var(--halo), var(--knob-lift); } }
+    }
+
+    /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
+    :is(
+      .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > :is(button, .file), .act-row .made > button
+    ) {
+      border: 1px solid var(--rim); background: none; box-shadow: none;
+      &[aria-expanded="true"] { background: var(--wash); }
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--wash); } }
+    }
+    .home-now { background: var(--box); }
+
+    /* what one writes in: a fill, its tools as pills in it, and a ring once one is there */
+    .composer {
+      background: linear-gradient(var(--wash), var(--wash)) var(--ground); box-shadow: none; &:not([data-over]) { border-color: transparent; }
+      &:has(> .top textarea:focus) { border-color: var(--edge); box-shadow: 0 0 0 3px var(--halo); }
+      > .set { gap: var(--space-6); .button:not(.over *) { border-color: var(--rim); } }
+      .send:disabled { background: color-mix(in oklab, var(--ink), transparent 50%); box-shadow: none; color: var(--ground); }
+      /* on a phone the name of the model has the room */
+      @media (width < 760px) { > .set { gap: var(--space-2); .button[data-kind="bare"]:not(.over *) { padding-inline: 7px; } } }
+    }
+    .ask-card {
+      box-shadow: none; &:not(:focus) { border-color: color-mix(in oklab, var(--fire-text), var(--line) 40%); } h2 { font-weight: 500; } .what { background: var(--wash); box-shadow: var(--hair); }
+      @media (width < 760px) { padding: var(--space-16); }
+    }
+    .question .options {
+      display: grid; gap: var(--space-6);
+      li + li { border: 0; }
+      button { padding: var(--space-8) var(--space-12); background: var(--wash); @media (hover: hover) { &:hover { background: var(--lift); } } &[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--edge); } }
+    }
+
+    /* a bubble is as round on all its corners */
+    .head-words h2, .said-words { --corner-small: 22px; --corner-box: 22px; }
+
+    /* a card has no edge between its head and what is in it; its lines light up as those of a menu do */
+    :is(.turn-files, .goal-body > .goal-files, .background, .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
+      --surface-ground: var(--over);
+      border-color: transparent; border-radius: var(--corner-sheet); background: var(--over); box-shadow: var(--hair), 0 1px 3px var(--shade); > :is(header, h3) { background: none; }
+    }
+    @media (width >= 760px) { .talk-foot > .land-bar { border-color: transparent; background: linear-gradient(var(--wash), var(--wash)) var(--ground); } }
+    /* a goal that waits: its state over its name, its question and its answers in one card */
+    .goal-group[data-group="needsYou"] .goal-row:not([data-open]) {
+      margin-block: var(--space-8); margin-inline: calc(var(--inset) / 2); padding: var(--space-16);
+      .goal-row-line { grid-template-columns: auto minmax(0, 1fr) auto; margin: 0; padding: 0; background: none; @media (width >= 760px) and (pointer: fine) { min-block-size: 0; } }
+      .goal-state { grid-area: 1 / 1 / auto / -1; visibility: visible; }
+      .goal-row-line { > :is(.mark, .goal-title, .goal-end) { grid-row: 2; } > .mark { margin-inline-end: var(--space-8); } > .goal-facts { grid-area: 3 / 2 / auto / -1; padding: 0; } }
+      > :is(.goal-question, .goal-asker) { padding: var(--space-4) 0 0; }
+      > .fuse { inset-inline: var(--space-24); }
+    }
+    :is(.turn-files > header, .goal-files > h3) { padding-block: var(--space-12) var(--space-6); }
+    .turn-files > p { padding: 0 var(--space-6) var(--space-6); > :is(button, a) { padding-inline: var(--space-10); border-radius: var(--corner); } }
+    .goal-body > .goal-files { padding-block-end: var(--space-6); }
+    .chat-goals { --state: 112px; }
+    /* no card in a card */
+    .goal-row[data-open] :is(.notice, .figures > div) { border-color: transparent; background: var(--wash); box-shadow: none; }
+    /* where the reader brings their own colours a shadow is painted away */
+    @media (forced-colors: active) { .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .folder-picker, .hello-how { border: 1px solid; } }
+    .goal-body > .goal-proofs[data-proven] { border: 0; border-radius: var(--corner); background: var(--wash); > ul { padding-inline: var(--space-16); } li + li { border: 0; } }
+    .goal-files > .goal-file:not([open]) > summary:not(:hover, :active) { background: var(--over); }
+    .goal-row[data-open] .goal-body > .goal-files { border-radius: var(--corner); background: var(--wash); box-shadow: none; > .goal-file:not([open]) > summary:not(:hover, :active) { background: none; } }
+
+    /* what an agent did is a line, red where it failed, and what came out hangs on a hairline under its sign; pointed at, its words light up and not its ground */
+    .act-line { > .lucide:first-child { --icon: 16px; color: inherit; } @media (hover: hover) { &:hover { background: none; } } &:active { background: var(--wash); } }
+    [data-in-run] > .act-row { display: flow-root; }
+    .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); }
+    .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); }
+    :is(.act-line[data-tone="failed"], .act-line:not([data-tone]):has(.why)) .said-of:not(:has(> .summed)) { color: var(--minus); }
+    .act-row > .inside { border-radius: var(--corner); background: var(--raised); box-shadow: var(--hair); .code { box-shadow: none; } }
+    @media (width >= 760px) {
+      [data-row]:not([data-in-run]) > .act-row:has(> .inside) { position: relative; &::before { content: ""; position: absolute; inset-block: 2rem var(--space-8); inset-inline-start: 7.5px; border-inline-start: 1px solid var(--line-strong); } }
+    }
+
+    .chat-line { --corner-tray: 14px; }
+    .prose { :not(pre) > code { border-radius: var(--corner-small); } th { color: var(--ink); font-size: var(--size-app); font-weight: 500; } td { padding-block: var(--space-8); } }
+    /* the fields that screens draw themselves, as the part is; a key in the settings stays quiet until one comes near */
+    :where(
+      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+    ) {
+      border: 1px solid transparent; background-color: var(--wash);
+      &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 3px solid var(--halo); outline-offset: 0; }
+      &[aria-invalid] { border-color: var(--minus); }
+    }
+    .list-seek { --seek: var(--wash); --seek-line: transparent; }
+    .find-field:active { background-color: var(--lift); }
+    .ask-more textarea { border-radius: var(--corner); }
+    :is(.list-seek, .finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.6 var(--face-app); }
+    :is(.leaf-area, .schedule-prompt, .lines, .sign-in > form) > label, .env-args > span { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+    .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre { background: var(--raised); box-shadow: var(--hair); }
+
+    /* one soft track, as the choice has */
+    .page-tabs, .surface-tabs > [role="tablist"], .window-tabs {
+      gap: var(--space-2); inline-size: fit-content; max-inline-size: 100%; padding: 3px; border: 0; border-radius: var(--corner); background: var(--wash);
+      > :not(li) { padding-inline: var(--space-10); }
+      > * { min-block-size: calc(var(--tall) - 6px); border-radius: var(--corner); font-weight: 500; &:not([aria-current], [aria-selected="true"], [data-on], :hover) { color: var(--faint); } }
+      @media (width < 760px), (pointer: coarse) { > * { min-block-size: 44px; } }
+    }
+    .window-tabs { inline-size: auto; margin: var(--space-6) var(--space-12) 0; }
+    :is(.page-tabs, .surface-tabs > [role="tablist"], .window-tabs) > :is([aria-current], [aria-selected="true"], [data-on]), .level:has(:checked), .model-sheet [role="tab"][aria-selected="true"] {
+      background: light-dark(var(--over), var(--wash)); box-shadow: var(--on); &::after { content: none; }
+    }
+    .level { border-color: transparent; border-radius: var(--corner); padding-inline: var(--space-16); > input { inset-inline-end: var(--space-16); } }
+    .hello-folder:has(:checked), .plan-periods tr[data-on] { background: var(--wash); }
+    .plan-plot .here { fill: var(--lift); }
+    :is(.used-table, .seen, .plan-periods) thead { color: var(--soft); :is(th, button) { font-weight: 500; } }
+    .to-end > .button { border-color: transparent; }
+    .keys-sheet { > div { padding: var(--space-24); } h2 { font-weight: 500; } }
+    @media (width >= 760px) { .keys-sheet, .pictures, .markup { box-shadow: var(--deep); &::backdrop { backdrop-filter: blur(8px); } } }
+    [data-kind="head"] > .head-words { border-color: transparent; }
+    .finder {
+      box-shadow: var(--deep); &::backdrop { backdrop-filter: blur(8px); }
+      label { height: calc(var(--tall) + var(--space-8)); margin: var(--space-8) var(--space-8) 0; padding-inline: var(--space-12); border: 1px solid transparent; border-radius: var(--corner); background: var(--wash); &:has(> input:focus) { border-color: var(--edge); } }
+    }
+    .model-sheet .find { margin: var(--space-4); border: 0; border-radius: var(--corner); background: var(--wash); }
+  }
+}

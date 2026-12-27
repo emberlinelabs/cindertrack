@@ -1,0 +1,8 @@
+@layer screens {
+  .summed .wrong {
+    color: var(--minus);
+    /* a long command leaves room for what stands behind it, and is there whole for who listens */
+    & > :is(code, bdi) { display: inline-block; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    @media (width < 760px) { & > :is(code, bdi) { max-width: 14ch; } }
+  }
+}

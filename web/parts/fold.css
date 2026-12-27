@@ -1,0 +1,12 @@
+@layer parts {
+  .fold > button {
+    display: flex; align-items: center; gap: var(--space-8); width: 100%; min-height: max(36px, var(--tall)); color: var(--faint); text-align: start;
+    transition: color var(--quick);
+    > .lucide { transition: rotate var(--open) var(--ease-out); }
+    > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    > .sum { display: flex; gap: var(--space-8); margin-inline-start: auto; flex: none; font-size: var(--size-small); line-height: var(--lead-small); }
+    @media (hover: hover) { &:hover { color: var(--ink); transition-duration: 0s; } }
+  }
+  .fold[data-open] > button { color: var(--soft); > .lucide { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } } }
+  @media (prefers-reduced-motion: reduce) { .fold > button > .lucide { transition: none; } }
+}

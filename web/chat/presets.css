@@ -1,0 +1,6 @@
+@layer screens {
+  .keep-preset {
+    display: flex; flex: 1 0 100%; align-items: center; gap: var(--space-6); padding-block: var(--space-4);
+    > input { flex: 1; min-width: 0; height: var(--tall); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); }
+  }
+}

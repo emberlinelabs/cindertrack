@@ -1,0 +1,23 @@
+@layer screens {
+  .history-page > .git-rows, .git-page > .git-rows {
+    flex: 1; min-height: 0; overflow: hidden auto; padding: 0 var(--space-8) var(--space-12); overscroll-behavior: contain;
+    &:first-child { padding-block-start: var(--space-6); }
+    > .more { padding: var(--space-8); color: var(--soft); }
+    h3 { padding: var(--space-8) var(--space-8) var(--space-4); color: var(--faint); font-size: var(--size-small); font-weight: 500; line-height: var(--lead-small); > span { margin-inline-start: var(--space-4); font-weight: 400; } }
+    .own { color: var(--soft); }
+    /* what can be done stands beside both lines, or a finger's room would part them */
+    .row:has(> .end .button) { grid-template: "name end" auto "under end" auto / minmax(0, 1fr) auto; }
+    > .in-graph { display: flex; align-items: stretch; > .row { flex: 1; min-width: 0; } }
+    .graph {
+      /* as tall as its row, and never the reason for the row's height */
+      flex: none; contain: size; height: auto; margin-inline-start: var(--space-4); overflow: visible; stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round;
+      > circle { fill: var(--soft); stroke: var(--ground); stroke-width: 2; &[data-merge] { fill: var(--ground); stroke: var(--soft); stroke-width: 1.5; } }
+      &:dir(rtl) { transform: scaleX(-1); }
+    }
+  }
+  .commit-page {
+    > .commit-words { flex: none; max-height: 30%; overflow: hidden auto; padding: 0 var(--space-16) var(--space-8); white-space: pre-wrap; overflow-wrap: anywhere; }
+    > .commit-facts { flex: none; padding: 0 var(--space-16) var(--space-8); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; }
+    > .notice { flex: none; margin: 0 var(--space-12) var(--space-8); }
+  }
+}

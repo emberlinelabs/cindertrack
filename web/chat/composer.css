@@ -1,0 +1,124 @@
+/* The message box, as wide as the talk over it. The fuse burns along its rim. */
+@layer screens {
+  @container talk-foot (width < 560px) { .pick:not(.model-pick, [data-what="permission"]) > :not(:first-child) { display: none; } }
+  .composer {
+    position: relative; display: flex; flex-direction: column; min-width: 0; width: calc(100% - 2 * var(--side)); max-width: calc(var(--talk) - 2 * var(--side)); margin: 0 auto var(--space-16);
+    border: 1px solid var(--line); border-radius: var(--corner-box); background: var(--box); box-shadow: var(--box-shadow);
+    /* somebody is in it: its edge can be told from the ground by everybody */
+    &:has(> .top textarea:focus) { border-color: var(--edge); }
+    &[data-over] { border-color: var(--fire-text); }
+    > :not(.fuse, .suggestions, .top, .set, dialog) { margin-inline: var(--space-16); }
+    > :not(.fuse, .suggestions, .top, .set, dialog):first-of-type { margin-block-start: var(--space-12); }
+
+    > .top {
+      display: flex; align-items: flex-start; padding: var(--space-16) var(--space-16) var(--space-4);
+      .written { position: relative; display: grid; flex: 1; min-width: 0; }
+      /* a font a palette brings is for what is read; one the person chose for the talk is for their own words too */
+      :is(textarea, .signs) { font-family: var(--own-talk,) var(--face-app); }
+      textarea {
+        position: relative; min-width: 0; min-height: 26px; max-height: 50dvh; padding: 0; border: 0; resize: none; outline: 0; background: none; color: var(--ink);
+        field-sizing: content; overflow-y: auto; overscroll-behavior: contain; font-size: var(--size-read); line-height: 1.375rem;
+        /* scrolled to, it brings the row with the button that sends along */
+        scroll-margin-block-end: 64px;
+      }
+      /* Behind the words of the field, on the same places: only what lies under them is seen. */
+      .signs {
+        /* larger than the field all round, so that the ground of its first word is not cut */
+        position: absolute; inset-block: calc(-1 * var(--space-2)); inset-inline-start: calc(-1 * var(--space-6)); padding: var(--space-2) var(--space-6); overflow: hidden; color: transparent; font-size: var(--size-read); line-height: 1.375rem; white-space: pre-wrap; overflow-wrap: break-word; unicode-bidi: plaintext; pointer-events: none; user-select: none;
+        /* grown by a shadow: that moves no letter */
+        span { border-radius: 2px; background: var(--lift); box-shadow: 0 0 0 1.5px var(--lift); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        /* The tag lies over the letters of the field, as wide as they are, and has its room from being set smaller: so no letter behind it moves. */
+        span[data-is="command"] {
+          position: relative; padding-block: 1px; padding-inline: var(--space-4) 0; margin-inline-start: calc(-1 * var(--space-4)); border-radius: var(--corner-small); background: var(--line-strong); box-shadow: none; -webkit-box-decoration-break: slice; box-decoration-break: slice;
+          > .command-tag { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; padding: 0; color: var(--ink); white-space: nowrap; }
+        }
+        &:is([data-command="open"], [data-command="broken"]) span > .command-tag { display: none; }
+        &[data-command="open"] span[data-is="command"] { background: none; }
+      }
+      .may-follow {
+        position: absolute; inset: 0; overflow: hidden; color: var(--faint); font-family: var(--own-talk,) var(--face-app); font-size: var(--size-read); line-height: 1.375rem; text-overflow: ellipsis; white-space: pre; pointer-events: none;
+        > span { visibility: hidden; }
+      }
+    }
+    /* The key that leads into the field, as long as one is not in it. */
+    .way-in { flex: none; color: var(--faint); font: inherit; font-size: var(--size-small); line-height: 1.375rem; }
+    .top:focus-within .way-in:not(.mode) { display: none; }
+    .written[data-normal] textarea { caret-shape: block; }
+    @media (pointer: coarse) { .way-in { display: none; } }
+    .take {
+      position: relative; display: grid; place-items: center; flex: none; height: 1lh; color: var(--soft); line-height: 1.375rem;
+      > .lucide:dir(rtl) { scale: -1 1; }
+      @media (hover: hover) { &:hover { color: var(--ink); } }
+      @media (pointer: coarse) { &::after { content: ''; position: absolute; inset: -11px -14px; } }
+    }
+    /* what the agent still has of the talk: how long its cache is warm, and how full its context is */
+    .memory { display: flex; flex: none; }
+    > .top > :is(.way-in, .take), .memory > * { margin-inline-start: var(--space-12); }
+    .warm { flex: none; color: var(--faint); font-size: var(--size-small); line-height: 1.375rem; }
+
+    > .set {
+      display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: var(--space-4) var(--space-8) var(--space-8);
+      > .over-of { flex: none; }
+      /* down to the room of a finger and no further: a button that is wider than its place lies under its neighbour */
+      > .over-of:has(> .pick) { flex: 0 1 auto; min-width: var(--tool); }
+      /* the name of the model gives way, and the meters before it: what the agent may do is never the first to go */
+      > .over-of:has(> .model-pick) { flex-shrink: 1e6; }
+      .pick { height: var(--tool); min-width: 0; color: var(--ink); font-weight: 500; @media (pointer: coarse) { min-width: var(--tool); } }
+      .lucide-square { width: var(--icon-small); height: var(--icon-small); fill: currentColor; }
+    }
+    .meters {
+      /* a meter that has no room goes away whole */
+      display: flex; flex: 0 1e14 auto; flex-wrap: wrap; justify-content: end; gap: 0 var(--space-10); min-width: 0; height: 1lh; overflow: hidden; margin-inline: auto var(--space-10); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap;
+      /* so that the first of them can go as well */
+      &::before { content: ""; height: 1lh; }
+      b { color: var(--soft); font-weight: 500; }
+    }
+    .send {
+      display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--fire); color: var(--on-fire);
+      transition: background-color var(--quick), scale var(--open) var(--ease-out);
+      &:active:not(:disabled) { scale: 0.97; background: var(--fire-press); }
+      &:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--faint); }
+      /* Stop ends work: it is there at once, and does not call for a press */
+      &.stop { background: var(--lift); color: var(--ink); }
+      @media (hover: hover) {
+        &:hover:not(:disabled) { background: var(--fire-hover); transition-duration: 0s, var(--open); }
+        &.stop:hover { background: var(--line-strong); }
+      }
+      /* the question over it has the one filled button */
+      .ask-card ~ .composer &:not(:disabled) { background: var(--lift); color: var(--ink); }
+    }
+    /* what the box has to say stands over the words and is part of it */
+    .blocked {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-8); padding-block: var(--space-4); color: var(--soft); overflow-wrap: anywhere; text-wrap: pretty;
+      > p { flex: 1 1 16rem; min-width: 0; }
+      &.trouble > p { color: var(--minus); }
+      > .waits { flex-basis: 100%; max-height: 30dvh; overflow: auto; color: var(--ink); white-space: pre-wrap; }
+    }
+    .note { color: var(--faint); font-size: var(--size-small); }
+  }
+  @media (width < 760px), (pointer: coarse) { .composer .send { width: 44px; height: 44px; } }
+  @media (width < 760px) {
+    .composer {
+      margin-block-end: max(var(--space-16), var(--safe-bottom));
+      > :not(.fuse, .suggestions, .top, .set, dialog) { margin-inline: var(--space-12); }
+      > .top { padding: var(--space-12) var(--space-12) 0; }
+      > .set { gap: 0; padding-block: 0 var(--space-6); padding-inline: var(--space-2) var(--space-6); .meters { margin-inline-end: 0; } }
+      /* while one reads further up only the field stands there; a tap on it brings the rest back. A sheet that is open lies in that row and would go with it. */
+      &[data-reading]:not(:focus-within, :has(:popover-open)) { > .set { display: none; } > .top { padding-block-end: var(--space-12); } }
+      > .set .meters { visibility: hidden; width: 0; }
+      > .top :is(textarea, .signs, .may-follow, .take) { line-height: 1.5rem; }
+      /* Beside the words it took a quarter of each line from them. In the row of the buttons it has what they leave: first the time of the cache goes, whole, which the fuse tells too, then the ring, which stands behind the plus as well. */
+      > .set > .memory {
+        container-type: inline-size; flex: 1 1 0; flex-flow: row-reverse wrap; min-width: 0; height: var(--tool); overflow: clip;
+        /* so that the first of them can go as well */
+        &::before { content: ""; height: var(--tool); }
+        > * { margin: 0; }
+        > .warm { order: 1; line-height: var(--tool); }
+        .context-word { height: var(--tool); padding-inline-end: var(--space-4); &::after { content: none; } @container (width < 3.125rem) { display: none; } }
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .composer .send:active { scale: 1; } }
+  /* beside a second chat the controls come first */
+  @container talk-foot (width < 480px) { .composer .meters { visibility: hidden; width: 0; } }
+}

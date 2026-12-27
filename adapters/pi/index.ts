@@ -1,0 +1,18 @@
+import type { Adapter } from '../contract.ts';
+import { withFence } from '../fence.ts';
+import { about } from './about.ts';
+import { find } from './find.ts';
+import { commands, models } from './models.ts';
+import { answerOnce } from './once.ts';
+import { open, permissions } from './open.ts';
+import { outside } from './outside.ts';
+
+export const pi: Adapter = {
+  ...about,
+  abilities: {
+    steer: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false,
+    // Pi asks nothing by itself; `gate.ts` does. Dialogs of a person's own extensions arrive as questions.
+    permissions: withFence(permissions, 'ours'), fence: 'ours', asks: ['permission', 'question'], ownHelpers: 'none', skills: 'per-chat', tools: 'command', copyInTerminal: 'pi --fork {session}',
+  },
+  find, models: (environment) => models(environment), commands, answerOnce, open, ...outside,
+};

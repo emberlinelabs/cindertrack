@@ -1,0 +1,28 @@
+@layer screens {
+  .pull-page {
+    /* the words of a request can be long, and its files are what one came for */
+    > .pull-about {
+      flex: none; max-height: 40%; overflow: hidden auto; padding: 0 var(--space-16) var(--space-12); overscroll-behavior: contain;
+      > .commit-facts { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; }
+      > .button { margin-block: var(--space-8); }
+      > .commit-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+      > [role="alert"] { margin-block-start: var(--space-8); }
+    }
+    .pull-remarks {
+      margin-block-start: var(--space-12);
+      > h3 { margin-block-end: var(--space-6); font-weight: 500; }
+      > ul > li {
+        padding-block: var(--space-8); overflow-wrap: anywhere;
+        &:not(:first-child) { border-block-start: 1px solid var(--line); }
+        > button { max-width: 100%; color: var(--soft); text-align: start; @media (hover: hover) { &:hover { color: var(--ink); } } @media (width < 760px), (pointer: coarse) { min-height: 44px; } }
+        > span { color: var(--soft); }
+        > p { margin-block-start: var(--space-4); white-space: pre-wrap; > small { display: block; color: var(--faint); font-size: var(--size-small); } }
+      }
+    }
+    > .pull-review {
+      display: flex; flex: none; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--space-16) var(--space-12); border-block-start: 1px solid var(--line);
+      > textarea { width: 100%; min-height: 48px; max-height: 160px; field-sizing: content; padding: var(--space-6) var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); resize: none; }
+      > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); > span { display: flex; gap: var(--space-6); } }
+    }
+  }
+}

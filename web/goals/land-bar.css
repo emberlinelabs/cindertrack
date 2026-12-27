@@ -1,0 +1,24 @@
+@layer screens {
+  .land-bar {
+    --inset: var(--space-16);
+    display: grid; gap: var(--space-10); padding: var(--space-12) var(--inset); border-block-start: 1px solid var(--line);
+
+    > p { color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; }
+    > .land-bar-other { color: var(--faint); font-size: var(--size-small); @media (hover: hover) { display: none; } }
+    > a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+    /* folded, its first line is enough to know it by */
+    > .fold > button { min-width: 0; max-width: 100%; > .sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .land-bar-message {
+      display: block; width: 100%; max-height: 30dvh; field-sizing: content; resize: none; padding: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: none; color: var(--ink);
+      &:focus-visible { outline: 2px solid var(--fire-text); outline-offset: -1px; }
+    }
+    > .land-bar-bare { display: flex; align-items: center; gap: var(--space-6); color: var(--ink); }
+    .land-bar-away { color: var(--faint); font-size: var(--size-small); }
+    .land-bar-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
+    .land-bar-acts > :first-child { margin-inline-end: auto; }
+  }
+  @media (width < 760px) {
+    .land-bar { padding-block-end: calc(var(--space-12) + var(--safe-bottom)); }
+    .land-bar .land-bar-acts > :last-child:not(:first-child) { flex: 1 1 auto; }
+  }
+}

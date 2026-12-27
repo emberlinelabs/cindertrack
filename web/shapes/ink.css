@@ -1,0 +1,237 @@
+/*
+ * Pierre, and Base UI: a drawing in ink. Nothing has a corner. What one presses, writes in or opens has a line of ink round it, what one only reads a hairline; what is
+ * chosen is turned over, ink behind and the page on it. What happened is a line of a file: a bar at its edge, whole for what came and in dashes for what went. Buttons, menus and fields after github.com/mui/base-ui (MIT), changes, code and the tree after github.com/pierrecomputer/pierre (Apache 2.0).
+ */
+@layer worn {
+  @scope ([data-shape="pierre"]) to ([data-shape]) {
+    .button {
+      font-weight: 400;
+      &[data-kind="main"] { font-weight: 500; }
+      &:active:not([aria-disabled]) { scale: 1; &:not([data-kind="main"]) { background: var(--line-strong); } }
+    }
+
+    /* a frame, and in it the chosen one turned over */
+    .choice:not([data-long], [data-pills]) {
+      gap: 1px; padding: 1px; border: 1px solid var(--ink); background: var(--ground);
+      > label { min-height: calc(var(--tall) - 4px); }
+    }
+    .choice:not([data-long]) > label:has(:checked) { background: var(--ink); color: var(--ground); font-weight: 400; }
+
+    .switch > input {
+      width: 36px; height: 20px; border-color: var(--ink); border-radius: 0; background: var(--ground);
+      &::before { width: 14px; height: 14px; border-radius: 0; background: var(--ink); }
+      &:checked::before { translate: 16px 0; }
+      &:checked:dir(rtl)::before { translate: -16px 0; }
+    }
+    .switch:not([data-off]) > input:checked { background: var(--ink); &::before { background: var(--ground); } }
+    .switch[data-off] > input { border-color: var(--edge); &::before { background: var(--edge); } &:checked { background: var(--edge); &::before { background: var(--ground); } } }
+
+    .field > span { border-color: var(--ink); &:focus-within { border-color: var(--ink); outline: 2px solid var(--ink); outline-offset: -1px; } &:has([aria-invalid="true"]) { border-color: var(--minus); } }
+
+    .over {
+      hr { margin-inline: 0; background: var(--ink); }
+      @media (width >= 760px) and (prefers-reduced-motion: no-preference) { &:popover-open { @starting-style { scale: 0.98; } } }
+    }
+    .dialog h2 { font-weight: 700; }
+    .tip { background: var(--over); color: var(--ink); box-shadow: var(--over-shadow); font-weight: 400; }
+    .notice:not([data-named]) { background: none; box-shadow: inset 0 0 0 1px var(--edge); }
+    .code {
+      background: var(--ground); box-shadow: inset 0 0 0 1px var(--line-strong);
+      .button { box-shadow: none; &:not(:hover) { background: var(--ground); } }
+    }
+  }
+}
+@layer shapes {
+  @scope ([data-shape="pierre"]) to ([data-shape]) {
+    /* at work: a frame of ink, and a block that goes from corner to corner in it */
+    @media (forced-colors: none) {
+      :not(.track-stop, .goal-on-track header) > .mark[data-state="working"] {
+        box-sizing: border-box; padding: 1px; border: 1px solid var(--ink); background: linear-gradient(var(--fire-text) 0 0) 0 0 / 50% 50% no-repeat content-box; scale: 0.86;
+        @media (prefers-reduced-motion: no-preference) { animation: mark-corners 1.2s step-end infinite; }
+        > * { display: none; }
+      }
+    }
+    :scope {
+      --corner-small: 0px; --corner: 0px; --corner-tray: 0px; --corner-sheet: 0px; --corner-box: 0px; --corner-pill: 0px;
+      --open: 100ms; --box-shadow: none;
+      /* it falls hard, and only by day */
+      --over-shadow: 0 0 0 1px var(--ink), 4px 4px 0 1px light-dark(color-mix(in oklab, var(--ink), transparent 88%), transparent);
+      --came: linear-gradient(var(--plus) 0 0) 0 0 / 4px 100% no-repeat;
+      --went: repeating-linear-gradient(var(--minus) 0 1px, transparent 1px 2px) 0 0 / 4px 100% no-repeat;
+      --nothing: repeating-linear-gradient(-45deg, transparent 0 4.243px, var(--line) 4.243px 5.657px) 0 0 / 8px 8px;
+      @media (width >= 760px) and (pointer: fine) { --tall: 2rem; }
+      @media (width < 760px) { --row: 3.375rem; --row-rest: 3rem; --to-work: var(--space-8); }
+    }
+
+    /* ink round what one presses or writes in, and twice as much of it round what has the focus */
+    :is(
+      .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > :is(button, .file), .act-row .made > button
+    ) {
+      border: 1px solid var(--ink); background: var(--ground); box-shadow: none; outline-offset: -1px; font-weight: 400; &[aria-disabled] { border-color: var(--edge); }
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
+      &:active:not([aria-disabled]) { background: var(--line-strong); }
+    }
+    :is(input, textarea, select):not([aria-invalid="true"]), .list-seek > button { border-color: var(--ink); }
+    :where(
+      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+    ) {
+      border: 1px solid var(--ink); background-color: var(--ground);
+      &:is(:focus-visible, :has(> :is(input, textarea):focus)) { outline: 2px solid var(--ink); outline-offset: -1px; }
+      &[aria-invalid="true"] { border-color: var(--minus); }
+    }
+    .find-field:active { background-color: var(--lift); }
+    .stepper { border: 1px solid var(--ink); background: var(--ground); }
+    .find-bar:has(> input:focus) { outline-color: var(--ink); }
+    .panel-seek:has(> input:focus-visible) { box-shadow: inset 0 0 0 1px var(--ink); }
+    :focus-visible, .choice > label:has(:focus-visible) { outline-color: var(--ink); }
+    .button[data-kind="main"][aria-disabled] { border-color: var(--edge); }
+    /* the lines that part a menu */
+    .later > .own, .model-sheet :is(.two, .column, .find, .foot) { border-color: var(--ink); }
+    .over :is([role="group"] + [role="group"], .for-new) { border-color: var(--ink); }
+    /* it lies over the talk, and has its line from there */
+    .transcript > .to-end .button { border-color: transparent; }
+
+    /* the line one is at in a menu or among what was found is turned over */
+    :is(.over [role^="menuitem"]:focus, .hit[aria-selected="true"], .suggestions .line[aria-selected="true"], .file-finder [aria-selected="true"], .address li[aria-selected="true"], .page-list > button:focus):not([aria-disabled]) {
+      background: var(--ink); color: var(--ground); box-shadow: none;
+      * { color: inherit; }
+      &[data-danger] { background: var(--minus); }
+    }
+    /* a mark is a picture for the page it is on: on what is turned over it keeps a piece of that page behind it */
+    :is(.over [role^="menuitem"]:is(:focus, :hover), .hit[aria-selected="true"], .suggestions .line[aria-selected="true"], .choice:not([data-long]) > label:has(:checked), .page-tabs > a[aria-current]) .logo[data-of] { background-color: var(--ground); }
+    @media (hover: hover) {
+      :is(.over [role^="menuitem"], .address li, .page-list > button:not(:disabled)):hover:not([aria-disabled]) { background: var(--ink); color: var(--ground); * { color: inherit; } &[data-danger] { background: var(--minus); } }
+    }
+
+    /* the open tab stands on the page it opens, and breaks the line over it */
+    .panel > .bar:has(> .tabs) { border-color: var(--ink); }
+    .panel > .bar > .tabs {
+      /* a drawing does not fade: the frame of the open tab would be cut with it */
+      margin-block-end: -1px; &:has(> :last-child:is([aria-current], :has(> a[aria-current]))) { mask: none; }
+      > span { align-self: stretch; align-items: end; }
+      /* its shadow would wipe the line beside it, at the very end its own line would be cut off, and the cross stands in its frame */
+      > :is(a[aria-current], :has(> a[aria-current])) { inset-inline: 0 1px; box-shadow: none; }
+      > [data-opened] > button { inset-block: auto 0; height: var(--tall); }
+      a { align-self: end; height: var(--tall); border: 1px solid transparent; border-block-end: 0; &[aria-current] { border-color: var(--ink); background: var(--panel); font-weight: 400; } }
+    }
+    .panel > .bar > .open-more { align-self: end; margin-block-end: var(--space-2); }
+    .page-tabs, .surface-tabs > [role="tablist"] {
+      gap: 1px; inline-size: fit-content; max-inline-size: 100%; padding: 1px; border: 1px solid var(--ink); background: var(--ground);
+      > * { padding-inline: var(--space-12); &:is([aria-current], [aria-selected="true"]) { background: var(--ink); color: var(--ground); font-weight: 400; &::after { content: none; } } }
+    }
+    @container used (width < 560px) { .used-table th[data-by] > button { background: var(--ink); color: var(--ground); font-weight: 400; } }
+    /* the open line of a list that stays */
+    .chat-line[data-on] { background-color: var(--ground); box-shadow: inset 0 0 0 1px var(--ink); }
+    :is(.level, .hello-folder):has(:checked), .window-tabs > [data-on], .flow-agent[data-on], .model-sheet [role="tab"][aria-selected="true"] { background: var(--ground); box-shadow: inset 0 0 0 1px var(--ink); }
+    .plan-periods tr[data-on] { background: none; outline: 1px solid var(--ink); outline-offset: -1px; }
+    @media (width >= 760px) { .settings-pages a[aria-current] { background: var(--ground); box-shadow: inset 0 0 0 1px var(--ink); } }
+    /* what is measured, and what one drags */
+    .usage-panel li > svg { border-radius: 0; }
+    :is(.usage-panel, .plan-now, .plan-plot, .used-table, .changed-files [role="checkbox"]) rect { rx: 0; }
+    .effort-slider { --knob: 16px; --knob-corner: 0; --knob-line: 1px solid var(--ink); --knob-ground: var(--ground); --rail-corner: 0; @media (pointer: coarse) { --knob: 24px; } }
+
+    /* a file: its name on the bare page, and no line under it */
+    .diff-file { border-block-end-color: transparent; background: var(--panel); > .tick:not([aria-checked="true"]) { background: var(--panel); } }
+    .file-counts { font-family: var(--face-code); }
+
+    /* a line: the bar, the number in its colour, the seam, the code */
+    .diff-list .ln {
+      > button { display: grid; align-content: start; justify-content: end; align-self: stretch; height: auto; padding-inline-end: 5px; border-inline-end: 2px solid var(--panel); }
+      &[data-kind="added"] { background: var(--came), var(--plus-row); box-shadow: none; > button { color: var(--plus); } }
+      &[data-kind="removed"] { background: var(--went), var(--minus-row); box-shadow: none; > button { color: var(--minus); } }
+      &[data-picked] > button { color: var(--ink); }
+      &[data-kind="none"] { background: linear-gradient(90deg, var(--raised) 34px, var(--panel) 0 36px, transparent 0), var(--nothing); }
+    }
+    .diff-view [data-kind="plus"], .line[data-kind="added"], .ask-card [data-sign="+"] { background: var(--came), var(--plus-row); box-shadow: none; }
+    .diff-view [data-kind="minus"], .line[data-kind="removed"], .ask-card [data-sign="-"] { background: var(--went), var(--minus-row); box-shadow: none; }
+    mark, .project-mark, .fuse, .over::before, .effort-slider .stops > i, [data-kind="fold"]::before, .options [role="checkbox"] > .tick, .changed-files [role="checkbox"], .diff-list .ln > button,
+    .ghost i, .to-come i, .signs span, .flow-lane > i, .surface-progress > progress { border-radius: 0; }
+    /* a box to tick, drawn: the one of the browser is round at its corners. Where the reader brings their own colours it stays theirs. */
+    @media (forced-colors: none) {
+      :is(.files-back, .space-piece, .surface-tick, .form .entry, .prose) input[type="checkbox"] { appearance: none; flex: none; width: 14px; height: 14px; &:not(.prose *) { margin: 0; } border: 1px solid var(--ink); background: var(--ground); &:checked { background: var(--ink); box-shadow: inset 0 0 0 2px var(--ground); } &:disabled { border-color: var(--edge); } }
+    }
+
+    /* what was left out: a band with room round it, its arrows in a cell of their own */
+    .diff-hidden {
+      min-height: 2.5rem; padding: var(--space-4) var(--space-8); background: light-dark(var(--raised), var(--lift)) content-box;
+      .lead { align-self: stretch; width: 32px; margin-inline-end: var(--space-8); border-inline-end: 2px solid var(--panel); }
+      > button:first-child { &:active { background: none; } @media (hover: hover) { &:hover { text-decoration: underline; text-underline-offset: 3px; } } }
+    }
+
+    /* the tree: its depth is a line one can follow, under the sign of the folder; the chosen file lies in blue */
+    .file-row {
+      &::before {
+        content: ""; flex: none; align-self: stretch; width: calc(var(--depth, 0) * var(--space-16)); margin-inline: calc(var(--depth, 0) * -1 * var(--space-16)) calc(-1 * var(--space-8));
+        background: repeating-linear-gradient(90deg, transparent 0 7.5px, var(--line-strong) 7.5px 8.5px, transparent 8.5px var(--space-16));
+      }
+      &[aria-selected="true"] { background: color-mix(in oklab, var(--code-num), transparent 84%); > small, &:is([data-ignored], :not([data-is="entry"])) > bdi { color: var(--soft); } }
+    }
+
+    /* trays are files too */
+    .turn-files, .background, .goal-body > .goal-files, .plan-card, .agent-sign-in > div { border-color: var(--line-strong); }
+    .folder-picker, .hello-how { border: 1px solid var(--line-strong); }
+    .folder-picker, .hello-how { background: var(--ground); }
+    .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre { background: var(--ground); box-shadow: inset 0 0 0 1px var(--line-strong); }
+    /* what was asked, where it is a box, and what lands a goal have the line of the box one writes in */
+    [data-kind="head"] > .head-words { border-color: var(--ink); }
+    @media (width >= 760px) { .talk-foot > .land-bar { border-color: var(--ink); background: var(--ground); } }
+    :is(.turn-files, .background) > header { background: none; }
+    .turn-files > header { padding-block: var(--space-10) var(--space-6); }
+    .turn-files > .one { background: none; }
+    .goal-body > .goal-files > h3 { background: none; }
+    .goal-row[data-open] { border-color: var(--ink); background: var(--ground); }
+    .act-row .inside { border: 1px solid var(--line-strong); background: none; .code { box-shadow: none; } }
+
+    /* what one writes in, and what is asked there */
+    .composer {
+      border-color: var(--ink);
+      &:has(> .top textarea:focus) { outline: 1px solid var(--ink); }
+      &[data-over] { border-color: var(--fire-text); outline: 1px solid var(--fire-text); }
+      .send { border-radius: 0; &:disabled { box-shadow: inset 0 0 0 1px var(--edge); } }
+    }
+    .ask-card { border-color: var(--fire-text); &:focus { outline: 1px solid var(--fire-text); } .what { background: var(--ground); box-shadow: inset 0 0 0 1px var(--line-strong); } }
+    .keys-sheet h2, :is(.pictures, .markup) h1 { font-weight: 700; }
+
+    /* what an agent ran and that went well: a small frame, and what opens from it one frame with a line between two */
+    .act-line[data-tone="quiet"] { width: fit-content; max-width: 100%; margin: var(--space-2) 0; padding-inline: var(--space-10); box-shadow: inset 0 0 0 1px var(--line-strong); }
+    .transcript [data-in-run] > * {
+      isolation: isolate; padding-inline: calc(var(--inset, 0px) + var(--space-20)) var(--space-20);
+      &::before { z-index: -1; inset-inline: var(--inset, 0px) 0; border: 1px solid var(--line-strong); border-block-end-width: 0; }
+      > .act-line { width: calc(100% + 2 * (var(--space-20) - 1px)); margin-inline: calc(1px - var(--space-20)); padding-inline: calc(var(--space-20) - 1px); }
+    }
+    /* the ring of the focus lies over the line of the next one */
+    [data-in-run] > .act-row { display: flow-root; &:has(> :focus-visible) { z-index: 1; } }
+    .transcript [data-in-run]:not([data-after="run"]) > *::before { border-block-start-color: var(--line); }
+    .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); }
+    .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); &::before { border-block-end-width: 1px; } }
+    /* failed or not allowed, it is a line that was taken out; running, the line one is at */
+    [data-row] > .act-row > .act-line:is([data-tone="failed"], [data-tone="live"], :not([data-tone]):has(.why)) {
+      position: relative; background: var(--glow);
+      &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: var(--cord); }
+      &:not([data-tone="live"]) { background: var(--minus-row); &::before { background: var(--went); } }
+      @media (hover: hover) { &:hover:hover { background: var(--raised); } }
+      &:active:active { background: var(--lift); }
+    }
+
+    /* goals: one file of its own, a bar at the edge for those that wait and those at work; it takes no room, so that the words keep their edge */
+    .goal-group {
+      position: relative; > .goal-all { padding-block-start: var(--space-8); }
+      &:is([data-group="needsYou"], [data-group="working"])::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: var(--cord); }
+      &[data-group="needsYou"]::before { background: var(--fire-text); }
+    }
+    .transcript .chat-goals {
+      --state: 112px;
+      padding: 0; border: 1px solid var(--line-strong);
+      > header { padding-inline: var(--space-16); padding-block-end: var(--space-10); }
+      .goal-group { padding-inline: var(--space-16); }
+      .goal-group[data-group="needsYou"] { background: color-mix(in oklab, var(--fire-text), transparent 92%); }
+      /* an open goal has the frame, not the list round it */
+      &:has(.goal-row[data-open]) { border-color: transparent; }
+      .goal-row[data-open] { margin-inline: calc(-1 * var(--space-16) - 1px); .notice:not([data-named]) { background: var(--raised); box-shadow: none; } }
+    }
+  }
+}

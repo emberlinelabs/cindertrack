@@ -1,0 +1,61 @@
+/* The frame around a screen of an agent's. In the talk it is one box with an edge; in the panel and alone it fills its place under a bar of ours. */
+@layer screens {
+  .surface {
+    --surface-ground: var(--ground);
+    display: flex; flex-direction: column; min-width: 0; background: var(--surface-ground); color: var(--ink);
+    > header {
+      display: flex; flex: none; align-items: center; gap: var(--space-8); min-height: var(--bar); padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line);
+      > .who { flex: 1; min-width: 0; > h2 { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } > small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+      > .tools { display: flex; flex: none; align-items: center; }
+    }
+    > .notice { flex: none; margin: var(--space-12) var(--space-16) 0; }
+    > .made { min-width: 0; padding: var(--space-16); }
+    &[data-kind="page"] > .made { padding: 0; > .notice { margin: var(--space-16); } }
+    /* what is still to come, as quiet as rows that load, and no higher than the lowest part: at the end nothing shrinks */
+    .to-come { padding-block-start: var(--space-16); > i { display: block; width: 92%; height: 10px; margin-block-end: var(--space-16); border-radius: 3px; background: var(--raised); &:last-child { width: 64%; margin-block-end: 0; } } }
+    .nothing { padding: var(--space-16); color: var(--faint); text-align: center; }
+    > .said { flex: none; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); &:not(:empty) { padding: var(--space-6) var(--space-16) var(--space-8); border-block-start: 1px solid var(--line); } }
+
+    &:is([data-in="talk"], [data-in="goal"]) {
+      border: 1px solid var(--line-strong); border-radius: var(--corner-tray); overflow: clip;
+      /* without round corners: cut off at them, a frame of another process hears no press in Chrome */
+      &[data-kind="page"] { border-radius: 0; overflow: visible; }
+    }
+    &:is([data-in="panel"], [data-in="full"]) {
+      flex: 1; height: 100%; min-height: 0;
+      > .made { flex: 1; overflow: auto; overscroll-behavior: contain; }
+      > .said { padding-block-end: max(var(--space-8), var(--safe-bottom)); }
+      &[data-kind="page"] > .made { overflow: hidden; > .surface-page { height: 100%; } }
+    }
+    &[data-in="panel"] { --surface-ground: var(--panel); }
+    &[data-in="panel"] > header { padding-block-start: calc(var(--space-6) + var(--safe-top)); @media (width < 760px) { padding-inline: var(--space-4); } }
+    &[data-in="full"] {
+      position: fixed; inset: 0; z-index: 20;
+      > header { padding-block-start: calc(var(--space-6) + var(--safe-top)); }
+      &[data-kind="drawing"] > .made { padding-inline: max(var(--space-16), (100% - 1100px) / 2); padding-block: var(--space-24); }
+    }
+  }
+
+  .surface-pinned { > .row { padding-inline: var(--space-16); } }
+
+  .surface-ask {
+    flex: none; display: grid; gap: var(--space-8); padding: var(--space-12) var(--space-16) var(--space-16); border-block-end: 1px solid var(--line); background: var(--raised);
+    > h3 { font-weight: 600; text-wrap: balance; }
+    > p { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; &:empty { display: none; } }
+    > blockquote { overflow-wrap: anywhere; white-space: pre-wrap; }
+    > footer { display: flex; justify-content: end; gap: var(--space-8); }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (width < 760px) { > footer { display: grid; grid-template-columns: 1fr 1fr; } }
+  }
+  .surface-troubles {
+    flex: none;
+    > li { display: flex; align-items: start; justify-content: space-between; gap: var(--space-12); padding-block: var(--space-8); padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); > div { min-width: 0; padding-block: var(--space-4); overflow-wrap: anywhere; } }
+    pre { margin-block-start: var(--space-4); max-height: 6lh; overflow: auto; color: var(--minus); white-space: pre-wrap; }
+  }
+  .save-as {
+    display: flex; flex: none; align-items: end; gap: var(--space-8); padding: var(--space-12) var(--space-16); border-block-end: 1px solid var(--line);
+    > .field { flex: 1; }
+  }
+  /* what it covers is out of reach of the keyboard, too */
+  .app:has(.surface[data-in="full"]) :is(.list, .talk, .edge, .veil, .panel > .bar) { visibility: hidden; }
+}

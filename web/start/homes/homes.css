@@ -1,0 +1,109 @@
+/* The page of a new chat: the name of the project one's words go to, the box under it on the same edge, and what lies behind them. The fire of the drawings is the ember of the logo in every palette; only the lagoon has colours of its own. */
+@layer screens {
+  .home {
+    --is-centred: 1; --weight-hello: 600; --lead-hello: 1.2;
+    position: relative; flex: 1 0 auto; width: 100%; isolation: isolate;
+    @media (width < 760px) { --is-centred: 0; display: grid; }
+    &[data-home="horizon"] { --weight-hello: 300; --size-hello: 2.625rem; }
+    &[data-home="lagoon"] { --weight-hello: 500; --size-hello: 2.625rem; }
+    &[data-home="rift"] { --size-hello: 3.125rem; }
+    @media (width < 760px) { &[data-home] { --size-hello: 1.875rem; } }
+  }
+  .home-ground { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; @media (forced-colors: active) { visibility: hidden; } }
+
+  .home-page {
+    display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 816px; min-height: 100%; margin-inline: auto; padding: calc(22dvh + 109px) var(--space-24) var(--space-36);
+    @media (height < 700px) { padding-block-start: 8dvh; }
+    > .away-notice { width: 100%; max-width: 768px; margin-block: var(--space-24) 0; border-radius: var(--corner-tray); background: var(--ground); }
+    > :is(.folder-picker, .further-folders) { width: 100%; max-width: 768px; }
+    > .folder-picker { background: var(--box); }
+  }
+  /* its letters, those in the box and the tools under it all begin on one line */
+  .home-hello {
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); width: 100%; max-width: 768px; padding: 0 var(--space-16) var(--space-12);
+    h1 {
+      display: flex; max-width: 100%; min-height: 1lh; font-size: var(--size-hello); font-weight: var(--weight-hello); line-height: var(--lead-hello);
+      /* the menu it opens lies in the title too, and keeps letters of its own */
+      .button:not(.over *) {
+        height: auto; max-width: calc(100% + 2 * var(--space-8)); margin-inline: calc(-1 * var(--space-8)); color: var(--ink); font: inherit; letter-spacing: -0.025em; text-align: start; white-space: normal; > .small { width: 20px; height: 20px; margin-block-start: 0.2em; }
+        @media (width < 760px) { min-height: var(--tall); }
+        /* a long name has two lines before it is cut */
+        > span:not(.project-mark) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+        /* its own sign or picture; a first letter would only say again what stands beside it */
+        > .project-mark { --mark: 28px; margin-inline-end: var(--space-4); font-size: var(--size-figure); &[data-is="letter"] { display: none; } }
+      }
+    }
+    > code { max-width: 100%; overflow: hidden; color: var(--faint); font-size: var(--size-small); text-overflow: ellipsis; white-space: nowrap; }
+  }
+  /* room for the sky */
+  @media (width >= 760px) { .home[data-home="horizon"] > .home-page { padding-block-start: calc(30dvh + 109px); @media (height < 700px) { padding-block-start: 20dvh; } } }
+  .brand-mark {
+    display: block; width: 48px; height: 48px; fill: none; stroke: var(--ink); stroke-width: 6.5; stroke-linecap: round;
+    stop { stop-color: var(--ember-glow); &[data-hot] { stop-color: var(--ember-hot); } }
+    rect { stroke: none; }
+  }
+  /* somebody waits for the person: its ember blinks, as the logo in the list does */
+  .home:not([data-asleep]) .brand-mark[data-asks] rect { @media (prefers-reduced-motion: no-preference) { animation: asks-blink 900ms steps(2, jump-none) infinite; } }
+  @keyframes asks-blink { to { opacity: 0.25; } }
+
+  .home-now {
+    display: flex; align-items: center; gap: var(--space-8); max-width: 100%; min-height: var(--tall); padding-inline: var(--space-12); border: 1px solid var(--line); border-radius: var(--corner); background: var(--box); color: var(--ink); font-size: var(--size-small); cursor: pointer;
+    > b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+    > small { flex: none; max-width: 40%; overflow: hidden; color: var(--faint); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
+  }
+
+  .home-box {
+    container: talk-foot / inline-size; position: relative; width: 100%; max-width: 768px;
+    > small { display: block; padding: var(--space-8) var(--space-16) 0; color: var(--faint); font-size: var(--size-small); }
+    > .composer { width: 100%; max-width: none; margin: 0; }
+    > :is(.trust-card, .ask-card) { width: 100%; max-width: none; margin: 0 0 var(--space-8); }
+  }
+  /* where it works stands over the words, with a line under it */
+  .composer > .place {
+    display: flex; align-items: center; gap: var(--space-4); min-width: 0; margin: 0 var(--space-8); padding: 0 0 var(--space-8); border-block-end: 1px solid var(--line);
+    .button:not(.home-how *) { min-width: 0; font-weight: 400; }
+    > .over-of:first-child .button { color: var(--ink); }
+    .over-of { min-width: 0; }
+    .start-branch { min-width: 0; padding-inline: var(--space-8); font-family: var(--face-code); font-size: var(--size-small); > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    @media (width < 760px) { padding-block-end: var(--space-2); }
+  }
+  .home-how {
+    display: flex; flex: none; margin-inline-start: auto; .button:not(.over *) { color: var(--faint); font-weight: 400; }
+    /* on a phone the drawing says it */
+    @media (width < 760px) { .button:not(.over *) { justify-content: center; min-width: var(--tool); > span { position: absolute; clip-path: inset(50%); } > .lucide:last-child:not(:first-child) { display: none; } } }
+  }
+
+  /* as the button of a tool beside the one that sends; on a phone its drawing says it */
+  .composer > .set > .over-of:has(+ .send-later, + .send) > .pick { color: var(--soft); > .lucide:first-child { display: block; width: 14px; height: 14px; color: var(--faint); } }
+
+  /* where the letters are large or the box is narrow, the model needs the room more */
+  @container talk-foot (width < 25rem) { .home-box .model-pick > small { display: none; } }
+  @container talk-foot (width < 44rem) { .composer > .set > .over-of:has(+ .send-later, + .send) > .pick { > span { position: absolute; clip-path: inset(50%); } > .lucide:last-child:not(:first-child) { display: none; } } }
+
+  /* the edge of the box catches fire while a hand is in it or words stand there; it cools more slowly than it heats */
+  .home:is([data-home="forge"], [data-home="track"], [data-home="bend"]) .home-box > .composer {
+    &::after { content: ""; position: absolute; inset: auto var(--space-16) 100%; height: 2px; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ember-glow) 55%, transparent) 20%, var(--ember-hot) 50%, color-mix(in oklab, var(--ember-glow) 55%, transparent) 80%, transparent); opacity: 0; pointer-events: none; transition: opacity 700ms ease-out; }
+    &:has(> .top textarea:is(:focus:not([data-by-itself]), :not(:placeholder-shown)))::after { opacity: 1; transition-duration: 250ms; }
+  }
+
+  /* the box grows with the words in it and pushes them over the picture: so they have a ground of their own, which is not seen beside it */
+  .home-tools { display: flex; flex-wrap: wrap; align-self: flex-start; gap: var(--space-4); margin: var(--space-8) var(--space-8) 0; border-radius: var(--corner); background: var(--ground); @media (width < 760px) { column-gap: 0; } }
+
+  /* the lagoon fills the page: the name and the box lie at its foot, the sky is free */
+  @media (width >= 760px) {
+    .home[data-home="lagoon"] { display: grid; > .home-page { padding-block: var(--space-8) var(--space-24); > .home-hello { margin-block-start: auto; } } }
+  }
+
+  /* the workbench: two halves as soon as there is room for them, what lies in the other one is in workbench.css */
+  .home[data-home="workbench"] { container: bench / inline-size; }
+  .home-page[data-bench] { padding-block-start: 14dvh; }
+  @container bench (width >= 700px) { .home-page[data-bench] { position: relative; max-width: none; padding-inline: var(--space-16) calc(50% + var(--space-16)); } }
+  /* on a phone the box is where the thumb is, on every page */
+  @media (width < 760px) {
+    .home-page { padding: var(--space-24) var(--space-8) max(var(--space-8), var(--safe-bottom)); > .home-hello { gap: var(--space-8); margin-block: auto; padding-block-end: var(--space-8); } }
+    .home[data-home="lagoon"] .home-hello { margin-block-start: 13dvh; }
+    .home[data-home="horizon"] .home-hello { padding-block-end: 92px; }
+    /* the name keeps its place while the files come */
+    .home-page[data-bench] { padding-block-start: var(--space-24); > .home-hello { order: -2; margin-block: 0; padding-block-end: var(--space-16); } > .home-box { margin-block-start: auto; } > .home-tools > :nth-child(n + 3) { display: none; } }
+  }
+}

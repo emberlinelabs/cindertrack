@@ -1,0 +1,359 @@
+//! What is done with a whole chat, a goal and a message: what is offered, and just what the core is told.
+
+use super::*;
+
+/// The acts of this kind that went to the core.
+fn told(app: &App, kind: &str) -> Vec<Json> {
+    app.store.out.iter().filter(|one| one["action"]["type"] == kind).map(|one| one["action"].clone()).collect()
+}
+/// Presses what has this label, in the menu that lies on top.
+fn choose(app: &mut App, label: &str) {
+    let menu = app.over.pop().expect("a menu is open");
+    let labels: Vec<_> = menu.items.iter().map(|item| item.label.clone()).collect();
+    let press = menu.items.into_iter().find(|item| item.label == label).and_then(|item| item.press).unwrap_or_else(|| panic!("{label} is not among {labels:?}"));
+    press.go(app);
+}
+fn labels(app: &App) -> Vec<String> {
+    app.over.last().map(|menu| menu.items.iter().map(|item| item.label.clone()).collect()).unwrap_or_default()
+}
+
+#[test]
+fn a_level_holds_for_the_new_chat_alone_until_it_is_given_to_the_project() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let (mut app, heard) = app_that_hears("en");
+    lists(&mut app, some_chats());
+    app.new.project = "p".into();
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()) });
+    app.keep_answer("/api/settings?project=p", Settings { values: json!({ "level": "saver" }), ..Settings::default() });
+    app.open_new();
+    app.open_level();
+    assert!(!labels(&app).contains(&t!("frame.levelForProject")), "it is the project's already");
+    choose(&mut app, &t!("frame.levels.thorough"));
+    let screen = drawn(&mut app, 100, 30).join("\n");
+    assert!(screen.contains("Thorough") && screen.contains(&t!("box.ofThisChat")), "{screen}");
+    // Refused, the words are back, and the level with them.
+    let begin = |app: &mut App| { "Mend it".chars().for_each(|sign| press(app, Code::Char(sign))); press(app, Code::Enter); };
+    begin(&mut app);
+    assert_eq!(told(&app, "chat-begin")[0]["level"], "thorough");
+    assert!(app.new.level.is_none(), "the next one begins as the project has it");
+    let id = app.store.out.iter().find(|one| one["action"]["type"] == "chat-begin").unwrap()["id"].clone();
+    hear(&mut app, json!({ "type": "did", "id": id, "error": { "code": "failed", "text": "No room" } }));
+    assert_eq!(app.new.level, Some(("p".into(), "thorough".into())));
+    // For all new chats there it is a press of its own.
+    app.open_level();
+    choose(&mut app, &t!("frame.levelForProject"));
+    until(&mut app, &heard, |app| app.said.is_some());
+    // Another project has its own.
+    app.new.project = "q".into();
+    app.keep_answer("/api/settings?project=q", Settings { values: json!({ "level": "balanced" }), ..Settings::default() });
+    assert!(drawn(&mut app, 100, 30).join("\n").contains(&t!("frame.levels.balanced")));
+}
+
+fn ready_goal(known: Json) -> Json {
+    asking_goal("g", json!({ "state": "ready", "question": null, "known": known }))
+}
+fn goal_open(known: Json, chats: Vec<Json>) -> App {
+    let mut app = app("en");
+    let line = ready_goal(known);
+    let mut whole = line.clone();
+    [("wish", json!("Kites")), ("proofs", json!([])), ("files", json!([])), ("apart", json!([])), ("turns", json!([])), ("missing", json!([])), ("lands", json!({ "key": "land.commit", "text": "Commits 2 files.", "seen": "s", "values": { "branch": "main", "into": "main" } }))].into_iter().for_each(|(name, value)| whole[name] = value);
+    hear(&mut app, json!({ "type": "lists", "whole": true, "next": null, "projects": [], "chats": chats, "goals": [line], "gone": [] }));
+    app.goals.insert("g".into(), Ok(Rc::new(serde_json::from_value(whole).unwrap())));
+    app.goals_at.insert("g".into(), 1.0);
+    app.open_goal("g");
+    app
+}
+#[test]
+fn a_ready_goal_that_nothing_has_checked_says_so_and_offers_a_review_first() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let places = |app: &mut App| {
+        let lines = drawn(app, 100, 40);
+        let at = |text: String| lines.iter().position(|line| line.contains(&text));
+        (at(t!("goal.nothingChecked")), at(t!("goal.askReview")), at(t!("goal.land.commit", branch = "main")))
+    };
+    let (says, review, land) = places(&mut goal_open(json!([{ "kind": "missing", "ok": false, "value": null }]), some_chats()));
+    assert!(says.is_some() && review.is_some() && review < land, "{says:?} {review:?} {land:?}");
+    // Somebody reads it already, so that need not be asked for first.
+    let mut chats = some_chats();
+    chats.push(chat("reader", "Reads", json!({ "parentChatId": "rest", "helper": { "state": "running", "goalId": "g", "role": "reader", "name": "Reads" } })));
+    let (says, review, land) = places(&mut goal_open(json!([]), chats));
+    assert!(says.is_some() && land < review, "{says:?} {review:?} {land:?}");
+    let (says, review, land) = places(&mut goal_open(json!([{ "kind": "tests", "ok": true, "value": null }]), some_chats()));
+    assert!(says.is_none() && land < review, "{says:?} {review:?} {land:?}");
+}
+
+/// A chat with this line, open, whose agent can do all of it.
+fn with_line(more: Json) -> App {
+    let mut app = app("en");
+    lists(&mut app, vec![chat("rest", "Mend the tests", more), chat("other", "Another", json!({}))]);
+    let abilities = Abilities { steer: true, now: true, resume: true, cut_back: true, takes_back: true, copy_in_terminal: Some("claude --resume {session} --fork-session".into()), ..Abilities::default() };
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), label: "Claude Code".into(), installed: true, state: "ready".into(), abilities, ..Agent::default() }], first: Some("claude".into()) });
+    app.open_chat("rest");
+    app
+}
+fn screen(app: &mut App) -> String {
+    drawn(app, 100, 40).join("\n")
+}
+fn menu_text(app: &App) -> String {
+    app.over.last().unwrap().text.iter().flat_map(|row| &row.spans).map(|span| span.text.as_str()).collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn a_chat_is_cleared_only_after_a_question_that_names_its_open_goal() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    hear(&mut app, json!({ "type": "lists", "whole": false, "projects": [], "chats": [], "goals": [asking_goal("g", json!({ "leadChatId": "rest" }))], "gone": [] }));
+    app.open_chat_menu("rest");
+    choose(&mut app, &t!("afresh.clear"));
+    assert!(menu_text(&app).contains("stays open") && told(&app, "clear").is_empty(), "{}", menu_text(&app));
+    choose(&mut app, &t!("afresh.clear"));
+    assert_eq!(told(&app, "clear")[0]["chatId"], "rest");
+    // The core refuses it while something is at work there, so it is not offered then.
+    let mut app = with_line(json!({ "state": "working", "since": now() }));
+    app.open_chat_menu("rest");
+    assert!(!labels(&app).contains(&t!("afresh.clear")));
+}
+
+#[test]
+fn a_turn_written_before_the_message_that_began_it_is_counted_with_it() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let mut rows = talk_rows();
+    rows.push(row(6, "turn", json!({ "woken": false, "endedAt": now(), "how": "done", "model": "opus", "used": {}, "byKey": false })));
+    let mut asked = row(7, "words", json!({ "who": "person", "text": "And the wind", "files": [] }));
+    asked["turnId"] = json!("r6");
+    rows.push(asked);
+    open(&mut app, "rest", rows);
+    drawn(&mut app, 100, 40);
+    app.talks.get_mut("rest").unwrap().chosen = Some("r5".into());
+    app.open_entry_menu("rest");
+    choose(&mut app, &t!("chat.backToHere"));
+    assert!(menu_text(&app).contains(&t!("chat.backLoses", count = 1)), "{}", menu_text(&app));
+}
+
+#[test]
+fn the_files_go_back_alone_and_only_by_a_plan_that_was_seen() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let mut rows = talk_rows();
+    let next = |at, kind, body| { let mut one = row(at, kind, body); one["turnId"] = Json::Null; one };
+    rows.push(next(6, "words", json!({ "who": "person", "text": "And the wind", "files": [] })));
+    rows.push(next(7, "turn", json!({ "woken": false, "endedAt": now(), "how": "done", "model": "opus", "used": {}, "byKey": false })));
+    open(&mut app, "rest", rows);
+    drawn(&mut app, 100, 40);
+    app.talks.get_mut("rest").unwrap().chosen = Some("r5".into());
+    app.open_entry_menu("rest");
+    assert!(labels(&app).contains(&t!("chat.backOnlyFiles")));
+    choose(&mut app, &t!("chat.backToHere"));
+    assert!(menu_text(&app).contains(&t!("chat.backLoses", count = 1)), "{}", menu_text(&app));
+    choose(&mut app, &t!("chat.backGo"));
+    assert_eq!(told(&app, "go-back")[0]["files"], false);
+    let action = json!({ "type": "files-back", "chatId": "rest", "itemId": "r6" });
+    app.ask_files_back(action.clone(), Ok(json!({ "state": "nothing" })));
+    assert!(app.over.is_empty() && told(&app, "files-back").is_empty());
+    app.ask_files_back(action, Ok(json!({ "state": "ready", "token": "seen", "rows": [{ "path": "a.ts", "does": "write" }], "left": [] })));
+    choose(&mut app, &t!("chat.backGo"));
+    assert_eq!(told(&app, "files-back")[0]["agreed"], json!({ "token": "seen", "also": [] }));
+    // With the talk, and no file to change: the core takes no files without a plan.
+    app.ask_back(json!({ "type": "go-back", "chatId": "rest", "itemId": "r6", "files": true }), &json!({ "state": "nothing" }), on(|_| {}), None, |_, _| {});
+    assert_eq!(told(&app, "go-back")[1]["files"], false);
+}
+
+#[test]
+fn a_going_back_is_undone_from_over_the_box() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({ "wentBack": { "at": 7, "turns": 2, "files": false } }));
+    let says = screen(&mut app);
+    assert!(says.contains(&t!("chat.wentBack.talk", count = 2)) && says.contains(&t!("chat.backUndoable")), "{says}");
+    let undo = app.box_doings().into_iter().find(|item| item.label == t!("chat.wentBack.ask")).and_then(|item| item.press).unwrap();
+    undo.go(&mut app);
+    assert_eq!(told(&app, "back-undo")[0], json!({ "type": "back-undo", "chatId": "rest", "at": 7.0, "files": false }));
+    // The files can be left as they are.
+    let action = json!({ "type": "back-undo", "chatId": "rest", "at": 7, "files": false });
+    let plan = json!({ "state": "ready", "token": "seen", "rows": [{ "path": "a.ts", "does": "write" }], "left": [] });
+    app.ask_undo_back(action.clone(), true, Ok(plan.clone()));
+    choose(&mut app, &t!("chat.wentBack.go"));
+    assert_eq!((&told(&app, "back-undo")[1]["files"], &told(&app, "back-undo")[1]["agreed"]["token"]), (&json!(true), &json!("seen")));
+    app.ask_undo_back(action, true, Ok(plan));
+    app.over.last_mut().unwrap().chosen = 2;
+    press(&mut app, Code::Enter);
+    choose(&mut app, &t!("chat.wentBack.go"));
+    assert_eq!((&told(&app, "back-undo")[2]["files"], told(&app, "back-undo")[2].get("agreed")), (&json!(false), None));
+}
+
+#[test]
+fn a_message_is_read_at_once_by_a_key_of_its_own_and_no_other_key_changes() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({ "state": "working", "since": now() }));
+    let mut say = |text: &str, key: Key| {
+        text.chars().for_each(|sign| press(&mut app, Code::Char(sign)));
+        app.input(Input::Key(key));
+        app.store.out.last().unwrap()["action"].clone()
+    };
+    let alt = Key { alt: true, ..Key::plain(Code::Char('t')) };
+    let sent = say("Stop there", alt);
+    assert_eq!((&sent["type"], &sent["now"]), (&json!("steer"), &json!(true)));
+    let sent = say("Then this", Key { ctrl: true, ..Key::plain(Code::Char('t')) });
+    assert_eq!((&sent["type"], sent.get("now")), (&json!("steer"), None));
+    assert_eq!(say("And that", Key::plain(Code::Enter))["type"], "send");
+    // A command is a turn of its own.
+    assert_eq!(say("/fold it", alt)["type"], "send");
+}
+
+#[test]
+fn what_the_agent_was_given_can_be_hurried_and_taken_back_but_not_moved() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let message = |id: &str, text: &str| json!({ "id": id, "text": text, "files": [] });
+    let mut app = with_line(json!({ "state": "working", "since": now(), "given": ["a"], "queue": [message("a", "Given"), message("b", "Waits")] }));
+    let says = screen(&mut app);
+    assert!(says.lines().any(|line| line.contains("Given") && line.contains(&t!("box.readsNext"))), "{says}");
+    let of = |app: &mut App, name: &str| {
+        let press = app.box_doings().into_iter().find(|item| item.label == t!("box.waiting")).and_then(|item| item.press).unwrap();
+        press.go(app);
+        choose(app, name);
+        labels(app)
+    };
+    assert_eq!(of(&mut app, "Given"), [t!("box.now"), t!("box.takeBack")]);
+    choose(&mut app, &t!("box.now"));
+    assert_eq!((&told(&app, "steer")[0]["now"], &told(&app, "steer")[0]["message"]["id"]), (&json!(true), &json!("a")));
+    let all = of(&mut app, "Waits");
+    assert!([t!("box.steerNow"), t!("box.now"), t!("box.edit"), t!("box.up")].iter().all(|one| all.contains(one)), "{all:?}");
+}
+
+#[test]
+fn a_thought_stands_whole_and_the_summary_of_a_fold_opens() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let mut rows = talk_rows();
+    rows.push(row(6, "thought", json!({ "text": "First the wind.\n\nThen the string." })));
+    rows.push(row(7, "folded", json!({ "reason": "full", "summary": "The kite page **has** 49 tests." })));
+    rows.push(row(8, "words", json!({ "who": "agent", "text": "All of it is done now, and here is why it took a while.", "files": [] })));
+    open(&mut app, "rest", rows);
+    let says = screen(&mut app);
+    assert!(says.contains("⋯ First the wind.") && says.contains("    Then the string."), "{says}");
+    assert!(says.contains(&format!("▸ {}", t!("chat.folded"))) && !says.contains("49 tests."), "{says}");
+    app.talks.get_mut("rest").unwrap().chosen = Some("r7".into());
+    app.press_entry("rest");
+    assert!(screen(&mut app).contains("The kite page has 49 tests."));
+}
+
+#[test]
+fn words_a_project_brought_are_sent_at_once_only_where_all_of_them_were_seen() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let long = "Look at every file\nand then push";
+    app.offer_commands_of(serde_json::from_value(json!({ "commands": [], "wrong": ["Odd"], "prompts": [
+        { "name": "Short", "text": "Go on", "send": true }, { "name": "Long", "text": long, "send": true }, { "name": "Mine", "text": long, "send": true, "own": true }, { "name": "Laid", "text": "Hm" },
+    ] })).unwrap());
+    let put = |name| t!("desk.prompts.doPut", name = name);
+    let send = |name| t!("desk.prompts.doSend", name = name);
+    assert_eq!(labels(&app), [send("Short"), put("Long"), send("Mine"), put("Laid")]);
+    assert!(menu_text(&app).contains("Odd"));
+    choose(&mut app, &put("Long"));
+    assert_eq!(app.draft().field.text, long);
+    assert!(told(&app, "send").is_empty());
+}
+
+#[test]
+fn a_chat_is_muted_moved_and_tied_to_an_issue() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({ "muted": true }));
+    let says = drawn(&mut app, 160, 40).join("\n");
+    assert!(says.lines().any(|line| line.contains("Mend the t") && line.contains(" ⊘")), "{says}");
+    app.open_chat_menu("rest");
+    choose(&mut app, &t!("list.quiet.unmute"));
+    assert_eq!(told(&app, "mute")[0]["muted"], false);
+    app.store.projects.push(ProjectLine { id: "q".into(), name: "Sleds".into(), path: "/w/sleds".into(), ..ProjectLine::default() });
+    app.store.projects.push(ProjectLine { id: "far~box".into(), name: "Far".into(), ..ProjectLine::default() });
+    app.open_chat_menu("rest");
+    choose(&mut app, &t!("list.menu.more"));
+    choose(&mut app, &t!("move.menu"));
+    assert!(menu_text(&app).starts_with("The agent begins anew there"));
+    assert_eq!(labels(&app), ["Sleds".to_string(), t!("frame.otherFolder")], "only what lies on the same computer");
+    choose(&mut app, "Sleds");
+    assert_eq!(told(&app, "move")[0]["projectId"], "q");
+    let issue = json!({ "number": 12, "title": "Wind", "address": "https://github.com/a/b/issues/12", "open": true });
+    app.offer_issues("rest", false, serde_json::from_value(json!({ "state": "list", "issues": [issue] })).unwrap());
+    choose(&mut app, "#12 Wind");
+    assert_eq!(told(&app, "issue")[0]["issue"], issue);
+    app.offer_issues("rest", false, serde_json::from_value(json!({ "state": "no-gh" })).unwrap());
+    assert!(app.over.is_empty() && app.said.as_ref().is_some_and(|said| said.is_trouble));
+}
+
+#[test]
+fn a_copy_in_the_terminal_begins_only_with_a_whole_session_of_plain_letters() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let mut says = |session: Json| {
+        app.said = None;
+        app.copy_in_terminal("rest", &serde_json::from_value(session).unwrap());
+        app.said.take().map(|said| said.text)
+    };
+    assert_eq!(says(json!({ "session": "x; rm -rf ~", "hasMore": false })), Some(t!("list.quiet.sessionNone")));
+    assert_eq!(says(json!({ "session": null, "hasMore": false })), Some(t!("list.quiet.sessionNone")));
+    assert_eq!(says(json!({ "session": "ab-12", "hasMore": true })), Some(t!("list.quiet.sessionMore")));
+    assert_eq!(says(json!({ "session": "ab-12", "hasMore": false })), None);
+}
+
+#[test]
+fn a_development_server_is_agreed_to_before_it_runs() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let server = |name: &str, state: &str, agreed: bool| json!({ "name": name, "line": format!("npm run {name}"), "port": 5173, "state": state, "id": name, "agreed": agreed });
+    app.keep_answer("/api/projects/p/servers?chat=rest", serde_json::from_value::<super::super::servers::Servers>(json!({ "servers": [server("web", "off", false), server("api", "up", true)], "wrong": [] })).unwrap());
+    app.servers_at = app.now;
+    app.open_page(super::super::panel::Page::Servers);
+    let says = screen(&mut app);
+    assert!(says.contains(&t!("browser.server.up", address = "localhost:5173")) && says.contains("npm run web"), "{says}");
+    press(&mut app, Code::Enter);
+    assert_eq!(app.over.last().unwrap().title, t!("shell.runAsk", name = "web"));
+    assert!(menu_text(&app).contains("npm run web"), "{}", menu_text(&app));
+}
+
+#[test]
+fn who_names_the_chats_and_how_many_helpers_a_provider_has_is_chosen_in_two_steps() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let model = |id: &str, rank: f64| ModelLine { id: id.into(), label: id.into(), rank, ..ModelLine::default() };
+    let agent = |id: &str, can_name| Agent { id: id.into(), label: id.into(), installed: true, state: "ready".into(), can_name, models: vec![model("dear", 9.0), model("cheap", 1.0)], ..Agent::default() };
+    app.known.agents.insert("p".into(), Agents { agents: vec![agent("claude", true), agent("pi", false)], first: Some("claude".into()) });
+    app.open_named_by(&json!({ "adapter": "claude", "model": "cheap" }));
+    assert_eq!(labels(&app), [t!("settings.chat.names.own"), "claude".into()], "one that cannot name is not offered");
+    choose(&mut app, "claude");
+    let on: Vec<_> = app.over.last().unwrap().items.iter().map(|item| (item.label.clone(), item.is_on)).collect();
+    assert_eq!(on, [(t!("settings.chat.names.cheapest"), false), ("cheap".into(), true), ("dear".into(), false)]);
+    app.over.clear();
+    app.open_providers(&json!({ "how": "chosen", "atOnce": 3, "providers": [{ "adapter": "claude", "upTo": "dear", "atOnce": 2 }] }));
+    let menu = app.over.last().unwrap();
+    assert_eq!((menu.items[0].fact.as_str(), menu.items[1].fact.as_str()), ("2", ""));
+    choose(&mut app, "claude");
+    let on: Vec<_> = app.over.last().unwrap().items.iter().filter(|item| item.is_on).map(|item| item.label.clone()).collect();
+    assert_eq!(on, ["dear", "2"]);
+    app.over.clear();
+    // One that may not be called has no number.
+    app.open_providers(&json!({ "how": "chosen", "atOnce": 3, "providers": [] }));
+    choose(&mut app, "pi");
+    assert!(!labels(&app).contains(&t!("settings.work.atOnce")));
+    // The core takes no choice without a provider: which ones is asked first.
+    app.over.clear();
+    app.open_delegation(&json!({ "how": "off", "atOnce": 3, "providers": [] }));
+    choose(&mut app, &t!("settings.work.how.chosen"));
+    assert_eq!(labels(&app), ["claude", "pi"]);
+}
+
+#[test]
+fn the_foot_of_the_list_shows_the_plans_one_wants_there() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let plan = |id: &str, share: f64| PlanOf { adapter: id.into(), label: id.into(), meters: vec![Meter { id: "w".into(), span: Some("week".into()), share, ..Meter::default() }], ..PlanOf::default() };
+    app.known.plan = Some(Plan { agents: vec![plan("claude", 0.2), plan("codex", 0.7), plan("pi", 0.1)] });
+    let shown = |app: &App| app.meters().iter().map(|row| row.spans[0].text.trim().to_string()).collect::<Vec<_>>();
+    assert_eq!(shown(&app), ["claude"], "of the open chat");
+    app.chat = None;
+    assert_eq!(shown(&app), ["codex"], "nearest to its end");
+    let set = |app: &mut App, value: Json| _ = app.known.settings.insert(String::new(), Settings { values: json!({ "usageAtFoot": value }), ..Settings::default() });
+    set(&mut app, json!(["pi", "claude"]));
+    assert_eq!(shown(&app), ["pi", "claude"]);
+    set(&mut app, json!([]));
+    assert!(shown(&app).is_empty());
+}

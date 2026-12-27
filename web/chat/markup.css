@@ -1,0 +1,25 @@
+/* A picture to draw on: over the page beside a mouse, the whole screen under a thumb. */
+@layer screens {
+  .markup {
+    width: min(1200px, calc(100% - var(--space-32))); max-width: none; height: calc(100dvh - var(--space-32)); max-height: none; margin: auto; padding: 0; overflow: hidden;
+    border: 0; border-radius: var(--corner-tray); background: var(--ground); color: var(--soft); box-shadow: var(--over-shadow); overscroll-behavior: contain;
+    &[open] { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); transition: opacity var(--open) var(--ease-out); @starting-style { opacity: 0; } }
+    &::backdrop { background: var(--shade); }
+    > header { display: flex; align-items: center; min-height: var(--bar); padding-inline: var(--space-16) var(--space-8); h1 { flex: 1; color: var(--ink); font-size: var(--size-read); font-weight: 600; } }
+    > .desk { grid-row: 2; display: grid; place-items: center; container-type: size; margin-inline: var(--space-16); overflow: hidden; background: var(--low); }
+    .sheet {
+      position: relative; width: min(100cqw, 100cqh * var(--ratio, 1)); aspect-ratio: var(--ratio, 1); background: var(--on-fire); color: var(--fire); font-family: var(--face-app);
+      &[hidden] { display: none; }
+      canvas { display: block; width: 100%; height: 100%; background: var(--low); cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; &[data-tool="text"] { cursor: text; } }
+      input {
+        position: absolute; inset-block-start: calc(100% * var(--y, 0)); inset-inline-start: calc(100% * var(--x, 0)); width: calc(100% * (1 - var(--x, 0))); min-width: 6rem; height: var(--tall); padding: 0; translate: 0 -50%;
+        border: 0; border-block-end: 1px dashed var(--fire); outline: 0; background: transparent; color: var(--fire); font-size: var(--size-figure); font-weight: 600;
+      }
+    }
+    > [role="alert"] { grid-row: 3; padding: var(--space-6) var(--space-16) 0; color: var(--minus); }
+    > footer { grid-row: 4; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-8) var(--space-16); > .push { flex: 1; } }
+  }
+  @media (width < 760px) {
+    .markup { width: 100%; height: calc(100dvh - var(--keyboard, 0px)); margin-block-start: 0; border-radius: 0; padding-block: var(--safe-top) var(--safe-bottom); > .desk { margin-inline: 0; } > footer { padding-inline: var(--space-8); } }
+  }
+}

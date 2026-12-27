@@ -1,0 +1,29 @@
+@layer screens {
+  .address {
+    position: relative; display: flex; align-items: center; flex: 1; min-width: 0; height: var(--tall); margin-inline: var(--space-4);
+    border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground);
+    &:focus-within { border-color: var(--fire-text); outline: 1px solid var(--fire-text); }
+    &:has(> input:read-only) { border-color: var(--line-strong); background: none; }
+    > input {
+      flex: 1; min-width: 0; height: 100%; padding-inline: var(--space-10) var(--space-4); border: 0; background: none; color: var(--ink); outline: 0; text-overflow: ellipsis;
+      &:read-only { color: var(--soft); }
+    }
+    > ul {
+      position: absolute; z-index: 20; inset-block-start: calc(100% + var(--space-4)); inset-inline: 0; max-height: 320px; padding: var(--space-4); overflow: hidden auto; overscroll-behavior: contain;
+      border-radius: var(--corner-tray); background: var(--over); box-shadow: var(--over-shadow);
+      > li {
+        display: flex; align-items: center; gap: var(--space-8); min-height: var(--tall); padding-inline: var(--space-8); border-radius: calc(var(--corner-tray) - var(--space-4)); cursor: pointer;
+        > .lucide { color: var(--faint); }
+        > bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        > small { flex: none; color: var(--faint); font-size: var(--size-small); }
+        @media (hover: hover) { &:hover { background: var(--lift); } }
+        &:is([aria-selected="true"], :active) { background: var(--lift); }
+      }
+    }
+    @media (width < 760px) {
+      height: 44px;
+      /* the bar stands at the thumb there, so the list opens upwards */
+      > ul { inset-block: auto calc(100% + var(--space-8)); > li { min-height: 48px; } }
+    }
+  }
+}

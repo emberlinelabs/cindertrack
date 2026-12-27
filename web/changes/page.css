@@ -1,0 +1,41 @@
+@layer screens {
+  .changes-page {
+    /* how much has changed is never cut: how many files it is gives way */
+    .panel-about { display: flex; align-items: baseline; gap: var(--space-8); > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .file-counts { inset-block-start: 0; display: flex; flex: none; gap: var(--space-6); } }
+    > .notice { flex: none; max-height: 50%; margin: 0 var(--space-12) var(--space-8); > div { overflow: hidden auto; } }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-block-start: var(--space-8); &:empty { display: none; } > .button { margin: 0; } }
+    .said { max-height: 160px; margin-block-start: var(--space-6); overflow: auto; color: var(--soft); font-size: var(--size-small); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .steps { display: flex; flex-direction: column; max-height: 200px; overflow: hidden auto; > li { display: flex; align-items: center; gap: var(--space-8); min-height: var(--tall); > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; > small { color: var(--faint); font-size: var(--size-small); } } .button { margin: 0; } } }
+    > .all-remarks { display: flex; align-items: center; gap: var(--space-8); flex: none; min-height: 40px; padding-block: var(--space-4); padding-inline: var(--space-16) var(--space-12); border-block-start: 1px solid var(--line); > span { flex: 1; margin-inline-start: calc(-1 * var(--space-8)); } }
+  }
+  .changed-files {
+    flex: 0 1 auto; min-height: 60px; max-height: 32%; overflow: hidden auto; padding: 0 var(--space-8) var(--space-8); overscroll-behavior: contain;
+    > li {
+      display: flex; align-items: center; gap: var(--space-8); height: 1.625rem; padding-inline: var(--space-8); border-radius: var(--corner); white-space: nowrap; content-visibility: auto; contain-intrinsic-size: auto 1.625rem;
+      > button[role="checkbox"] {
+        position: relative; display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 3px; color: var(--faint);
+        &::after { content: ""; position: absolute; inset: -5px; }
+        > .lucide { width: 14px; height: 14px; }
+        &[aria-checked="true"] > .lucide-check { width: 16px; height: 16px; }
+        &:disabled { color: var(--line-strong); cursor: not-allowed; }
+        &:active:not(:disabled) { color: var(--ink); }
+        @media (hover: hover) { &:hover:not(:disabled) { color: var(--ink); } }
+      }
+      > .to-file {
+        /* however long the name is, a quarter is left for where it lies */
+        display: grid; grid-template-columns: fit-content(75%) minmax(0, 1fr); align-content: center; align-items: baseline; flex: 1;
+        &:has(> small > bdi:empty) { grid-template-columns: minmax(0, 1fr) auto; } column-gap: var(--space-8); min-width: 0; height: 100%; text-align: start;
+        > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: var(--size-small); }
+      }
+      &[data-seen] > .to-file > bdi { color: var(--soft); }
+      @media (hover: hover) { &:hover:not(.rest) { background: light-dark(var(--raised), var(--low-hover)); } }
+      &:has(> .to-file:active) { background: var(--lift); }
+      &.rest { color: var(--faint); font-size: var(--size-small); > button { @media (hover: hover) { &:hover { color: var(--ink); } } } }
+      @media (width < 760px), (pointer: coarse) { height: 2.75rem; contain-intrinsic-size: auto 2.75rem; > button[role="checkbox"]::after { inset: -14px; } }
+    }
+    @media (width < 760px) { max-height: 40%; }
+    /* a line begins at the edge of the screen, and with it the room for the finger on its box */
+    @media (width < 760px), (pointer: coarse) { padding-inline: 0; > li { padding-inline: var(--space-16); border-radius: 0; } }
+  }
+}

@@ -1,0 +1,123 @@
+import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+
+import { forAgent } from '../../protocol/efforts.ts';
+import type { Abilities } from '../../adapters/contract.ts';
+import type { Fence, StartInput } from '../../protocol/commands.ts';
+import { fenceWords } from '../fence.ts';
+import type { OwnAgent } from '../agent-files/own-agents.ts';
+import type { startsWith } from '../agent-tools/start.ts';
+import { insist, type Grounds } from '../files/grounds.ts';
+import type { Chat } from '../store/chats.ts';
+import type { Store } from '../store/open.ts';
+import { programAt } from '../programs.ts';
+import type { Files } from './files.ts';
+import { furtherOf } from './move.ts';
+import { toldOf } from './other-agent.ts';
+import { refuse } from './refuse.ts';
+
+/** The setting that lets an agent say what the person may want to write next. */
+export const suggestNext = 'suggest-next';
+
+export interface StartPorts {
+  store: Store;
+  files: Files;
+  grounds: Grounds;
+  /** The person's shell environment, with what was set for the agent and the project. */
+  environment(of: { agent: string; project: string; folder: string }): NodeJS.ProcessEnv;
+  /** What the person adds to the command line of the agent. */
+  argsOf?(adapter: string): string[];
+  /** The command line of an agent the person has named. */
+  ownAgent?(adapter: string): StartInput['ownAgent'];
+  /** The card of an agent the person has added. */
+  ownCard?(adapter: string): StartInput['ownCard'];
+  /** The folder with the command `cindertrack`, for agents that have our tools in their shell. */
+  commands: string;
+  /** What the person agreed to of what the project's folder brings along, and the rules that we keep for this agent (`trust.ts`). */
+  agreed(projectId: string, adapter: string): string[];
+  /** What of our own data is closed to agents (`closed.ts`). */
+  closed?: StartInput['closed'];
+  /** Where the fence of a chat stands that has one; throws when there can be none. */
+  fence?(at: { projectId: string; folder: string; moreFolders: string[] }): Fence;
+  /** One of the person's own agents or profiles, by its name. */
+  roleOf?(chat: Pick<Chat, 'adapter' | 'projectId'>, name: string): Pick<OwnAgent, 'name' | 'words' | 'model' | 'settings'> | undefined;
+  /** Tools, skills and words by the settings of the chat. */
+  startsWith: ReturnType<typeof startsWith>;
+}
+
+/** The session as far as the agent can take it up; null: it begins anew. */
+export function sessionOf({ resumeFrom, agentSession }: Chat, abilities: Abilities): StartInput['resume'] {
+  if (!resumeFrom) return agentSession && abilities.resume ? { agentSession, asNew: false } : null;
+  const { agentSession: from, upTo } = resumeFrom;
+  if (upTo === null) return abilities.branch ? { agentSession: from, asNew: true } : null;
+  return abilities.cutBack ? { agentSession: from, asNew: true, upTo } : null;
+}
+
+/** Not their folders: those change with each version. */
+const idsOf = (skills: StartInput['skills']) => skills.map(({ id }) => id);
+
+/** For a chat that goes on: its next runner gets the tools and the words of its settings as they are then, and is told them. Its role and the folders it may read stay. */
+export const lookedAtAnew = (start: Chat['start']): Chat['start'] => start && { ...start, program: '', toolNames: [] };
+
+/** What the next runner of this chat is begun with. */
+export function startFor({ store, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed, fence: fenceFor }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
+  const { id, adapter, folder, options } = chat;
+  // Whatever begins an agent, a person, a schedule or another agent, comes by here.
+  for (const place of [folder, store.projects.list().find((project) => project.id === chat.projectId)!.path]) insist(grounds, place);
+  const now = startsWith(id, abilities);
+  const resume = sessionOf(chat, abilities);
+  const program = programAt('runner/main');
+  const toolsNow = now.offers.map(({ name }) => name);
+  let { start } = chat;
+  // Without this a chat would never get what an update brought. Its prompt cache is worth more than new words alone.
+  const isSame = (began: NonNullable<Chat['start']>) => isDeepStrictEqual([began.toolNames, idsOf(began.skills)], [toolsNow, idsOf(now.skills)]);
+  const isRenewed = start !== null && start.program !== program && !isSame(start);
+  // A chat that was taken over has a session, but no runner of ours has told it anything yet.
+  const prefaceTold = start !== null && !isRenewed && resume !== null;
+  if (!start) {
+    const { skills, helpers, layers, creditLines, serversOff, preface } = now;
+    const role = options.as === undefined || !abilities.beginsAs ? undefined : roleOf?.(chat, options.as);
+    // In a chat that goes on elsewhere, such as in another project, it may be missing; one that begins must be what was chosen.
+    if (options.as !== undefined && !role && store.olderRows(id, Number.MAX_SAFE_INTEGER, 1).items.length === 0) refuse('cannot', `"${options.as}" is not there any more, so nothing was begun as it.`);
+    start = {
+      skills, helpers, layers, creditLines, serversOff, preface, toolNames: toolsNow, program, moreFolders: [files.folderOf(id)],
+      ...(role && { as: { name: role.name, words: role.words, ...(role.settings && { settings: role.settings }) }, ...(role.model && { model: role.model }) }),
+    };
+    store.chats.change(id, { start });
+  } else if (start.program !== program) {
+    const { offers: _, ...renewed } = now;
+    start = { ...start, ...(isRenewed && { ...renewed, preface: renewed.preface ?? null, toolNames: toolsNow }), program };
+    store.chats.change(id, { start });
+  }
+  const { toolNames, preface, model, program: _, ...fixed } = start;
+  // Only those the chat began with or an update brought: another list would throw its prompt cache away.
+  const offers = now.offers.filter(({ name }) => toolNames.includes(name));
+  const moreFolders = [...new Set([...fixed.moreFolders, ...furtherOf(store, id)])];
+  const fence = options.permission === 'fenced' ? fenceFor?.({ projectId: chat.projectId, folder, moreFolders }) : undefined;
+  if (options.permission === 'fenced' && !fence) throw Object.assign(new Error('No fence could be put around the agent, so it was not started.'), { code: 'no-fence' });
+  // Each session hears of it once; the name of a new one nobody knows before its next start.
+  const heard = store.settings.get(id, 'fence-told');
+  const isNew = fence !== undefined && (resume === null || (heard !== 'new' && heard !== resume.agentSession));
+  if (fence) store.settings.set(id, 'fence-told', resume?.agentSession ?? 'new');
+  const told = [toldOf(store, id, resume), isNew && fenceWords(fence)].filter(Boolean).join('\n\n');
+  const given = environment({ agent: adapter, project: chat.projectId, folder });
+  const withCommand = abilities.tools === 'command' && { PATH: [commands, given.PATH].filter(Boolean).join(path.delimiter) };
+  const known = Object.entries({ ...given, ...withCommand }).filter((entry): entry is [string, string] => entry[1] !== undefined);
+  return {
+    chatId: id, adapter, folder, options: { ...forAgent(options), model: options.model ?? model ?? null }, resume, ...fixed,
+    ...(abilities.suggests && store.settings.get('all', suggestNext) === true && { suggests: true }),
+    moreFolders, fence,
+    tools: null,
+    // Without one the agent is given no server at all.
+    ...(offers.length > 0 && { offers }),
+    preface: preface || null, prefaceTold, ...(told && { told }),
+    closed,
+    environment: Object.fromEntries(known),
+    outputs: path.join(files.folderOf(id), 'whole'),
+    agreed: agreed(chat.projectId, adapter),
+    moreArgs: argsOf?.(adapter),
+    ownAgent: ownAgent?.(adapter),
+    ownCard: ownCard?.(adapter),
+    ...(credits && { credits }),
+  };
+}

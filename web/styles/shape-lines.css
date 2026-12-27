@@ -1,0 +1,14 @@
+/* How the sign of what is at work moves in a shape; each sheet takes one. */
+@keyframes mark-turns { to { rotate: 1turn; } }
+@keyframes mark-breathes { to { opacity: 0.55; } }
+@keyframes mark-corners { 25% { background-position: 100% 0; } 50% { background-position: 100% 100%; } 75% { background-position: 0 100%; } }
+
+/* Where the reader brings their own colours, a ground and a shadow are painted away. Ours has its lines; what a shape cut without one gets it back here, after its cut. */
+@layer utilities {
+  @media (forced-colors: active) {
+    .button:not([data-kind="bare"], [data-tool]), .field > span { border: 1px solid ButtonBorder; }
+    .composer, .ask-card { border: 1px solid CanvasText; }
+    .ask-card:focus, .composer[data-over] { outline: 2px solid Highlight; }
+    .switch > input { outline: 1px solid CanvasText; &::before { background: CanvasText; } }
+  }
+}

@@ -1,0 +1,11 @@
+@layer screens {
+  .helper-row {
+    > .report {
+      display: grid; gap: var(--space-8); margin-inline-start: var(--space-24); padding-block: var(--space-4) var(--space-12);
+      > p { color: var(--faint); font-size: var(--size-small); }
+      > .trouble { color: var(--minus); overflow-wrap: anywhere; }
+    }
+  }
+  .folder-left { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8); color: var(--faint); font-size: var(--size-small); }
+  @media (width < 760px) { .helper-row > .report { margin-inline-start: 0; } }
+}

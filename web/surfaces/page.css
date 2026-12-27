@@ -1,0 +1,15 @@
+@layer screens {
+  @keyframes page-leads { from { pointer-events: none; } }
+  .surface-page {
+    display: flex; flex-direction: column; position: relative; min-width: 0; height: var(--height, 420px);
+    > iframe { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; color-scheme: inherit; }
+    /* loads behind the one that is seen, and takes its place when it is there */
+    > [data-behind] { opacity: 0; }
+    /* at the foot of what one sees of the page; a press that was meant for the page does not go through it */
+    > .leads {
+      position: sticky; inset-block-end: 0; margin-block-start: auto; animation: page-leads 500ms step-end;
+      bdi { display: block; max-height: 6lh; overflow-y: auto; }
+    }
+    > div:not(.leads) { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--space-16); color: var(--faint); font-size: var(--size-small); text-align: center; pointer-events: none; }
+  }
+}

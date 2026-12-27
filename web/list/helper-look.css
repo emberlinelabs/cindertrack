@@ -1,0 +1,17 @@
+/* Its ground, corner and shadow are those of a menu, as each style draws them. In the layer of the parts, so that a style still has its say. */
+@layer parts {
+  .tip.over {
+    position: fixed; width: auto; min-width: 0; max-width: min(352px, calc(100vw - var(--space-32))); padding: 0; border-radius: var(--corner);
+    background: var(--over); color: var(--ink); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: wrap;
+    @supports (position-area: inline-end) { inset: auto; margin: var(--space-6); position-anchor: --tipped; position-area: inline-end; position-try-fallbacks: block-end, block-start; }
+    &::before { content: none; }
+  }
+}
+@layer screens {
+  .helper-look {
+    display: grid; gap: var(--space-4); padding: var(--space-6) var(--space-8);
+    > b { font-weight: 500; overflow-wrap: anywhere; }
+    > span { display: flex; align-items: center; gap: var(--space-6); min-width: 0; color: var(--soft); > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    small { flex: none; padding: 1px var(--space-6); border-radius: var(--corner-small); background: var(--lift); color: var(--ink); font-size: inherit; font-weight: 500; }
+  }
+}

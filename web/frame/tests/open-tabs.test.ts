@@ -1,0 +1,47 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.resetModules();
+});
+const load = () => import('../open-tabs.ts');
+
+test('what was opened is remembered for each chat, also by a new page', async () => {
+  const { openTab, closeTab } = await load();
+  openTab('c1', { view: 'terminal', path: 's1' });
+  openTab('c1', { view: 'files', path: 'src/a.ts:12' });
+  openTab('c1', { view: 'files', path: 'src/a.ts:40:2' });
+  openTab('c2', { view: 'browser' });
+  closeTab('c1', { view: 'terminal', path: 's1' });
+  vi.resetModules();
+  const { tabsOfChat } = await load();
+  expect([tabsOfChat('c1'), tabsOfChat('c2'), tabsOfChat('c3')]).toEqual([[{ view: 'files', path: 'src/a.ts' }], [{ view: 'browser' }], []]);
+  expect(tabsOfChat('c1')).toBe(tabsOfChat('c1'));
+});
+
+test('a store that is broken is an empty one', async () => {
+  localStorage.setItem('cindertrack.open-tabs', '{"c1":');
+  expect((await load()).tabsOfChat('c1')).toEqual([]);
+});
+
+test('what was closed comes back in turn, the last first, also on a new page; what is open again or gone for good does not', async () => {
+  const { openTab, closeTab } = await load();
+  for (const path of ['a.ts', 'b.ts', 'c.ts']) openTab('c1', { view: 'files', path });
+  openTab('c1', { view: 'terminal', path: 's1' });
+  closeTab('c1', { view: 'files', path: 'a.ts' });
+  closeTab('c1', { view: 'files', path: 'b.ts:7' });
+  closeTab('c1', { view: 'terminal', path: 's1' }, { forGood: true });
+  closeTab('c1', { view: 'files', path: 'never-open.ts' });
+  vi.resetModules();
+  const page = await load();
+  expect(page.closedOfChat('c1').map(({ view, path }) => `${view} ${path}`)).toEqual(['files b.ts', 'files a.ts']);
+  expect(page.closedOfChat('c2')).toEqual([]);
+  page.openTab('c1', { view: 'files', path: 'b.ts' });
+  expect(page.closedOfChat('c1').map(({ path }) => path)).toEqual(['a.ts']);
+});
+
+test('only the last twenty of a chat are kept', async () => {
+  const { openTab, closeTab, closedOfChat } = await load();
+  for (let n = 0; n < 25; n++) { openTab('c1', { view: 'files', path: `${n}.ts` }); closeTab('c1', { view: 'files', path: `${n}.ts` }); }
+  expect([closedOfChat('c1').length, closedOfChat('c1')[0]!.path]).toEqual([20, '24.ts']);
+});

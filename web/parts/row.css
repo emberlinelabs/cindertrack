@@ -1,0 +1,27 @@
+@layer parts {
+  .row {
+    position: relative; display: grid; grid-template: "lead name end" auto "lead2 under under" auto / auto minmax(0, 1fr) auto; column-gap: var(--space-8); align-content: center; align-items: baseline;
+    min-height: var(--row); padding: var(--space-4) var(--space-8); border-radius: var(--corner);
+    &:not(:has(> .under)) { min-height: calc(var(--row) - 10px); }
+    &:not(:has(> .lead)) { grid-template: "name end" auto "under under" auto / minmax(0, 1fr) auto; }
+    &[data-on] { background: var(--row-on, light-dark(var(--lift), var(--raised))); > .name { font-weight: 600; } }
+
+    > .lead { grid-area: lead; display: grid; align-self: center; place-items: center; width: var(--icon); color: var(--faint); }
+    > .name {
+      grid-area: name; min-width: 0; color: var(--ink); font-weight: 500; text-align: start; outline: 0;
+      > bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      /* the whole line is what one presses */
+      &:is(a, button)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+      &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; border-radius: var(--corner); }
+    }
+    > .end { grid-area: end; display: flex; align-items: center; gap: var(--space-6); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap; &:has(.button, .switch, .mark) { align-self: center; } }
+    > .end :is(.over-of, .button) { position: relative; z-index: 1; }
+    > .under {
+      grid-area: under; display: flex; align-items: center; gap: var(--space-6); min-width: 0; overflow: hidden;
+      color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap;
+      > :last-child { overflow: hidden; text-overflow: ellipsis; }
+    }
+  }
+  @media (hover: hover) { .row:not([data-on]):has(> :is(a, button).name):hover { background: var(--low-hover); } }
+  .row:has(> :is(a, button).name:active) { background: var(--lift); }
+}

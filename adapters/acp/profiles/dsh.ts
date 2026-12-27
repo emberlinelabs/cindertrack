@@ -1,0 +1,135 @@
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import type { McpServer } from '@agentclientprotocol/sdk';
+
+import type { Permission } from '../../../protocol/commands.ts';
+import { personsFiles } from '../../fence.ts';
+import { lookFor } from '../programs.ts';
+import { dshPlaces } from '../places/dsh.ts';
+import { fieldsOf, type Profile, type StartContext } from '../profile.ts';
+import { dshFiles, dshPast, heldBy } from './dsh-past.ts';
+
+/** DeepSeek Harness. Its sandbox and the model that decides about pictures are fixed when it starts. */
+
+const sandboxes: Partial<Record<Permission, [sandbox: string, approval: string]>> = {
+  ask: ['read-only', 'ask'], edits: ['workspace-write', 'ask'], free: ['danger-full-access', 'never'], read: ['read-only', 'never'],
+  // Its own keeps no key from being read, and one within another cannot be. So it stands behind ours alone.
+  fenced: ['danger-full-access', 'never'],
+};
+
+function patchFor({ start, options }: StartContext): string {
+  const [mode, policy] = sandboxes[options.permission]!;
+  // A link is refused there, the real folder is not.
+  const roots = start.moreFolders.filter((folder) => existsSync(folder)).map((folder) => realpathSync(folder));
+  const [provider, model] = modelOf(options.model);
+  return JSON.stringify([
+    // A session keeps the preset it began with, also `free`, whatever is chosen when it goes on. Without presets the choice below holds.
+    { id: 'permission', disabled: true },
+    { id: 'sandbox-policy', config: { mode, ...(mode === 'workspace-write' && { additionalWritableRoots: roots }) } },
+    { id: 'approval', config: { policy } },
+    ...(model ? [{ id: 'acp', config: { provider, model } }] : []),
+  ]);
+}
+
+/**
+ * The plugin of OpenCode Console blocks every turn until it has made a lock in its folder and set the rights of that. So the folder is open, but for all
+ * that a later start believes: its program, what it writes into the settings of dsh, and the sign-in, which names the server that all of this comes from.
+ * shortcut: a sign-in that runs out has to be renewed by a start without a fence, until the plugin keeps its locks apart.
+ */
+const ofConsole = ['cli', 'credential.json', 'deepseek-harness.json', 'watches.json', 'auto-update.json', 'rollout-bucket', 'logs'];
+
+/** Its models are lists written as text: `["provider","model"]`. */
+function modelOf(value: string | null): string[] {
+  try {
+    const read: unknown = JSON.parse(value ?? '[]');
+    return Array.isArray(read) ? read.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The person's own servers, which it does not load over this protocol. One that does not start would cost the session. */
+function ownServers({ start, environment, isBare }: StartContext) {
+  const servers = new Map<string, McpServer>();
+  const leftOut = new Set<string>();
+  const home = environment.DSH_HOME || path.join(environment.HOME || os.homedir(), '.dsh');
+  for (const file of [path.join(home, 'mcp.json'), ...(isBare ? [] : [path.join(start.folder, '.dsh', 'mcp.json')])]) {
+    if (!existsSync(file)) continue;
+    let listed;
+    try {
+      listed = fieldsOf(fieldsOf(JSON.parse(readFileSync(file, 'utf8'))).mcpServers);
+    } catch {
+      leftOut.add(file);
+      continue;
+    }
+    for (const [name, value] of Object.entries(listed)) {
+      const { command, args, env, url, headers, disabled } = fieldsOf(value);
+      const pairs = (from: unknown) => Object.entries(fieldsOf(from)).map(([key, one]) => ({ name: key, value: String(one) }));
+      servers.delete(name);
+      leftOut.delete(name);
+      if (disabled === true || start.serversOff?.includes(name)) continue;
+      const program = typeof command === 'string' ? lookFor(command, environment) : null;
+      if (program) servers.set(name, { name, command: program, args: Array.isArray(args) ? args.map(String) : [], env: pairs(env) });
+      else if (typeof url === 'string') servers.set(name, { type: 'http', name, url, headers: pairs(headers) });
+      else leftOut.add(name);
+    }
+  }
+  return { servers: [...servers.values()], leftOut: [...leftOut] };
+}
+
+export const dsh: Profile = {
+  id: 'dsh',
+  label: 'DSH',
+  places: dshPlaces,
+  commands: [['dsh', '--profile', 'acp']],
+  home: 'https://github.com/deepseek-ai/deepseek-harness',
+  abilities: {
+    steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
+    permissions: ['ask', 'edits', 'free', 'read'], asks: ['permission'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours',
+  },
+  signIn: 'dsh web',
+  oldest: '0.2.0',
+  mayProbe: true,
+  modes: {},
+  start: (context) => ({
+    words: ['--patch', context.write('dsh.patch.yml', patchFor(context))],
+    // It beats the choice.
+    environment: { DSH_PERMISSION_MODE: undefined },
+  }),
+  // It has no way to delete a session, and an empty one would stay in the person's list.
+  besideWords: (folder, write) => ['--patch', write('dsh.patch.yml', JSON.stringify([{ id: 'session-persistence-jsonl', config: { root: path.join(folder, 'sessions') } }]))],
+  ownData({ home, environment }) {
+    const own = environment.DSH_HOME || path.join(home, '.dsh');
+    const desk = path.join(environment.XDG_DATA_HOME || path.join(home, '.local/share'), 'opencode-console');
+    const isSetUp = path.isAbsolute(desk) && ['credential.json', 'deepseek-harness.json'].every((name) => existsSync(path.join(desk, name)));
+    return { write: [own, ...(isSetUp ? [desk] : [])], closed: [...(isSetUp ? ofConsole.map((name) => path.join(desk, name)) : []), ...['config.yml', 'cordis.yml', 'cordis.patch.yml', 'hooks.json', 'plugins', 'node_modules', 'package.json'].map((name) => path.join(own, name)), ...personsFiles(dshPlaces.person({ home, environment, project: null }))] };
+  },
+  onlyAtStart: ['model', 'permission'],
+  // What its log says counts more than the patch.
+  async keepsOther(session, { permission }, environment) {
+    const [mode, policy] = sandboxes[permission]!;
+    const held = await heldBy(session, environment);
+    return (held.mode ?? mode) === mode && (held.policy ?? policy) === policy ? null : [held.mode ?? mode, held.policy ?? policy].join(', ');
+  },
+  foldersAtStart: true,
+  ownServers,
+  canBeBare: true,
+  hands: false,
+  // Its list has no names, its log has.
+  outside: false,
+  files: dshFiles,
+  past: dshPast,
+  tools: {
+    bash: 'execute', pwsh: 'execute', read: 'read', read_image: 'read', write: 'edit', edit: 'edit', grep: 'search', glob: 'search',
+    subagent: 'think', subagent_fork: 'think', web_fetch: 'fetch', todo_write: 'todo',
+  },
+  widens: ['sandbox_permissions'],
+  reason: 'justification',
+  background(call) {
+    const id = /background job ([\w-]+)/.exec(call.text)?.[1];
+    return id && typeof call.input.command === 'string' ? { id, kind: 'command' } : null;
+  },
+  afterFailure: 'DSH may still hold this message and carry it out together with the next one.',
+};

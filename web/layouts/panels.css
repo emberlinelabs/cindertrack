@@ -1,0 +1,10 @@
+/* The rows of the pages in the panel: from edge to edge in `beside`, with corners of their own in `inline`. */
+@layer layouts {
+  [data-layout="beside"] {
+    .folders, .changed-files, .file-finder > ul { padding-inline: 0; }
+    .file-row { padding-inline: calc(var(--space-16) + var(--depth, 0) * var(--space-16)) var(--space-16); }
+    .changed-files > li, .file-finder li { padding-inline: var(--space-16); }
+    .file-row, .changed-files > li, .file-finder li { border-radius: 0; }
+    .file-row[aria-selected="true"] { background: var(--lift); }
+  }
+}

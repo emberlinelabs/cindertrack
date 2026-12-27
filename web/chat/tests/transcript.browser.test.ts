@@ -1,0 +1,646 @@
+// @vitest-environment node
+import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import { chromium, webkit, type Browser, type Page } from 'playwright-core';
+import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import type { Outgoing } from '../../../protocol/commands.ts';
+import type { Item } from '../../../protocol/items.ts';
+
+declare global {
+  interface Window {
+    tell(items: Item[], reset?: boolean): void;
+    rows: Item[];
+    older: (() => void)[];
+    grow(text?: string): Promise<number[]>;
+    send(...queue: Outgoing[]): void;
+  }
+}
+
+let vite: ViteDevServer;
+let chrome: Browser;
+let safari: Browser;
+beforeAll(async () => {
+  vite = await createServer({
+    configFile: path.join(import.meta.dirname, '../../../vite.config.ts'),
+    cacheDir: path.join(import.meta.dirname, '../../../node_modules/.vite-transcript'),
+    server: { port: 0, host: '127.0.0.1', hmr: false },
+    logLevel: 'error',
+  });
+  await vite.listen();
+  [chrome, safari] = await Promise.all([chromium.launch({ channel: 'chrome' }), webkit.launch()]);
+}, 90_000);
+afterAll(() => Promise.all([chrome?.close(), safari?.close(), vite?.close()]));
+const browsers = [['Chrome', () => chrome], ['WebKit', () => safari]] as const;
+
+const page = '.transcript > .page';
+const place = (it: Page) => it.$eval(page, ({ scrollTop, scrollHeight, clientHeight }) => ({ top: scrollTop, toEnd: scrollHeight - clientHeight - scrollTop }));
+const drawn = (it: Page) => it.$$eval('[data-row]', (rows) => rows.length);
+const topOf = (it: Page, id: string) => it.$eval(`[data-row="${id}"]`, (row) => row.getBoundingClientRect().top);
+/** A row one is reading: the first that begins well under what stays at the top. */
+const reading = (it: Page) => it.$$eval('[data-row]:not([data-kind="head"])', (rows) => (rows.find((row) => row.getBoundingClientRect().top > 260) as HTMLElement).dataset.row!);
+const settled = (it: Page) => it.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+async function scrollBy(it: Page, by: number) {
+  const { top } = await place(it);
+  await it.mouse.move(500, 400);
+  await it.mouse.wheel(0, by);
+  await it.waitForFunction(([selector, before]) => document.querySelector(selector as string)!.scrollTop !== before, [page, top] as const);
+  // A wheel swings on for a while.
+  await it.waitForFunction((selector) => new Promise<boolean>((done) => {
+    const box = document.querySelector(selector)!;
+    const before = box.scrollTop;
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(box.scrollTop === before))));
+  }), page);
+}
+
+/** The person goes to another app, or comes back. */
+const look = (it: Page, isSeen: boolean) => it.evaluate((seen) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (seen ? 'visible' : 'hidden') });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, isSeen);
+
+for (const [name, getBrowser] of browsers) {
+  test(`in ${name}: a long chat is short in the page, follows its end, and does not move what is read`, { timeout: 120_000 }, async () => {
+    const context = await getBrowser().newContext({ viewport: { width: 1000, height: 900 } });
+    try {
+      const it = await context.newPage();
+      const errors: string[] = [];
+      it.on('pageerror', (error) => errors.push(error.message));
+      const address = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html`;
+      // The first time Vite finds what to make ready, and loads the page anew when it has.
+      await it.goto(`${address}?s=work`);
+      await it.waitForLoadState('networkidle');
+      await it.goto(`${address}?s=long&turns=1000&layout=beside`);
+      await it.waitForSelector('[data-row="last"]');
+      await settled(it);
+
+      // 5,000 rows, and it opens at its end.
+      expect((await place(it)).toEnd).toBeLessThan(1);
+      expect(await drawn(it)).toBeLessThan(60);
+      const add = (count: number) => it.evaluate((n) => {
+        const last = window.rows.at(-1)!;
+        for (let more = 1; more <= n; more++) window.rows.push({ ...last, itemId: `${last.itemId}+${window.rows.length}`, firstSeq: last.firstSeq + more, lastSeq: last.lastSeq + more } as typeof last);
+        window.tell(window.rows.slice(-n));
+      }, count);
+      await add(3);
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+
+      // Read further up: nothing pulls it back, and what is read stays, whatever comes at the end.
+      for (const by of [-60, -700, -4000, -4000]) await scrollBy(it, by);
+      const read = await reading(it);
+      const before = await topOf(it, read);
+      await add(5);
+      await settled(it);
+      expect(await topOf(it, read)).toBeCloseTo(before, 0);
+      expect(await drawn(it)).toBeLessThan(60);
+      expect(await it.getByRole('button', { name: 'Go to the end' }).isVisible()).toBe(true);
+
+      // The way to the end can be pressed whatever row passes under it, a request too.
+      const covered = await it.evaluate(async (selector) => {
+        const box = document.querySelector(selector)!;
+        const top = box.scrollTop;
+        const over = new Set<string | undefined>();
+        let requests = 0;
+        for (let step = 0; step < 100; step++) {
+          box.scrollTop -= 9;
+          await new Promise(requestAnimationFrame);
+          const { x, y, width, height } = document.querySelector('.to-end button')!.getBoundingClientRect();
+          const [first, ...under] = document.elementsFromPoint(x + width / 2, y + height / 2);
+          if (!first!.closest('.to-end')) over.add(first!.closest<HTMLElement>('[data-row]')?.dataset.kind);
+          if (under.some((one) => one.closest('[data-kind="head"]'))) requests++;
+        }
+        box.scrollTop = top;
+        return { over: [...over], requests };
+      }, page);
+      expect(covered.requests).toBeGreaterThan(0);
+      expect(covered.over).toEqual([]);
+      await settled(it);
+
+      // What was asked stands at the top while its turn is read; the way up may have ended a little before it got there.
+      await scrollBy(it, 40);
+      const { stuck, top } = await it.evaluate((selector) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect();
+        const at = document.elementsFromPoint(box.x + box.width / 2, box.y + 20).find((one) => one.closest('[data-kind="head"]'));
+        return { stuck: at?.closest<HTMLElement>('[data-kind="head"]')!.getBoundingClientRect().top, top: box.top };
+      }, page);
+      expect(stuck).toBeCloseTo(top, 0);
+
+      // Its buttons are in view already: the keyboard going to them moves nothing.
+      const at = await place(it);
+      await it.evaluate(() => document.querySelector<HTMLElement>('[data-pinned] button')!.focus());
+      await settled(it);
+      expect(await place(it)).toEqual(at);
+
+      // The line of a turn is pressed: it stays where it is, and its work stands under it.
+      const fold = it.locator('[data-kind="fold"] button').filter({ visible: true });
+      const index = await fold.evaluateAll((all) => all.findIndex((one) => one.getBoundingClientRect().top > 250));
+      const line = fold.nth(index);
+      const id = await line.evaluate((one) => one.closest<HTMLElement>('[data-row]')!.dataset.row!);
+      const was = await topOf(it, id);
+      await line.click();
+      await it.waitForSelector(`[data-row="${id}"] [aria-expanded="true"]`);
+      expect(await topOf(it, id)).toBeCloseTo(was, 0);
+      expect(await it.$eval(`[data-row="${id}"]`, (row) => (row.nextElementSibling as HTMLElement).textContent)).toContain('Let me look.');
+
+      // The window gets narrower, then lower, as when the keyboard of a phone comes.
+      await it.setViewportSize({ width: 700, height: 900 });
+      await settled(it);
+      const narrow = await reading(it);
+      const there = await topOf(it, narrow);
+      await it.setViewportSize({ width: 700, height: 560 });
+      await settled(it);
+      expect(await topOf(it, narrow)).toBeCloseTo(there, 0);
+
+      await it.getByRole('button', { name: 'Go to the end' }).click();
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+      await it.setViewportSize({ width: 700, height: 400 });
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+
+      // From one request to the one before.
+      await it.keyboard.press('Alt+ArrowUp');
+      await settled(it);
+      expect((await place(it)).toEnd).toBeGreaterThan(10);
+
+      // Older rows come while the top is read.
+      await it.goto(`${address}?s=long&turns=60&paged=1`);
+      await it.setViewportSize({ width: 1000, height: 900 });
+      await it.waitForSelector('[data-row="last"]');
+      while (!(await it.evaluate(() => window.older.length))) await scrollBy(it, -3000);
+      const old = await reading(it);
+      const oldTop = await topOf(it, old);
+      const high = await it.$eval(page, (box) => box.scrollHeight);
+      await it.evaluate(() => window.older.shift()!());
+      await it.waitForFunction(([selector, height]) => document.querySelector(selector as string)!.scrollHeight > (height as number) + 300, [page, high] as const);
+      expect(await topOf(it, old)).toBeCloseTo(oldTop, 0);
+      expect(errors).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const [name, getBrowser] of browsers) {
+  test(`in ${name}: who followed the end and put the app away finds the place again, however much has come`, { timeout: 120_000 }, async () => {
+    const context = await getBrowser().newContext({ viewport: { width: 390, height: 700 } });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=long&turns=300`);
+      await it.waitForSelector('[data-row="last"]');
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+      const add = (count: number, reset = false) => it.evaluate(([n, isNew]) => {
+        const last = window.rows.at(-1)!;
+        // Higher than anybody would guess from its words.
+        const body = { ...last.body, text: '# Line\n\n---\n\n'.repeat(4) };
+        for (let more = 1; more <= n; more++) window.rows.push({ ...last, body, itemId: `n${window.rows.length}`, firstSeq: last.firstSeq + more, lastSeq: last.lastSeq + more } as typeof last);
+        window.tell(window.rows.slice(isNew ? -200 : -n), isNew);
+      }, [count, reset] as const);
+      const toEnd = it.getByRole('button', { name: 'Go to the end' });
+
+      // Nothing came: it is as if one had never been away.
+      await look(it, false);
+      await look(it, true);
+      await add(0);
+      await add(4);
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+
+      // Not what stands at the end of a turn, such as its files: that goes on down as the turn grows.
+      const wordsInView = () => it.$$eval('[data-kind="words"]', (all) => (all.find((row) => row.getBoundingClientRect().bottom > 200) as HTMLElement).dataset.row!);
+      const read = await wordsInView();
+      const before = await topOf(it, read);
+      await look(it, false);
+      await add(3);
+      await look(it, true);
+      await add(3);
+      await settled(it);
+      expect(await topOf(it, read)).toBeCloseTo(before, 0);
+      await toEnd.waitFor();
+      // Now they look: what comes moves nothing, and the way down leads to the end.
+      await add(1);
+      await settled(it);
+      expect(await topOf(it, read)).toBeCloseTo(before, 0);
+      await toEnd.click();
+      await add(1);
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+
+      // So much that the core sends only the newest: the page goes back for the rest by itself.
+      const far = await wordsInView();
+      const there = await topOf(it, far);
+      await look(it, false);
+      await look(it, true);
+      await add(500, true);
+      await it.waitForFunction((id) => {
+        window.older.splice(0).forEach((come) => come());
+        return document.querySelector(`[data-row="${id}"]`) !== null;
+      }, far);
+      await settled(it);
+      expect(await topOf(it, far)).toBeCloseTo(there, 0);
+      expect(await toEnd.isVisible()).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('in WebKit: a chat whose goal asks opens with the question and its answers whole in view', { timeout: 120_000 }, async () => {
+  for (const [width, height, goals] of [[390, 844, 1], [390, 700, 12], [844, 390, 12]] as const) {
+    const context = await safari.newContext({ viewport: { width, height } });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=done&goals=${goals}`);
+      await it.waitForSelector('.goal-question button');
+      await settled(it);
+      const seen = await it.evaluate((selector) => {
+        const [question, view] = ['.goal-question', selector].map((one) => document.querySelector(one)!.getBoundingClientRect());
+        return { above: question!.top - view!.top, below: view!.bottom - question!.bottom };
+      }, page);
+      expect(seen.above).toBeGreaterThanOrEqual(-1);
+      expect(seen.below).toBeGreaterThanOrEqual(-1);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+for (const [name, getBrowser] of browsers)
+  test(`in ${name}: a row fades only while it goes under what was asked`, { timeout: 60_000 }, async () => {
+    const context = await getBrowser().newContext({ viewport: { width: 1000, height: 420 } });
+    try {
+      const it = await context.newPage();
+      const { port } = vite.httpServer!.address() as AddressInfo;
+      await it.goto(`http://127.0.0.1:${port}/chat/show.html?s=done&layout=beside`);
+      await it.waitForSelector('[data-pinned]');
+      const fades = (top: number) => it.$eval(page, async (box, to) => {
+        box.scrollTop = to;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return getComputedStyle(document.querySelector('.head-words:has([data-pinned])')!, '::after').opacity;
+      }, top);
+      expect(await fades(0)).toBe('0');
+      expect(await fades(60)).toBe('1');
+    } finally {
+      await context.close();
+    }
+  });
+
+test('the talk has a size, a line spacing and a width of its own, beside those of the app', { timeout: 60_000 }, async () => {
+  const context = await chrome.newContext({ viewport: { width: 1800, height: 700 } });
+  try {
+    const it = await context.newPage();
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=done`);
+    await it.locator('.prose p').first().waitFor();
+    const drawn = (set: Record<string, string>) => it.evaluate((all) => {
+      const root = document.documentElement;
+      for (const name of ['size', 'space', 'width']) root.removeAttribute(`data-talk-${name}`);
+      for (const [name, value] of Object.entries(all)) root.setAttribute(`data-talk-${name}`, value);
+      const [words, row] = [document.querySelector('.prose p')!, document.querySelector('[data-row]')!];
+      return { size: parseFloat(getComputedStyle(words).fontSize), line: parseFloat(getComputedStyle(words).lineHeight), width: row.getBoundingClientRect().width, app: getComputedStyle(document.body).fontSize };
+    }, set);
+    const usual = await drawn({});
+    const large = await drawn({ size: 'large' });
+    expect(large.size).toBeCloseTo(usual.size * 1.1334, 1);
+    expect([large.width, large.app]).toEqual([usual.width, usual.app]);
+    const loose = await drawn({ space: 'loose' });
+    expect(loose.size).toBe(usual.size);
+    expect(loose.line).toBeGreaterThan(usual.line + 3);
+    expect((await drawn({ width: 'wide' })).width).toBeGreaterThan(usual.width + 40);
+    expect((await drawn({ width: 'narrow', size: 'small', space: 'tight' })).width).toBeLessThan(usual.width - 100);
+  } finally {
+    await context.close();
+  }
+});
+
+test('on a phone the one line covers all of the words above it and none of the hairline, also where only one thing was asked', { timeout: 60_000 }, async () => {
+  for (const scene of ['done', 'work']) {
+    const context = await safari.newContext({ viewport: { width: 375, height: 500 }, hasTouch: true, isMobile: true });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=${scene}&layout=beside`);
+      await it.locator('.brief').waitFor();
+      await settled(it);
+      expect(await it.evaluate((selector) => {
+        const [top, line, head] = [document.querySelector(selector)!, document.querySelector('.brief')!, document.querySelector('.head-words:has(.brief)')!].map((one) => one.getBoundingClientRect());
+        return [line!.top <= top!.top, line!.bottom < head!.bottom];
+      }, page), scene).toEqual([true, true]);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('on a phone the one line leaves the room of the menu free, whichever way the words run', { timeout: 60_000 }, async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const context = await safari.newContext({ viewport: { width: 375, height: 500 }, hasTouch: true, isMobile: true });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=work&layout=beside&dir=${dir}`);
+      await it.locator('.brief').waitFor();
+      expect(await it.evaluate(() => {
+        const [line, step] = ['.brief', '.head-words:has(.brief) .step'].map((one) => document.querySelector(one)!.getBoundingClientRect());
+        return [line!.left - step!.left, step!.right - line!.right].map(Math.round);
+      }), dir).toEqual(dir === 'rtl' ? [44, 0] : [0, 44]);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('on a phone what was asked takes one line at the top while the answer is read, moves nothing, and is whole when it is pressed', { timeout: 120_000 }, async () => {
+  // In `inline` it goes with the page.
+  for (const layout of ['beside']) {
+    const context = await safari.newContext({ viewport: { width: 375, height: 700 }, hasTouch: true, isMobile: true });
+    try {
+      const it = await context.newPage();
+      const address = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html`;
+      await it.goto(`${address}?s=work&layout=${layout}`);
+      await it.waitForSelector('[data-row="last"]');
+      // A part that is still being fetched holds a line of its own in the last row.
+      await it.locator('.on-its-way').waitFor({ state: 'detached' });
+      await settled(it);
+      /** How much of the page lies under what stays at the top, and where one row stands. */
+      const now = () => it.evaluate((selector) => {
+        const top = document.querySelector(selector)!.getBoundingClientRect().top;
+        const head = document.querySelector('.head-words:has([data-pinned])')!.getBoundingClientRect();
+        return { covers: Math.round(head.bottom - top), row: document.querySelector('[data-row="last"]')!.getBoundingClientRect().top };
+      }, page);
+      const before = await now();
+      expect(before.covers, layout).toBeLessThanOrEqual(52);
+      // By its press alone: the finger of the driver moves the page by itself.
+      await it.locator('.brief').dispatchEvent('click');
+      const shown = await now();
+      expect(shown.covers).toBeGreaterThan(80);
+      expect(shown.row).toBe(before.row);
+      // Whoever reads on gets the room back.
+      await it.locator(page).dispatchEvent('touchmove');
+      await it.locator('.brief').waitFor();
+      await expect.poll(now).toEqual(before);
+      // In its own place there is no second line of it.
+      await it.$eval(page, (box) => { box.scrollTop = 0; });
+      await settled(it);
+      expect(await it.locator('.brief').isVisible()).toBe(false);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('on a phone the one line at the top never lies half faded over the time it covers', { timeout: 60_000 }, async () => {
+  // In `inline` it goes with the page.
+  for (const layout of ['beside']) {
+    const context = await safari.newContext({ viewport: { width: 375, height: 500 }, hasTouch: true, isMobile: true });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=done&layout=${layout}`);
+      await it.locator('.brief').waitFor();
+      await settled(it);
+      const seen = await it.evaluate(async (selector) => {
+        const box = document.querySelector(selector)!;
+        const all: string[] = [];
+        for (let at = 0; at <= 160; at += 2) {
+          box.scrollTop = at;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const line = document.querySelector('.brief');
+          if (!line) continue;
+          const { visibility, opacity } = getComputedStyle(line);
+          all.push(visibility === 'hidden' ? 'away' : opacity);
+        }
+        return [...new Set(all)].sort();
+      }, page);
+      // Whole or away, and nothing between; which of them comes first is up to how busy the computer is.
+      expect(seen, layout).toEqual(['1', 'away']);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('on a phone a line of work stands apart from the words over it, also where it takes two lines, and nearer to them than to the next', { timeout: 60_000 }, async () => {
+  const context = await safari.newContext({ viewport: { width: 375, height: 2400 }, hasTouch: true, isMobile: true });
+  try {
+    const it = await context.newPage();
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=work`);
+    await it.waitForSelector('[data-kind="words"]:is([data-before="run"], [data-before="act"])');
+    await settled(it);
+    const seen = await it.evaluate(() => {
+      const middles = (of: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(of);
+        const all = [...range.getClientRects()].filter(({ width }) => width > 0).map(({ top, bottom }) => (top + bottom) / 2);
+        return [Math.min(...all), Math.max(...all)] as const;
+      };
+      return [...document.querySelectorAll('[data-kind="words"]:is([data-before="run"], [data-before="act"])')].flatMap((words) => {
+        const [work, next] = [words.nextElementSibling!, words.nextElementSibling!.nextElementSibling];
+        const line = work.querySelector('.said-of')!;
+        const between = Number.parseFloat(getComputedStyle(words.querySelector('p')!).lineHeight);
+        return ['One command', 'Read two files and then ran the tests of the home page on a phone again'].map((text) => {
+          line.textContent = text;
+          line.setAttribute('style', 'white-space: normal');
+          const over = middles(line)[0] - middles(words)[1] - between;
+          return { over, under: next?.matches('[data-kind="words"]') ? middles(next)[0] - middles(line)[1] - between : null };
+        });
+      });
+    });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.some(({ under }) => under !== null)).toBe(true);
+    for (const { over, under } of seen) {
+      expect(over).toBeGreaterThanOrEqual(4);
+      if (under !== null) expect(under - over).toBeGreaterThanOrEqual(6);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('what stops helpers and commands stands in one column, and where there is nothing to stop the time ends there', { timeout: 60_000 }, async () => {
+  const context = await safari.newContext({ viewport: { width: 1000, height: 3000 } });
+  try {
+    const it = await context.newPage();
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=called&background=5`);
+    await it.click('.background > header > .unfold');
+    await it.waitForSelector('.background .going .button');
+    const boxes = () => it.$$eval('.background li', (rows) => rows.map((row) => {
+      const of = (selector: string) => {
+        const box = row.querySelector(selector)?.getBoundingClientRect();
+        return box && { start: box.left, end: box.right, middle: (box.top + box.bottom) / 2 };
+      };
+      return { time: of('time'), stop: of('.button > span'), name: of('.name')!, now: of('.now'), height: row.getBoundingClientRect().height };
+    }));
+    const all = await boxes();
+    const stops = all.flatMap(({ stop }) => (stop ? [stop.end] : []));
+    expect(stops.length).toBeGreaterThan(10);
+    for (const end of stops) expect(end).toBeCloseTo(stops[0]!, 0);
+    const [runs, cannot] = all;
+    expect(runs!.time!.middle).toBeCloseTo(runs!.stop!.middle, 0);
+    expect(cannot!.stop).toBeUndefined();
+    expect(cannot!.time!.end).toBeCloseTo(stops[0]!, 0);
+    expect(runs!.now!.end).toBeLessThan(runs!.time!.start);
+    expect(new Set(all.map(({ height }) => Math.round(height))).size, 'all as high, whatever they are').toBe(1);
+
+    // There the name has a line for itself, up to what stops it, and what it is at the next one.
+    await it.setViewportSize({ width: 375, height: 3000 });
+    await settled(it);
+    const [there] = await boxes();
+    expect(there!.now!.middle).toBeGreaterThan(there!.name.middle + 10);
+    expect(there!.name.end).toBeCloseTo(there!.time!.end, 0);
+    expect(there!.time!.end).toBeLessThan(there!.stop!.start);
+    // In the talk one line stands right under the other, and each leads somewhere and opens.
+    const lines = await it.$$eval('.helper-row > .act-line', (all) => all.map((line) => line.getBoundingClientRect().height));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const height of lines) expect(height).toBeGreaterThanOrEqual(44);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a tray of many takes a part of the window and scrolls in itself, and at its end the talk goes on', { timeout: 60_000 }, async () => {
+  const context = await chrome.newContext({ viewport: { width: 1000, height: 900 } });
+  try {
+    const it = await context.newPage();
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=called&background=10`);
+    await it.click('.background > header > .unfold');
+    await it.waitForFunction(() => document.querySelector('.background ul')!.scrollHeight > 700);
+    const list = it.locator('.background ul');
+    expect((await list.boundingBox())!.height).toBeLessThanOrEqual(360);
+    // What is opened in it, and an ended one in the talk, keeps the line it had.
+    const line = it.locator('.background .helper-row > .line').first();
+    const before = (await line.boundingBox())!.height;
+    await it.locator('.background .helper-row .unfold').first().click();
+    await it.waitForSelector('.background .helper-row .wish');
+    expect((await line.boundingBox())!.height).toBe(before);
+    await list.evaluate((box) => box.scrollTo(0, 0));
+    const { top } = await place(it);
+    expect(top).toBeGreaterThan(0);
+    await list.hover();
+    await it.mouse.wheel(0, -300);
+    await it.waitForFunction(([selector, from]) => document.querySelector(selector as string)!.scrollTop < (from as number), [page, top] as const);
+  } finally {
+    await context.close();
+  }
+});
+
+test('on a phone the tools under an answer begin where its words do, and leave the ways back to the menu of the message right under them', { timeout: 60_000 }, async () => {
+  const context = await safari.newContext({ viewport: { width: 375, height: 6000 }, hasTouch: true, isMobile: true });
+  try {
+    const it = await context.newPage();
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=states`);
+    await it.waitForSelector('.tools');
+    await settled(it);
+    const tools = it.locator('.tools').first();
+    const [sign, words] = [await tools.locator('svg').first().boundingBox(), await it.locator('[data-kind="words"] p').first().boundingBox()];
+    expect(sign!.x).toBeCloseTo(words!.x, 0);
+    expect(await tools.getByRole('button', { name: 'More' }).count()).toBe(0);
+    // Of the message over the answer, and of the one under it.
+    expect(await it.getByRole('button', { name: 'With this message' }).evaluateAll((all) => all.filter((one) => one.checkVisibility({ opacityProperty: true })).length)).toBe(2);
+  } finally {
+    await context.close();
+  }
+});
+
+// Only the rows in view are in the page. A row as high as its neighbour makes it changes with the window, the window with it, and the page is drawn without end.
+test('a row is as high with its neighbours in the page as without them', { timeout: 60_000 }, async () => {
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const it = await browser.newPage({ viewport: { width: 1000, height: 1600 } });
+    const address = `http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=work`;
+    await it.goto(address);
+    await it.waitForLoadState('networkidle');
+    await it.goto(address);
+    await it.waitForSelector('[data-row="last"]');
+    await settled(it);
+    const changed = await it.$$eval('article > [data-row]', (rows) => rows.flatMap((row) => {
+      const high = () => row.getBoundingClientRect().height;
+      const before = high();
+      return (['previousSibling', 'nextSibling'] as const).flatMap((side) => {
+        const [other, parent, next] = [row[side], row.parentNode!, row[side]?.nextSibling ?? null];
+        if (!other) return [];
+        parent.removeChild(other);
+        const alone = high();
+        parent.insertBefore(other, next);
+        return Math.abs(alone - before) < 0.25 ? [] : [`${(row as HTMLElement).dataset.kind} without its ${side}: ${before} → ${alone}`];
+      });
+    }));
+    expect(changed).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+for (const [name, getBrowser] of browsers) test(`in ${name}: what goes with a message stands on the side of its words`, { timeout: 60_000 }, async () => {
+  const context = await getBrowser().newContext({ viewport: { width: name === 'WebKit' ? 375 : 1000, height: 900 } });
+  try {
+    const it = await context.newPage();
+    for (const layout of ['inline', 'beside'] as const) {
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=done&layout=${layout}`);
+      await it.waitForSelector('[data-row="last"]');
+      await it.evaluate(() => {
+        const asked = window.rows.find((row) => row.kind === 'words' && row.body.who === 'person')!;
+        if (asked.kind === 'words') window.tell([{ ...asked, lastSeq: window.rows.at(-1)!.lastSeq + 1, body: { ...asked.body, files: [{ path: '/p/notes.txt', name: 'notes.txt', mime: 'text/plain', bytes: 1 }] } }]);
+      });
+      await it.waitForFunction((selector) => (document.querySelector(selector)!.scrollTop = 0, document.querySelector('.with-words > *')), page, { timeout: 10_000 });
+      await settled(it);
+      const [words, file, frame] = await it.evaluate(() => ['.head-words h2', '.with-words > *', '.head-words'].map((one) => {
+        const { left, right } = document.querySelector(one)!.getBoundingClientRect();
+        return { left, right };
+      }));
+      if (layout === 'inline') expect(file!.right, layout).toBeCloseTo(words!.right, 0);
+      // On a phone the frame is a band from edge to edge.
+      else expect(file!.left, layout).toBeCloseTo((name === 'WebKit' ? words : frame)!.left, 0);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+for (const [name, getBrowser] of browsers) test(`in ${name}: a message with pictures stands still when the agent takes it up and when a picture arrives`, { timeout: 60_000 }, async () => {
+  const context = await getBrowser().newContext({ viewport: { width: name === 'WebKit' ? 375 : 1000, height: 900 } });
+  try {
+    const it = await context.newPage();
+    let [arrive, isThere] = [() => {}, Promise.resolve()];
+    await it.route('**/api/chats/**/files/**', async (route) => {
+      await isThere;
+      await route.fulfill({ contentType: 'image/svg+xml', headers: { 'cache-control': 'no-store' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="300"><rect width="1500" height="300" fill="teal"/></svg>' });
+    });
+    const file = (at: string) => ({ path: `/x/files/chatchatchat/${at.padEnd(12, 'x')}.svg`, name: `${at}.svg`, mime: 'image/svg+xml', bytes: 1 });
+    const long = { path: '/p/a.pdf', name: `${'a-rather-long-name-'.repeat(8)}.pdf`, mime: 'application/pdf', bytes: 1 };
+    for (const layout of ['inline', 'beside']) for (const [text, files] of [['What is this?', [file('one')]], ['', [file('one')]], ['Compare these', [file('one'), file('two'), file('three'), long]]] as const) {
+      isThere = new Promise((done) => { arrive = done; });
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=done&layout=${layout}`);
+      await it.waitForSelector('[data-row="last"]');
+      // A part that is still being fetched holds a line of its own in the last row.
+      await it.locator('.on-its-way').waitFor({ state: 'detached' });
+      const where = () => it.evaluate(() => {
+        const all = (which: string) => [...document.querySelectorAll(which)].at(-1)!.getBoundingClientRect();
+        const [words, went, page, line] = ['.head-words', '.went-with', '.transcript > .page', '.head-words > h2'].map(all);
+        return { wide: Math.round(line!.width), top: Math.round(words!.top), under: Math.round(went!.top), end: Math.round(went!.bottom), isWithin: [...document.querySelectorAll('.with-words > *')].every((one) => one.getBoundingClientRect().right <= page!.right && one.getBoundingClientRect().left >= page!.left) };
+      });
+      const what = `${layout}, ${text || 'no words'}`;
+      await it.evaluate((message) => window.send(message), { id: 'sent', text, files: [...files] });
+      await it.waitForSelector('.went-with');
+      await settled(it);
+      const sent = await where();
+      expect(sent.isWithin, what).toBe(true);
+      arrive();
+      await it.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.with-words img')].every(({ complete, naturalWidth }) => complete && naturalWidth > 0));
+      await settled(it);
+      expect(await where(), `${what}: the picture has come`).toEqual(sent);
+      await it.evaluate(({ text: words, files: its }) => {
+        const [turn, asked] = [window.rows.find((row) => row.kind === 'turn')!, window.rows.find((row) => row.kind === 'words' && row.body.who === 'person')!];
+        const seq = window.rows.at(-1)!.lastSeq;
+        window.send();
+        window.tell([
+          { ...turn, itemId: 'next', turnId: 'next', firstSeq: seq + 1, lastSeq: seq + 1, body: { ...turn.body, how: 'running' } } as Item,
+          { ...asked, itemId: 'sent', turnId: 'next', firstSeq: seq + 2, lastSeq: seq + 2, body: { ...asked.body, text: words, files: its } } as Item,
+        ]);
+      }, { text, files: [...files] });
+      await it.waitForFunction(() => !document.querySelector('.last .went-with') && document.querySelector('[data-row="sent:attached"]'));
+      await settled(it);
+      expect(await where(), `${what}: it is taken up`).toEqual(sent);
+    }
+  } finally {
+    await context.close();
+  }
+});

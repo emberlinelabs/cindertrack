@@ -1,0 +1,70 @@
+# Only for pull requests: what the owner pushes to `main` was tested where it was written. One costs the types, the rules of the code and the unit tests in two halves side by side, about four minutes on Linux. All the rest takes most of an hour and
+# runs only by hand, on the one system that is chosen: Actions > test > Run workflow.
+name: test
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Every test, on this system
+        type: choice
+        options: [ubuntu-latest, windows-latest, macos-latest]
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}-${{ inputs.system }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    if: github.event_name != 'workflow_dispatch'
+    # Behind a fence `/tmp` is another one, so what a test makes for a fence cannot lie there.
+    env: { TMPDIR: /var/tmp }
+    strategy:
+      fail-fast: false
+      matrix: { half: [node, web] }
+    # Measured on 2026-12-27, both halves together: 7 minutes to pay on this one, 9 dearer ones on `ubuntu-latest`. `ubuntu-slim` has one core and
+    # cannot run the half of Node: 12 minutes of the 15 it may take, without Chrome and other programs the tests need.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - if: matrix.half == 'node'
+        run: npm run typecheck
+      # Google makes no Chrome for these machines. The setting lets it, and our fence, make a sandbox.
+      - if: matrix.half == 'node'
+        run: npx playwright-core install --with-deps --no-shell chromium && sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+      # The rules of the code, the languages and the documents are among those of Node.
+      - run: npm test -- ${{ matrix.half }}
+
+  whole:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 90
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chrome chromium webkit
+      - run: npm run typecheck
+      - run: npm run test:all
+      - run: npm run test:deep
+      - name: The desktop app
+        working-directory: desktop
+        # Its windows need a screen, and a Linux runner has none.
+        run: npm ci && npm run typecheck && ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum' || '' }} npm test
+      - name: The packed file on a machine with nothing but Node
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/clean" && cd "$RUNNER_TEMP/clean"
+          export CINDERTRACK_HOME="$RUNNER_TEMP/clean/data" CINDERTRACK_PORT=3999
+          app() { npx --yes --package "file:$(ls "$RUNNER_TEMP"/cindertrack-*.tgz)" cindertrack "$@"; }
+          app start &
+          for _ in $(seq 60); do curl -sf http://127.0.0.1:3999/health && break; sleep 1; done
+          app status
+          app stop

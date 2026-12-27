@@ -1,0 +1,8 @@
+@layer screens {
+  .lasting-answer {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8); min-width: 0;
+    > code { min-width: 0; overflow-wrap: anywhere; color: var(--soft); }
+    > small { color: var(--faint); font-size: var(--size-small); }
+    > [role="alert"] { color: var(--minus); }
+  }
+}

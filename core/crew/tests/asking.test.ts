@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+
+import type { Way } from '../../../protocol/goals.ts';
+import { orderIn } from '../../../protocol/orders.ts';
+import { until } from '../../chats/tests/world.ts';
+import { levels } from '../../goals/levels.ts';
+import { widened } from '../asking.ts';
+import { crewWorld } from './world.ts';
+
+const { delegation: off } = levels.saver;
+
+test('one more agent is let in beside those that may help already, and a chat that had none has its own agent with it', () => {
+  assert.equal(widened({ ...off, how: 'same' }, 'fox', 'fox'), null);
+  assert.equal(widened({ ...off, how: 'any' }, 'fox', 'owl'), null, 'nobody is asked where any may help');
+  assert.deepEqual(widened(off, 'fox', 'fox'), { ...off, how: 'same' });
+  const both = [{ adapter: 'fox', upTo: null }, { adapter: 'owl', upTo: null }];
+  assert.deepEqual(widened(off, 'fox', 'owl'), { ...off, how: 'chosen', providers: both });
+  assert.deepEqual(widened({ ...off, how: 'same' }, 'fox', 'owl'), { ...off, how: 'chosen', providers: both });
+  const capped = { ...off, how: 'chosen' as const, providers: [{ adapter: 'owl', upTo: 'small' }] };
+  assert.equal(widened(capped, 'fox', 'owl'), null, 'its dearest model stays as the person set it');
+  assert.deepEqual(widened(capped, 'fox', 'fox')!.providers, [...capped.providers, { adapter: 'fox', upTo: null }]);
+});
+
+/** A chat of the level that has no helpers, as every chat is at first. */
+async function frugal(t: TestContext, way: Partial<Way> = { level: 'saver' }) {
+  const c = await crewWorld(t);
+  c.w.core.settings.change('all', way);
+  const chatId = await c.lead();
+  const open = () => c.w.store.asks.listOpen().filter((one) => one.chatId === chatId);
+  const text = () => {
+    const { ask } = open()[0]!;
+    assert.ok(ask.kind === 'question' && ask.from === 'app');
+    return ask.questions[0]!;
+  };
+  const press = (option: string) => c.w.act({ type: 'answer', chatId, askId: open()[0]!.askId, answer: { kind: 'replies', replies: { go: { options: [option] } } } });
+  const say = (what: 'yes' | 'no') => press(text().options[what === 'yes' ? 0 : 1]!.id);
+  return { ...c, chatId, open, text, press, say, way: () => c.w.core.settings.ofChat(chatId, 'p') };
+}
+
+test('where helpers are off the person is asked once for all of them, and with their yes the chat has another level and they begin by themselves', async (t) => {
+  const c = await frugal(t);
+  const first = await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'reader', model: 'small' });
+  assert.deepEqual([first.ok, /^"reader" \(\w{12}\) has not begun: the person is asked first/.test(first.text)], [true, true], first.text);
+  const again = [await c.call(c.chatId, 'helper_start', { task: 'long', name: 'breaker' }), await c.call(c.chatId, 'helper_start', { task: 'long', name: 'breaker' })];
+  assert.equal(again[0]!.text, again[1]!.text);
+  assert.equal(c.open().length, 1);
+  assert.match(c.text().text, /^The agent wants to call 2 subagents\n- reader: Scripted, .*\n- breaker: Scripted.*\n\nThis chat is on Frugal/);
+  assert.deepEqual(c.text().options.map(({ label }) => label), ['Change to Balanced', 'No, work alone']);
+  assert.deepEqual([c.helpers(c.chatId).length, c.way().level], [0, 'saver']);
+
+  await c.w.restart();
+  await c.say('yes');
+  assert.deepEqual(c.helpers(c.chatId).map(({ name }) => name).sort(), ['breaker', 'reader']);
+  for (const { id, name } of c.helpers(c.chatId)) assert.ok([first, again[0]!].some(({ text }) => text.startsWith(`"${name}" (${id})`)), 'under the id it was told of');
+  assert.deepEqual([c.way().level, c.way().delegation.how, c.w.core.settings.of('p').level], ['balanced', 'same', 'saver'], 'this chat alone');
+  assert.equal(c.w.chat(c.helpers(c.chatId).find(({ name }) => name === 'reader')!.id).options.model, 'small');
+  assert.deepEqual([c.open().length, c.w.chat(c.chatId).runStale || c.w.chat(c.chatId).runOver, c.w.chat(c.chatId).start], [0, true, null], 'its next process has the helpers of its own agent too');
+  assert.match((await c.call(c.chatId, 'helper_start', { task: 'quick' })).text, /\(\w{12}\)/, 'and is not asked again');
+  c.go('lead');
+  await until('the end of the quick one', () => c.told(c.chatId).some((told) => /The quick one is done/.test(told)));
+  c.go('long');
+});
+
+test('a yes that was meant for fewer helpers than are wanted by now lets none begin', async (t) => {
+  const c = await frugal(t);
+  await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'reader' });
+  const seen = c.text().options[0]!.id;
+  await c.call(c.chatId, 'helper_start', { task: 'long', name: 'breaker' });
+  await assert.rejects(c.press(seen), { code: 'ask-gone' });
+  assert.deepEqual([c.helpers(c.chatId).length, c.open().length], [0, 1], 'it is still asked, for both');
+  await c.say('yes');
+  assert.equal(c.helpers(c.chatId).length, 2);
+  for (const name of ['lead', 'long']) c.go(name);
+});
+
+test('with their no the agent is told to do it alone and does not ask again until the person has written', async (t) => {
+  const c = await frugal(t);
+  await c.call(c.chatId, 'helper_start', { task: 'quick' });
+  await c.say('no');
+  assert.deepEqual([c.helpers(c.chatId).length, c.way().level], [0, 'saver']);
+  const again = await c.call(c.chatId, 'helper_start', { task: 'quick' });
+  assert.deepEqual([again.ok, /does not want other agents/.test(again.text), c.open().length], [false, true, 0]);
+  c.go('lead');
+  await until('what it is told', () => c.told(c.chatId).some((told) => orderIn(told)?.key === 'noHelpers'));
+  await c.w.send(c.chatId, 'long');
+  await until('what the person wrote', () => c.w.of(c.chatId, 'words').some(({ body }) => body.who === 'person' && body.text === 'long') && c.w.chat(c.chatId).turnId);
+  assert.equal((await c.call(c.chatId, 'helper_start', { task: 'quick' })).ok, true);
+  assert.equal(c.open().length, 1);
+});
+
+test('an agent that is not among those the person chose is asked for too, and the level stays', async (t) => {
+  const c = await frugal(t, { delegation: { ...off, how: 'chosen', providers: [{ adapter: 'claude', upTo: null }] } });
+  await c.call(c.chatId, 'helper_start', { task: 'quick', provider: 'Scripted' });
+  assert.match(c.text().text, /This chat may not call that agent yet/);
+  assert.deepEqual(c.text().options.map(({ label }) => label), ['Allow', 'No, work alone']);
+  const { level } = c.way();
+  await c.say('yes');
+  assert.deepEqual([c.helpers(c.chatId).length, c.way().level, c.way().delegation.providers.map(({ adapter }) => adapter)], [1, level, ['claude', 'scripted']]);
+});
+
+test('a chat begun with a level of its own has the helpers of that level, whatever its project has', async (t) => {
+  const c = await crewWorld(t);
+  c.w.core.settings.change('all', { level: 'saver' });
+  const chatId = await c.w.begin('lead', { level: 'balanced' });
+  await until('its turn', () => c.w.chat(chatId).turnId);
+  await c.start(chatId, { task: 'quick' });
+  assert.equal(c.helpers(chatId).length, 1);
+});
+
+test('switching helpers off for the project ends them in a chat that has nothing of its own', async (t) => {
+  const c = await crewWorld(t);
+  const chatId = await c.lead();
+  const id = await c.start(chatId, { task: 'long' });
+  c.w.core.settings.change('all', { level: 'saver' });
+  assert.match((await c.call(chatId, 'helper_start', { task: 'more', to: id })).text, /switched helpers off/);
+  assert.match((await c.call(chatId, 'helper_start', { task: 'quick' })).text, /has not begun: the person is asked first/);
+});

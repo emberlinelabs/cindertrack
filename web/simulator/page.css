@@ -1,0 +1,19 @@
+@layer screens {
+  .simulator-page {
+    > .notice { flex: none; margin: 0 var(--space-12) var(--space-8); }
+    > .picture { border-block-start: 1px solid var(--line); }
+  }
+  .simulator-bar { display: flex; flex: none; padding: 0 var(--space-12) var(--space-8); > .address { margin-inline: 0; } }
+  .simulator-set {
+    display: flex; align-items: flex-start; gap: var(--space-4); flex: none; padding-block: var(--space-4) var(--space-10); padding-inline: var(--space-16) var(--space-12); border-block: 1px solid var(--line); margin-block-end: var(--space-8);
+    > .switches { flex: 1; }
+  }
+  .simulator-says {
+    display: flex; align-items: center; gap: var(--space-8); flex: none; min-height: 44px; padding-block: var(--space-6) max(var(--space-6), var(--safe-bottom)); padding-inline: var(--space-16) var(--space-12); border-block-start: 1px solid var(--line); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small);
+    > span { flex: 1; min-width: 0; text-wrap: pretty; }
+  }
+  @media (width < 760px) {
+    /* the field stands above the picture here: a list that opened upwards would leave the page */
+    .simulator-bar .address > ul { inset-block: calc(100% + var(--space-4)) auto; }
+  }
+}

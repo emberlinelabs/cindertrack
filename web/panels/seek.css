@@ -1,0 +1,12 @@
+@layer screens {
+  .panel-seek {
+    display: flex; align-items: center; gap: var(--space-4); flex: none; min-width: 0; padding-block: var(--space-4); padding-inline: var(--space-16) var(--space-12);
+    border-block-start: 1px solid var(--line);
+    > .lucide { color: var(--faint); margin-inline-end: var(--space-4); }
+    > input {
+      flex: 1; min-width: 0; height: var(--tall); background: none; color: var(--ink); outline: 0;
+    }
+    &:has(> input:focus-visible) { box-shadow: inset 0 0 0 1px var(--fire-text); }
+    > [role="status"] { flex: none; color: var(--faint); font-size: var(--size-small); white-space: nowrap; }
+  }
+}

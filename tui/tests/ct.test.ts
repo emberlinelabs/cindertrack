@@ -1,0 +1,188 @@
+// `ct` against the made-up core of `world.ts`: what is sent, what is kept, and that the terminal is given back.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { keys, openScreen, program } from './screen.ts';
+import { openWorld, rowsOf } from './world.ts';
+
+const skip = program ? false : 'ct is not built: cargo build in tui/';
+
+async function open(t: TestContext, how: Parameters<typeof openScreen>[1] = {}, world: Parameters<typeof openWorld>[1] = {}) {
+  const home = mkdtempSync(path.join(tmpdir(), 'ct-'));
+  const core = await openWorld(home, { language: 'en', ...world });
+  const screen = openScreen(home, how);
+  t.after(() => { screen.close(); core.close(); rmSync(home, { recursive: true, force: true }); });
+  await screen.sees('Awaiting decision');
+  await screen.sees('Opus 5.6');
+  return { home, core, screen };
+}
+async function goTo(screen: Awaited<ReturnType<typeof open>>['screen'], words: string, title: string) {
+  screen.press(keys.find);
+  await screen.sees('Find chats, messages');
+  screen.press(words);
+  await screen.sees(new RegExp(`Chats *\\n.*${title}`));
+  screen.press(keys.enter);
+  await screen.sees(() => screen.line(0).includes(title));
+}
+
+test('it is let in by a code, as every device is, and keeps its key for nobody else', { skip, timeout: 90_000 }, async (t) => {
+  const { home } = await open(t, {}, { paired: false });
+  assert.deepEqual(JSON.parse(readFileSync(path.join(home, 'ct.json'), 'utf8')), { token: 'ours' });
+});
+
+test('a message is sent once, also when the line breaks, and a Stop is never sent late', { skip, timeout: 90_000 }, async (t) => {
+  const { core, screen } = await open(t);
+  await goTo(screen, 'whole', 'Test the whole checkout flow');
+  screen.press('first', keys.enter);
+  await screen.sees(() => core.acts('send').length === 1);
+  core.away();
+  await screen.sees('No connection');
+  screen.press(keys.esc);
+  await screen.sees('Not done, there is no connection');
+  screen.press('second', keys.newLine, 'line', keys.enter);
+  await screen.sees('Goes when the connection is back');
+  core.back();
+  await screen.sees(() => core.acts('send').some((action) => action.type === 'send' && action.message.text === 'second\nline'));
+  assert.equal(core.acts('stop').length, 0);
+  assert.equal(new Set(core.acts('send').map((action) => action.type === 'send' && action.message.id)).size, 2);
+});
+
+test('a permission is answered by its own keys, not by one that was on its way, and not by words', { skip, timeout: 90_000 }, async (t) => {
+  const { core, screen } = await open(t);
+  // Enter opens the chat; one more in the same moment has to do nothing.
+  screen.press(keys.find);
+  await screen.sees('Find chats, messages');
+  screen.press('conflicts');
+  await screen.sees(/Chats *\n.*Fix conflicts/);
+  screen.press(keys.enter);
+  await screen.sees('wants to run a command');
+  screen.press(keys.enter);
+  screen.press('yes please');
+  await screen.sees('› yes please');
+  assert.equal(core.acts('answer').length, 0, 'nothing was answered yet');
+  // Its first moment is over once an Enter counts; until then each is passed over.
+  await screen.sees(() => (core.acts('answer').length === 0 && screen.press(keys.enter), core.acts('answer').length > 0));
+  const [answer] = core.acts('answer');
+  assert.deepEqual(answer!.type === 'answer' && answer.answer, { kind: 'choice', choiceId: 'no', note: 'yes please' }, 'words are told with a no');
+});
+
+test('pasted lines stand in the box and send nothing', { skip, timeout: 90_000 }, async (t) => {
+  const { core, screen } = await open(t);
+  await goTo(screen, 'smoother', 'A smoother app');
+  screen.press('\x1b[200~one\rtwo\x1b[31m\r\x03\x1b[201~');
+  await screen.sees(/› one *\n.* two/);
+  assert.equal(core.acts('send').length, 0);
+});
+
+test('what was written stays over a restart, and one is where one was', { skip, timeout: 90_000 }, async (t) => {
+  const { home, core, screen } = await open(t);
+  await goTo(screen, 'smoother', 'A smoother app');
+  core.away();
+  await screen.sees('No connection');
+  screen.press('half a thought');
+  await screen.sees('half a thought');
+  screen.its.kill('SIGTERM');
+  await screen.sees(() => screen.ended() !== null);
+  const again = openScreen(home);
+  t.after(() => again.close());
+  await again.sees('half a thought');
+  await again.sees(() => again.line(0).includes('A smoother app'));
+});
+
+test('words of a chat that has not begun are kept though it is killed', { skip, timeout: 90_000 }, async (t) => {
+  const { home, screen } = await open(t);
+  await screen.sees('Awaiting decision');
+  screen.press(keys.new);
+  screen.press('half a thought');
+  await screen.sees(() => readFileSync(path.join(home, 'ct-place.json'), { encoding: 'utf8', flag: 'a+' }).includes('half a thought'));
+  screen.its.kill('SIGKILL');
+  await screen.sees(() => screen.ended() !== null);
+  const again = openScreen(home);
+  t.after(() => again.close());
+  await again.sees('half a thought');
+});
+
+test('the terminal is given back whole, however it ends', { skip, timeout: 90_000 }, async (t) => {
+  for (const end of ['keys', 'SIGTERM', 'SIGHUP'] as const) {
+    const { screen } = await open(t);
+    if (end === 'keys') {
+      screen.press(keys.leave);
+      await screen.sees('Press ^C once more');
+      screen.press(keys.leave);
+    } else screen.its.kill(end);
+    await screen.sees(() => screen.ended() !== null);
+    const { modes, buffer } = screen.terminal;
+    assert.deepEqual([buffer.active.type, modes.mouseTrackingMode, modes.bracketedPasteMode, modes.sendFocusMode, modes.wraparoundMode], ['normal', 'none', false, false, true], end);
+    assert.match(screen.raw(), /\x1b\[\?25h[^]*$/, 'the caret is there again');
+    assert.equal(screen.ended()!.exitCode, 0, end);
+  }
+});
+
+test('it fits every size, and nothing is drawn while nothing happens', { skip, timeout: 90_000 }, async (t) => {
+  const { screen } = await open(t, { cols: 160, rows: 45 });
+  await goTo(screen, 'smoother', 'A smoother app');
+  for (const [cols, rows] of [[80, 24], [60, 20], [30, 8], [200, 60], [120, 36]] as const) {
+    screen.resize(cols, rows);
+    await screen.sees(cols < 40 ? 'Message' : /Message Claude/);
+    await screen.sees(() => screen.line(rows - 1).trim() !== '');
+  }
+});
+
+test('it stops for the shell and comes back with fg', { skip: skip || (process.platform === 'win32' && 'there is no such stop'), timeout: 90_000 }, async (t) => {
+  const home = mkdtempSync(path.join(tmpdir(), 'ct-'));
+  const core = await openWorld(home, { language: 'en' });
+  const shell = openScreen(home, { command: '/bin/bash', args: ['--norc', '--noprofile', '-i'], env: { PS1: 'shell> ', BASH_SILENCE_DEPRECATION_WARNING: '1' } });
+  t.after(() => { shell.close(); core.close(); rmSync(home, { recursive: true, force: true }); });
+  await shell.sees('shell>');
+  shell.press(`${program}\r`);
+  await shell.sees('Awaiting decision');
+  shell.press(keys.stopHere);
+  await shell.sees('Stopped');
+  assert.equal(shell.terminal.modes.mouseTrackingMode, 'none');
+  shell.press('fg\r');
+  await shell.sees('Awaiting decision');
+  shell.press(keys.leave);
+  await shell.sees('Press ^C once more');
+  shell.press(keys.leave);
+  await shell.sees(() => shell.terminal.buffer.active.type === 'normal');
+  shell.press('echo $((40 + 2))\r');
+  await shell.sees(/^42$/m);
+});
+
+test('a form of a tool server is filled in line by line, and only what fits is sent', { skip, timeout: 90_000 }, async (t) => {
+  const schema = { type: 'object', required: ['zone', 'count'], properties: { zone: { type: 'string', title: 'Zone', enum: ['north', 'south'] }, count: { type: 'integer', title: 'How many', maximum: 9 }, loud: { type: 'boolean', title: 'Loud' } } };
+  const rows = { sync: () => rowsOf(
+    [2, 'words', { who: 'person', text: 'Deploy it', files: [] }],
+    [2, 'turn', { woken: false, endedAt: null, how: 'running', model: 'Opus 5.6', used: { input: 1, cacheRead: 1, cacheWritten: 1, output: 1 } }],
+    [1, 'ask', { askId: 'form1', state: 'open', answer: null, by: null, ask: { kind: 'form', server: 'deploys', text: 'Where shall it go?', schema } }],
+  ) };
+  const { core, screen } = await open(t, {}, { rows });
+  await goTo(screen, 'conflicts', 'Fix conflicts');
+  await screen.sees('Where shall it go?');
+  // The first press may come too early to count.
+  await screen.sees(() => { if (!screen.text().includes('How many')) screen.press(keys.enter); return screen.text().includes('How many'); });
+  screen.press(keys.enter);
+  await screen.sees('south');
+  screen.press(keys.down, keys.enter, keys.down, keys.enter);
+  await screen.sees(/How many\s*\n/);
+  screen.press('12', keys.enter);
+  await screen.sees('the server does not take this');
+  screen.press(keys.enter);
+  await screen.sees(/How many\s*\n/);
+  screen.press('3', keys.enter, keys.down, keys.enter);
+  await screen.sees('[x] Loud');
+  screen.press(keys.down, keys.enter);
+  await screen.sees(() => core.acts('answer').length === 1);
+  assert.deepEqual((core.acts('answer')[0] as { answer: unknown }).answer, { kind: 'form', sent: true, values: { zone: 'south', count: 3, loud: true } });
+});
+
+test('in a pipe it reads nothing by halves, and minds nobody who has gone', { skip: skip || process.platform === 'win32', timeout: 90_000 }, () => {
+  const env = { ...process.env, LANG: 'en_US.UTF-8', CINDERTRACK_HOME: path.join(tmpdir(), 'ct-no-such-home') };
+  const large = spawnSync(program!, ['-p', 'review this'], { env, input: Buffer.alloc(1_000_001, 'a') });
+  assert.deepEqual([large.status, /over 1 MB/.test(String(large.stderr))], [1, true], String(large.stderr));
+  const gone = spawnSync('/bin/bash', ['-c', '"$0" --help | true; exit ${PIPESTATUS[0]}', program!], { env });
+  assert.deepEqual([gone.status, String(gone.stderr)], [0, '']);
+});

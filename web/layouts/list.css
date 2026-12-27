@@ -1,0 +1,54 @@
+/* The list in `beside`: lines from edge to edge, the time beside the name. */
+@layer layouts {
+  [data-layout="beside"] {
+    --logo: 16px;
+    .list-lines:not(.list-empty) { padding-inline: 0; }
+    .list-head { padding-block: var(--space-12) var(--space-4); padding-inline: var(--space-16) var(--space-8); > button > svg { inset-inline-start: -14px; } }
+    .list-helpers, .list-more { border-radius: 0; padding-inline: calc(var(--space-16) + var(--logo) + var(--space-10)) var(--space-16); }
+    .list-helpers > svg { inset-inline-start: 16px; }
+    .list-seek {
+      gap: var(--space-8); height: 2.375rem; margin: 0; padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line);
+      > button:first-child { height: 100%; padding: 0; background: none; border: 0; border-radius: 0; > span { flex: none; } }
+    }
+    .chat-line {
+      /* they lie close, so that what works is one glowing bed */
+      border: 0; border-radius: 0;
+      > a { grid-template: "logo name time" auto "logo under under" auto / var(--logo) minmax(0, 1fr) auto; column-gap: var(--space-10); align-items: baseline; padding-inline: var(--space-16); }
+      time { padding-inline-start: var(--space-2); }
+      .pinned { grid-row: 2; }
+      &[data-bare]:not([data-helper]) { > a { grid-template: "logo name pin time" auto / auto minmax(0, 1fr) auto auto; align-items: center; } .pinned { grid-area: pin; } }
+      &:has(.crew-fold) {
+        grid-template-columns: minmax(calc(var(--space-16) + var(--logo)), auto) minmax(0, 1fr) auto auto; column-gap: var(--space-10);
+        > a { grid-template-areas: "logo name name time" "logo under fold ."; grid-template-columns: subgrid; }
+        &[data-bare]:not([data-helper]) { > a { grid-template-areas: "logo name fold time"; grid-template-rows: auto; grid-template-columns: subgrid; } .crew-fold { align-self: center; > svg { translate: none; } } .pinned { grid-area: name; } }
+      }
+      > .fuse { inset-inline: 0; }
+      &[data-on] { background-color: var(--ground); box-shadow: inset 0 1px var(--line), inset 0 -1px var(--line); }
+      &[data-helper] { > a { padding-inline-start: calc(var(--space-16) + var(--logo) + var(--space-10) + var(--in)); } }
+      &[data-helper]:not([data-heat="needs"]) > a { grid-template: "logo name under time" auto / auto fit-content(60%) minmax(0, 1fr) auto; }
+      > .chat-menu { inset-inline-end: var(--space-8); }
+      /* here the time stands beside the name, and the button under it */
+      @media (hover: none) and (width < 760px) {
+        > .chat-menu { inset-inline-end: calc(var(--space-16) - 14px); }
+        &:not([data-bare], [data-helper]) { time { margin-inline-end: 0; } .under, .pinned { margin-inline-end: var(--space-24); } }
+        &[data-bare]:not([data-helper]) > .chat-menu { inset-block-start: calc((var(--row) - var(--tool)) / 2); svg { translate: none; } }
+        /* right before that button, and not before the column of the times over it */
+        &:not([data-bare]) .crew-fold { grid-column: 3 / 5; justify-self: end; margin-inline-end: var(--space-24); }
+      }
+    }
+    /* one line, so the logo has no second one to stand on */
+    .outside-line > a { grid-template: "logo name time" auto / auto minmax(0, 1fr) auto; align-items: center; &:has(> .under) { grid-template: "logo name time" auto ". under under" auto / var(--logo) minmax(0, 1fr) auto; align-items: baseline; } }
+    .outside-in, .list-says { padding-inline-start: var(--space-16); }
+    .ask-here { padding-inline: var(--space-16); }
+    .chat-line[data-helper] > .ask-here { padding-inline-start: calc(var(--space-16) + var(--logo) + var(--space-10)); }
+    @media (width < 760px) { .list-seek { height: auto; } }
+  }
+  [data-layout="beside"] .list-order .over-of > button { padding-inline: var(--space-8); > svg:first-child { display: none; } }
+  :is([data-layout="inline"], [data-layout="track"]) .list-order .over-of > button > :is(span, svg:last-child) { position: absolute; clip-path: inset(50%); }
+  /* The heading says that this is what is left. */
+  /* Rows have more at their sides here; what stands over and under them keeps to their edge. */
+  [data-layout="beside"] .all-goals { padding-inline: calc(var(--side) - var(--space-16)); > section > h2 { padding-inline: var(--space-16); } > .fold > button { padding-inline: calc(var(--space-16) + var(--space-2)) var(--space-16); } }
+  :is([data-layout="inline"], [data-layout="track"]) [data-by="heat"] .chat-line time > .left { position: absolute; clip-path: inset(50%); }
+  /* Here the time stands on the second line and would cut what the goals say. */
+  :is([data-layout="inline"], [data-layout="track"]) .chat-line[data-goals]:not([data-helper]) { time { display: none; } @media (hover: none) and (width < 760px) { .under { margin-inline-end: var(--space-24); } } }
+}

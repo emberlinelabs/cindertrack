@@ -1,0 +1,11 @@
+@layer screens {
+  .shown-page {
+    --surface-ground: var(--ground);
+    margin-block: calc(-1 * var(--space-4)) var(--space-12);
+
+    & > div:first-child { display: flex; align-items: center; gap: var(--space-4); }
+    /* without round corners: cut off at them, a frame of another process hears no press in Chrome */
+    & .surface-page { --height: 420px; margin-block-start: var(--space-8); border: 1px solid var(--line); background: var(--ground); }
+    &[data-tall] .surface-page { --height: 75dvh; }
+  }
+}

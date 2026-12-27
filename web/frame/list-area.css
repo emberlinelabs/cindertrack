@@ -1,0 +1,54 @@
+@layer screens {
+  .brand {
+    flex: none; width: 24px; height: 24px;
+  }
+  /* its room for a finger is unseen; the ring of focus stays close */
+  .brand-home {
+    position: relative; display: flex; align-items: center; gap: var(--space-4); min-width: 0; color: inherit;
+    &::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2) 0; }
+    @media (width < 760px) { > .brand { width: 1.75rem; height: 1.75rem; } }
+  }
+  .list {
+    > .bar {
+      .button:not([data-tool]) { background: var(--raised); border-color: var(--line); }
+      padding-inline: var(--space-12) var(--space-8); border-color: transparent;
+      > .brand-home:has(> strong) { flex: 1; }
+      strong { flex: 1; min-width: 0; margin-inline-start: var(--space-4); font-size: var(--size-read); font-weight: 600; line-height: 1.25rem; overflow: hidden; white-space: nowrap; }
+      &[data-tight="a little"] > .new-here .button { gap: var(--space-4); padding-inline: var(--space-4); }
+      &[data-tight="very"] {
+        > .new-here .button { width: var(--tall); padding: 0; > span { position: absolute; clip-path: inset(50%); } }
+      }
+      > :is(.find-here, .settings-here, .usage-here) { display: none; }
+    }
+    > .list-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+    > .whose { flex: none; padding: var(--space-6) var(--space-16); border-block-start: 1px solid var(--line); color: var(--soft); font-size: var(--size-small); overflow-wrap: anywhere; }
+    > .ways { display: flex; align-items: center; flex: none; gap: var(--space-2); padding: var(--space-6) var(--space-8); border-block-start: 1px solid var(--line); > .usage-here { margin-inline-end: auto; } }
+    .usage-here { flex: none; display: flex; }
+    > .thumb { display: none; }
+  }
+  .places { display: none; }
+
+  @media (width < 760px) {
+    .list {
+      > .bar {
+        padding-inline: var(--space-16) var(--space-8);
+        /* the way back stands first, where every page has it, and the logo at the end */
+        &:not(:has(> .brand-home > strong)) { padding-inline: var(--space-4) var(--side); > .brand-home { order: 1; margin-inline-start: auto; &::after { inset-inline: calc(-1 * var(--space-8)); } } }
+        > .new-here { display: none; }
+        > .settings-here { display: contents; }
+        > .usage-here { display: flex; }
+      }
+      /* on a phone they stand at the thumb and in the head */
+      > .ways { display: none; }
+      > .thumb {
+        display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--side) max(var(--safe-bottom), var(--space-16)); border-block-start: 1px solid var(--line);
+        > .find-field {
+          display: flex; flex: 1; align-items: center; gap: var(--space-8); min-width: 0; height: 2.75rem; padding-inline: var(--space-12); border-radius: var(--corner);
+          background: var(--ground); color: var(--faint); font-size: var(--size-read); text-align: start;
+          > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          &:active { background: var(--raised); }
+        }
+      }
+    }
+  }
+}

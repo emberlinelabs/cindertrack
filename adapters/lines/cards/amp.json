@@ -1,0 +1,99 @@
+{
+  "name": "amp",
+  "label": "Amp",
+  "speaks": "lines",
+  "untried": true,
+  "note": "The threads of Amp are kept on the servers of its maker.",
+  "program": ["amp"],
+  "version": ["version"],
+  "install": {"command": "curl -fsSL https://ampcode.com/install.sh | bash", "address": "https://ampcode.com/docs/cli"},
+  "signIn": {"command": "amp login", "keys": ["AMP_API_KEY"], "says": ["amp login"]},
+  "environment": {"AMP_SKIP_UPDATE_CHECK": "1"},
+  "begin": [
+    "--execute",
+    "--stream-json",
+    "--stream-json-thinking",
+    {"put": "permission"},
+    {"put": "model", "as": ["--model", "{}"]},
+    {"put": "effort", "as": ["--effort", "{}"]}
+  ],
+  "goOn": ["threads", "continue", {"put": "session"}, "--execute", "--stream-json", "--stream-json-thinking", {"put": "permission"}],
+  "session": "theirs",
+  "permissions": {"free": []},
+  "rules": [
+    {"when": {"type": "system", "subtype": "init"}, "then": "identity", "session": "session_id", "model": "model"},
+    {
+      "when": {"type": "assistant"},
+      "each": "message.content",
+      "is": {"type": "text"},
+      "parent": "parent_tool_use_id",
+      "then": "words",
+      "text": "text"
+    },
+    {
+      "when": {"type": "assistant"},
+      "each": "message.content",
+      "is": {"type": "thinking"},
+      "parent": "parent_tool_use_id",
+      "then": "thought",
+      "text": "thinking"
+    },
+    {
+      "when": {"type": "assistant"},
+      "each": "message.content",
+      "is": {"type": "tool_use"},
+      "parent": "parent_tool_use_id",
+      "then": "act",
+      "id": "id",
+      "name": "name",
+      "input": "input"
+    },
+    {
+      "when": {"type": "user"},
+      "each": "message.content",
+      "is": {"type": "tool_result"},
+      "parent": "parent_tool_use_id",
+      "then": "act-over",
+      "id": "tool_use_id",
+      "output": "content",
+      "failed": {"is_error": true}
+    },
+    {"when": {"type": "user"}, "each": "message.content", "is": {"type": "text"}, "then": "nothing"},
+    {
+      "when": {"type": "assistant", "message.usage": {"there": true}},
+      "then": "used",
+      "input": "message.usage.input_tokens",
+      "output": "message.usage.output_tokens",
+      "cacheRead": "message.usage.cache_read_input_tokens",
+      "cacheWritten": "message.usage.cache_creation_input_tokens"
+    },
+    {"when": {"type": "system", "subtype": ["error_max_turns", "error_during_execution"]}, "then": "said", "level": "warning", "text": "error"},
+    {"when": {"type": "system", "subtype": "subagent_finished"}, "then": "nothing"},
+    {"when": {"type": "result"}, "then": "over", "failed": {"is_error": true}, "error": "error"}
+  ],
+  "tools": {
+    "Bash": "execute",
+    "Read": "read",
+    "read": "read",
+    "create_file": "edit",
+    "edit_file": "edit",
+    "glob": "search",
+    "Grep": "search",
+    "web_search": "search",
+    "read_web_page": "fetch",
+    "Task": "think",
+    "todo_write": "todo"
+  },
+  "places": {
+    "person": {
+      "instructions": ["~/.config/amp/AGENTS.md", "~/.config/AGENTS.md"],
+      "skills": ["~/.config/agents/skills", "~/.agents/skills", "~/.config/amp/skills"],
+      "servers": {"file": "~/.config/amp/settings.json", "at": ["amp.mcpServers"]}
+    },
+    "project": {
+      "instructions": ["AGENTS.md"],
+      "skills": [".agents/skills", ".claude/skills"],
+      "servers": {"file": ".amp/settings.json", "at": ["amp.mcpServers"]}
+    }
+  }
+}

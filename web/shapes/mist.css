@@ -1,0 +1,192 @@
+/*
+ * AionUi: what one presses is a pill, what one chooses among is a pill in a tinted track, and what belongs together lies on one grey panel that has no
+ * edge and no lines in it. No shadow but the soft light round the box one writes in. Drawn after github.com/iOfficeAI/AionUi (Apache-2.0).
+ */
+@layer worn {
+  @scope ([data-shape="aion"]) to ([data-shape]) {
+    .button {
+      border-radius: var(--corner-pill); padding-inline: var(--space-16); font-weight: 400;
+      &[data-kind="main"] { font-weight: 500; }
+      &[data-kind="bare"] { padding-inline: var(--space-12); }
+      &[data-tool] { padding: 0; }
+    }
+
+    .switch > input {
+      width: 32px; height: 20px; padding: 3px; border: 0; background: var(--edge);
+      &::before { width: 14px; height: 14px; background: light-dark(var(--box), var(--ground)); }
+      &:checked { background: var(--soft); .switch[data-off] > & { background: color-mix(in oklab, var(--soft), var(--ground) 45%); } &::before { translate: 12px 0; background: var(--ground); } }
+      &:checked:dir(rtl)::before { translate: -12px 0; }
+    }
+
+    .field {
+      gap: var(--space-6);
+      > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); }
+      > span {
+        background: light-dark(var(--box), var(--ground)); transition: box-shadow var(--slide);
+        &:focus-within { box-shadow: var(--light); }
+      }
+    }
+
+    .notice { background: var(--wash); &[data-named] { border-color: transparent; } }
+    /* a tip is a small white card */
+    .tip { padding: var(--space-6) var(--space-10); background: var(--over); color: var(--ink); box-shadow: var(--over-shadow); font-weight: 400; }
+    .code { border-radius: var(--corner); }
+  }
+}
+
+@layer shapes {
+  @scope ([data-shape="aion"]) to ([data-shape]) {
+    /* at work: a dot in its own mist, that breathes slowly */
+    @media (forced-colors: none) {
+      :not(.track-stop, .goal-on-track header) > .mark[data-state="working"] {
+        background: radial-gradient(circle, var(--fire-text) 2.5px, color-mix(in oklab, var(--fire-text), transparent 70%) 3px 5.5px, transparent 6px);
+        @media (prefers-reduced-motion: no-preference) { animation: mark-breathes 1.6s ease-in-out infinite alternate; }
+        > * { display: none; }
+      }
+    }
+    :scope {
+      --corner-small: 5px; --corner: 8px; --corner-tray: 14px; --corner-sheet: 16px; --corner-box: 20px; --corner-pill: 99px;
+      --chosen: light-dark(var(--over), color-mix(in oklab, var(--lift), var(--ink) 12%));
+      --row-on: light-dark(var(--over), var(--lift));
+      --wash: light-dark(color-mix(in oklab, var(--ink), transparent 95%), color-mix(in oklab, var(--ink), transparent 93%));
+      --light: 0 2px 20px color-mix(in oklab, var(--fire-text), transparent 76%);
+      --over-shadow: 0 0 0 1px var(--line), 0 10px 32px var(--shade);
+      --box-shadow: none;
+      @media (width >= 760px) and (pointer: fine) { --tall: 2rem; --tool: 1.875rem; }
+      @media (width < 760px) { --row: 3.75rem; --row-rest: 3.5rem; --to-work: var(--space-10); }
+    }
+
+    /* the effort: a pill in a tinted track, as wide as the track is high and half again */
+    .effort-slider {
+      --knob: 24px; --knob-height: 16px; --knob-corner: var(--corner-pill); --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--over), var(--ink)); --rail: 16px; --rail-ground: var(--wash); --rail-in: color-mix(in oklab, var(--soft), transparent 65%); --stop-in: var(--ink);
+      @media (pointer: coarse) { --knob: 34px; --knob-height: 24px; --rail: 24px; }
+      /* the knob keeps within the track */
+      > .rail { --inset: 0px; }
+    }
+
+    /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
+    :is(
+      .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > .file, .act-row .made > button
+    ) {
+      border-color: transparent; background: var(--lift); box-shadow: none;
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--line-strong); } }
+    }
+    .usage-all, .cm-button, .key-row div > button, .list-order .over-of > button, .usage-gauge, .flow-log .acts > a { border-radius: var(--corner-pill); }
+
+    /* the fields that screens draw themselves, as the part is */
+    :where(
+      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+    ) {
+      border: 1px solid var(--edge); background-color: light-dark(var(--box), var(--ground));
+      &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; box-shadow: var(--light); }
+      &[aria-invalid] { border-color: var(--minus); }
+    }
+    .list-seek { --seek: light-dark(var(--box), var(--ground)); --seek-line: var(--edge); }
+    .find-field { border-color: transparent; &:active { background-color: var(--lift); } }
+    .ask-more textarea { border-radius: var(--corner); }
+    /* the strip of agents: a hairline between two, none beside the one that is on */
+    .choice:not([data-long], [data-pills]), .page-tabs, .surface-tabs > [role="tablist"] {
+      /* half of one row, so that two rows of it are a box and not a lens */
+      gap: var(--space-8); max-inline-size: 100%; padding: var(--space-2); border: 0; border-radius: calc(var(--tall) / 2); background: var(--lift);
+      > :is(label, a, button) {
+        position: relative; min-block-size: calc(var(--tall) - 2 * var(--space-2)); border-radius: var(--corner-pill);
+        > input { inset: calc(-1 * var(--space-2)); width: calc(100% + 2 * var(--space-2)); height: calc(100% + 2 * var(--space-2)); }
+        & + ::before { content: ""; position: absolute; inset-block: calc(50% - 0.4375rem); inset-inline-start: calc(-1 * var(--space-4)); width: 1px; background: var(--line-strong); }
+        &:is([aria-current], [aria-selected="true"], :has(:checked)) { background: var(--chosen); &::before, & + ::before { background: none; } &::after { content: none; } }
+      }
+      /* it may take two rows there, and a line at the start of the second would part nothing */
+      @media (width < 760px) { gap: var(--space-2); > * + ::before { display: none; } }
+      @media (width < 760px), (pointer: coarse) { > :is(a, button) { min-block-size: 44px; } }
+    }
+    .surface-tabs > [role="tablist"] { inline-size: fit-content; > button { padding-inline: var(--space-12); } }
+
+    /* what one writes in, with its tools in round grey spots */
+    .composer {
+      transition: box-shadow var(--slide), border-color var(--slide);
+      &:not([data-over], :has(> .top textarea:focus)) { border-color: var(--line-strong); }
+      &:has(> .top textarea:focus) { box-shadow: var(--light); }
+      > .set {
+        @media (width >= 760px) { gap: var(--space-6); padding-inline: var(--space-12); padding-block-end: var(--space-12); }
+        @media (width < 760px) { gap: var(--space-2); padding-inline: var(--space-4); .pick { padding-inline: var(--space-6); } }
+        .button:not(.over *, dialog *, [aria-expanded="true"]) { background: var(--wash); @media (hover: hover) { &:hover { background: var(--lift); } } }
+      }
+      .queue li + li::before { content: none; }
+      .send:disabled { background: var(--lift); box-shadow: none; }
+      > .place { margin: 0; padding: var(--space-4) var(--space-12); border: 0; border-start-start-radius: var(--corner-box); border-start-end-radius: var(--corner-box); background: var(--wash); }
+    }
+
+    /* what was asked: a bubble whose corner is sharp where it was said */
+    .head-words h2, .said-words { border-radius: var(--corner); border-start-end-radius: 0; }
+
+    /* a request: what it is about in a pit with a hairline; what one chooses from is one list */
+    .ask-card {
+      border-color: var(--fire-text); box-shadow: var(--light); &:focus { outline: 1px solid var(--fire-text); }
+      .what { border: 1px solid var(--line); border-radius: var(--corner); background: var(--wash); }
+      .answers .button { padding-inline: var(--space-12); }
+      .instead { padding-inline: var(--space-12); border-color: var(--edge); border-radius: var(--corner-pill); background: none; }
+    }
+    .question .options { overflow: clip; border: 1px solid var(--line); border-radius: var(--corner); button { padding: var(--space-8) var(--space-12); border-radius: 0; outline-offset: -2px; } }
+
+    /* what an agent ran lies on a grey spot, and what opens from it on one grey panel without a line */
+    [data-row]:not([data-in-run]) > .act-row > .act-line {
+      width: fit-content; max-width: 100%; margin: var(--space-2) 0; padding-inline: var(--space-12); background: var(--raised);
+      @media (hover: hover) { &:hover { background: var(--lift); } }
+      &:active { background: var(--line-strong); }
+    }
+    .transcript [data-in-run] > * {
+      isolation: isolate; padding-inline: calc(var(--inset, 0px) + var(--space-20)) var(--space-20);
+      &::before { z-index: -1; inset-inline: var(--inset, 0px) 0; border: 0; background: var(--raised); }
+      @media (hover: hover) { > .act-line:hover { background: var(--lift); } }
+      > .act-line:active { background: var(--line-strong); }
+    }
+    /* the ring of the focus lies over the ground of the next one */
+    [data-in-run] > .act-row { display: flow-root; &:has(> :focus-visible) { z-index: 1; } }
+    .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); padding-block-start: var(--space-8); &::before { border-start-start-radius: var(--corner-tray); border-start-end-radius: var(--corner-tray); } }
+    .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); padding-block-end: var(--space-8); &::before { border-end-start-radius: var(--corner-tray); border-end-end-radius: var(--corner-tray); } }
+
+    /* a card is white, with one hairline, and its head is no other ground */
+    .turn-files, .background, .goal-files { background: var(--box); > :is(header, h3) { background: none; } .goal-file:not([open]) > summary:not(:hover, :active) { background: var(--box); } }
+    .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--box); border-color: var(--line); }
+    @media (width >= 760px) { .talk-foot > .land-bar { background: var(--box); } }
+    [data-kind="head"] > .head-words { border-color: var(--line-strong); }
+
+    /* less round than a card; `beside` has them without corners, so only the name is another here */
+    .chat-line { --corner-tray: var(--corner); &[data-on] { background-color: var(--row-on); box-shadow: none; } }
+    .tabs, .window-tabs, .model-sheet .column { --corner: var(--corner-pill); }
+    .model-sheet [role="tab"][aria-selected="true"] { box-shadow: none; }
+    .hello-folder:has(:checked) { background: var(--wash); }
+    .plan-periods tr[data-on] { background: var(--lift); }
+    .plan-plot .here { fill: var(--lift); }
+
+    /* what belongs together lies on one panel, parted by room and not by lines */
+    .leaf-part, .schedule-lines, .schedule-form > .leaf-line, .keys-table dl, .figures > div, .goal-row[data-open], .plan-card, .folder-picker, .hello-how, .agent-sign-in > div { border: 0; border-radius: var(--corner-sheet); background: var(--raised); }
+    /* where the reader brings their own colours a ground is painted away */
+    @media (forced-colors: active) { .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: 1px solid; } }
+    .leaf { --leaf-width: 688px; }
+    .leaf-part { margin-block-start: var(--space-16); > header { border: 0; } }
+    .leaf-part, .schedule-lines, .schedule-form > .leaf-line, .keys-table dl { padding: var(--space-8) var(--space-20); }
+    @media (width < 760px) { .leaf-part { margin-inline: calc(-1 * var(--space-8)); padding-inline: var(--space-12); } }
+    .leaf-line, .leaf-switch, .leaf-sum, .skill, .provider, .schedule-lines > *, .keys-table dl > div, .space-piece, .space > .fold, .desk-switch, .hook, .tools-of > li, .asked-of-you > li, .runs > li,
+    .goal-body > .goal-proofs[data-proven], .goal-proofs[data-proven] li:nth-child(n), .goal-decided li:nth-child(n), .plan-windows { border-color: transparent; }
+    /* what stays there while rows pass under it has the ground of the panel */
+    .leaf-part :is(.seen thead th, .one-text-bar) { background: var(--raised); }
+    /* what is `raised` on a sheet is one step further up on a panel */
+    :is(.leaf-part, .schedule-lines) :is([data-found], .level:has(:checked), .stepper) { background: var(--lift); }
+    .leaf-part [data-found] { box-shadow: 0 0 0 var(--space-8) var(--lift); }
+    .stepper { border-radius: var(--corner-pill); }
+    .level { border-color: transparent; border-radius: var(--corner); @media (hover: hover) { &:hover { background: var(--lift); } } }
+    :is(.schedule-prompt, .leaf-area, .lines, .sign-in > form) > label, .env-args > span { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); }
+    .chat-goals { --state: 112px; }
+    .goal-group[data-group="needsYou"] {
+      border-color: transparent;
+      .goal-row:not([data-open]) {
+        margin-block-end: var(--space-12); margin-inline: min(var(--inset), var(--space-8)); padding-block: var(--space-6); padding-inline: max(0px, var(--space-16) - var(--inset)); border-radius: var(--corner-sheet); background: var(--raised);
+        .goal-row-line { background: none; }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+@layer screens {
+  .attachments {
+    display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-12); padding-block-end: var(--space-2);
+    > li { display: flex; align-items: center; gap: var(--space-6); min-width: 0; max-width: 100%; min-height: var(--tall); }
+    > li > .lucide { color: var(--faint); }
+    a { display: block; border-radius: var(--corner); }
+    img { display: block; width: 2.5rem; height: 2.5rem; border-radius: var(--corner); background: var(--low); object-fit: cover; @media (pointer: coarse) { width: 44px; height: 44px; } }
+    .name { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { color: var(--faint); font-size: var(--size-small); white-space: nowrap; }
+    > [data-state]:not([data-state="going"]) small { color: var(--minus); }
+  }
+  .left-out { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); }
+}

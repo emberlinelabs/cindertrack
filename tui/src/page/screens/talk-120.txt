@@ -1,0 +1,34 @@
+ ^K Find or do        ^N New chat    Mend the tests                                                        kite  Claude
+
+ Awaiting decision  1                Mend the tests of the kite page                                              hh:mm
+ ? Push the kites           3 min
+   kite  run git push?             ▸ Worked for 58 s                                                              hh:mm
+
+ Running  1                          All 49 tests pass now. The wind was read as text:
+ ╼ Captions for every kit… 12 min
+   kite  reads sled.svg              Wind     Before  Now
+                                     ───────────────────────
+ Recent  3                           calm 风  failed  passes
+   Mend the tests  kite     4 min
+   עפיפונים לכל הילדים  kite  3 h     const wind = Number(row.wind);
+   凧の説明を書く、とても長…  3 h
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                  ──────────────────────────────────────────────────────────────────────────────────────
+                                   › Message Claude…
+                                     opus  Medium  Ask first
+ ⏎ Send   ^J New line   / commands   @ files   ⇥ Chats   ^K find or do   F1 Keyboard shortcuts

@@ -1,0 +1,15 @@
+@layer screens {
+  .steps-row {
+    & ol { padding-block: var(--space-2) var(--space-10); }
+    & li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: baseline; padding-block: var(--space-2); color: var(--soft); font-size: var(--size-app); }
+    & li > svg { align-self: center; justify-self: center; color: var(--faint); }
+    & li > i { align-self: center; justify-self: center; width: 9px; height: 9px; border: 1.25px solid var(--edge); border-radius: 50%; }
+    & small { color: var(--faint); font-size: var(--size-small); }
+    & [data-state="done"] { color: var(--faint); }
+    & [data-state="doing"] { color: var(--ink); font-weight: 500; }
+    & [data-state="doing"] > i { border-color: var(--fire-text); background: var(--fire-text); }
+    & [data-state="dropped"] { color: var(--faint); }
+    & [data-state="dropped"] > i { border-style: dashed; }
+    & [data-state="dropped"] > span { text-decoration: line-through; }
+  }
+}

@@ -1,0 +1,71 @@
+@layer screens {
+  /* as a person has it for chats alone (settings, Look) */
+  [data-talk-size="small"] .transcript { --size-read: calc(var(--read-is) * 0.9334); --size-app: calc(var(--app-is) * 0.9334); }
+  [data-talk-size="large"] .transcript { --size-read: calc(var(--read-is) * 1.1334); --size-app: calc(var(--app-is) * 1.1334); }
+  [data-talk-space="tight"] .transcript { --lead-read: calc(var(--lead-is) * 0.9); }
+  [data-talk-space="loose"] .transcript { --lead-read: calc(var(--lead-is) * 1.15); }
+  /* the box stands under the talk, as wide as it */
+  [data-talk-width="narrow"] { --talk: 600px; }
+  [data-talk-width="wide"] { --talk: 1040px; }
+
+  .transcript {
+    position: relative; container: talk-read / size; flex: 1; min-height: 0; min-width: 0;
+    /* its column is a good line already, in whatever face: words end where the code and the tables under them do */
+    --measure: 100%;
+
+    & > .page {
+      /* what stays at the top is over its own rows only, never over what lies upon the page */
+      isolation: isolate;
+      position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: clip; overflow-anchor: none; overscroll-behavior: contain;
+      /* A talk grows from the message box up: what is asked stands right under its reason, and the empty room is where nothing is missed. */
+      > * { flex: none; }
+      > :first-child { margin-block-start: auto; }
+      /* it is the whole of what one reads: a quieter ring says enough */
+      &:focus-visible { outline: 2px solid var(--edge); outline-offset: -2px; border-radius: 0; }
+      /* What goes under the head of a phone fades away and is not cut through its letters. It takes no room, so that no row stands elsewhere for it. */
+      @media (width < 760px) {
+        &::before { content: ""; position: sticky; inset-block-start: 0; z-index: 1; flex: none; height: var(--space-24); margin-block-end: calc(-1 * var(--space-24)); background: linear-gradient(var(--ground), transparent); pointer-events: none; }
+      }
+    }
+    & [data-row] { display: flow-root; max-width: calc(var(--talk) - 2 * var(--side)); margin-inline: auto; width: calc(100% - 2 * var(--side)); }
+    /* what the keyboard goes to is not to stand under it; as a margin of the rows, for with a padding of the page the head itself would count as out of view */
+    & [data-row]:not([data-kind="head"]) :is(a, button, pre) { scroll-margin-block: 112px var(--space-24); }
+    & article { view-timeline: --turn; }
+    & :is([data-kind="words"], [data-kind="thought"]) { padding-block: var(--space-6); }
+    /* never by `+` or `:has(+ …)`: only the rows in view are in the page, and a row must be as high without its neighbours */
+    & :is([data-kind="words"], [data-kind="thought"]):is([data-after="fold"], [data-after="head"]) { padding-block-start: var(--space-4); }
+    & [data-on-way] { color: var(--soft); }
+    /* what was done belongs to the words that announced it, yet is not read as one more line of them, and the next words begin anew */
+    & :is([data-kind="words"], [data-kind="thought"]):is([data-before="run"], [data-before="act"]) { padding-block-end: var(--to-work, var(--space-4)); }
+    & :is([data-kind="words"], [data-kind="thought"]):is([data-after="run"], [data-after="act"]) { padding-block-start: var(--space-12); }
+    & [data-depth] { --step: var(--space-24); --in: var(--step); padding-inline-start: var(--in); @media (width < 760px) { --step: var(--space-12); } }
+    & [data-depth="2"] { --in: calc(2 * var(--step)); }
+    & [data-depth="3"] { --in: calc(3 * var(--step)); }
+    & [data-depth="4"] { --in: calc(4 * var(--step)); }
+    & [data-depth="5"] { --in: calc(5 * var(--step)); }
+    /* each of a group, also what was allowed between its acts, stands under the words of its line, and hangs on a line under its sign */
+    & [data-in-run] > * {
+      position: relative; padding-inline-start: var(--space-24);
+      &::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 7.5px; border-inline-start: 1px solid var(--line-strong); }
+    }
+    & [data-kind="tools"] { padding-block-end: var(--space-16); }
+
+    & .older { min-height: 1px; color: var(--faint); font-size: var(--size-small); text-align: center; }
+    & .older > * { padding-block: var(--space-12); }
+    & .last { padding-block-end: var(--space-20); }
+
+    & > .to-end { position: absolute; inset-block-end: var(--space-12); inset-inline: 0; display: grid; justify-items: center; pointer-events: none; }
+    & > .to-end > * { pointer-events: auto; box-shadow: var(--over-shadow); background: var(--over); }
+
+    & .blank { display: grid; align-content: center; gap: var(--space-4); min-height: 50cqh; }
+    & .blank h2 { font-size: var(--size-read); text-wrap: balance; }
+    & .blank p { color: var(--faint); max-width: 52ch; text-wrap: pretty; }
+
+    & .ghost { max-width: calc(var(--talk) - 2 * var(--side)); margin-inline: auto; width: calc(100% - 2 * var(--side)); padding-block-start: var(--space-20); }
+    & .ghost i { display: block; height: 10px; border-radius: 3px; background: var(--raised); margin-block-end: var(--space-16); width: 86%; }
+    & .ghost i:nth-child(3n + 1) { width: 92%; }
+    & .ghost i:nth-child(4n + 2) { width: 38%; }
+    & .ghost i:nth-child(5n + 3) { width: 64%; }
+    & .ghost i:nth-child(2) { width: 24%; margin-block-end: var(--space-36); }
+  }
+}

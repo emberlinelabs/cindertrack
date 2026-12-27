@@ -1,0 +1,10 @@
+@layer screens {
+  .diagram {
+    margin-block-end: var(--space-12);
+    /* in its own size, for its letters are to be read; what is wider is pushed along, or opened large */
+    > .drawn { width: fit-content; max-width: 100%; overflow: auto hidden; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: var(--corner); > button { display: block; } img { display: block; max-width: none; } }
+    > .button { margin-inline-start: calc(-1 * var(--space-8)); }
+    > p { color: var(--faint); font-size: var(--size-small); }
+    > .code { margin-block-end: 0; }
+  }
+}

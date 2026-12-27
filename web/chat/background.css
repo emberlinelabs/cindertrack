@@ -1,0 +1,70 @@
+@layer screens {
+  .background {
+    margin-block-start: var(--space-12); border: 1px solid var(--line); border-radius: var(--corner-tray); overflow: clip; font-size: var(--size-app); line-height: var(--lead-app);
+
+    & time { flex: none; color: var(--faint); font-size: var(--size-small); }
+    & .sign { display: grid; flex: none; place-items: center; color: var(--faint); > svg { width: 14px; height: 14px; } }
+
+    > header {
+      display: flex; align-items: center; gap: var(--space-4); min-height: 2.75rem; padding-inline-end: var(--space-6); background: var(--raised);
+      > p { flex: 1; min-width: 0; padding-inline-start: var(--space-12); font-weight: 500; &:empty { position: absolute; } }
+    }
+    > header > .unfold {
+      display: flex; flex: 1; align-items: center; gap: var(--space-10); min-width: 0; min-height: 2.75rem; padding-inline: var(--space-10) var(--space-6); text-align: start; outline-offset: -2px;
+      > b { min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+      > .waits { flex: none; color: var(--fire-text); }
+      > svg { flex: none; color: var(--faint); transition: rotate var(--open) var(--ease-out); }
+      &[aria-expanded="true"] > svg { rotate: 180deg; }
+      @media (hover: hover) { &:hover > :is(time, svg) { color: var(--ink); } }
+    }
+    & .kinds {
+      display: flex; flex: none; gap: var(--space-6);
+      > .sign { width: 24px; height: 24px; border: 1px solid var(--line); border-radius: var(--corner); background: var(--ground); color: var(--soft); }
+    }
+
+    > .body {
+      display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--slide) var(--ease-out), opacity var(--slide) var(--ease-out);
+      > ul { min-height: 0; overflow: hidden; padding-block: var(--space-4); }
+    }
+    > header + .body {
+      border-block-start: 1px solid var(--line); &[data-glides] { @starting-style { grid-template-rows: 0fr; opacity: 0; } }
+      /* many are not to push the talk out of sight; at their end the talk goes on scrolling */
+      > ul { max-height: 40dvh; overflow-y: auto; }
+    }
+
+    & li {
+      /* under the helper it works for: its mark stands where that one's name begins */
+      --step: var(--space-24); --from: calc(var(--space-16) + var(--in, 0px)); padding-inline-end: var(--space-6);
+      @media (width < 760px) { --step: var(--space-12); }
+      /* the rows of the talk go in by a padding of their own */
+      &[data-depth] { --in: var(--step); padding-inline-start: 0; }
+      &[data-depth="2"] { --in: calc(2 * var(--step)); }
+      &[data-depth="3"] { --in: calc(3 * var(--step)); }
+      &[data-depth="4"] { --in: calc(4 * var(--step)); }
+      > .helper-row > .line { min-height: 2.25rem; }
+      @media (hover: hover) { &:hover { background: var(--low-hover); } }
+    }
+    & .going {
+      display: flex; align-items: center; gap: var(--space-4); min-height: 2.25rem; padding-inline-start: var(--from);
+      > .sign { width: 16px; margin-inline-end: var(--space-4); }
+      .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      /* with nothing to stop, the time ends where that word ends in the rows beside it */
+      > time:last-child { margin-inline-end: var(--space-8); }
+    }
+    /* what stops them stands in one column, also beside rows that open */
+    > .body:has(.helper-row .unfold) li:not(:has(.unfold)) { padding-inline-end: calc(var(--space-6) + var(--tool) + var(--space-4)); }
+
+    @media (prefers-reduced-motion: reduce) { > .body, > header > .unfold > svg { transition: none; } }
+  }
+  @media (width < 760px) {
+    /* the words need the room: the marks stand before the lines */
+    .background .kinds, .background .waits + time { display: none; }
+    /* its signs stand under those of the lines of work, and one alone needs no more than its own height */
+    .background { li { --from: calc(var(--space-10) + var(--in, 0px)); } > .body > ul:has(> :only-child) { padding-block: 0; } }
+  }
+  @media (width < 760px), (pointer: coarse) {
+    /* room round buttons as high as a finger */
+    .background > header, .background > header > .unfold { min-height: 3.25rem; }
+    .background .going, .background .helper-row > .line { min-height: 44px; }
+  }
+}

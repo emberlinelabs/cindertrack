@@ -1,0 +1,10 @@
+node_modules/
+dist/
+THIRD-PARTY-NOTICES
+*.tgz
+.DS_Store
+.worktrees/
+# Codex writes one wherever `codex cloud` runs, with the id of the account in it.
+error.log
+# And `gh` its own, with an id of the device in it.
+.local/

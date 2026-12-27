@@ -1,0 +1,84 @@
+/*
+ * The colours the shapes were drawn in (`../shapes/`), as palettes of the same names: they go with every shape, and come only when somebody wears or
+ * looks at one (`frame/shape.ts`), or the first page would pay for all of them. For the rest they are as those in palettes.css.
+ * They come after the page, but may stand before it in the document: in `base`, the layer above `theme`, they win all the same.
+ */
+/* The face assistant-ui is set in: read only when its colours are worn and nobody chose another. */
+@font-face { font-family: "Public Sans"; src: url("./fonts/public-sans-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Public Sans"; src: url("./fonts/public-sans-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Public Sans"; src: url("./fonts/public-sans-vietnamese.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+
+@layer base {
+  /* The colours affectUI is drawn in: grey with a breath of blue, black or white to press, blue for what runs. */
+  [data-palette="affect"] {
+    --low: light-dark(oklch(0.9677 0.0027 286.4), oklch(0.1693 0.0041 286)); --lower: light-dark(oklch(0.9439 0.004 286.3), oklch(0.1452 0.0021 286.1)); --ground: light-dark(oklch(1 0 0), oklch(0.2011 0.0039 286)); --raised: light-dark(oklch(0.9701 0.0017 286.3), oklch(0.2273 0.0038 286.1)); --lift: light-dark(oklch(0.9409 0.004 286.3), oklch(0.2821 0.0054 286)); --box: light-dark(oklch(1 0 0), oklch(0.2273 0.0038 286.1)); --over: light-dark(oklch(1 0 0), oklch(0.249 0.0056 286));
+    --line: light-dark(oklch(0.9261 0.0054 286.3), oklch(0.2903 0.0054 286.1)); --edge: light-dark(oklch(0.6223 0.0104 286.1), oklch(0.5575 0.0092 286.1)); --ink: light-dark(oklch(0.2401 0.0038 286.1), oklch(0.9467 0.0027 286.3)); --soft: light-dark(oklch(0.3657 0.0085 286), oklch(0.856 0.0068 286.3)); --faint: light-dark(oklch(0.5021 0.011 286), oklch(0.7176 0.01 286.1));
+    --fire: light-dark(oklch(0.2401 0.0038 286.1), oklch(0.9467 0.0027 286.3)); --fire-text: light-dark(oklch(0.509 0.1843 257.5), oklch(0.7333 0.1453 246)); --on-fire: light-dark(oklch(1 0 0), oklch(0.2011 0.0039 286)); --tip: light-dark(oklch(0.6487 0.1918 251.6), oklch(0.9327 0.0348 244.2)); --cord: light-dark(oklch(0.7755 0.1069 247.8), oklch(0.527 0.144 252.9));
+    --plus: light-dark(oklch(0.4903 0.1035 160.3), oklch(0.7984 0.1337 161.4)); --plus-row: light-dark(oklch(0.9401 0.0215 163.1), oklch(0.2499 0.0285 164.4)); --plus-word: light-dark(oklch(0.901 0.0448 161.7), oklch(0.3581 0.0563 162.6));
+    --minus: light-dark(oklch(0.5067 0.1914 12.5), oklch(0.745 0.1554 9.7)); --minus-row: light-dark(oklch(0.9497 0.0206 358.7), oklch(0.2287 0.0366 5.7)); --minus-word: light-dark(oklch(0.9182 0.046 359.2), oklch(0.3317 0.0782 6.7));
+    --code-key: light-dark(oklch(0.5054 0.2045 292.9), oklch(0.789 0.1244 298.9)); --code-val: light-dark(oklch(0.4878 0.1035 160.3), oklch(0.8311 0.1032 155.5)); --code-num: light-dark(oklch(0.4968 0.1631 256.5), oklch(0.7852 0.1111 244.5)); --code-fn: light-dark(oklch(0.2401 0.0038 286.1), oklch(0.9467 0.0027 286.3)); --code-type: light-dark(oklch(0.4921 0.1007 86.4), oklch(0.8506 0.1303 86.7));
+    --shade: light-dark(oklch(0.24 0.015 55 / 0.16), oklch(0 0 0 / 0.55));
+  }
+  /* The colours assistant-ui is drawn in. */
+  [data-palette="assistant"] {
+    --theme-app: "Public Sans",;
+    --low: light-dark(oklch(0.965 0.004 106), oklch(0.135 0.003 106)); --lower: light-dark(oklch(0.945 0.004 106), oklch(0.115 0.003 106)); --ground: light-dark(oklch(0.992 0.002 106), oklch(0.17 0.003 106)); --raised: light-dark(oklch(0.962 0.004 106), oklch(0.215 0.003 106)); --lift: light-dark(oklch(0.935 0.005 106), oklch(0.275 0.004 106)); --box: light-dark(oklch(0.992 0.002 106), oklch(0.215 0.003 106)); --over: light-dark(oklch(0.992 0.002 106), oklch(0.215 0.003 106));
+    --line: light-dark(oklch(0.91 0.005 106), oklch(0.265 0.004 106)); --edge: light-dark(oklch(0.6 0.006 106), oklch(0.556 0.004 106)); --ink: light-dark(oklch(0.145 0.006 106), oklch(0.985 0.002 106)); --soft: light-dark(oklch(0.36 0.007 106), oklch(0.84 0.004 106)); --faint: light-dark(oklch(0.495 0.007 106), oklch(0.708 0.004 106));
+    --fire: light-dark(oklch(0.145 0.006 106), oklch(0.985 0.002 106)); --fire-text: light-dark(oklch(0.49 0.125 55), oklch(0.828 0.165 84.429)); --on-fire: light-dark(oklch(0.992 0.002 106), oklch(0.17 0.003 106)); --tip: light-dark(oklch(0.546 0.215 262.881), oklch(0.932 0.032 255.585)); --cord: light-dark(oklch(0.707 0.165 254.624), oklch(0.562 0.2 259.8));
+    --plus: light-dark(oklch(0.49 0.115 163.225), oklch(0.765 0.165 163.223)); --plus-row: light-dark(oklch(0.932 0.028 163), oklch(0.243 0.036 163)); --plus-word: light-dark(oklch(0.893 0.052 163), oklch(0.35 0.07 163));
+    --minus: light-dark(oklch(0.505 0.2 27.325), oklch(0.73 0.17 22.216)); --minus-row: light-dark(oklch(0.953 0.019 15), oklch(0.24 0.045 22)); --minus-word: light-dark(oklch(0.917 0.048 10), oklch(0.345 0.09 22));
+    --code-key: light-dark(oklch(0.4914 0.1907 293.4), oklch(0.789 0.1244 298.9)); --code-val: light-dark(oklch(0.478 0.1035 160.3), oklch(0.8311 0.1032 155.5)); --code-num: light-dark(oklch(0.488 0.18 259.8), oklch(0.809 0.105 251.813)); --code-fn: light-dark(oklch(0.145 0.006 106), oklch(0.985 0.002 106)); --code-type: light-dark(oklch(0.4921 0.1007 86.4), oklch(0.8506 0.1303 86.7));
+    --shade: light-dark(oklch(0.24 0.015 55 / 0.16), oklch(0 0 0 / 0.55));
+  }
+  /* The colours Kokonut UI is drawn in. */
+  [data-palette="kokonut"] {
+    --low: light-dark(oklch(0.967 0.001 286), oklch(0.103 0.004 286)); --lower: light-dark(oklch(0.945 0.002 286), oklch(0.06 0.003 286)); --ground: light-dark(oklch(1 0 0), oklch(0.141 0.005 286)); --raised: light-dark(oklch(0.967 0.001 286), oklch(0.21 0.006 286)); --lift: light-dark(oklch(0.92 0.004 286), oklch(0.274 0.006 286)); --box: light-dark(oklch(1 0 0), oklch(0.21 0.006 286)); --over: light-dark(oklch(1 0 0), oklch(0.21 0.006 286));
+    --line: light-dark(oklch(0.92 0.004 286), oklch(0.274 0.006 286)); --edge: light-dark(oklch(0.6 0.016 286), oklch(0.575 0.016 286)); --ink: light-dark(oklch(0.21 0.006 286), oklch(0.967 0.001 286)); --soft: light-dark(oklch(0.4 0.015 286), oklch(0.871 0.006 286)); --faint: light-dark(oklch(0.5 0.016 286), oklch(0.725 0.015 286));
+    --fire: light-dark(oklch(0.21 0.006 286), oklch(1 0 0)); --fire-text: light-dark(oklch(0.5 0.165 40), oklch(0.75 0.183 56)); --on-fire: light-dark(oklch(1 0 0), oklch(0.21 0.006 286)); --tip: light-dark(oklch(0.596 0.145 163), oklch(0.905 0.093 164)); --cord: light-dark(oklch(0.765 0.177 163), oklch(0.52 0.125 163));
+    --plus: light-dark(oklch(0.49 0.113 165), oklch(0.8 0.155 163)); --plus-row: light-dark(oklch(0.94 0.0215 163), oklch(0.25 0.0285 164)); --plus-word: light-dark(oklch(0.901 0.0448 162), oklch(0.358 0.0563 163));
+    --minus: light-dark(oklch(0.514 0.2 13), oklch(0.73 0.175 13)); --minus-row: light-dark(oklch(0.95 0.0206 359), oklch(0.2287 0.0366 6)); --minus-word: light-dark(oklch(0.918 0.046 359), oklch(0.332 0.0782 7));
+    --code-key: light-dark(oklch(0.491 0.23 293), oklch(0.76 0.15 293)); --code-val: light-dark(oklch(0.478 0.11 165), oklch(0.8 0.15 163)); --code-num: light-dark(oklch(0.49 0.12 240), oklch(0.79 0.125 232)); --code-fn: light-dark(oklch(0.488 0.2 264), oklch(0.76 0.13 255)); --code-type: light-dark(oklch(0.473 0.13 46), oklch(0.837 0.128 66));
+    --shade: light-dark(oklch(0 0 0 / 0.16), oklch(0 0 0 / 0.7));
+  }
+  /* The colours shadcn/ui is drawn in. */
+  [data-palette="shadcn"] {
+    --low: light-dark(oklch(0.985 0 0), oklch(0.2046 0 0)); --lower: light-dark(oklch(0.9702 0 0), oklch(0.235 0 0)); --ground: light-dark(oklch(1 0 0), oklch(0.1448 0 0)); --raised: light-dark(oklch(0.9702 0 0), oklch(0.2686 0 0)); --lift: light-dark(oklch(0.94 0 0), oklch(0.31 0 0)); --box: light-dark(oklch(1 0 0), oklch(0.2046 0 0)); --over: light-dark(oklch(1 0 0), oklch(0.2046 0 0));
+    --line: light-dark(oklch(0.9219 0 0), oklch(0.29 0 0)); --edge: light-dark(oklch(0.6234 0 0), oklch(0.5555 0 0)); --ink: light-dark(oklch(0.1448 0 0), oklch(0.9851 0 0)); --soft: light-dark(oklch(0.3522 0 0), oklch(0.8396 0 0)); --faint: light-dark(oklch(0.51 0 0), oklch(0.7155 0 0));
+    --fire: light-dark(oklch(0.2046 0 0), oklch(0.9219 0 0)); --fire-text: light-dark(oklch(0.1448 0 0), oklch(0.9851 0 0)); --on-fire: light-dark(oklch(0.9851 0 0), oklch(0.2046 0 0)); --tip: light-dark(oklch(0.2 0 0), oklch(1 0 0)); --cord: light-dark(oklch(0.74 0 0), oklch(0.52 0 0));
+    --plus: light-dark(oklch(0.4903 0.1035 160.3), oklch(0.7984 0.1337 161.4)); --plus-row: light-dark(oklch(0.9401 0.0215 163.1), oklch(0.2499 0.0285 164.4)); --plus-word: light-dark(oklch(0.901 0.0448 161.7), oklch(0.3581 0.0563 162.6));
+    --minus: light-dark(oklch(0.52 0.205 27.3), oklch(0.735 0.16 22.2)); --minus-row: light-dark(oklch(0.9497 0.0206 358.7), oklch(0.2287 0.0366 5.7)); --minus-word: light-dark(oklch(0.9182 0.046 359.2), oklch(0.3317 0.0782 6.7));
+    --code-key: light-dark(oklch(0.4914 0.1907 293.4), oklch(0.789 0.1244 298.9)); --code-val: light-dark(oklch(0.4878 0.1035 160.3), oklch(0.8311 0.1032 155.5)); --code-num: light-dark(oklch(0.4895 0.107 239.4), oklch(0.8192 0.0953 225.8)); --code-fn: light-dark(oklch(0.1448 0 0), oklch(0.9851 0 0)); --code-type: light-dark(oklch(0.4921 0.1007 86.4), oklch(0.8506 0.1303 86.7));
+    --shade: light-dark(oklch(0 0 0 / 0.16), oklch(0 0 0 / 0.55));
+  }
+  /* The colours Cult UI is drawn in: its greys have no hue, and what is loud or runs has one of its halo, magenta, violet and cyan. */
+  [data-palette="cult"] {
+    --low: light-dark(oklch(0.97 0 0), oklch(0.1149 0 0)); --lower: light-dark(oklch(0.9452 0 0), oklch(0.0929 0 0)); --ground: light-dark(oklch(1 0 0), oklch(0.1448 0 0)); --raised: light-dark(oklch(0.97 0 0), oklch(0.205 0 0)); --lift: light-dark(oklch(0.94 0 0), oklch(0.269 0 0)); --box: light-dark(oklch(1 0 0), oklch(0.18 0 0)); --over: light-dark(oklch(1 0 0), oklch(0.205 0 0));
+    --line: light-dark(oklch(0.922 0 0), oklch(0.2535 0 0)); --edge: light-dark(oklch(0.6234 0 0), oklch(0.556 0 0)); --ink: light-dark(oklch(0.205 0 0), oklch(0.95 0 0)); --soft: light-dark(oklch(0.371 0 0), oklch(0.8396 0 0)); --faint: light-dark(oklch(0.5 0 0), oklch(0.715 0 0));
+    --fire: light-dark(oklch(0.205 0 0), oklch(0.95 0 0)); --fire-text: light-dark(oklch(0.52 0.21 335), oklch(0.77 0.165 335)); --on-fire: light-dark(oklch(0.985 0 0), oklch(0.205 0 0)); --tip: light-dark(oklch(0.62 0.17 250), oklch(0.95 0.045 222)); --cord: light-dark(oklch(0.77 0.115 290), oklch(0.52 0.185 290));
+    --plus: light-dark(oklch(0.49 0.105 165), oklch(0.765 0.16 163)); --plus-row: light-dark(oklch(0.9401 0.0215 163.1), oklch(0.2499 0.0285 164.4)); --plus-word: light-dark(oklch(0.901 0.0448 161.7), oklch(0.3581 0.0563 162.6));
+    --minus: light-dark(oklch(0.535 0.215 27.3), oklch(0.725 0.18 22.2)); --minus-row: light-dark(oklch(0.9497 0.0206 4), oklch(0.2287 0.0366 12)); --minus-word: light-dark(oklch(0.9182 0.046 359.2), oklch(0.3317 0.0782 16));
+    --code-key: light-dark(oklch(0.5 0.21 308), oklch(0.78 0.145 312)); --code-val: light-dark(oklch(0.4878 0.1035 163), oklch(0.8311 0.12 163)); --code-num: light-dark(oklch(0.49 0.105 232), oklch(0.82 0.125 222)); --code-fn: light-dark(oklch(0.205 0 0), oklch(0.95 0 0)); --code-type: light-dark(oklch(0.49 0.105 80), oklch(0.86 0.15 90));
+    --shade: light-dark(oklch(0.205 0 0 / 0.16), oklch(0 0 0 / 0.6));
+  }
+  /* The colours Pierre is drawn in. */
+  [data-palette="pierre"] {
+    --low: light-dark(oklch(0.9702 0 0), oklch(0.1917 0 0)); --lower: light-dark(oklch(0.9431 0 0), oklch(0.1689 0 0)); --ground: light-dark(oklch(1 0 0), oklch(0.1448 0 0)); --raised: light-dark(oklch(0.9702 0 0), oklch(0.2308 0 0)); --lift: light-dark(oklch(0.934 0 0), oklch(0.2686 0 0)); --box: light-dark(oklch(1 0 0), oklch(0.1822 0 0)); --over: light-dark(oklch(1 0 0), oklch(0.2046 0 0));
+    --line: light-dark(oklch(0.9219 0 0), oklch(0.2686 0 0)); --edge: light-dark(oklch(0.5555 0 0), oklch(0.5555 0 0)); --ink: light-dark(oklch(0.1448 0 0), oklch(0.9851 0 0)); --soft: light-dark(oklch(0.3715 0 0), oklch(0.8699 0 0)); --faint: light-dark(oklch(0.4997 0 0), oklch(0.7155 0 0));
+    --fire: light-dark(oklch(0.6824 0.1778 246.6), oklch(0.6824 0.1778 246.6)); --fire-text: light-dark(oklch(0.5262 0.1773 253.7), oklch(0.6824 0.1778 246.6)); --on-fire: light-dark(oklch(0.1448 0 0), oklch(0.1448 0 0)); --tip: light-dark(oklch(0.505 0.1414 249.6), oklch(0.9327 0.0348 244.2)); --cord: light-dark(oklch(0.746 0.1348 251.8), oklch(0.505 0.1414 249.6));
+    --plus: light-dark(oklch(0.5012 0.1397 159.5), oklch(0.7239 0.1642 159.5)); --plus-row: light-dark(oklch(0.9491 0.0196 159.5), oklch(0.249 0.0296 159.5)); --plus-word: light-dark(oklch(0.9018 0.0377 159.5), oklch(0.3127 0.0476 159.5));
+    --minus: light-dark(oklch(0.5462 0.2034 24), oklch(0.705 0.1866 25)); --minus-row: light-dark(oklch(0.9398 0.0285 24), oklch(0.2352 0.043 23.8)); --minus-word: light-dark(oklch(0.8839 0.0549 24), oklch(0.2904 0.0693 23.8));
+    --code-key: light-dark(oklch(0.5044 0.2041 8.1), oklch(0.7142 0.17 7.7)); --code-val: light-dark(oklch(0.4625 0.14 147.9), oklch(0.7588 0.155 147.3)); --code-num: light-dark(oklch(0.474 0.1499 247.4), oklch(0.8015 0.1076 224.6)); --code-fn: light-dark(oklch(0.4963 0.2138 290.9), oklch(0.7037 0.16 296.3)); --code-type: light-dark(oklch(0.5063 0.2206 320.1), oklch(0.7103 0.18 320.9));
+    --shade: light-dark(oklch(0.2 0 0 / 0.14), oklch(0 0 0 / 0.6));
+  }
+  /* The colours AionUi is drawn in. */
+  [data-palette="aion"] {
+    --theme-app: ui-sans-serif, system-ui, -apple-system, "Segoe UI",;
+    --low: light-dark(oklch(0.964 0.0029 264.5), oklch(0.2686 0.004 270)); --lower: light-dark(oklch(0.942 0.0045 270), oklch(0.242 0.004 270)); --ground: light-dark(oklch(0.9846 0.0017 247.8), oklch(0.2178 0.003 270)); --raised: light-dark(oklch(0.9561 0.0081 278.6), oklch(0.3 0.012 273)); --lift: light-dark(oklch(0.9291 0.0123 276.1), oklch(0.3776 0.0262 273.4)); --box: light-dark(oklch(1 0 0), oklch(0.305 0.006 271)); --over: light-dark(oklch(1 0 0), oklch(0.3211 0.004 270));
+    --line: light-dark(oklch(0.9256 0.0068 277.2), oklch(0.35 0.01 272)); --edge: light-dark(oklch(0.62 0.0214 262), oklch(0.64 0.03 272)); --ink: light-dark(oklch(0.2472 0.0164 264.2), oklch(0.98 0.002 257)); --soft: light-dark(oklch(0.4202 0.0318 266.2), oklch(0.8651 0.0111 256.7)); --faint: light-dark(oklch(0.5 0.0296 260), oklch(0.77 0.016 265));
+    --fire: light-dark(oklch(0.4606 0.0296 257.7), oklch(0.76 0.05 265)); --fire-text: light-dark(oklch(0.5 0.18 285), oklch(0.78 0.13 295)); --on-fire: light-dark(oklch(1 0 0), oklch(0.2178 0.003 270)); --tip: light-dark(oklch(0.4078 0.0552 271.7), oklch(0.9291 0.0123 276.1)); --cord: light-dark(oklch(0.7115 0.055 274.2), oklch(0.54 0.0617 273.2));
+    --plus: light-dark(oklch(0.49 0.14 145), oklch(0.82 0.16 150)); --plus-row: light-dark(oklch(0.957 0.03 158), oklch(0.285 0.038 158)); --plus-word: light-dark(oklch(0.93 0.055 158), oklch(0.385 0.07 156));
+    --minus: light-dark(oklch(0.51 0.19 26), oklch(0.735 0.15 18)); --minus-row: light-dark(oklch(0.94 0.026 8), oklch(0.26 0.038 12)); --minus-word: light-dark(oklch(0.905 0.05 8), oklch(0.345 0.08 14));
+    --code-key: light-dark(oklch(0.48 0.19 300), oklch(0.8 0.11 300)); --code-val: light-dark(oklch(0.48 0.13 147), oklch(0.82 0.13 148)); --code-num: light-dark(oklch(0.5 0.2 263), oklch(0.79 0.11 254)); --code-fn: light-dark(oklch(0.48 0.09 215), oklch(0.85 0.08 210)); --code-type: light-dark(oklch(0.49 0.1 75), oklch(0.86 0.11 85));
+    --shade: light-dark(oklch(0.2077 0.0398 265.8 / 0.14), oklch(0 0 0 / 0.5));
+  }
+}

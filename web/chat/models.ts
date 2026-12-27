@@ -1,0 +1,64 @@
+import type { AgentOptions } from '../../protocol/commands.ts';
+import { stepsFor } from '../../protocol/efforts.ts';
+import type { Agent, Preset } from '../../protocol/services.ts';
+import { facts, t, type WordKey } from '../words/words.ts';
+
+export type Model = Agent['models'][number];
+/** What is chosen for a chat. `options`: with all else a preset says. */
+export type Chosen = { adapter: string; model: string | null; options?: Pick<AgentOptions, 'effort' | 'permission' | 'fast'> };
+export const isSame = (a: Chosen, b: Chosen) => a.adapter === b.adapter && a.model === b.model;
+
+const efforts = new Set(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+/** An agent may have a step nobody knew of: then it says its own name. Some call `off` "none". */
+export const effortWord = (effort: string): string => (effort === 'none' ? t('box.efforts.off') : efforts.has(effort) ? t(`box.efforts.${effort}` as WordKey) : effort);
+export const modelOf = (agent: Agent | undefined, model: string | null) => agent?.models.find(({ id }) => id === model);
+/** Its name without that of its maker, which stands as a heading. */
+export const nameOf = ({ label, maker }: Pick<Model, 'label' | 'maker'>): string => (maker && label.startsWith(maker) && label.slice(maker.length).replace(/^\s*\/\s*/, '')) || label;
+/** "Opus" and "5.6". Where the agent has another Opus, or the number is all that tells them apart, it stays whole. */
+export function partsOf(agent: Agent, model: Model): [name: string, version: string] {
+  const split = (one: Model) => /^(.*\S)\s+(v?\d[\d.]*)$/i.exec(nameOf(one));
+  const [, name, version] = split(model) ?? [];
+  return !name || agent.models.some((one) => one.id !== model.id && split(one)?.[1] === name) ? [nameOf(model), ''] : [name, version!];
+}
+/** What stands before the words in the name of each chat. */
+export const nameOfChosen = ({ adapter, model }: Chosen, agents: Agent[]): string => {
+  const agent = agents.find(({ id }) => id === adapter);
+  const its = modelOf(agent, model);
+  return (its ? nameOf(its) : model) ?? agent?.label ?? adapter;
+};
+/** What a preset begins with, in a line; `isShort`: its agent stands beside it. */
+export function saysOf({ adapter, model, effort, permission }: Pick<Preset, 'adapter' | 'model' | 'effort' | 'permission'>, agents: Agent[], isShort = false): string {
+  const agent = agents.find(({ id }) => id === adapter);
+  const its = modelOf(agent, model);
+  return facts(!isShort && (agent?.label ?? adapter), its ? nameOf(its) : model, effort !== null && effortWord(effort), t(`box.permissions.${permission}`));
+}
+
+/** In the last third of its agent's price classes, where there is more than one; nothing is said of one the person has named, for nobody knows its price. */
+export function isDear({ models }: Agent, model: Model): boolean {
+  const ranks = [...new Set(models.filter(({ own }) => !own).map(({ rank }) => rank))].sort((a, b) => a - b);
+  const at = ranks.indexOf(model.rank);
+  return !model.own && ranks.length > 1 && (at === ranks.length - 1 || at >= (2 * ranks.length) / 3);
+}
+
+/** Without a chosen model only what all of them can do is offered. */
+export function effortsOf(agent: Agent | undefined, model: string | null): readonly string[] {
+  if (!agent) return [];
+  const chosen = modelOf(agent, model);
+  if (chosen) return chosen.efforts;
+  const [first, ...rest] = agent.models.filter(({ own }) => !own);
+  return first?.efforts.filter((effort) => rest.every((one) => one.efforts.includes(effort))) ?? [];
+}
+/** Where the slider can stand, from little to much. Null: what the model takes by itself, where nobody knows which step that is; without it there would be no way back to it. */
+export function stopsOf(agent: Agent | undefined, model: string | null): (string | null)[] {
+  const steps = effortsOf(agent, model);
+  const stops = steps.length > 0 && !modelOf(agent, model)?.defaultEffort ? [null, ...steps] : [...steps];
+  return stops.length > 1 ? stops : [];
+}
+/** What another model of this agent does with the effort: it climbs by its own steps, or keeps the one that was chosen where it has it. */
+export function effortFor(options: Pick<AgentOptions, 'effort' | 'climbs'>, agent: Agent | undefined, model: string | null): Partial<AgentOptions> {
+  const its = modelOf(agent, model);
+  if (!options.climbs) return options.effort && its && !its.efforts.includes(options.effort) ? { effort: null } : {};
+  const climbs = its ? stepsFor(its, options.climbs.at(-1)!) : [];
+  if (climbs.length === 0) return { effort: null, climbs: undefined };
+  return { effort: climbs.find((effort) => effort === options.effort) ?? climbs[0]!, climbs };
+}
