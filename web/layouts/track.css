@@ -122,6 +122,8 @@
   /* the turns of a talk stand on the line: a ring is what was asked, a thick stretch the time an agent worked */
   @media (width >= 760px) {
     .app[data-track] .transcript {
+      /* the light passes behind the rings, and the page keeps their layers to itself */
+      z-index: 3;
       [data-row], .ghost { position: relative; margin-inline: var(--side); }
       .head-words { justify-items: stretch; .step { justify-self: end; } h2 { max-width: none; border-radius: var(--corner-box); } }
       .went-with { justify-items: stretch; > .with-words { justify-content: start; max-width: 100%; } > .step { justify-self: end; } }
@@ -132,6 +134,8 @@
     /* and it ends where the person acts */
     .app[data-track] .talk-foot {
       background: var(--ground); z-index: 2;
+      /* what the box offers opens over the talk */
+      &:has(.suggestions) { z-index: 3; }
       &::before { content: ""; position: absolute; inset-block: -2px 48px; inset-inline-start: calc(var(--rail) - 2px); width: calc(var(--side) - var(--rail) + 2px); clip-path: inset(2px 0 0); border: 0 solid var(--lit); border-block-end-width: 2px; border-inline-start-width: 2px; border-end-start-radius: var(--corner-sheet); pointer-events: none; }
       > * { margin-inline: var(--side); }
       > .land-bar { margin-block-end: var(--space-16); border: 1px solid var(--line-strong); border-radius: var(--corner-box); background: var(--raised); display: flex; flex-wrap: wrap; align-items: center; > * { flex: 1 0 100%; min-width: 0; } > p { flex: 1 1 18rem; } > .land-bar-acts { flex: 0 1 auto; margin-inline-start: auto; } }

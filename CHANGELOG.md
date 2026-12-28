@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- In the layout with the line, the light that runs down while an agent works passes behind the rings of what you asked, and no longer through them.
 - Open a command that runs in the background and read what it prints while it runs, also when it writes into a file or only waits for a log: the file is then named. Codex and DSH tell some of it only once the command has ended, and the app says so. In `ct` it stands in the menu of the command.
 - What you quote in a message stands apart from your answer once it is sent, with a line beside it like a quote of the agent, and no longer with its `>` signs.
 - Work with OMP (oh-my-pi) as with any other agent: allow what it wants to change or run, speak into its turn, stop it, compact it, and go on with the chats you began in its terminal. It is new here, so it is started only once you press Try in the settings.

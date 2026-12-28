@@ -127,6 +127,26 @@ test('beside an open goal the light passes behind the marks, turns only where th
   await page.context().close();
 });
 
+test('the light passes behind the ring of what was asked, and what the message box offers lies over the talk', { timeout: 60_000 }, async () => {
+  for (const [browser, more] of [[chrome, ''], [chrome, '&dir=rtl'], [safari, '']] as const) {
+    const page = await open(browser, '/chat/e2e', { ...desk, reducedMotion: 'reduce' }, more);
+    await page.waitForSelector('.app > .fuse', { state: 'attached' });
+    const head = page.locator('.transcript [data-kind="head"]').first();
+    await head.waitFor();
+    const [light, asked] = await Promise.all([page.locator('.app > .fuse').boundingBox(), head.boundingBox()]);
+    // The middle of the ring, and the bare sheet beside it: 4 pixels each.
+    const [x, y] = [more ? light!.x + light!.width - 1 : light!.x + 1, asked!.y + 47];
+    const look = (at: number) => page.screenshot({ clip: { x: Math.round(at) - 2, y: Math.round(y) - 2, width: 4, height: 4 } });
+    await expect.poll(async () => (await look(x)).equals(await look(x + (more ? 16 : -16)))).toBe(true);
+
+    await page.locator('.composer textarea').fill('/');
+    const offered = page.locator('.talk-foot .suggestions');
+    await offered.waitFor();
+    await expect.poll(() => offered.evaluate((it) => { const { left, top, width } = it.getBoundingClientRect(); return it.contains(document.elementFromPoint(left + width / 2, top + 12)); })).toBe(true);
+    await page.context().close();
+  }
+});
+
 test('the width of the talk that a person chose holds here too', { timeout: 60_000 }, async () => {
   const page = await open(chrome, '/chat/smooth', { viewport: { width: 1900, height: 900 } });
   await page.locator('.panel-here .button').click();
