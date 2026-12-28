@@ -38,6 +38,11 @@ export const EnvironmentSchema = z.object({
   files: z.array(z.string()),
   /** Chats whose agent runs now: for them a change holds from its next start. */
   living: z.number().int(),
+  /**
+   * Whether an API key may pay for this agent in place of the plan. `name` is set to "1" or "0" for it, and `found` is a key that is there, also in the
+   * shell. Left out: a project, or an agent that gets every key as it stands.
+   */
+  byKey: z.object({ name: z.string(), on: z.boolean(), found: z.string().nullable() }).optional(),
 });
 export type EnvironmentAnswer = z.infer<typeof EnvironmentSchema>;
 /** `POST /api/settings/environment`. What is left out stays. Answers like `GET`. */

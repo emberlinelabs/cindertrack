@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { z } from 'zod';
 
-import { isPaying, isReservedName, reservedWord } from '../adapters/reserved.ts';
+import { isPaying, isReservedName, keysApartOf, reservedWord } from '../adapters/reserved.ts';
 import { EnvironmentTakeWishSchema, EnvironmentWishSchema, type EnvironmentAnswer, type EnvironmentFile } from '../protocol/more-settings.ts';
 import type { Topic } from '../protocol/wire.ts';
 import { hide } from './agent-files/secrets.ts';
@@ -99,12 +99,17 @@ export function environmentRoutes({ store, environments, news, isFixed = () => f
   function answer(scope: Scope): EnvironmentAnswer {
     const { env, args, lost } = environments.kept(scope);
     const shown = shownOf(env);
+    const apart = scope.agent === undefined ? undefined : keysApartOf(scope.agent);
+    const all = apart && environments.of(scope);
+    const byKey = apart && { name: apart.word, on: all![apart.word] === '1', found: apart.keys.find((name) => all![name]) ?? null };
+    const pays = (name: string) => isPaying(name) && !(byKey?.on === false && apart!.keys.includes(name));
     const isOurs = (chat: { projectId: string; adapter: string }) => (scope.project === undefined ? chat.adapter === scope.agent : chat.projectId === scope.project);
     return {
-      names: [...Object.keys(env), ...lost].sort().map((name) => ({ name, shown: shown[name] ?? '', pays: isPaying(name), ...(lost.includes(name) && { lost: true }) })),
+      names: [...Object.keys(env), ...lost].filter((name) => name !== apart?.word).sort().map((name) => ({ name, shown: shown[name] ?? '', pays: pays(name), ...(lost.includes(name) && { lost: true }) })),
       args: scope.project === undefined ? args : null,
       files: scope.project === undefined ? [] : filesIn(folderOf(scope.project)),
       living: store.chats.lines().filter((chat) => isOurs(chat) && store.chats.get(chat.id)!.runOver === false).length,
+      ...(byKey && { byKey }),
     };
   }
 

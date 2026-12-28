@@ -7,10 +7,13 @@ const names = new Set([
   'PATH', 'HOME', 'SHELL', 'CLAUDECODE', 'CLAUDE_CODE_TMPDIR', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_AGENT_SDK_CLIENT_APP', 'CLAUDE_CODE_STARTUP_FAILURE_RESULTS',
   'CLAUDE_CODE_SSE_PORT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_REMOTE_SESSION_ID', 'CLAUDE_CODE_SESSION_ACCESS_TOKEN',
 ]);
-/** The person's word that a key may pay for Claude: `claude/environment.ts`. */
-const payWithKey = 'CINDERTRACK_CLAUDE_USE_KEY';
+/** Agents that get no key unless the person has said, by `word`, that one may pay in place of their plan. All others get what stands in the environment. */
+const keysApart: Partial<Record<AdapterId, { word: string; keys: readonly string[] }>> = {
+  claude: { word: 'CINDERTRACK_CLAUDE_USE_KEY', keys: ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'] },
+};
+export const keysApartOf = (agent: string) => (Object.hasOwn(keysApart, agent) ? keysApart[agent as AdapterId] : undefined);
 export const isReservedName = (name: string, agent: AdapterId | null): boolean =>
-  names.has(name) || (name.startsWith('CINDERTRACK_') && !(agent === 'claude' && name === payWithKey));
+  names.has(name) || (name.startsWith('CINDERTRACK_') && !(agent !== null && name === keysApartOf(agent)?.word));
 
 /** With one of these an agent may bill a key in place of the person's plan. */
 const paying = new Set(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'CURSOR_API_KEY', 'XAI_API_KEY', 'DEEPSEEK_API_KEY']);

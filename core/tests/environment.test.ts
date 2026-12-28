@@ -12,16 +12,17 @@ import { openHouse } from './house.ts';
 async function world(t: TestContext) {
   let environments!: Environments;
   const looked: string[] = [];
+  const shell: Record<string, string> = { FROM_SHELL: 'shell', NAME: 'shell' };
   const house = await openHouse({
     more: (store) => {
-      environments = environmentsOn(store, () => ({ FROM_SHELL: 'shell', NAME: 'shell' }));
+      environments = environmentsOn(store, () => shell);
       return { routes: environmentRoutes({ store, environments, news: () => {}, lookAgain: (id) => looked.push(id) }) };
     },
   });
   t.after(() => house.close());
   const { token } = await house.pair();
   return {
-    house, environments, looked,
+    house, environments, looked, shell,
     get: (where: string) => house.ask(`/api/settings/environment${where}`, { token }),
     post: (body: unknown, where = '') => house.ask(`/api/settings/environment${where}`, { method: 'POST', token, body }),
   };
@@ -32,6 +33,7 @@ test('what is set for an agent goes over the shell, and what is set for a projec
   const answer = await post({ agent: 'claude', set: { NAME: 'agent-value-1', ONLY: 'of-the-agent' }, args: ['--add-dir', '/more'] });
   assert.deepEqual(EnvironmentSchema.parse(answer.body), {
     names: [{ name: 'NAME', shown: '••••••-1', pays: false }, { name: 'ONLY', shown: '••••••nt', pays: false }], args: ['--add-dir', '/more'], files: [], living: 0,
+    byKey: { name: 'CINDERTRACK_CLAUDE_USE_KEY', on: false, found: null },
   });
   await post({ project: 'p', set: { NAME: 'project-value', ANTHROPIC_API_KEY: 'x' } });
   assert.deepEqual(environments.of({ agent: 'claude', project: 'p' }), { FROM_SHELL: 'shell', NAME: 'project-value', ONLY: 'of-the-agent', ANTHROPIC_API_KEY: 'x' });
@@ -44,6 +46,23 @@ test('what is set for an agent goes over the shell, and what is set for a projec
   assert.match(said, /"name":"ANTHROPIC_API_KEY","shown":"••••••","pays":true/);
   await post({ project: 'p', remove: ['NAME', 'ANTHROPIC_API_KEY'] });
   assert.equal(environments.of({ project: 'p' }).NAME, 'shell');
+});
+
+test('whether a key may pay for Claude is a switch of its own, which wins over the shell, and what is left out is named', async (t) => {
+  const { environments, shell, get, post } = await world(t);
+  const byKey = async () => (await get('?agent=claude')).body.byKey;
+  const name = 'CINDERTRACK_CLAUDE_USE_KEY';
+  assert.deepEqual(await byKey(), { name, on: false, found: null });
+  shell.ANTHROPIC_AUTH_TOKEN = 'of-the-shell';
+  assert.deepEqual(await byKey(), { name, on: false, found: 'ANTHROPIC_AUTH_TOKEN' });
+  const { body } = await post({ agent: 'claude', set: { ANTHROPIC_API_KEY: 'x' } });
+  assert.deepEqual([body.byKey.found, body.names], ['ANTHROPIC_API_KEY', [{ name: 'ANTHROPIC_API_KEY', shown: '••••••', pays: false }]], 'left out, it pays for nothing');
+  const on = (await post({ agent: 'claude', set: { [name]: '1' } })).body;
+  assert.deepEqual([on.byKey.on, on.names], [true, [{ name: 'ANTHROPIC_API_KEY', shown: '••••••', pays: true }]], 'the switch is not among the names');
+  shell[name] = '1';
+  await post({ agent: 'claude', set: { [name]: '0' } });
+  assert.deepEqual([(await byKey()).on, environments.of({ agent: 'claude' })[name]], [false, '0']);
+  for (const other of ['?agent=codex', '?project=p']) assert.equal((await get(other)).body.byKey, undefined);
 });
 
 test('what the core needs itself cannot be set, and it says so', async (t) => {

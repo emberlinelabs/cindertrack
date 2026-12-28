@@ -110,6 +110,14 @@ export function EnvironmentPart({ of }: { of: Of }) {
       {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
       {value && (
         <>
+          {value.byKey && (
+            <div className="leaf-switch">
+              <Switch
+                label={t('settings.env.byKey')} hint={value.byKey.found && !value.byKey.on ? t('settings.env.byKeyLeftOut', { name: value.byKey.found }) : t('settings.env.byKeyNote')}
+                on={value.byKey.on} onChange={(on) => void change({ set: { [value.byKey!.name]: on ? '1' : '0' } })}
+              />
+            </div>
+          )}
           {value.names.length === 0 && <p className="leaf-sum">{t('settings.env.none')}</p>}
           {value.names.map(({ name, shown, pays, lost }) => (
             <div key={name}>

@@ -33,6 +33,8 @@ A project has its level, and a new chat can have another one for itself alone. W
 
 More checking uses more of your plan. After three finished goals at a level with Claude, the app shows what such a goal typically costs you, as a share of your weekly plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.
 
+Your plan pays for Claude. An API key that stands in your shell is left out, unless you switch on **An API key may pay** on Claude's page in the settings; then each request is billed to it.
+
 When the plan is used up, a Claude chat can go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
 
 ## Agents go on without the app

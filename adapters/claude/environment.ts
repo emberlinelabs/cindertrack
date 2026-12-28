@@ -1,13 +1,15 @@
+import { keysApartOf } from '../reserved.ts';
+
 /** What a session of an agent leaves to the programs it starts. With these a new `claude` takes itself for a part of that session. */
 const ofAnotherSession = [
   'CLAUDECODE', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_SESSION_ACCESS_TOKEN', 'CLAUDE_CODE_SESSION_IDENTITY_TOKEN',
   'CLAUDE_CODE_SESSIONS_OAUTH_TOKEN', 'CLAUDE_SESSION_INGRESS_TOKEN_FILE', 'CLAUDE_CODE_REMOTE_SESSION_ID', 'CLAUDE_CODE_CHILD_SESSION',
   'CLAUDE_CODE_SESSION_OWNER', 'CLAUDE_PROJECT_UUID', 'CLAUDE_CODE_USER_DELEGATED_SESSION',
 ];
-const keys = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'];
+const { word, keys } = keysApartOf('claude')!;
 
 /** A key beats the subscription without a word, and every request is billed. So only a person who said so pays with one. */
-export const paysWithKey = (given: NodeJS.ProcessEnv): boolean => given.CINDERTRACK_CLAUDE_USE_KEY === '1';
+export const paysWithKey = (given: NodeJS.ProcessEnv): boolean => given[word] === '1';
 
 /** The longest answer while a key pays. Without it a model may write 128,000 tokens in one, and that much would have to be kept free for each. */
 export const longestAnswer = 32_000;
@@ -16,7 +18,7 @@ export const longestAnswer = 32_000;
  * it: every command Claude runs could read it there, and Claude's own way to keep it from them changes which commands it asks for.
  */
 export function withoutSignIn(given: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const { CINDERTRACK_CLAUDE_USE_KEY: _, CLAUDE_CODE_OAUTH_TOKEN: __, ...rest } = given;
+  const { [word]: _, CLAUDE_CODE_OAUTH_TOKEN: __, ...rest } = given;
   return { ...rest, FORCE_PROMPT_CACHING_5M: '1', CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(longestAnswer) };
 }
 /** The command by which Claude gets the key. It stands in the list of processes, the key does not. */
