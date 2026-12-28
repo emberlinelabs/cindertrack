@@ -2,7 +2,7 @@
 
 use super::{App, list::{doing, is_asleep, is_at_work, mark, name_of, warmth}, menu::Menu, on, panel::{Page, Sheet}, talk};
 use crate::{
-    clean,
+    clean, door,
     look::{BOLD, FAINT, FIRE, INK, MINUS, PLUS, Paint, SOFT, STRONG, Style},
     shapes::*,
     t,
@@ -586,6 +586,17 @@ impl App {
                         let title = t!("goal.landing");
                         foot.push(Row::one(t!(&format!("goal.after.{}", after.state)), MINUS).indent(2).press(on(move |app| app.open_text(&title, &said, ""))));
                     }
+                }
+                // Its next message begins another round, unless it was taken back or the chat has a goal that is open.
+                if now.back.is_none() && !self.goals_of(&now.lead_chat_id).iter().any(|one| rank(one.state) < 3) {
+                    let (chat, goal_id, round) = (now.lead_chat_id.clone(), id.to_string(), now.round);
+                    sheet.foot.push(Row::one(t!("goal.back.again"), INK).indent(2).press(on(move |app| {
+                        let (chat, goal) = (chat.clone(), goal_id.clone());
+                        app.open_menu(Menu::prompt(t!("goal.missing"), "", "", move |app, text| {
+                            let message = Outgoing { id: door::new_id(), text: text.to_string(), ..Outgoing::default() };
+                            app.act(json!({ "type": "send", "chatId": chat, "message": message, "again": { "goalId": goal, "round": round } }));
+                        }));
+                    })));
                 }
             }
             _ => {}

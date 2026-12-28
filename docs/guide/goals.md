@@ -25,6 +25,8 @@ When it is ready, the chat stands under **Awaiting decision**. The card shows wh
 
 - Not right yet? Press **Request changes…** and say what is missing.
 - Right? Press the orange button. It says what it will do: commit, merge, push, or open a pull request.
+- All merged already? Tell the agent that you are content, and it ends the goal by itself.
+- Something is missing after all? Press **Reopen goal** where the chat says that it ended, and write what.
 - Changed your mind later? Open the goal again, and **Take back…** undoes what came with it.
 
 Which of these the button does is set for each project under **Settings**, **Projects**, **Landing the code**.

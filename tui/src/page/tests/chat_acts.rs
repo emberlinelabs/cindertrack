@@ -99,6 +99,32 @@ fn menu_text(app: &App) -> String {
 }
 
 #[test]
+fn a_goal_that_is_done_is_reopened_with_what_is_still_missing() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let done = |more: Json, others: Vec<Json>| {
+        let mut app = goal_open(json!([]), some_chats());
+        let mut line = asking_goal("g", json!({ "state": "done", "question": null, "round": 2 }));
+        more.as_object().unwrap().iter().for_each(|(name, value)| line[name] = value.clone());
+        let goals = [vec![line], others].concat();
+        hear(&mut app, json!({ "type": "lists", "whole": false, "projects": [], "chats": [], "goals": goals, "gone": [] }));
+        app
+    };
+    let mut app = done(json!({}), vec![]);
+    let screen = drawn(&mut app, 100, 30);
+    let y = screen.iter().position(|line| line.contains("Reopen…")).unwrap_or_else(|| panic!("{}", screen.join("\n")));
+    let x = screen[y].split("Reopen…").next().unwrap().chars().count() + 1;
+    [Hand::Press, Hand::Release].into_iter().for_each(|hand| app.input(Input::Mouse { hand, x: x as _, y: y as _ }));
+    "The cart too".chars().for_each(|sign| press(&mut app, Code::Char(sign)));
+    press(&mut app, Code::Enter);
+    let sent = told(&app, "send");
+    assert_eq!((&sent[0]["chatId"], &sent[0]["message"]["text"], &sent[0]["again"]), (&json!("rest"), &json!("The cart too"), &json!({ "goalId": "g", "round": 2 })), "{sent:?}");
+    // One that was taken back goes on by itself, and a chat has one open goal at a time.
+    for mut app in [done(json!({ "back": "done" }), vec![]), done(json!({}), vec![asking_goal("other", json!({ "state": "working", "question": null }))])] {
+        assert!(!drawn(&mut app, 100, 30).join("\n").contains("Reopen…"));
+    }
+}
+
+#[test]
 fn a_chat_is_cleared_only_after_a_question_that_names_its_open_goal() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = with_line(json!({}));
