@@ -85,6 +85,8 @@ for (const home of drawn)
     expect(await movesIn(still, 3000), 'less motion').toEqual({ drawn: 0, moving: 0 });
     // Who works is seen all the same, where the picture tells it.
     if (['forge', 'rift', 'track', 'bend', 'lagoon'].includes(home)) {
+      // The glow goes over in its own time, which this clock does not move: a picture of its first moment shows no difference yet.
+      await still.addStyleTag({ content: '* { transition: none !important }' });
       await chatsNow(still, ['e2e']);
       await still.clock.runFor(1000);
       const before = await still.locator('.home').screenshot({ animations: 'allow' });
