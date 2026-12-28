@@ -17,13 +17,15 @@ const opened = (id: string, changedAt: number, files: string[]) => goal(id, { ..
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 
 test('two ready goals or more land with two presses, the ones with a common file behind each other; one can be left out', async () => {
-  page.core([opened('a', 1, ['x']), opened('b', 2, ['y']), opened('d', 3, ['x'])]);
+  // Only the first has something to commit, and its project leaves that to the agent.
+  const first = { ...opened('a', 1, ['x']), lands: { ...lands('a'), commits: { files: 1, by: 'agent' as const, agent: true, then: lands('a').text } } };
+  page.core([first, opened('b', 2, ['y']), opened('d', 3, ['x'])]);
   render(<ChatGoals chatId="c" />);
   page.shows([ready('a', 1), ready('b', 2), ready('d', 3)]);
   await press('Land all 3…');
   const box = within(await screen.findByRole('dialog', { name: 'Land all 3…' }));
   await waitFor(() => expect(box.getAllByRole('switch').length).toBe(3));
-  expect(box.getAllByRole('listitem').map((one) => one.textContent)).toEqual(['Goal aMerge a into main.', 'Goal dMerge d into main.', 'Goal bMerge b into main.']);
+  expect(box.getAllByRole('listitem').map((one) => one.textContent)).toEqual(['Goal ascripted commits 1 file in its own words. Then CinderTrack takes over. Merge a into main.', 'Goal dMerge d into main.', 'Goal bMerge b into main.']);
   await userEvent.click(box.getByRole('switch', { name: 'Goal b' }));
   await press('Land 2 goals');
   expect(page.actions()).toEqual([{ type: 'goals-land', goals: [{ goalId: 'a', seen: 'seen a' }, { goalId: 'd', seen: 'seen d' }] }]);
@@ -34,7 +36,7 @@ test('two ready goals or more land with two presses, the ones with a common file
 test('one alone has no such button, and one that is pressed already is not counted', async () => {
   page.core([]);
   render(<ChatGoals chatId="c" />);
-  page.shows([ready('a', 1), ready('b', 2, { waitsToLand: 1 }), ready('d', 3, { waitsToLand: 3 }), goalLine('e', { state: 'landing', step: 'test' })]);
+  page.shows([ready('a', 1), ready('b', 2, { waitsToLand: 1 }), ready('d', 3, { waitsToLand: 3 }), ready('f', 4, { commitsFirst: true }), goalLine('e', { state: 'landing', step: 'test' })]);
   expect(screen.queryByRole('button', { name: /Land all/ })).toBeNull();
   for (const text of ['Lands next', 'Lands after 2 others', 'Running the tests again after the merge…']) expect(screen.getByText(text)).toBeTruthy();
 });

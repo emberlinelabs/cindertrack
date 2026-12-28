@@ -8,6 +8,7 @@ import { Button } from '../parts/button.tsx';
 import { Over } from '../parts/over.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { t } from '../words/words.ts';
+import { useCommitter } from './committer.tsx';
 import './land-all.css';
 
 /** Those of one project that nobody has pressed yet. */
@@ -58,17 +59,17 @@ function Several({ goals, close }: { goals: GoalLine[]; close: () => void }) {
     <div className="land-all">
       <p>{t('goal.landAllHow')}</p>
       <ol>
-        {order.map(({ id, title, lands }) => (
-          <li key={id}>
-            <Switch
-              label={title} hint={lands?.nothing ?? lands?.text} on={lands !== null && !out.has(id)} off={lands ? undefined : t('goal.cannotLand')}
-              onChange={(on) => setOut(new Set(on ? [...out].filter((one) => one !== id) : [...out, id]))}
-            />
-          </li>
-        ))}
+        {order.map((goal) => <li key={goal.id}><One goal={goal} isOut={out.has(goal.id)} onChange={(on) => setOut(new Set(on ? [...out].filter((one) => one !== goal.id) : [...out, goal.id]))} /></li>)}
       </ol>
       {(wrong || unread) && <p role="alert">{wrong || unread}</p>}
       <Button label={t('goal.landThese', { count: chosen.length })} off={chosen.length === 0} busy={isSending && t('goal.landing')} onPress={land} />
     </div>
   );
+}
+
+/** One of them, with who commits it and what comes after. */
+function One({ goal, isOut, onChange }: { goal: Goal; isOut: boolean; onChange(on: boolean): void }) {
+  const { title, lands } = goal;
+  const committer = useCommitter(goal, lands);
+  return <Switch label={title} hint={lands?.nothing ?? committer?.says ?? lands?.text} on={lands !== null && !isOut} off={lands ? undefined : t('goal.cannotLand')} onChange={onChange} />;
 }
