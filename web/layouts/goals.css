@@ -27,7 +27,8 @@
       .goal-title { grid-area: 1 / 2; max-inline-size: 26em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .goal-facts { grid-area: 1 / 3; align-self: center; padding-inline-start: var(--space-12); }
       .goal-end { grid-area: 1 / 4; color: var(--faint); }
-      .goal-row[data-own] { .goal-title { grid-column: 2; } .goal-facts > span:not(.logo) { white-space: nowrap; } }
+      /* whose it is and how it stands weighs more than the rest of a long task */
+      .goal-row[data-own] { .goal-title { grid-column: 2; max-inline-size: 18em; } .goal-facts > .own-facts { white-space: nowrap; } }
       .goal-row > .fuse { inset-inline: var(--state) 0; }
       .goal-row > .goal-question { padding-block: 0 var(--space-12); padding-inline: var(--state) 0; }
       .goal-row > .goal-asker { padding-block: 0 var(--space-12); padding-inline: var(--state) 0; }

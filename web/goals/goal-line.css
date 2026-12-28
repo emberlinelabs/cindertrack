@@ -23,7 +23,7 @@
     .goal-end { grid-area: 1 / 3; padding-inline-start: var(--space-12); color: var(--soft); font-size: var(--size-small); white-space: nowrap; }
     &:is([data-state="done"], [data-state="dropped"]) .goal-title { color: var(--soft); font-weight: 400; }
     /* it may be a whole task in many sentences, which no one gave a name; its agent's reason is read to its end */
-    &[data-own] { .goal-title { grid-column: 2 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .goal-facts { align-items: baseline; > .logo { align-self: start; } > span:not(.logo) { white-space: normal; overflow-wrap: anywhere; } } }
+    &[data-own] { .goal-title { grid-column: 2 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .goal-facts { align-items: start; > .logo { height: 1.3334em; } > .own-facts { white-space: normal; overflow-wrap: anywhere; } } }
     /* beside the line and not in it: a link holds no button */
     > .goal-menu { position: absolute; inset-block-start: var(--space-2); inset-inline-end: calc(var(--inset) - var(--space-6)); }
     &[data-open]:has(> .goal-menu) .goal-end { padding-inline-end: calc(var(--tool) + var(--space-2)); }

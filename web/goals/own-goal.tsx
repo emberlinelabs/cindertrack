@@ -31,7 +31,7 @@ export function OwnFacts({ chat }: { chat: ChatLine }): ReactNode {
   if (!own) return null;
   const { used, cap, reason } = own;
   const said = facts(t('goal.own.by', { agent }), standing(chat, own, agent), used !== undefined && cap !== undefined && t('goal.own.tokens', { used: short(used), cap: short(cap) }));
-  return <span>{said}{reason && <>{t('state.comma')}<bdi>{reason}</bdi></>}</span>;
+  return <span className="own-facts">{said}{reason && <>{t('state.comma')}<bdi>{reason}</bdi></>}</span>;
 }
 
 export function OwnMark({ chat }: { chat: ChatLine }): ReactNode {
@@ -51,7 +51,7 @@ export function OwnGoalRow({ chat }: { chat: ChatLine }): ReactNode {
         <span className="goal-state" aria-hidden>{t(`goal.groups.${group}`)}</span>
         <OwnMark chat={chat} />
         <Tip text={own.text}><bdi className="goal-title">{own.text}</bdi></Tip>
-        <span className="goal-facts"><Logo of={chat.adapter} /><OwnFacts chat={chat} /></span>
+        <Tip text={own.reason ?? ''}><span className="goal-facts"><Logo of={chat.adapter} /><OwnFacts chat={chat} /></span></Tip>
       </div>
       {works && <Fuse working />}
     </li>
