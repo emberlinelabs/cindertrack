@@ -6,7 +6,7 @@
 @layer worn {
   @scope ([data-shape="assistant"]) to ([data-shape]) {
     /* here, so that `beside` still sets its own, one step denser */
-    :scope { @media (width >= 760px) { --size-app: 0.84375rem; --lead-app: 1.4815; } @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.5rem; --to-work: var(--space-10); } }
+    :scope { --to-work: var(--space-8); @media (width >= 760px) { --size-app: 0.84375rem; --lead-app: 1.4815; } @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.5rem; --to-work: var(--space-10); } }
 
     .button {
       padding-inline: var(--space-12); border-radius: var(--corner-pill); font-weight: 500;
@@ -145,7 +145,8 @@
     /* what one writes in, and what is asked there */
     .composer {
       .send:disabled { background: var(--wash); }
-      .queue li { padding-inline-start: var(--space-12); background: var(--wash); + li { margin-block-start: var(--space-4); &::before { content: none; } } &[data-over] { background: var(--lift); } @media (hover: hover) { &:hover { background: var(--lift); } } }
+      > div.quotes-here { margin-inline-start: calc(var(--space-6) - 1px); @media (width < 760px) { margin-inline-start: 1px; } }
+      .queue li { padding-inline-start: var(--space-8); background: var(--wash); + li { margin-block-start: var(--space-4); &::before { content: none; } } &[data-over] { background: var(--lift); } @media (hover: hover) { &:hover { background: var(--lift); } } }
     }
     .ask-card {
       border-radius: var(--corner-sheet); &:not(:focus) { border-color: color-mix(in oklab, var(--fire-text), transparent 25%); }
@@ -196,7 +197,7 @@
     [data-in-run] .act-line .said-of > code, .helper-row .now code { padding: 1px var(--space-6); border-radius: var(--corner-small); background: var(--wash); color: var(--soft); font: 400 var(--size-small) / 1.5 var(--face-code); }
     /* its ground is higher than a word: the line keeps its height when a command takes the place of one */
     .helper-row .now code { margin-block: calc(-1 * var(--space-2)); }
-    .act-row .inside { border-radius: var(--corner-tray); background: color-mix(in oklab, var(--paper), var(--ink) 6%); .code { --pit: color-mix(in oklab, var(--paper), var(--ink) 6%); } }
+    .act-row .inside { margin-block-start: var(--space-6); border-radius: var(--corner-tray); background: color-mix(in oklab, var(--paper), var(--ink) 6%); .code { --pit: color-mix(in oklab, var(--paper), var(--ink) 6%); } }
     /* the ring of the focus lies over the ground of the next one */
     [data-in-run] > .act-row { display: flow-root; &:has(> :focus-visible) { z-index: 1; } }
 

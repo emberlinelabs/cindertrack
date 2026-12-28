@@ -138,6 +138,9 @@
     --space-2: 2px; --space-4: 4px; --space-6: 6px; --space-8: 8px; --space-10: 10px; --space-12: 12px;
     --space-16: 16px; --space-20: 20px; --space-24: 24px; --space-32: 32px; --space-36: 36px;
 
+    /* between words and the work they announced: a shape that frames that work gives it more */
+    --to-work: var(--space-6);
+
     /* the coal one sees between the sheets */
     --gap: 8px;
     /* what the system draws over the top of the page: a phone its status bar, the window on a Mac its buttons (frame/desktop.css) */
@@ -186,8 +189,8 @@
       --size-small: 0.8125rem; --size-app: 0.9375rem; --size-read: 1.0625rem; --size-title: 1.75rem;
       --lead-small: 1.3847; --lead-app: 1.4; --lead-read: 1.5294;
       --bar: 3.5rem; --side: 16px; --gap: 0px;
-      /* the beat of a phone, which every shape has its own of: a line of the list, one that rests, and the room between words and the work they announced */
-      --row: 3.75rem; --row-rest: 3.375rem; --to-work: var(--space-6);
+      /* the beat of a phone, which every shape has its own of: a line of the list, and one that rests */
+      --row: 3.75rem; --row-rest: 3.375rem;
     }
   }
   @media (width < 760px), (pointer: coarse) {

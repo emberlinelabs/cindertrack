@@ -25,11 +25,13 @@
     /* with nothing to stop, the time ends where that word ends in the rows beside it */
     & > .line:not(:has(.button)) .end { padding-inline-end: var(--space-8); }
     & .now {
-      grid-area: now; display: flex; align-items: center; gap: var(--space-6); min-width: 0; white-space: nowrap; code { font-size: inherit; }
+      grid-area: now; display: flex; align-items: baseline; gap: var(--space-6); min-width: 0; white-space: nowrap; code { font-size: inherit; }
       > * { flex: none; }
-      > .at { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; > bdi:has(code) { display: flex; align-items: baseline; white-space: pre; > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; /* one line, however many the command has */ white-space: nowrap; } } }
+      > :is(svg, .mark) { align-self: center; }
+      > .at { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; > bdi:has(code) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: pre; > code { /* one line, however many the command has */ white-space: nowrap; } } }
     }
     & .why { color: var(--minus); }
+    & > .notice { margin-inline: var(--under) var(--space-8); }
     & .waits { color: var(--fire-text); }
     & :is(.runs-on, .wish) { margin-inline-start: var(--under); padding-block-end: var(--space-8); font-size: var(--size-small); }
     & .runs-on { padding-block-end: var(--space-2); color: var(--faint); }
@@ -49,20 +51,20 @@
   .helper-row[data-look="many"] .name > bdi { font-weight: inherit; }
   /* In the talk its ground, its height and its colours are those of a line of work (`act-row.css`); here stands only what is in it. */
   .helper-row > .act-line {
-    position: relative; align-items: center;
+    position: relative; align-items: baseline;
     /* the way it leads is as large as the line, but for what else is pressed there */
     &::after { content: none; }
-    > .said-of { display: flex; align-items: center; gap: var(--space-8); outline: 0; text-align: start; &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; } }
+    > .said-of { display: flex; align-items: baseline; gap: var(--space-8); outline: 0; text-align: start; &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; } }
     .name { flex: 0 1 auto; gap: 0; > bdi { color: inherit; font-weight: inherit; } &:not(:last-child) > bdi { color: var(--ink); } }
     /* a long result is cut, and not the name before it */
-    .now { flex: 0 99999 auto; min-width: 3.5rem; font-size: var(--size-small); }
+    .now { flex: 0 99999 auto; min-width: 4.5rem; font-size: var(--size-small); }
     > .end { grid-area: auto; }
     .end .button, .unfold { position: relative; z-index: 1; }
     .unfold { height: auto; align-self: stretch; margin-block: calc(-1 * var(--space-4)); margin-inline: calc(-1 * var(--space-8)); > svg { width: 12px; height: 12px; } }
   }
   @media (width < 760px), (pointer: coarse) {
     .helper-row .unfold { width: 44px; height: 44px; }
-    .helper-row > .act-line .unfold { height: auto; }
+    .helper-row > .act-line .unfold { height: auto; &::after { content: ''; position: absolute; inset: -8px 0; } }
     /* two things to press stand in it, and the next one right under it: here the line itself is as high as a finger */
     [data-row] > .act-row.helper-row[data-look] > .act-line { min-height: 44px; }
   }

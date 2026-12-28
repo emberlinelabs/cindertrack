@@ -10,9 +10,12 @@
       > p { flex: 1; min-width: 0; padding-inline-start: var(--space-12); font-weight: 500; &:empty { position: absolute; } }
     }
     > header > .unfold {
-      display: flex; flex: 1; align-items: center; gap: var(--space-10); min-width: 0; min-height: 2.75rem; padding-inline: var(--space-10) var(--space-6); text-align: start; outline-offset: -2px;
+      display: flex; flex: 1; align-items: baseline; gap: var(--space-10); min-width: 0; min-height: 2.75rem; padding-block: calc((2.75rem - 1lh) / 2); padding-inline: var(--space-10) var(--space-6); text-align: start; outline-offset: -2px;
       > b { min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
       > .waits { flex: none; color: var(--fire-text); }
+      > :is(svg, .mark) { align-self: center; }
+      /* higher than a word, and the head stays as high without it */
+      > .kinds { align-self: center; margin-block: calc((1lh - 24px) / 2); }
       > svg { flex: none; color: var(--faint); transition: rotate var(--open) var(--ease-out); }
       &[aria-expanded="true"] > svg { rotate: 180deg; }
       @media (hover: hover) { &:hover > :is(time, svg) { color: var(--ink); } }
@@ -68,6 +71,7 @@
   @media (width < 760px), (pointer: coarse) {
     /* room round buttons as high as a finger */
     .background > header, .background > header > .unfold { min-height: 3.25rem; }
+    .background > header > .unfold { padding-block: calc((3.25rem - 1lh) / 2); }
     .background .going, .background .helper-row > .line { min-height: 44px; }
   }
 }

@@ -35,7 +35,7 @@
       @media (hover: hover) { &:hover { background: var(--raised); } }
       &:active { background: var(--lift); }
     }
-    > .one { border-block-start: 1px solid var(--line); background: var(--low); overflow: clip; }
+    > .one { border-block-start: 1px solid var(--line); background: var(--low); overflow: clip; > .act-file { padding-inline: var(--space-16); } }
   }
 
   .mark-line {

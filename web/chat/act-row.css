@@ -43,6 +43,8 @@
     & .open-file { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; display: grid; place-items: center; width: var(--tool); height: var(--tool); color: var(--faint); border-radius: var(--corner); }
     @media (hover: hover) { & .open-file { opacity: 0; } & .inside:hover .open-file, & .open-file:focus-visible { opacity: 1; } & .open-file:hover { color: var(--ink); background: var(--lift); } }
     & .inside > .copy { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-2); z-index: 1; }
+    /* on the first line of what was printed */
+    & .inside > .copy:has(+ .output) { inset-block-start: calc(var(--space-10) + (1.58 * var(--size-small) - var(--tool)) / 2); }
     /* code runs from left to right everywhere: its tools stand where its lines end */
     & .inside:dir(rtl) > .copy, & .inside:dir(rtl) .open-file { inset-inline: var(--space-2) auto; }
     & .inside > .copy ~ .output .lines { padding-inline-end: calc(var(--tool) + var(--space-4)); }
@@ -68,8 +70,9 @@
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding-inline: var(--space-12); min-height: 32px;
     color: var(--faint); font-size: var(--size-small);
 
-    & a { display: inline-flex; gap: var(--space-8); min-width: 0; min-height: inherit; align-items: center; color: var(--ink); font-size: var(--size-app); overflow: hidden; white-space: nowrap; }
-    & a span { color: var(--faint); font-size: var(--size-small); overflow: hidden; text-overflow: ellipsis; }
+    & a { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); gap: var(--space-8); min-width: 0; min-height: inherit; align-content: center; align-items: baseline; color: var(--ink); font-size: var(--size-app); overflow: hidden; white-space: nowrap; }
+    & a > * { overflow: hidden; text-overflow: ellipsis; }
+    & a span { color: var(--faint); font-size: var(--size-small); }
     @media (hover: hover) { & a:hover bdi { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); } }
   }
 
@@ -80,8 +83,8 @@
   @media (width < 760px), (pointer: coarse) {
     .act-line, .act-file { min-height: 44px; }
     .rest { min-height: 44px; }
-    /* as low as the line it becomes when it is through, so that nothing moves then; a finger gets its height all the same */
-    [data-row]:not([data-in-run]) > .act-row > .act-line[data-tone="live"] { position: relative; min-height: 2.125rem; &::after { content: ''; position: absolute; inset: -5px 0; } }
+    /* as low while it runs as when it is through or has failed, so that nothing moves then; a finger gets its height all the same */
+    [data-row]:not([data-in-run]) > .act-row > .act-line { position: relative; min-height: 28px; &::after { content: ''; position: absolute; inset: -8px 0; } }
   }
   @media (width < 760px) {
     /* two lines fit into the height a finger needs, so what a run is summed up in is seen there too */

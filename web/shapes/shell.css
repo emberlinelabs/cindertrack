@@ -5,7 +5,7 @@
 @layer worn {
   @scope ([data-shape="kokonut"]) to ([data-shape]) {
     /* here, so that a layout still sets its own */
-    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.8125rem; --row-rest: 3.4375rem; --to-work: var(--space-6); } }
+    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.8125rem; --row-rest: 3.4375rem; } }
 
     .button {
       padding-inline: var(--space-12); border-radius: var(--corner-pill); font-weight: 500;

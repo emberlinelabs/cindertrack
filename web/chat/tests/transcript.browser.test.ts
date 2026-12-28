@@ -6,6 +6,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Outgoing } from '../../../protocol/commands.ts';
 import type { Item } from '../../../protocol/items.ts';
+import { ShapeSchema } from '../../../protocol/services.ts';
 
 declare global {
   interface Window {
@@ -455,6 +456,57 @@ test('on a phone a line of work stands apart from the words over it, also where 
   }
 });
 
+test('in every shape a line of work stands apart from the words over it, further from the next, and on their edge', { timeout: 60_000 }, async () => {
+  const desk = await safari.newContext({ viewport: { width: 1440, height: 2400 } });
+  const phone = await safari.newContext({ viewport: { width: 375, height: 2400 }, hasTouch: true, isMobile: true });
+  try {
+    for (const context of [desk, phone]) await Promise.all(ShapeSchema.options.map(async (shape) => {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=tells&shape=${shape}`);
+      await it.waitForSelector('.act-line[data-tone="live"]');
+      await settled(it);
+      const seen = await it.evaluate(() => {
+        const words = (of: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(of);
+          const all = [...range.getClientRects()].filter(({ width }) => width > 0);
+          return { top: Math.min(...all.map(({ top }) => top)), bottom: Math.max(...all.map(({ bottom }) => bottom)) };
+        };
+        return [...document.querySelectorAll('[data-row]:not([data-in-run]) > .act-row > .act-line')].map((line) => {
+          const row = line.closest('[data-row]')!;
+          const { backgroundColor, boxShadow } = getComputedStyle(line);
+          const isFramed = boxShadow !== 'none' || backgroundColor !== 'rgba(0, 0, 0, 0)';
+          const box = isFramed ? line.getBoundingClientRect() : words(line.querySelector('.said-of')!);
+          const next = row.nextElementSibling?.matches('[data-kind="words"], [data-kind="thought"]') ? row.nextElementSibling.querySelector('.prose') : null;
+          return {
+            over: box.top - words(row.previousElementSibling!.querySelector('.prose')!).bottom,
+            under: next && words(next).top - box.bottom,
+            out: isFramed ? line.getBoundingClientRect().left - row.getBoundingClientRect().left : 0,
+            height: line.getBoundingClientRect().height,
+          };
+        });
+      });
+      expect(seen.some(({ under }) => under !== null), shape).toBe(true);
+      for (const { over, under, out, height } of seen) {
+        expect(over, shape).toBeGreaterThanOrEqual(10);
+        if (under !== null) expect(under - over, shape).toBeGreaterThanOrEqual(context === desk ? 7 : 4);
+        expect(out, shape).toBeGreaterThanOrEqual(0);
+        // on a phone what a run is summed up in may take two lines
+        if (context === desk) expect(height, shape).toBeLessThan(30);
+      }
+      await it.goto(it.url().replace('s=tells', 's=states'));
+      await it.waitForSelector('.act-line[data-tone="failed"]');
+      await settled(it);
+      // what failed begins where what went well does
+      const starts = await it.$$eval('[data-row]:not([data-in-run]) > .act-row > .act-line .said-of', (all) => all.map((words) => Math.round(words.getBoundingClientRect().left)));
+      expect(new Set(starts).size, shape).toBe(1);
+      await it.close();
+    }));
+  } finally {
+    await Promise.all([desk.close(), phone.close()]);
+  }
+});
+
 test('what stops helpers and commands stands in one column, and where there is nothing to stop the time ends there', { timeout: 60_000 }, async () => {
   const context = await safari.newContext({ viewport: { width: 1000, height: 3000 } });
   try {
@@ -512,8 +564,8 @@ test('a tray of many takes a part of the window and scrolls in itself, and at it
     await it.waitForSelector('.background .helper-row .wish');
     expect((await line.boundingBox())!.height).toBe(before);
     await list.evaluate((box) => box.scrollTo(0, 0));
+    await it.waitForFunction((selector) => document.querySelector(selector)!.scrollTop > 0, page);
     const { top } = await place(it);
-    expect(top).toBeGreaterThan(0);
     await list.hover();
     await it.mouse.wheel(0, -300);
     await it.waitForFunction(([selector, from]) => document.querySelector(selector as string)!.scrollTop < (from as number), [page, top] as const);

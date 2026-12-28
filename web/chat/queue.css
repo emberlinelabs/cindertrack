@@ -12,7 +12,7 @@
     }
     .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* on a phone the words have the line, and when they go stands under them */
-    .what { display: flex; flex: 1; align-items: center; gap: var(--space-8); min-width: 0; @media (width < 760px) { flex-direction: column; align-items: stretch; gap: 0; padding-block: var(--space-4); > .text { flex: none; margin-inline-end: var(--space-4); } } }
+    .what { display: flex; flex: 1; align-items: baseline; gap: var(--space-8); min-width: 0; @media (width < 760px) { flex-direction: column; align-items: stretch; gap: 0; padding-block: var(--space-4); > .text { flex: none; margin-inline-end: var(--space-4); } } }
     li[data-whole] .what { padding-block: var(--space-6); }
     li[data-whole] .text { max-height: 9lh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
     li[data-over] { background: var(--lift); }

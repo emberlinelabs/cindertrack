@@ -4,5 +4,6 @@
     /* one under the other where three do not fit beside each other */
     @media (width < 760px) { flex-direction: column; > .button { justify-content: flex-start; } }
   }
-  .quotes-here { margin-inline-start: calc(-1 * var(--space-8)); }
+  /* its sign, 8 px within it, stands on the edge of the words; `div`, or the box's own rule for what lies in it wins */
+  .composer > div.quotes-here { margin-inline-start: var(--space-8); @media (width < 760px) { margin-inline-start: var(--space-4); } }
 }

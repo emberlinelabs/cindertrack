@@ -5,7 +5,7 @@
 @layer worn {
   @scope ([data-shape="cult"]) to ([data-shape]) {
     /* here, so that a layout still sets its own */
-    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2.125rem; } @media (width < 760px) { --row: 3.625rem; --row-rest: 3.25rem; --to-work: var(--space-10); } }
+    :scope { --to-work: var(--space-8); @media (width >= 760px) and (pointer: fine) { --tall: 2.125rem; } @media (width < 760px) { --row: 3.625rem; --row-rest: 3.25rem; --to-work: var(--space-10); } }
 
     .button {
       padding-inline: var(--space-12); border: 0;
@@ -191,7 +191,7 @@
     /* the chosen row has to be seen on that card too */
     .plan-periods tr[data-on] { background: var(--lift); }
     .plan-plot .here { fill: var(--lift); }
-    [data-row] > .act-row > .inside { border-radius: var(--corner-tray); box-shadow: var(--rim); .code { box-shadow: none; } }
+    [data-row] > .act-row > .inside { margin-block-start: var(--space-6); border-radius: var(--corner-tray); box-shadow: var(--rim); .code { box-shadow: none; } }
 
     /* what an agent ran: a thing with a rim, how it ended a tag on it; what opens from it is one card, whose sides have the two edges */
     [data-row]:not([data-in-run]) > .act-row > .act-line {

@@ -6,7 +6,7 @@
     --inset: 0px;
     --mark: 0px;
     /* a container is no part of its own query */
-    --state: 100px;
+    --state: 112px;
     margin-block-start: var(--space-12);
 
     .goal-row-line > .mark { display: none; }

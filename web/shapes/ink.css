@@ -60,7 +60,8 @@
       --went: repeating-linear-gradient(var(--minus) 0 1px, transparent 1px 2px) 0 0 / 4px 100% no-repeat;
       --nothing: repeating-linear-gradient(-45deg, transparent 0 4.243px, var(--line) 4.243px 5.657px) 0 0 / 8px 8px;
       @media (width >= 760px) and (pointer: fine) { --tall: 2rem; }
-      @media (width < 760px) { --row: 3.375rem; --row-rest: 3rem; --to-work: var(--space-8); }
+      @media (width < 760px) { --row: 3.375rem; --row-rest: 3rem; }
+      --to-work: var(--space-8);
     }
 
     /* ink round what one presses or writes in, and twice as much of it round what has the focus */
@@ -184,7 +185,7 @@
     .turn-files > .one { background: none; }
     .goal-body > .goal-files > h3 { background: none; }
     .goal-row[data-open] { border-color: var(--ink); background: var(--ground); }
-    .act-row .inside { border: 1px solid var(--line-strong); background: none; .code { box-shadow: none; } }
+    .act-row .inside { margin-block-start: var(--space-6); border: 1px solid var(--line-strong); background: none; .code { box-shadow: none; } }
 
     /* what one writes in, and what is asked there */
     .composer {
@@ -209,6 +210,7 @@
     .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); }
     .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); &::before { border-block-end-width: 1px; } }
     /* failed or not allowed, it is a line that was taken out; running, the line one is at */
+    [data-row]:not([data-in-run]) > .act-row > .act-line:not([data-tone="quiet"]) { width: 100%; margin: var(--space-2) 0; padding-inline: var(--space-10); }
     [data-row] > .act-row > .act-line:is([data-tone="failed"], [data-tone="live"], :not([data-tone]):has(.why)) {
       position: relative; background: var(--glow);
       &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: var(--cord); }

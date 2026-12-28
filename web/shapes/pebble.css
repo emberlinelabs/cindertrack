@@ -5,7 +5,7 @@
 @layer worn {
   @scope ([data-shape="shadcn"]) to ([data-shape]) {
     /* here, so that a layout still sets its own */
-    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.625rem; --to-work: var(--space-6); } }
+    :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.625rem; } }
 
     .button {
       font-weight: 500;
@@ -102,8 +102,9 @@
       &:has(> .top textarea:focus) { border-color: var(--edge); box-shadow: 0 0 0 3px var(--halo); }
       > .set { gap: var(--space-6); .button:not(.over *) { border-color: var(--rim); } }
       .send:disabled { background: color-mix(in oklab, var(--ink), transparent 50%); box-shadow: none; color: var(--ground); }
+      > div.quotes-here { margin-inline-start: var(--space-6); @media (width < 760px) { margin-inline-start: var(--space-2); } }
       /* on a phone the name of the model has the room */
-      @media (width < 760px) { > .set { gap: var(--space-2); .button[data-kind="bare"]:not(.over *) { padding-inline: 7px; } } }
+      @media (width < 760px) { > .set { gap: var(--space-2); padding-block-start: var(--space-4); padding-inline: var(--space-6); .button[data-kind="bare"]:not(.over *) { padding-inline: 7px; } } }
     }
     .ask-card {
       box-shadow: none; &:not(:focus) { border-color: color-mix(in oklab, var(--fire-text), var(--line) 40%); } h2 { font-weight: 500; } .what { background: var(--wash); box-shadow: var(--hair); }

@@ -8,7 +8,9 @@
     &:has(> .top textarea:focus) { border-color: var(--edge); }
     &[data-over] { border-color: var(--fire-text); }
     > :not(.fuse, .suggestions, .top, .set, dialog) { margin-inline: var(--space-16); }
+    /* the first of each kind: what waits ends in a line, and the files under it need room as well */
     > :not(.fuse, .suggestions, .top, .set, dialog):first-of-type { margin-block-start: var(--space-12); }
+    > .blocked + .attachments { margin-block-start: 0; }
 
     > .top {
       display: flex; align-items: flex-start; padding: var(--space-16) var(--space-16) var(--space-4);

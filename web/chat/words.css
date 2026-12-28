@@ -80,7 +80,7 @@
     .went-with { padding-block-end: var(--space-6); > .with-words { max-width: 88%; } }
   }
   /* beside the time there is less room for it to be wide */
-  .said-words .with-words { --tall-one: 96px; }
+  .said-words .with-words { --tall-one: 96px; padding-block-end: 0; }
   @media (width < 760px), (pointer: coarse) {
     .head-words .all, .said-words .all, .with-words .file { min-height: 44px; }
   }
