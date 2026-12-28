@@ -37,7 +37,7 @@
     & [data-on-way] { color: var(--soft); }
     /* what was done belongs to the words that announced it, yet is not read as one more line of them, and the next words begin anew */
     & :is([data-kind="words"], [data-kind="thought"]):is([data-before="run"], [data-before="act"]) { padding-block-end: var(--to-work); }
-    & :is([data-kind="words"], [data-kind="thought"]):is([data-after="run"], [data-after="act"], [data-after="ask"]) { padding-block-start: var(--space-16); }
+    & :is([data-kind="words"], [data-kind="thought"]):is([data-after="run"], [data-after="act"], [data-after="ask"]) { padding-block-start: var(--from-work); }
     & [data-depth] { --step: var(--space-24); --in: var(--step); padding-inline-start: var(--in); @media (width < 760px) { --step: var(--space-12); } }
     & [data-depth="2"] { --in: calc(2 * var(--step)); }
     & [data-depth="3"] { --in: calc(3 * var(--step)); }

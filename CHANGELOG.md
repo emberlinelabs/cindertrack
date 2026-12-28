@@ -9,7 +9,7 @@ What a person can do with each release. The newest stands first.
 - Choose the models of a provider you have set up in the settings of Hermes yourself, such as OpenCode through its plugin: they were missing from the list.
 - **Open the agent's terminal** stands in the first menu of the open chat, no longer under **More…**; in `ct` in the first menu of every chat.
 - What opens under **More…** stands in groups, and its name on top leads back to the menu before, as the left arrow does. Why something cannot be pressed now stands under its name, so that neither is squeezed.
-- What an agent did no longer sticks to the words over it: in every style it has more room there, more still before the next words, and begins on their edge whether it runs, failed or went well.
+- What an agent did no longer sticks to the words over it: in every style it has more room there, where it is framed as much over the frame as under it, and begins on their edge whether it runs, failed or went well.
 - What stands in one line in a chat stands on one line: the times beside subagents and waiting messages, and in the message box the quote, the files and the words begin on one edge. On a phone the command you are asked about has its copy button beside it, and a subagent's "running" is no longer cut off.
 - In the layout with the line, the light that runs down while an agent works passes behind the rings of what you asked, and no longer through them.
 - Open a command that runs in the background and read what it prints while it runs, also when it writes into a file or only waits for a log: the file is then named. Codex and DSH tell some of it only once the command has ended, and the app says so. In `ct` it stands in the menu of the command.

@@ -61,7 +61,7 @@
       --nothing: repeating-linear-gradient(-45deg, transparent 0 4.243px, var(--line) 4.243px 5.657px) 0 0 / 8px 8px;
       @media (width >= 760px) and (pointer: fine) { --tall: 2rem; }
       @media (width < 760px) { --row: 3.375rem; --row-rest: 3rem; }
-      --to-work: var(--space-8);
+      --to-work: var(--space-12); --from-work: var(--space-12);
     }
 
     /* ink round what one presses or writes in, and twice as much of it round what has the focus */

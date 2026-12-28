@@ -5,7 +5,7 @@
 @layer worn {
   @scope ([data-shape="cult"]) to ([data-shape]) {
     /* here, so that a layout still sets its own */
-    :scope { --to-work: var(--space-8); @media (width >= 760px) and (pointer: fine) { --tall: 2.125rem; } @media (width < 760px) { --row: 3.625rem; --row-rest: 3.25rem; --to-work: var(--space-10); } }
+    :scope { --to-work: var(--space-12); --from-work: var(--space-12); @media (width >= 760px) and (pointer: fine) { --tall: 2.125rem; } @media (width < 760px) { --row: 3.625rem; --row-rest: 3.25rem; } }
 
     .button {
       padding-inline: var(--space-12); border: 0;

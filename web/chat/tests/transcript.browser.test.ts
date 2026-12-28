@@ -456,7 +456,7 @@ test('on a phone a line of work stands apart from the words over it, also where 
   }
 });
 
-test('in every shape a line of work stands apart from the words over it, further from the next, and on their edge', { timeout: 60_000 }, async () => {
+test('in every shape a line of work stands apart from the words over it and from the next, on their edge, with nothing spare behind it', { timeout: 60_000 }, async () => {
   const desk = await safari.newContext({ viewport: { width: 1440, height: 2400 } });
   const phone = await safari.newContext({ viewport: { width: 375, height: 2400 }, hasTouch: true, isMobile: true });
   try {
@@ -483,14 +483,22 @@ test('in every shape a line of work stands apart from the words over it, further
             under: next && words(next).top - box.bottom,
             out: isFramed ? line.getBoundingClientRect().left - row.getBoundingClientRect().left : 0,
             height: line.getBoundingClientRect().height,
+            isFramed,
+            fits: line.getBoundingClientRect().width < row.getBoundingClientRect().width - 1,
+            // what is behind the last of it, over the padding
+            spare: line.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(line).paddingRight) - [...line.children].filter((part) => part.getClientRects().length).at(-1)!.getBoundingClientRect().right,
           };
         });
       });
       expect(seen.some(({ under }) => under !== null), shape).toBe(true);
-      for (const { over, under, out, height } of seen) {
+      for (const { over, under, out, height, spare, isFramed, fits } of seen) {
         expect(over, shape).toBeGreaterThanOrEqual(10);
-        if (under !== null) expect(under - over, shape).toBeGreaterThanOrEqual(context === desk ? 7 : 4);
+        // without a frame it is nearer to its own words; a frame stands in the middle
+        if (under !== null && isFramed) expect(Math.abs(under - over), shape).toBeLessThanOrEqual(1);
+        else if (under !== null) expect(under - over, shape).toBeGreaterThanOrEqual(7);
         expect(out, shape).toBeGreaterThanOrEqual(0);
+        // a frame ends behind its arrow, also where no time stands before it; without one the line is as wide as the column
+        if (isFramed && fits) expect(spare, shape).toBeLessThan(1);
         // on a phone what a run is summed up in may take two lines
         if (context === desk) expect(height, shape).toBeLessThan(30);
       }

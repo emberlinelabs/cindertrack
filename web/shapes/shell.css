@@ -201,7 +201,7 @@
     .act-row > .inside .code { box-shadow: none; }
 
     /* what an agent did and thought: its sign in a small round panel; what opens from a line strings its own on the line under that one */
-    .act-line { grid-template-columns: 20px minmax(0, max-content) auto auto; }
+    .act-line { grid-template-columns: 20px minmax(0, max-content); }
     .thought { grid-template-columns: 20px minmax(0, 1fr); }
     .act-line > .lucide:first-child, .thought > .lucide { box-sizing: border-box; align-self: start; width: 20px; height: 20px; padding: var(--space-4); border-radius: 50%; background: var(--card); box-shadow: var(--hairline); color: var(--soft); }
     .act-line[data-tone="failed"] > .lucide:first-child { box-shadow: 0 0 0 1px color-mix(in oklab, var(--minus), transparent 50%); color: var(--minus); }

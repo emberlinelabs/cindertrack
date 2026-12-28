@@ -6,7 +6,7 @@
 @layer worn {
   @scope ([data-shape="assistant"]) to ([data-shape]) {
     /* here, so that `beside` still sets its own, one step denser */
-    :scope { --to-work: var(--space-8); @media (width >= 760px) { --size-app: 0.84375rem; --lead-app: 1.4815; } @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.5rem; --to-work: var(--space-10); } }
+    :scope { --to-work: var(--space-12); --from-work: var(--space-12); @media (width >= 760px) { --size-app: 0.84375rem; --lead-app: 1.4815; } @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.5rem; } }
 
     .button {
       padding-inline: var(--space-12); border-radius: var(--corner-pill); font-weight: 500;

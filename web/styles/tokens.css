@@ -138,8 +138,8 @@
     --space-2: 2px; --space-4: 4px; --space-6: 6px; --space-8: 8px; --space-10: 10px; --space-12: 12px;
     --space-16: 16px; --space-20: 20px; --space-24: 24px; --space-32: 32px; --space-36: 36px;
 
-    /* between words and the work they announced: a shape that frames that work gives it more */
-    --to-work: var(--space-6);
+    /* between words and the work they announced, and from that to the next words: a shape that frames that work has as much over the frame as under it */
+    --to-work: var(--space-6); --from-work: var(--space-16);
 
     /* the coal one sees between the sheets */
     --gap: 8px;

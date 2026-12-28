@@ -53,8 +53,8 @@
       --over-shadow: 0 0 0 1px var(--line), 0 10px 32px var(--shade);
       --box-shadow: none;
       @media (width >= 760px) and (pointer: fine) { --tall: 2rem; --tool: 1.875rem; }
-      --to-work: var(--space-8);
-      @media (width < 760px) { --row: 3.75rem; --row-rest: 3.5rem; --to-work: var(--space-10); }
+      --to-work: var(--space-12); --from-work: var(--space-12);
+      @media (width < 760px) { --row: 3.75rem; --row-rest: 3.5rem; }
     }
 
     /* the effort: a pill in a tinted track, as wide as the track is high and half again */

@@ -1,7 +1,7 @@
 @layer screens {
   .act-line {
-    /* what one looks up stands right behind the words, and not at the far edge */
-    display: grid; grid-template-columns: 16px minmax(0, max-content) auto auto; justify-content: start; column-gap: var(--space-8); align-content: center; align-items: baseline; width: calc(100% + 2 * var(--space-8));
+    /* what one looks up stands right behind the words, and not at the far edge; no column is named for it, or its gap stays where it is not there */
+    display: grid; grid-auto-flow: column; grid-template-columns: 16px minmax(0, max-content); justify-content: start; column-gap: var(--space-8); align-content: center; align-items: baseline; width: calc(100% + 2 * var(--space-8));
     /* the room over and under it is its own: a least height gives none to a line that takes two */
     min-height: 28px; margin-inline: calc(-1 * var(--space-8)); padding: var(--space-4) var(--space-8); border-radius: var(--corner);
     color: var(--soft); text-align: start; font-size: var(--size-app); line-height: var(--lead-app);
