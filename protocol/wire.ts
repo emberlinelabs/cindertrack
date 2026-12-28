@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { AgentOptionsSchema, OutgoingSchema } from './commands.ts';
-import { AnswerSchema, AttachmentSchema, BackgroundItemSchema, DoingSchema } from './events.ts';
+import { AnswerSchema, AttachmentSchema, BackgroundItemSchema, DoingSchema, StandsSchema } from './events.ts';
 import { GoalLineSchema, LandingSchema, LevelSchema } from './goals.ts';
 import { CursorSchema, ItemSchema } from './items.ts';
 import { surfaceActions, surfaceFrame, SurfaceLineSchema } from './surfaces.ts';
@@ -26,6 +26,10 @@ export type HelperLine = z.infer<typeof HelperLineSchema>;
 /** The issue at GitHub a chat works on. `open`: as it was when it was last looked at; left out until then. */
 export const IssueOfChatSchema = z.object({ number: z.number().int().positive(), title: z.string().max(256), address: z.string().max(500).regex(/^https:\/\/[^/\s]+\/[^/\s]+\/[^/\s]+\/issues\/\d+$/), open: z.boolean().optional() });
 export type IssueOfChat = z.infer<typeof IssueOfChatSchema>;
+
+/** A goal an agent keeps by itself (`/goal`), cut to what a line shows. `used` and `cap` are tokens; no `cap`: none was set. */
+export const OwnGoalSchema = z.object({ text: z.string(), stands: StandsSchema, reason: z.string().optional(), used: z.number().optional(), cap: z.number().optional() });
+export type OwnGoal = z.infer<typeof OwnGoalSchema>;
 
 /** What a list shows of a chat. */
 export const ChatLineSchema = z.object({
@@ -94,8 +98,10 @@ export const ChatLineSchema = z.object({
   muted: z.literal(true).optional(),
   /** Its agent's own program is to run in a terminal beside it: the shell with its `chatId`, as soon as the turn is over that ran when it was asked for. */
   inTerminal: z.literal(true).optional(),
+  /** The goal its agent keeps by itself. The app proves and lands nothing of it. Left out: none. */
+  ownGoal: OwnGoalSchema.optional(),
 });
-export type ChatLine = z.infer<typeof ChatLineSchema>;
+export type ChatLine= z.infer<typeof ChatLineSchema>;
 
 export const ProjectLineSchema = z.object({
   id: z.string(), name: z.string(), path: z.string(), missing: z.boolean(),

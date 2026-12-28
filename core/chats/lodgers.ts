@@ -16,6 +16,6 @@ export const lodgersOf = (store: Store) => (folder: string): Lodgers => ({
 export const moveOut = (store: Store) => (folder: string): void => {
   for (const { id, projectId } of chatsIn(store, folder)) {
     const { path } = store.projects.list().find((one) => one.id === projectId)!;
-    store.chats.change(id, { folder: path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null });
+    store.chats.change(id, { folder: path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
   }
 };

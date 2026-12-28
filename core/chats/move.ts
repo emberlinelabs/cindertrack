@@ -39,7 +39,7 @@ export function movingOn({ store, chats }: { store: Store; chats: Pick<Chats, 'a
         const before = (store.settings.get(chatId, movedFrom) ?? []) as string[];
         store.settings.set(chatId, movedFrom, [...before.filter((one) => one !== folder), folder]);
         // Another project has other tool servers, and there is no cache left to spare.
-        store.chats.change(chatId, { projectId, folder: project.path, agentSession: null, resumeFrom: null, warmUntil: null, context: null, start: null });
+        store.chats.change(chatId, { projectId, folder: project.path, agentSession: null, resumeFrom: null, warmUntil: null, context: null, nativeGoal: null, start: null });
         // What it made in its private folder is nowhere else.
         const more = furtherOf(store, chatId);
         store.settings.set(chatId, furtherFolders, [...new Set([...more, ...(chat.projectId === looseProject ? [folder] : [])])].filter((one) => one !== project.path));

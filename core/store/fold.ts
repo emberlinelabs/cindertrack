@@ -408,7 +408,8 @@ export function foldingOf(base: Base) {
         // The search knows only rows a person can open.
         sql(`DELETE FROM texts WHERE rowid IN (SELECT id FROM items WHERE chat_id = ? AND epoch = ? AND kind = 'words')`).run(chatId, epoch);
         settleWords(base, chatId, epoch + 1);
-        sql(`UPDATE chats SET epoch = ?, state = 'resting' WHERE id = ?`).run(epoch + 1, chatId);
+        // An agent that still has its own goal after this tells it again when it opens.
+        sql(`UPDATE chats SET epoch = ?, state = 'resting', native_goal = NULL WHERE id = ?`).run(epoch + 1, chatId);
         base.tell({ chats: [chatId], rows: [{ chatId, epoch: epoch + 1, itemIds: [], grown: [] }] });
         return { epoch: epoch + 1, seq };
       });

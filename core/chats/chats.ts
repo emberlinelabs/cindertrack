@@ -303,7 +303,7 @@ export function createChats(ports: ChatsPorts) {
     const { agentSession, resumeFrom } = store.chats.get(chatId)!;
     if (why === 'rested' || why === 'closed') return;
     if (error && forgotten.has(error.code) && (agentSession || resumeFrom)) {
-      store.chats.change(chatId, { agentSession: null, resumeFrom: null, warmUntil: null });
+      store.chats.change(chatId, { agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
       return say(chatId, 'warning', (say) => say('chat.forgotten'));
     }
     // The computer went down in the middle of the work: whether the rest still makes sense is for the person to say.

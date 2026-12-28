@@ -302,7 +302,7 @@ export function runsOn(ports: RunsPorts, onOver: (run: RunRow) => void) {
       const project = store.projects.list().find(({ id }) => id === chat.projectId)!;
       if (closing.signal.aborted || !(await removeWorktree(folder, { branch, into: [base] })).gone) return;
       // A session belongs to the folder it was begun in: if somebody goes on here, the agent begins anew with what was said.
-      store.chats.change(chat.id, { folder: project.path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null });
+      store.chats.change(chat.id, { folder: project.path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
     }).catch((error) => console.error(`The worktree ${folder} could not be cleared away:`, error));
   }
 

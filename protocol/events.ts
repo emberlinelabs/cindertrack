@@ -49,6 +49,10 @@ export type Act = z.infer<typeof ActSchema>;
 export const DoingSchema = z.object({ kind: z.enum(['run', 'read', 'change', 'search', 'fetch', 'helper', 'plan', 'other', 'fold']), text: z.string(), /** When it began. Only of `fold`: the agent makes its context shorter, and has no text for it. */ since: maybeNumber });
 export type Doing = z.infer<typeof DoingSchema>;
 
+/** How an agent's own goal stands, in one word for all of them. `unknown`: the agent said something we have no word for. */
+export const StandsSchema = z.enum(['at-work', 'paused', 'stuck', 'reached', 'unknown']);
+export type Stands = z.infer<typeof StandsSchema>;
+
 /** `text` is cut at 64 KB from the middle; `cut` says how many characters are missing. */
 export const OutputSchema = z.object({
   text: maybeText,
@@ -192,7 +196,8 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
   }),
   /** The provider's own meters, as it tells them: `share` from 0 to 1. */
   typed('limits', { limits: z.array(z.object({ id: z.string(), share: z.number(), resetsAt: z.number().nullable(), blocked: z.boolean() })) }),
-  typed('native-goal', { text: z.string().nullable(), state: maybeText, reason: maybeText, used: maybeNumber, cap: z.number().nullable().optional() }),
+  /** The goal the agent keeps by itself (`/goal`); `text` null: none any more. `state` is the agent's own word, `stands` what it means; left out by older runners. */
+  typed('native-goal', { text: z.string().nullable(), state: maybeText, reason: maybeText, used: maybeNumber, cap: z.number().nullable().optional(), stands: StandsSchema.optional() }),
   typed('identity', { agentSession: z.string(), model: maybeText }),
   /** What the person may want to write next. */
   typed('suggested', { text: z.string() }),

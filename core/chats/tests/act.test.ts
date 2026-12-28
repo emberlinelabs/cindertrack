@@ -436,7 +436,9 @@ test('another agent goes on in the chat: it is told what was said, once, and the
   const chatId = await w.begin('one');
   await w.turns(chatId, 1);
   const { agentSession } = w.chat(chatId);
+  w.store.chats.change(chatId, { nativeGoal: { text: 'Win', stands: 'paused' } });
   await to(chatId, 'acp:other', { effort: 'high' });
+  assert.equal(w.line(chatId).ownGoal, undefined, 'the other one does not have it');
   const [came] = w.of(chatId, 'said');
   assert.equal(came!.body.text, 'From here on Other goes on, in place of Scripted');
   assert.match(came!.body.more!, /is told what you and Scripted wrote\.\nNot handed over: .*plan mode/);
@@ -450,6 +452,7 @@ test('another agent goes on in the chat: it is told what was said, once, and the
   // Back: its own session, and what it missed.
   await to(chatId, 'scripted');
   assert.deepEqual([w.chat(chatId).agentSession, w.chat(chatId).adapter], [agentSession, 'scripted']);
+  assert.deepEqual(w.line(chatId).ownGoal, { text: 'Win', stands: 'paused' }, 'and with it the goal it had');
   assert.match(w.of(chatId, 'said').at(-1)!.body.more!, /^Scripted was here before/);
   await w.restart();
   await w.send(chatId, 'three');

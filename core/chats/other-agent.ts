@@ -8,7 +8,7 @@ import { sinceFresh } from './afresh.ts';
 import { whereItWas } from './move.ts';
 
 /** What an agent takes up when it comes back into a chat in which another one was meanwhile. */
-const LeftSchema = z.object({ folder: z.string(), agentSession: z.string().nullable(), resumeFrom: z.any(), start: z.any(), model: z.string().nullable(), context: z.any(), warmUntil: z.number().nullable(), last: z.string().nullable() });
+const LeftSchema = z.object({ folder: z.string(), agentSession: z.string().nullable(), resumeFrom: z.any(), start: z.any(), model: z.string().nullable(), context: z.any(), warmUntil: z.number().nullable(), nativeGoal: z.any(), last: z.string().nullable() });
 /** `since`: the row that says that the agent of now came. `heard`: the last row it knew then, null when it was new here. */
 const PlaceSchema = z.object({ since: z.string(), heard: z.string().nullable(), left: z.record(z.string(), LeftSchema) });
 type Place = z.infer<typeof PlaceSchema>;
@@ -22,8 +22,8 @@ const rowOf = (store: Store, chatId: string, itemId: string | null) => (itemId =
 
 /** The agent of `next` takes the place of the one before, within a transaction. True: it was here before and goes on with its own session. */
 export function putInPlace(store: Store, chat: Chat, next: Pick<Chat, 'adapter' | 'options'>, since: string): boolean {
-  const { id, adapter, folder, agentSession, resumeFrom, start, model, context, warmUntil } = chat;
-  const left = { ...placeOf(store, id)?.left, [adapter]: { folder, agentSession, resumeFrom, start, model, context, warmUntil, last: store.olderRows(id, null, 1).items.at(-1)?.itemId ?? null } };
+  const { id, adapter, folder, agentSession, resumeFrom, start, model, context, warmUntil, nativeGoal } = chat;
+  const left = { ...placeOf(store, id)?.left, [adapter]: { folder, agentSession, resumeFrom, start, model, context, warmUntil, nativeGoal, last: store.olderRows(id, null, 1).items.at(-1)?.itemId ?? null } };
   const { [next.adapter]: before, ...others } = left;
   // Its session is of the folder it worked in, and holds nothing that was taken back since.
   const back = before && before.agentSession !== null && before.folder === folder && rowOf(store, id, before.last) ? before : null;
@@ -31,7 +31,7 @@ export function putInPlace(store: Store, chat: Chat, next: Pick<Chat, 'adapter' 
   store.credits.off(id);
   store.chats.change(id, {
     ...next, agentSession: back?.agentSession ?? null, resumeFrom: back?.resumeFrom ?? null, start: back?.start ?? null, model: back?.model ?? null,
-    context: back?.context ?? null, warmUntil: back?.warmUntil ?? null, limits: null, nativeGoal: null, goesOnAt: null, goesOnTries: 0,
+    context: back?.context ?? null, warmUntil: back?.warmUntil ?? null, limits: null, nativeGoal: back?.nativeGoal ?? null, goesOnAt: null, goesOnTries: 0,
   });
   store.settings.set(id, name, { since, heard: back?.last ?? null, left: others } satisfies Place);
   return back !== null;

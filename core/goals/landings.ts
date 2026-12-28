@@ -304,7 +304,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     const there = store.chats.lines().filter(({ id, folder }) => id === goal.leadChatId || within(top, folder) !== null);
     for (const { id } of there) {
       store.settings.set(id, leftFolder, true);
-      store.chats.change(id, { folder: project.path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null });
+      store.chats.change(id, { folder: project.path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
     }
   }
 
@@ -664,7 +664,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     const beginRound = await goals.again(goalId, { ...place, cutFrom: its.into }, null);
     await without([leadChatId], [], async () => store.inOne(() => {
       beginRound(leadChatId);
-      store.chats.change(leadChatId, { ...place, cutFrom: its.into, archivedAt: null, agentSession: null, resumeFrom: null, warmUntil: null });
+      store.chats.change(leadChatId, { ...place, cutFrom: its.into, archivedAt: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
       store.settings.set(leadChatId, leftFolder, true);
       folderIsNew(store, leadChatId);
       goals.tellMaker(goalId, text);

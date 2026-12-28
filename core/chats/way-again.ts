@@ -16,7 +16,7 @@ const BeforeSchema = z.object({
   step: z.string().nullable(),
   /** Only where the talk went too: the epoch that keeps what left it, and how the agent took the chat up then. */
   talk: z.object({
-    epoch: z.number(), agentSession: z.string().nullable(), resumeFrom: z.object({ agentSession: z.string(), upTo: z.string().nullable() }).nullable(), warmUntil: z.number().nullable(),
+    epoch: z.number(), agentSession: z.string().nullable(), resumeFrom: z.object({ agentSession: z.string(), upTo: z.string().nullable() }).nullable(), warmUntil: z.number().nullable(), nativeGoal: z.any(),
   }).nullable(),
   /** The going back before this one, when nothing was said between them. */
   get earlier() { return BeforeSchema.nullable(); },
@@ -35,11 +35,11 @@ export function wayAgainOn({ store, chats, turnFiles, now }: { store: Store; cha
 
   /** After the chat went back, in the same transaction. `was`: the chat before that, `earlier`: what `beforeOf` said then if it could still be undone. */
   function note(was: Chat, { step, turns, seq, earlier }: { step: string | null; turns: number; /** The last one from before; only where the talk went. */ seq?: number; earlier: Before | null }): void {
-    const { id, epoch, adapter, folder, agentSession, resumeFrom, warmUntil } = was;
+    const { id, epoch, adapter, folder, agentSession, resumeFrom, warmUntil, nativeGoal } = was;
     const its = store.chats.get(id)!;
     store.settings.set(id, wentBack, {
       at: Math.max(now(), (earlier?.at ?? 0) + 1), epoch: its.epoch, seq: seq ?? its.seq, adapter, folder, turns, step,
-      talk: seq === undefined ? null : { epoch, agentSession, resumeFrom, warmUntil }, earlier,
+      talk: seq === undefined ? null : { epoch, agentSession, resumeFrom, warmUntil, nativeGoal }, earlier,
     } satisfies Before);
     store.chats.tellAgain(id);
   }
@@ -78,7 +78,7 @@ export function wayAgainOn({ store, chats, turnFiles, now }: { store: Store; cha
         const files = withFiles && step ? await turnFiles.again(chatId, step, agreed!) : [];
         store.inOne(() => {
           const epoch = talk ? store.bringBack(chatId, talk.epoch, seq) : before.epoch;
-          if (talk) store.chats.change(chatId, { agentSession: talk.agentSession, resumeFrom: talk.resumeFrom, warmUntil: talk.warmUntil });
+          if (talk) store.chats.change(chatId, { agentSession: talk.agentSession, resumeFrom: talk.resumeFrom, warmUntil: talk.warmUntil, nativeGoal: talk.nativeGoal ?? null });
           store.settings.set(chatId, wentBack, earlier && { ...earlier, epoch });
           store.chats.tellAgain(chatId);
           if (files.length > 0) chats.say(chatId, 'info', (say) => say('chat.filesAgain', { files: someOf(say, files) }));

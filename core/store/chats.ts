@@ -5,12 +5,13 @@ import type { ChatLine, ProjectLine, Spot } from '../../protocol/wire.ts';
 import { helperLine } from './helpers.ts';
 import type { Base } from './open.ts';
 import { inQueue, inTurn, isWaiting, queueOrder } from './outbox.ts';
+import { ownGoalOf } from './own-goal.ts';
 import { tableOf } from './table.ts';
 
 type Told<Type extends AgentEvent['type']> = Omit<Extract<AgentEvent, { type: Type }>, 'type'>;
 
 /** A chat as its row holds it: the line of a list, without what stands in `outbox` and `drafts`, and what only the core needs. */
-export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal'> {
+export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal' | 'ownGoal'> {
   /** For one with a worktree of its own: the branch that was cut from. */
   cutFrom: string | null;
   /** The agent's own id of the conversation, to resume it. */
@@ -161,6 +162,7 @@ export function chatsOf(base: Base) {
       agentSession, model, limits, nativeGoal, start, resumeFrom, goesOnAt, goesOnTries, foldsEarly, foldedAfter, touchedAt, epoch, seq, turnId, runId, runnerSeq, runOver, runStale,
       ...shown
     } = table.read(row);
+    const ownGoal = ownGoalOf(nativeGoal);
     return {
       ...shown,
       cursor: { epoch, seq },
@@ -178,6 +180,7 @@ export function chatsOf(base: Base) {
       ...(row.issue !== null && { issue: JSON.parse(row.issue as string) }),
       ...(Boolean(row.is_muted) && { muted: true as const }),
       ...(Boolean(row.in_terminal) && { inTerminal: true as const }),
+      ...(ownGoal && { ownGoal }),
     };
   }
 
