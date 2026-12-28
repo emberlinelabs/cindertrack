@@ -32,7 +32,7 @@ import { checkLimit, runCheck } from './check-run.ts';
 import { allowedOnce, mayRun } from './proofs.ts';
 import type { Goals } from './goals.ts';
 import { land, resumeLanding, routeOf, sentence, stuckOf, type Landed, type LandingGoal, type LandingTools, type Note, type Result, type Route } from './land.ts';
-import { type Brought, broughtBy, handsIn } from './landed.ts';
+import { type Brought, broughtBy, endLine, handsIn } from './landed.ts';
 import { landingWords, someOf } from './landing-words.ts';
 import { judgeOf } from './judge.ts';
 import { lineUp, type Entry } from './line-up.ts';
@@ -56,7 +56,7 @@ export interface LandingPorts {
   isBusy(chatId: string): boolean;
   /** This folder was made or chosen by hand: it stays when what is in it has landed. */
   isKept?(folder: string): boolean;
-  say(chatId: string, level: 'info' | 'warning', text: string): void;
+  say(chatId: string, level: 'info' | 'warning', text: string, itemId?: string): void;
   /** A folder of its own for a new round, cut from this commit. */
   makeFolder(projectId: string, title: string, base: string): Promise<Pick<Made, 'folder' | 'branch'>>;
   /** One has landed that nobody pressed. */
@@ -284,9 +284,10 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
 
   function tell(goal: GoalNow, result: Landed | null): void {
     const its = words();
-    if (!result) return tellIn(goal.leadChatId, 'info', say()('landing.noGit'));
+    const line = endLine(store, goal.leadChatId, goal.id, goal.round);
+    if (!result) return tellIn(goal.leadChatId, 'info', say()('landing.noGit'), line);
     const { after, worktree } = result;
-    tellIn(goal.leadChatId, 'info', its.landed(result));
+    tellIn(goal.leadChatId, 'info', its.landed(result), line);
     if (worktree?.state === 'gone' && (worktree.again?.length || worktree.brought?.length)) tellIn(goal.leadChatId, 'info', its.went(worktree));
     if (after) tellIn(goal.leadChatId, after.state === 'ok' ? 'info' : 'warning', its.after(after, goal.land.after ?? ''));
     if (worktree?.state !== 'kept') return;

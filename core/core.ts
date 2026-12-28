@@ -60,7 +60,8 @@ import { createGoals } from './goals/goals.ts';
 import { stuckOf } from './goals/land.ts';
 import { leftOn } from './goals/left.ts';
 import { landingWords, someOf } from './goals/landing-words.ts';
-import { landingsOn } from './goals/landings.ts';
+import { type LandingPorts, landingsOn } from './goals/landings.ts';
+import { reopen } from './goals/reopen.ts';
 import { homeOn } from './goals/home.ts';
 import { morningOn } from './goals/morning.ts';
 import type { GitWays } from './git/routes.ts';
@@ -205,7 +206,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     send: (chatId, text, isTheirs = false) => chats.queue.follow(chatId, { id: newId(), text, files: [], ...(!isTheirs && { from: 'app' }) }),
     mayGoOn,
     onReady: (goalId) => void landings.consider(goalId),
-    say: (chatId, level, text) => chats.say(chatId, level, () => text),
+    say: (chatId, level, text, itemId) => chats.say(chatId, level, () => text, itemId === undefined ? {} : { itemId }),
     pause: (chatId) => chats.queue.pause(chatId),
   });
   const surfaces = createSurfaces({
@@ -319,13 +320,15 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const terminals = terminalsOn({ ...starts, doorOf: (chatId) => ({ address, token: tokens.give(chatId) }), now, adapterOf: services.agents.adapterFor, heard, say: chats.say });
 
   const morning = morningOn({ store, clock, language: () => wordsIn(language()) });
+  /** For a round that begins without the folder of the one before. */
+  const makeFolder: LandingPorts['makeFolder'] = (projectId, title, base) => cutWorktree(store.projects.list().find(({ id }) => id === projectId)!, title, base);
   const landings = landingsOn({
     store, settings, goals, environment, fence: fenceOfChat, language, clock, retry, onAlone: morning.landed,
     without: chats.without,
     isBusy: chats.isBusy,
     isKept: trees.isOfPerson,
-    makeFolder: (projectId, title, base) => cutWorktree(store.projects.list().find(({ id }) => id === projectId)!, title, base),
-    say: (chatId, level, text) => chats.say(chatId, level, () => text),
+    makeFolder,
+    say: (chatId, level, text, itemId) => chats.say(chatId, level, () => text, itemId === undefined ? {} : { itemId }),
   });
 
   const homeward = homeOn({ store, settings, goals, landings, language, now, isBusy: chats.isBusy });
@@ -498,7 +501,8 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     const work = async () => {
       insistOnTurn(store, action);
       const isGoal = (action.type === 'chat-begin' || action.type === 'send') && action.goal;
-      await crew.around(action, () => act(action, by, isGoal ? () => openFor(action) : ready));
+      const again = action.type === 'send' && action.again;
+      await crew.around(action, () => act(action, by, again ? () => reopen({ store, goals, makeFolder }, action.chatId, action.message.id, again) : isGoal ? () => openFor(action) : ready));
       // With an id it is a person's: the chats of schedules and of programs with a key are no habit of theirs.
       if (id === undefined || (action.type !== 'chat-begin' && action.type !== 'change' && action.type !== 'change-agent')) return;
       const chat = store.chats.get(action.chatId)!;

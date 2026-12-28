@@ -23,7 +23,7 @@ import { carriesOn, stillWanted } from './levels.ts';
 import { holdsOn } from './holds.ts';
 import { shownAs, type Note } from './land.ts';
 import { backIn, placeIn } from './line-up.ts';
-import { broughtBy } from './landed.ts';
+import { broughtBy, endLine } from './landed.ts';
 import { allowedOnce, proofsOn, type Claim } from './proofs.ts';
 import { move, Refused } from './states.ts';
 import { type Out, stillOut } from './still-out.ts';
@@ -555,7 +555,7 @@ export function createGoals(ports: Ports) {
         book.stillIn(goalId, round);
         insist();
         nothing(goalId, left);
-        ports.say(fromChat, 'info', book.say()('goal.agreedEnd'));
+        ports.say(fromChat, 'info', book.say()('goal.agreedEnd'), endLine(store, fromChat, goalId, round));
       });
       return { ok: true };
     },

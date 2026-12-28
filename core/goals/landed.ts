@@ -46,3 +46,9 @@ export function handsIn(store: Store, goal: GoalRow, top: string, files: string[
   });
   return [{ chatId: goal.leadChatId, files }, ...others.filter((one) => one.files.length > 0)];
 }
+
+/** The line of a chat that says that this round is over carries its goal: there the person can go on with it. Undefined: there is such a line already. */
+export function endLine(store: Pick<Store, 'rowsOf'>, chatId: string, goalId: string, round: number): string | undefined {
+  const id = `goal:${goalId}:${round}`;
+  return store.rowsOf(chatId, [id]).length > 0 ? undefined : id;
+}

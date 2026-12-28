@@ -25,6 +25,7 @@ import { folderIsNew, type newFoldersOn } from './new-folder.ts';
 import { branchPlace, forgetOthers, isOfItsTime, putInPlace, toldOf } from './other-agent.ts';
 import { refuse } from './refuse.ts';
 import { someOf } from '../goals/landing-words.ts';
+import { hasBegun } from '../goals/reopen.ts';
 import { lookedAtAnew, sessionOf } from './start.ts';
 import type { TurnFiles } from './turn-files.ts';
 import { wayAgainOn } from './way-again.ts';
@@ -328,9 +329,9 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
   }
 
   /** Called alone. `open` opens the goal. The tools for it, and the words that it is there, come with the next process of the agent. */
-  async function sendGoal(chatId: string, message: Outgoing, open: () => Promise<unknown>): Promise<void> {
+  async function sendGoal(chatId: string, message: Outgoing, open: () => Promise<unknown>, again?: Of<'send'>['again']): Promise<void> {
     // Else it was sent from another page at the same time, and is there already.
-    if (!store.goals.get(message.id)) {
+    if (!store.goals.get(message.id) && !(again && hasBegun(store, message.id, again))) {
       if (chats.isBusy(chatId)) refuse('busy', 'The agent is at work. Stop it first, or wait for its end.');
       if (store.chats.get(chatId)!.background.length > 0) refuse('busy', 'Something still runs in the background. Stop it first, or wait for its end.');
       await open();
@@ -368,10 +369,10 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     if (['go-back', 'branch', 'move', 'change-agent'].includes(action.type)) await bring?.(chatId);
     switch (action.type) {
       case 'send':
-        if (action.goal && !store.goals.get(action.message.id)) {
+        if ((action.goal && !store.goals.get(action.message.id)) || (action.again && !hasBegun(store, action.message.id, action.again))) {
           // One in a terminal has its process already, and would never hear of it.
           if (chat.parentChatId !== null || (await abilitiesFor(chat.adapter)).seen === 'terminal') refuse('cannot', 'This agent cannot do that.');
-          return chats.alone(chatId, () => sendGoal(chatId, messageOf(chatId, action.message), ready!));
+          return chats.alone(chatId, () => sendGoal(chatId, messageOf(chatId, action.message), ready!, action.again));
         }
         if (terminals.holds(chatId) || (await abilitiesOf(chat.adapter).then(({ seen }) => seen === 'terminal', () => false))) {
           await terminals.send(chatId, messageOf(chatId, action.message));

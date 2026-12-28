@@ -24,8 +24,8 @@ export interface Ports {
   send(chatId: string, text: string, isTheirs?: boolean): void;
   /** Refuses while the chat holds messages the person has stopped: words of theirs from elsewhere must neither let those go nor wait behind them unseen. */
   mayGoOn(chatId: string): void;
-  /** The core itself says something in a chat. */
-  say(chatId: string, level: 'info' | 'warning', text: string): void;
+  /** The core itself says something in a chat. `itemId`: the id of that line (`endLine`). */
+  say(chatId: string, level: 'info' | 'warning', text: string, itemId?: string): void;
   /** Lets the act that runs end, then stops the chat. */
   pause(chatId: string, how: 'after-act'): void;
   /** The person's shell environment, with what was set for the project. */
