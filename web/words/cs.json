@@ -796,6 +796,7 @@
     "awaySince": "Bez připojení k počítači od {time}",
     "awayWhy": "Vidíte starý stav. Aplikace se připojí sama a agenti v počítači pracují dál.",
     "connectNow": "Připojit hned",
+    "reconnecting": "Znovu se připojuje…",
     "noCore": "CinderTrack neodpovídá",
     "noCoreWhy": "Možná se spouští, nebo počítač spí či je vypnutý. Stránka se připojí sama, jakmile to půjde.",
     "newer": "Je k dispozici novější verze stránky",

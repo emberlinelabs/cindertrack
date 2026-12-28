@@ -12,7 +12,7 @@ let stale: () => Promise<boolean>;
 let gone: string[];
 let isOurs: boolean;
 
-function open(storage: Storage = localStorage) {
+function open(storage: Storage = localStorage, ready?: Promise<unknown>) {
   line = createConnection({
     open: openFake,
     isStale: () => stale(),
@@ -25,6 +25,7 @@ function open(storage: Storage = localStorage) {
     gone: ({ message }) => gone.push(message.id),
     isStillOurs: () => isOurs,
     sight() {},
+    ready,
     storage,
   });
 }
@@ -71,7 +72,7 @@ test('waits 0.5, 1, 2, 4, 8 and again 8 seconds, and is away since the first los
     expect(FakeSocket.all).toHaveLength(before + 1);
     FakeSocket.last.close();
   }
-  expect(states).toEqual([{ is: 'on' }, { is: 'away', since }]);
+  expect(states).toEqual([{ is: 'on' }, { is: 'away', since, trying: 'first' }, { is: 'away', since, trying: null }]);
 
   vi.advanceTimersByTime(8000);
   FakeSocket.last.greets().close();
@@ -79,12 +80,136 @@ test('waits 0.5, 1, 2, 4, 8 and again 8 seconds, and is away since the first los
   expect(FakeSocket.last.readyState).toBe(0);
 });
 
-test('a line that never opens is given up after 10 seconds', () => {
-  vi.advanceTimersByTime(10_000);
+test('a line that never opens is given up after 4 seconds the first time, for a phone that has just woken, and after 10 from then on', () => {
+  vi.advanceTimersByTime(4000);
   expect(state()).toBe('away');
   expect(FakeSocket.last.readyState).toBe(3);
   vi.advanceTimersByTime(500);
   expect(FakeSocket.all).toHaveLength(2);
+  vi.advanceTimersByTime(9999);
+  expect(FakeSocket.last.readyState).toBe(0);
+  vi.advanceTimersByTime(1);
+  expect(FakeSocket.last.readyState).toBe(3);
+});
+
+const trying = () => { const last = states.at(-1); return last?.is === 'away' ? last.trying : last?.is; };
+/** The line is gone, and so many tries have failed. */
+function fail(times: number): void {
+  FakeSocket.last.greets().close();
+  for (let n = 0; n < times; n++) {
+    vi.advanceTimersByTime(8000);
+    FakeSocket.last.close();
+  }
+}
+
+test('who looks again hears that it connects, and only after that try has failed that there is no connection', () => {
+  FakeSocket.last.greets();
+  look('hidden');
+  vi.advanceTimersByTime(60_000);
+  look('visible');
+  expect(trying()).toBe('first');
+  FakeSocket.last.close();
+  const { since } = states.at(-1) as { since: number };
+  expect(states.at(-1)).toEqual({ is: 'away', since, trying: null });
+  // The next one goes by itself, and nothing on the screen moves for it.
+  vi.advanceTimersByTime(500);
+  expect(FakeSocket.last.readyState).toBe(0);
+  expect(trying()).toBe(null);
+  // What stood there when they left still stands there, so its words change in place.
+  look('hidden');
+  vi.advanceTimersByTime(1000);
+  look('visible');
+  expect(states.at(-1)).toEqual({ is: 'away', since, trying: 'again' });
+});
+
+test('a press, the network that is back or a window that is used again is heard as another try', () => {
+  fail(1);
+  for (const comes of [() => line.connect(), () => window.dispatchEvent(new Event('online')), () => window.dispatchEvent(new Event('focus'))]) {
+    const count = FakeSocket.all.length;
+    comes();
+    expect(FakeSocket.all).toHaveLength(count + 1);
+    expect(trying()).toBe('again');
+    // While it is under way, the focus does not begin yet another one.
+    window.dispatchEvent(new Event('focus'));
+    expect(FakeSocket.all).toHaveLength(count + 1);
+    vi.advanceTimersByTime(4000);
+    expect(trying()).toBe(null);
+    // One that goes by itself.
+    vi.advanceTimersByTime(500);
+    expect(trying()).toBe(null);
+  }
+  line.connect();
+  FakeSocket.last.greets();
+  expect(state()).toBe('on');
+});
+
+test('a press that is refused at once is seen for half a second', () => {
+  fail(1);
+  line.connect();
+  FakeSocket.last.close();
+  vi.advanceTimersByTime(499);
+  expect(trying()).toBe('again');
+  vi.advanceTimersByTime(1);
+  expect(trying()).toBe(null);
+});
+
+test('a line that opens and then says nothing is no connection after 10 seconds, and still one if it speaks later', () => {
+  fail(1);
+  line.connect();
+  vi.advanceTimersByTime(3000);
+  const slow = FakeSocket.last.opens();
+  vi.advanceTimersByTime(9999);
+  expect(trying()).toBe('again');
+  vi.advanceTimersByTime(1);
+  expect(trying()).toBe(null);
+  expect(FakeSocket.last).toBe(slow);
+  slow.greets();
+  vi.advanceTimersByTime(60_000);
+  expect(states.at(-1)).toEqual({ is: 'on' });
+});
+
+test('while it is not known which core is there, there is no connection after 4 seconds, and the line begins once it is', async () => {
+  line.close();
+  [states, FakeSocket.all] = [[], []];
+  let knows = () => {};
+  open(localStorage, new Promise<void>((resolve) => (knows = resolve)));
+  vi.advanceTimersByTime(3999);
+  expect(states).toEqual([]);
+  vi.advanceTimersByTime(1);
+  expect(trying()).toBe(null);
+  expect(FakeSocket.all).toHaveLength(0);
+  knows();
+  await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+  FakeSocket.last.greets();
+  expect(state()).toBe('on');
+});
+
+test('a core that is known only after a while gives the first line its full 4 seconds', async () => {
+  line.close();
+  [states, FakeSocket.all] = [[], []];
+  let knows = () => {};
+  open(localStorage, new Promise<void>((resolve) => (knows = resolve)));
+  vi.advanceTimersByTime(3000);
+  knows();
+  await vi.waitFor(() => expect(FakeSocket.all).toHaveLength(1));
+  vi.advanceTimersByTime(3000);
+  expect(states).toEqual([]);
+  FakeSocket.last.greets();
+  expect(states).toEqual([{ is: 'on' }]);
+});
+
+test.each([
+  ['a look', () => { look('hidden'); look('visible'); }],
+  ['the network', () => window.dispatchEvent(new Event('online'))],
+  ['a press', () => line.connect()],
+])('after %s the waits begin anew, and the first try has 4 seconds', (_, comes) => {
+  fail(6);
+  comes();
+  const count = FakeSocket.all.length;
+  vi.advanceTimersByTime(4000);
+  expect(FakeSocket.last.readyState).toBe(3);
+  vi.advanceTimersByTime(500);
+  expect(FakeSocket.all).toHaveLength(count + 1);
 });
 
 test('connects at once when the window or the network comes back', () => {

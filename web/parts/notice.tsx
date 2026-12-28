@@ -1,5 +1,5 @@
 import { CircleAlert, Info, X, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { t } from '../words/words.ts';
 import { Button } from './button.tsx';
 import './notice.css';
@@ -11,7 +11,7 @@ interface NoticeProps {
   name?: string;
   /** What one can do about it. */
   answers?: ReactNode;
-  icon?: LucideIcon;
+  icon?: LucideIcon | ReactElement;
   children?: ReactNode;
 }
 
@@ -20,7 +20,7 @@ export function Notice({ level, onClose, name, answers, icon, children }: Notice
   const Icon = icon ?? (level === 'trouble' ? CircleAlert : Info);
   return (
     <div className="notice" data-level={level} data-named={name ? '' : undefined} role={level === 'trouble' ? 'alert' : 'status'}>
-      <Icon />
+      {isValidElement(Icon) ? Icon : <Icon />}
       <div>{name && <b>{name}</b>}{children}</div>
       {answers && <span className="answers">{answers}</span>}
       {onClose && <Button icon={X} hint={t('frame.close')} onPress={onClose} />}

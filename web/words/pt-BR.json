@@ -796,6 +796,7 @@
     "awaySince": "Sem conexão com o computador desde {time}",
     "awayWhy": "O que você vê está desatualizado. O app se conecta sozinho, e os agentes no computador continuam.",
     "connectNow": "Conectar agora",
+    "reconnecting": "Reconectando…",
     "noCore": "O CinderTrack não responde",
     "noCoreWhy": "Ele pode estar iniciando, ou o computador está em repouso ou desligado. Esta página se conecta sozinha assim que puder.",
     "newer": "Há uma versão mais nova desta página",

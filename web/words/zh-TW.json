@@ -796,6 +796,7 @@
     "awaySince": "從 {time} 起與電腦中斷連線",
     "awayWhy": "你看到的是舊內容。App 會自動重新連線，電腦上的 Agent 會繼續工作。",
     "connectNow": "立即連線",
+    "reconnecting": "重新連線中…",
     "noCore": "CinderTrack 沒有回應",
     "noCoreWhy": "它可能正在啟動，或電腦在睡眠或已關機。一旦可以，這個頁面會自動連線。",
     "newer": "這個頁面有新版本",

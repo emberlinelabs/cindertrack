@@ -18,7 +18,7 @@ export function useLineTo(id: string): LineState {
   const line = useLineState();
   const machine = useMachineOf(id);
   if (line.is !== 'on' || !machine || machine.state === 'on') return line;
-  return { is: 'away', since: machine.seenAt ?? 0 };
+  return { is: 'away', since: machine.seenAt ?? 0, trying: null };
 }
 
 /** What is asked of the computer where `beside` lives, for what has no id to tell by: its plan, its folders. */

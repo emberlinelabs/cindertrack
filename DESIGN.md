@@ -96,7 +96,7 @@ A person reads "Style"; in the code it is a shape, as `style` is taken by HTML. 
 - Heat is always said by order and words as well: no state is told by colour alone.
 - Fifteen palettes set the same names, so no screen may need a name to be of a certain hue. A palette that is not made of coal has its heat in its own hue.
 - A field with the focus has an edge or a ring of 3:1 (`edge`, `fire-text`), also the message box and a field that has no edge at rest.
-- Without a connection nothing fades: one line says it, and what cannot be pressed then looks so.
+- Without a connection nothing fades: a line over the chats and one over the message box say it, and what cannot be pressed then looks so. While a try is under way that the person waits for, both say that instead, with the sign of what is at work; the tries after it go by themselves without a word.
 
 ## Type
 | Name | Size | For |

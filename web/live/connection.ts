@@ -3,8 +3,11 @@ import { said } from '../words/words.ts';
 import type { Action, ClientFrame, ServerFrame, Stand } from '../../protocol/wire.ts';
 import type { MessageAction } from './waiting.ts';
 
-/** `new`: not connected since the page opened. `away` counts from the moment the line was lost. */
-export type LineState = { is: 'new' | 'on' | 'signed-out' } | { is: 'away'; since: number };
+/**
+ * `new`: not connected since the page opened. `away` counts from the moment the line was lost. `trying`: a try somebody waits for is under way,
+ * 'first' as long as none has failed since the line was lost. Null: it has failed or takes too long, and more go by themselves without a word.
+ */
+export type LineState = { is: 'new' | 'on' | 'signed-out' } | { is: 'away'; since: number; trying: 'first' | 'again' | null };
 
 export interface Reason {
   code: string;
@@ -35,6 +38,10 @@ type Kept = Unanswered & { at: number; wasSent: boolean };
 
 const waits = [500, 1000, 2000, 4000, 8000];
 const opensWithin = 10_000;
+/** The network of a phone that has just woken often swallows the first try, and the next one goes through. */
+const firstOpensWithin = 4000;
+/** A press that is refused at once would otherwise seem to do nothing. */
+const triesAtLeast = 500;
 /** The lists begin with one frame that a very slow line may take a while for. */
 const greetsWithin = 30_000;
 /** The core gives a silent line up after 30 to 60 seconds, and a phone that slept is not told. */
@@ -79,6 +86,7 @@ export function createConnection(parts: {
   let state: LineState = { is: 'new' };
   let socket: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let patience: ReturnType<typeof setTimeout> | undefined;
   let tries = 0;
   let shown: string | null = null;
   let saidVisibleAt = 0;
@@ -89,9 +97,18 @@ export function createConnection(parts: {
   const ends = new AbortController();
 
   function become(next: LineState): void {
-    if (next.is === state.is) return;
+    if (next.is === 'away' && state.is === 'away' ? next.trying === state.trying : next.is === state.is) return;
     state = next;
+    if (next.is === 'away' && next.trying) waitFor(firstOpensWithin);
+    else clearTimeout(patience);
     changed(next);
+  }
+  const awaySince = () => (state.is === 'away' ? state.since : Date.now());
+
+  /** So long somebody waits before they hear that there is no connection. The try itself may go on. */
+  function waitFor(time: number): void {
+    clearTimeout(patience);
+    patience = setTimeout(() => become({ is: 'away', since: awaySince(), trying: null }), time);
   }
 
   function send(frame: ClientFrame): void {
@@ -116,12 +133,13 @@ export function createConnection(parts: {
     const before = socket;
     const mine = (socket = open());
     before?.close();
-    if (state.is === 'on') become({ is: 'away', since: Date.now() });
-    timer = setTimeout(() => lost(mine), opensWithin);
+    if (state.is === 'on') become({ is: 'away', since: Date.now(), trying: 'first' });
+    timer = setTimeout(() => lost(mine), tries === 0 ? firstOpensWithin : opensWithin);
     mine.onopen = () => {
       if (mine !== socket) return;
       clearTimeout(timer);
       timer = setTimeout(() => lost(mine), greetsWithin);
+      if (state.is === 'new' || (state.is === 'away' && state.trying)) waitFor(opensWithin);
       send({ type: 'hello', token: '', visible: isVisible(), known: known() });
       sayVisible();
       for (const frame of again()) send(frame);
@@ -138,15 +156,28 @@ export function createConnection(parts: {
     mine.onclose = () => lost(mine);
   }
 
+  /** Somebody looks or presses, or the network is back: what failed before says nothing about now. */
+  function connectNow(): void {
+    tries = 0;
+    if (state.is === 'away') become({ ...state, trying: state.trying ?? 'again' });
+    // Also when it was waited for already: a phone that slept has let that time pass.
+    if (state.is !== 'signed-out') waitFor(firstOpensWithin);
+    connect();
+  }
+
+  function connectLater(): void {
+    if (state.is === 'away' && state.trying === 'again') waitFor(triesAtLeast);
+    else become({ is: 'away', since: awaySince(), trying: state.is === 'on' ? 'first' : null });
+    giveUp();
+    timer = setTimeout(connect, waits[Math.min(tries++, waits.length - 1)]);
+  }
+
   function lost(mine: WebSocket): void {
     if (mine !== socket) return;
     socket = null;
     clearTimeout(timer);
     mine.close();
-    if (state.is === 'signed-out') return;
-    if (state.is !== 'away') become({ is: 'away', since: Date.now() });
-    giveUp();
-    timer = setTimeout(connect, waits[Math.min(tries++, waits.length - 1)]);
+    if (state.is !== 'signed-out') connectLater();
   }
 
   function take(frame: ServerFrame): void {
@@ -173,9 +204,7 @@ export function createConnection(parts: {
     if (socket || ends.signal.aborted) return;
     if (another === false) return turnedAway();
     if (another) return connect();
-    if (state.is !== 'away') become({ is: 'away', since: Date.now() });
-    giveUp();
-    timer = setTimeout(connect, waits[Math.min(tries++, waits.length - 1)]);
+    connectLater();
   }
 
   function turnedAway(): void {
@@ -258,17 +287,17 @@ export function createConnection(parts: {
     }
     const wasHidden = hiddenAt === null ? 0 : Date.now() - hiddenAt;
     hiddenAt = null;
-    if (!socket || state.is === 'away' || wasHidden >= deadAfter) connect();
+    if (!socket || state.is === 'away' || wasHidden >= deadAfter) connectNow();
     else sayVisible();
     sight(true);
   });
-  on(window, ['online'], connect);
+  on(window, ['online'], connectNow);
   on(window, ['focus'], () => {
-    if (!socket) connect();
+    if (!socket || (state.is === 'away' && !state.trying)) connectNow();
   });
   // Taken out of the browser's store of pages: its line was cut when it went in.
   on(window, ['pageshow'], (event) => {
-    if ((event as PageTransitionEvent).persisted) connect();
+    if ((event as PageTransitionEvent).persisted) connectNow();
   });
   // Another window had the same message from before, and has brought it to its end.
   on(window, ['storage'], (event) => {
@@ -287,13 +316,19 @@ export function createConnection(parts: {
     if (isVisible() && Date.now() - saidVisibleAt >= handEvery) sayVisible();
   });
 
-  if (ready) void ready.finally(() => { if (!socket && !ends.signal.aborted && state.is === 'new') connect(); }).catch(() => {});
+  waitFor(firstOpensWithin);
+  // Without a try there was nothing yet that will try again by itself.
+  if (ready) void ready.finally(() => {
+    if (socket || ends.signal.aborted || state.is === 'signed-out' || tries > 0) return;
+    if (state.is === 'new') waitFor(firstOpensWithin);
+    connect();
+  }).catch(() => {});
   else connect();
 
   return {
     send,
     /** Anew and at once, for a page that has just been let in. */
-    connect,
+    connect: connectNow,
     unanswered: (): readonly Unanswered[] => unanswered,
     /** Settles when the core has answered, however many lines that takes, or when the line goes for what is not sent again. */
     do(action: Action): Promise<void> {
@@ -319,6 +354,7 @@ export function createConnection(parts: {
     close(): void {
       ends.abort();
       clearTimeout(timer);
+      clearTimeout(patience);
       const mine = socket;
       socket = null;
       mine?.close();

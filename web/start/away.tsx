@@ -1,4 +1,5 @@
 import { WifiOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import type { MachineWish } from '../../protocol/machines.ts';
 import { Brand } from '../frame/brand.tsx';
@@ -9,6 +10,7 @@ import { programThere } from '../live/key.ts';
 import { useMachineOf } from '../live/machines.ts';
 import { useLineState } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
+import { Mark } from '../parts/mark.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { moment, t } from '../words/words.ts';
 import { isThisComputer } from './code.ts';
@@ -16,13 +18,34 @@ import './sign-in.css';
 
 const again = () => here().connection.connect();
 
+/** Most lines stand before one could read that they are missing, and what comes and goes at once only flickers. */
+const seenAfter = 300;
+
+/** A try is under way that somebody waits for: of the first one only once it takes a while. */
+export function useReconnecting(): boolean {
+  const line = useLineState();
+  const isFirst = line.is === 'new' || (line.is === 'away' && line.trying === 'first');
+  const [isSlow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!isFirst) return;
+    const timer = setTimeout(() => setSlow(true), seenAfter);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [isFirst]);
+  return isFirst ? isSlow : line.is === 'away' && line.trying === 'again';
+}
+
 /** The line is gone: what stands here is old, and nothing is lost. */
 export function AwayNotice() {
   const line = useLineState();
-  if (line.is !== 'away') return null;
+  const isTrying = useReconnecting();
+  if (line.is !== 'away' || line.trying === 'first')
+    return isTrying ? <div className="away-notice"><Notice level="info" icon={<Mark state="working" />}>{t('frame.reconnecting')}</Notice></div> : null;
   return (
     <div className="away-notice">
-      <Notice level="info" icon={WifiOff} name={t('frame.awaySince', { time: moment(line.since) })} answers={<Button label={t('frame.connectNow')} onPress={again} />}>{t('frame.awayWhy')}{isThisComputer() && <> {t('frame.startHere')} <code dir="ltr">{programThere()} start</code></>}</Notice>
+      <Notice level="info" icon={isTrying ? <Mark state="working" /> : WifiOff} name={isTrying ? t('frame.reconnecting') : t('frame.awaySince', { time: moment(line.since) })} answers={<Button label={t('frame.connectNow')} off={isTrying} onPress={again} />}>{t('frame.awayWhy')}{isThisComputer() && <> {t('frame.startHere')} <code dir="ltr">{programThere()} start</code></>}</Notice>
     </div>
   );
 }
@@ -50,13 +73,14 @@ export function MachineNotice({ beside }: { beside: string }) {
 
 /** Before anything was there to be shown. */
 export function NoCore() {
+  const isTrying = useReconnecting();
   return (
     <main className="sign-in">
       <Brand />
       <h1>{t('frame.noCore')}</h1>
       <p>{t('frame.noCoreWhy')}</p>
       {isThisComputer() && <p>{t('frame.startHere')} <code dir="ltr">{programThere()} start</code></p>}
-      <Button label={t('frame.connectNow')} onPress={again} />
+      <Button label={t('frame.connectNow')} busy={isTrying && t('frame.reconnecting')} onPress={again} />
     </main>
   );
 }

@@ -796,6 +796,7 @@
     "awaySince": "Keine Verbindung zum Computer seit {time}",
     "awayWhy": "Was du siehst, ist veraltet. Die App verbindet sich von selbst, und die Agenten auf dem Computer arbeiten weiter.",
     "connectNow": "Jetzt verbinden",
+    "reconnecting": "Wird neu verbunden…",
     "noCore": "CinderTrack antwortet nicht",
     "noCoreWhy": "Vielleicht startet es gerade, oder der Computer schläft oder ist aus. Diese Seite verbindet sich von selbst, sobald es geht.",
     "newer": "Es gibt eine neuere Version dieser Seite",

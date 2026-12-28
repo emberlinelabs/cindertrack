@@ -1,10 +1,12 @@
-import { Archive, ChevronDown, CircleCheck, Search, TextAlignStart } from 'lucide-react';
+import { Archive, ChevronDown, CircleCheck, Search, TextAlignStart, WifiOff } from 'lucide-react';
 import { useFinding } from '../frame/finding.ts';
 import { keyOf, keyWords } from '../frame/keys.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { go } from '../frame/place.ts';
 import { useLineState, useLists, useOlder } from '../live/use-store.ts';
+import { Mark } from '../parts/mark.tsx';
 import { Menu } from '../parts/menu.tsx';
+import { useReconnecting } from '../start/away.tsx';
 import { t } from '../words/words.ts';
 import { Archived, Chats, useOrder } from './list.tsx';
 import { useMarked } from './marked.ts';
@@ -42,12 +44,16 @@ function Seek() {
 /** Every chat, the ones that need the person first. On a phone this is the first page. */
 export function ChatList() {
   const line = useLineState();
+  const isTrying = useReconnecting();
   const [isAway, setAway] = useRemembered('list.away', false);
   const marked = useMarked();
   return (
     <div className="chat-list">
       {marked.size > 0 ? <Piece is="MarkedBar" isAway={isAway} /> : <Seek />}
-      {line.is === 'away' && <p className="list-old" role="status">{t('state.away')}</p>}
+      {(isTrying || (line.is === 'away' && !line.trying)) && (
+        // Beside a chat its notice is read aloud already.
+        <p className="list-old" role={matchMedia('(width < 760px)').matches ? 'status' : undefined}>{isTrying ? <><Mark state="working" />{t('frame.reconnecting')}</> : <><WifiOff />{t('state.away')}</>}</p>
+      )}
       {!isAway && <Tidied />}
       {isAway ? <Archived onBack={() => setAway(false)} /> : <Chats />}
     </div>

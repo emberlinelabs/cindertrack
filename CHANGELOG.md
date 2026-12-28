@@ -13,6 +13,7 @@ What a person can do with each release. The newest stands first.
 - See a goal you gave Claude, Codex or OpenCode with its own `/goal` among your goals, and how it stands: at work, paused, stuck or reached. The same for one DSH sets itself. It goes when you clear it, and once it is reached the app says that it did not check it.
 - Go on with another agent in a long chat, and it still knows what you asked for first, which files went with your messages and which were changed. One that comes back hears of a goal you opened meanwhile.
 - Make a message a goal in a chat with Pi, and it no longer pays for the whole chat again. An update that brings other tools waits with them until the cache of a chat is cold; a goal and subagents you allow come at once.
+- Come back to CinderTrack on your phone and it says that it is reconnecting, over the message box and over the chats, and only when that fails that there is no connection. It no longer waits long for a network that is just waking, and "Connect now" shows that it is trying.
 
 ## 0.1.1 (2026-12-28)
 

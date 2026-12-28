@@ -796,6 +796,7 @@
     "awaySince": "Mất kết nối với máy này từ {time}",
     "awayWhy": "Bạn đang xem bản cũ. App tự nối lại, agent trên máy vẫn chạy.",
     "connectNow": "Nối lại ngay",
+    "reconnecting": "Đang kết nối lại…",
     "noCore": "CinderTrack không trả lời",
     "noCoreWhy": "Có thể nó đang khởi động, hoặc máy đang ngủ hay đã tắt. Trang này tự nối lại ngay khi được.",
     "newer": "Trang này có bản mới",

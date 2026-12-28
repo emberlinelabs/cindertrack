@@ -72,7 +72,7 @@ test('without a line it says since when, and a chat that is gone meanwhile goes'
   openLive({ open: openFake, before });
   render(<Page />);
   inReact(() => FakeSocket.last.close());
-  expect(here().store.line()).toEqual({ is: 'away', since: before.at });
+  expect(here().store.line()).toEqual({ is: 'away', since: before.at, trying: null });
   expect(text()).toBe('away Before as it was');
   await vi.waitFor(() => expect(FakeSocket.all.length).toBe(2), { timeout: 3000 });
   inReact(() => void FakeSocket.last.greets([]));

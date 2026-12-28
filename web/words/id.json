@@ -796,6 +796,7 @@
     "awaySince": "Tidak ada koneksi ke komputer sejak {time}",
     "awayWhy": "Yang Anda lihat sudah usang. Aplikasi akan tersambung sendiri, dan agen di komputer tetap bekerja.",
     "connectNow": "Sambungkan sekarang",
+    "reconnecting": "Menyambungkan ulang…",
     "noCore": "CinderTrack tidak menjawab",
     "noCoreWhy": "Mungkin sedang dimulai, atau komputernya tidur atau mati. Halaman ini tersambung sendiri begitu bisa.",
     "newer": "Ada versi baru halaman ini",

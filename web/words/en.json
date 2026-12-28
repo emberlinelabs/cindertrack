@@ -796,6 +796,7 @@
     "awaySince": "No connection to the computer since {time}",
     "awayWhy": "What you see is old. The app connects by itself, and the agents on the computer go on.",
     "connectNow": "Connect now",
+    "reconnecting": "Reconnecting…",
     "noCore": "CinderTrack does not answer",
     "noCoreWhy": "It may be starting, or the computer is asleep or off. This page connects by itself as soon as it can.",
     "newer": "There is a newer version of this page",

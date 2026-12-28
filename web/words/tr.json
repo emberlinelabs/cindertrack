@@ -796,6 +796,7 @@
     "awaySince": "Bilgisayarla bağlantı yok, son bağlantı: {time}",
     "awayWhy": "Gördükleriniz eski. Uygulama kendiliğinden bağlanır, bilgisayardaki ajanlar çalışmayı sürdürür.",
     "connectNow": "Şimdi bağlan",
+    "reconnecting": "Yeniden bağlanıyor…",
     "noCore": "CinderTrack yanıt vermiyor",
     "noCoreWhy": "Başlıyor olabilir ya da bilgisayar uykuda veya kapalıdır. Bu sayfa ilk fırsatta kendiliğinden bağlanır.",
     "newer": "Bu sayfanın daha yeni bir sürümü var",

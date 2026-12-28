@@ -2,7 +2,7 @@
   .notice {
     display: flex; align-items: flex-start; gap: var(--space-8); min-width: 0; padding: var(--space-8) var(--space-12); border-radius: var(--corner);
     background: var(--raised); color: var(--soft); overflow-wrap: anywhere;
-    > .lucide { margin-block-start: calc((1lh - var(--icon)) / 2); color: var(--faint); }
+    > :is(.lucide, .mark) { margin-block-start: calc((1lh - var(--icon)) / 2); color: var(--faint); }
     > div { flex: 1; min-width: 0; text-wrap: pretty; }
     .button { margin-block: calc((1lh - var(--tool)) / 2); margin-inline-end: calc(-1 * var(--space-6)); }
     &[data-level="trouble"] { color: var(--ink); > .lucide { color: var(--minus); } }
@@ -15,7 +15,7 @@
       padding: var(--space-10) var(--space-12); border: 1px solid var(--edge); border-radius: var(--corner-tray); background: none; color: var(--soft);
       font-size: var(--size-small); line-height: var(--lead-small);
       b { display: block; color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 600; }
-      > .lucide { margin-block-start: var(--space-2); color: var(--faint); }
+      > :is(.lucide, .mark) { margin-block-start: var(--space-2); color: var(--faint); }
       .button { font-size: var(--size-app); }
       @media (width < 760px) { flex-wrap: wrap; > .answers { flex: 1 0 100%; .over-of { flex: 1; } .button { flex: 1; } } }
     }

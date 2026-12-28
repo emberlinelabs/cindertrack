@@ -796,6 +796,7 @@
     "awaySince": "Pas de connexion à l’ordinateur. Dernier contact : {time}",
     "awayWhy": "Ce que vous voyez est ancien. L’app se reconnecte seule, et les agents continuent sur l’ordinateur.",
     "connectNow": "Se connecter",
+    "reconnecting": "Reconnexion…",
     "noCore": "CinderTrack ne répond pas",
     "noCoreWhy": "Il démarre peut-être, ou l’ordinateur est en veille ou éteint. Cette page se connecte seule dès que possible.",
     "newer": "Il existe une version plus récente de cette page",
