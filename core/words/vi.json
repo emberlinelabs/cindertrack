@@ -66,6 +66,7 @@
     "working": "“{chat}” đang làm việc trong cùng thư mục. Vẫn đưa về? Chat đó không bị dừng, nhưng file có thể thay đổi ngay khi nó đang làm.",
     "hook": "Hook {hook} của bạn không cho qua.",
     "git": "Git không làm được.",
+    "committer": { "not": "{agent} chưa commit phần việc của nó, nên chưa đưa gì về.", "open": "{agent} để lại các file chưa commit: {files}. Nên chưa đưa gì về.", "stray": "{agent} commit cả các file không thuộc việc này: {files}. Nên chưa đưa gì về." },
     "agent": "Để agent làm",
     "again": "Thử lại",
     "rule": { "refuse": "Chưa đưa gì về, vì quy tắc “{rule}” của bạn từ chối lệnh kiểm tra việc này:\n\n{command}", "ask": "Quy tắc “{rule}” của bạn muốn hỏi bạn trước khi chạy lệnh kiểm tra việc này. Chạy bây giờ?\n\n{command}", "proof": "Để kiểm tra việc này, agent muốn chạy lệnh dưới đây. Quy tắc “{rule}” của bạn muốn hỏi bạn mỗi lần. Cho chạy lần này?\n\n{command}" },

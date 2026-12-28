@@ -28,7 +28,8 @@ export function stopOf(error: unknown): Stop {
     tests: () => t('change.stuck.tests'),
     unproven: () => t('change.stuck.unproven'),
     refused: () => t('change.trouble.unknown'),
-    // Only goals have tests an agent named, and are begun with a key.
+    // Only goals have tests an agent named, are begun with a key, and are committed by their agent.
+    committer: () => t('change.trouble.unknown'),
     rule: () => t('change.trouble.unknown'),
     key: () => t('change.trouble.unknown'),
     dirty: () => (stuck.kind === 'dirty' ? t(`change.stuck.${stuck.why}`, { files: some(stuck.files), half: halfDone(stuck.files[0] ?? 'merge') }) : ''),

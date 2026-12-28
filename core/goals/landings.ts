@@ -3,15 +3,15 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 
-import type { Goal } from '../../protocol/goals.ts';
+import type { Committer, Goal } from '../../protocol/goals.ts';
 import { LandedSchema } from '../../protocol/landing.ts';
 import { orderOf } from '../../protocol/landing-order.ts';
 import { order } from '../../protocol/orders.ts';
-import type { Action, ChatLine } from '../../protocol/wire.ts';
+import type { ChatLine } from '../../protocol/wire.ts';
 import { within } from '../files/places.ts';
 import { leftOut } from '../git/commit.ts';
 import { ignoredIn, weigh, type Weighed } from '../git/ignored.ts';
-import { changes, checkoutOf, count } from '../git/look.ts';
+import { changes, checkoutOf, commitOf, count } from '../git/look.ts';
 import { mayCredit } from '../git/credits.ts';
 import { groundOf, keepLanded } from '../git/landed.ts';
 import { Stop, type Stuck } from '../git/stuck.ts';
@@ -26,6 +26,7 @@ import { leftFolder } from '../store/chats.ts';
 import { refuse } from '../chats/refuse.ts';
 import type { Store } from '../store/open.ts';
 import { wordsIn } from '../words/words.ts';
+import { agentCommitsOn, openOf, type AgentCommitsPorts, type Press } from './agent-commits.ts';
 import { layIn, onceMore, takenOf, whereOf } from './back.ts';
 import type { GoalNow } from './book.ts';
 import { checkLimit, runCheck } from './check-run.ts';
@@ -61,12 +62,15 @@ export interface LandingPorts {
   makeFolder(projectId: string, title: string, base: string): Promise<Pick<Made, 'folder' | 'branch'>>;
   /** One has landed that nobody pressed. */
   onAlone?(): void;
+  send: AgentCommitsPorts['send'];
+  unsend: AgentCommitsPorts['unsend'];
+  nameOf: AgentCommitsPorts['nameOf'];
+  /** This agent hears what the app says, and may run a command. */
+  canCommit(chatId: string): Promise<boolean>;
   retry: Retry;
 }
 
 export type Landings = ReturnType<typeof landingsOn>;
-
-type Press = Pick<Extract<Action, { type: 'goal-land' }>, 'seen' | 'also' | 'bring' | 'commitMessage'>;
 
 /** So long the person has to say no. */
 const aMinute = 60_000;
@@ -81,7 +85,7 @@ const mostNamed = 200;
 const never = () => new Promise<never>(() => {});
 
 /** Lands goals when a person says so, and goes on with what a core that ended had begun. */
-export function landingsOn({ store, settings, goals, fence, environment, language, clock, without, isBusy, isKept, say: tellIn, makeFolder, onAlone = () => {}, retry }: LandingPorts) {
+export function landingsOn({ store, settings, goals, fence, environment, language, clock, without, isBusy, isKept, say: tellIn, makeFolder, onAlone = () => {}, send, unsend, nameOf, canCommit, retry }: LandingPorts) {
   const { now } = clock;
   const line = lineUp(store, now);
   const judge = judgeOf({ store, settings, goals, now });
@@ -335,6 +339,47 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     return { kind: 'working', chat: atWork.map(({ title }) => title).join('”, “'), ids: atWork.map(({ id }) => id) };
   }
 
+  const agentCommits = agentCommitsOn({
+    store, goals, send, unsend, nameOf,
+    // A core that ends leaves it to the next one.
+    isBusy: (chatId) => closing.signal.aborted || isBusy(chatId),
+    notLanded({ id, leadChatId }, why) {
+      if (typeof why !== 'string') store.settings.set(id, 'stuck', why);
+      tellIn(leadChatId, 'warning', typeof why === 'string' ? why : words().stuck(why, ''));
+    },
+    async land(goalId, press, isStill) {
+      const its = await look(goalId, press);
+      if (!isStill()) return;
+      store.inOne(() => {
+        agentCommits.forget(goalId);
+        its?.write();
+      });
+      if (its) kick(its.branch);
+    },
+  });
+  const unlessClosed = (error: unknown): void => {
+    if (!closing.signal.aborted) console.error('What an agent was to commit before a landing could not be looked at:', error);
+  };
+  /** Who commits when this is pressed, as the project has it. */
+  const committerOf = ({ projectId }: GoalNow): Committer => settings.of(projectId).landing.commits ?? 'app';
+  /** What its agent has to commit before it can land; null: nothing, or it is not the one who does it. */
+  async function forAgent(goalId: string, { commits, also = [] }: Press): Promise<{ open: string[]; head: string; sight: Sight } | null> {
+    const goal = goals.get(goalId);
+    if (goal.state !== 'ready' || (commits ?? committerOf(goal)) !== 'agent' || !(await canCommit(goal.leadChatId))) return null;
+    const top = await topOf(goal.folder);
+    const head = top && (await commitOf(top, 'HEAD'));
+    if (!top || !head) return null;
+    const sight = (await goals.see(goalId))!;
+    const open = await openOf(goal, top, [...sight.own.map(({ path }) => path), ...also.map(({ path }) => path), ...sight.written]);
+    return open.length > 0 ? { open, head, sight } : null;
+  }
+  /** The agent has what is open in its hands: an order that waited behind other work would find other files. */
+  function insistRests(goalId: string): void {
+    const { leadChatId } = goals.get(goalId);
+    goals.mayGoOn(leadChatId);
+    if (isBusy(leadChatId)) refuse('busy', 'The agent is at work. Stop it first, or wait for its end.');
+  }
+
   /** The branch a goal changes, which is its line: nothing else changes that meanwhile. Where it cannot be told the goal is alone in it, and its landing says why. */
   async function lineOf(goal: GoalNow): Promise<string> {
     try {
@@ -445,7 +490,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
   /** A goal is ready: where its project says so, and all that the rule asks for is so, it lands in a minute. */
   async function consider(goalId: string): Promise<void> {
     try {
-      const its = settings.of(goals.get(goalId).projectId).landing.alone && !line.of(goalId) ? await verdictOn(goalId) : null;
+      const its = settings.of(goals.get(goalId).projectId).landing.alone && !line.of(goalId) && !agentCommits.isOn(goalId) ? await verdictOn(goalId) : null;
       const press = its?.verdict === true ? await look(goalId, { seen: its.seen }) : null;
       if (closing.signal.aborted) return;
       store.inOne(() => {
@@ -530,7 +575,9 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
       const seen = createHash('sha256').update(JSON.stringify([goal.round, its, sight.own.map(({ path, id }) => [path, id])])).digest('hex');
       // On a branch of its own there may be commits that take each other back.
       const isNothing = !sight.isBlind && sight.own.length === 0 && (goal.branch === null || (await count(top, 'HEAD', ...(goal.base ? ['--not', goal.base] : []))) === 0);
-      return { ...its, text: words().willDo(its), seen, ...(isNothing && { nothing: words().endsOnly(sight.stayed) }) };
+      const files = sight.isBlind || isNothing || goal.state !== 'ready' ? 0 : (await openOf(goal, top, asLanding(goal, top, sight).files)).length;
+      const commits = files > 0 && { commits: { files, by: committerOf(goal), agent: await canCommit(goal.leadChatId) } };
+      return { ...its, text: words().willDo(its), seen, ...(isNothing && { nothing: words().endsOnly(sight.stayed) }), ...commits };
     } catch (error) {
       // Its folder may just have gone with the landing.
       if (!(error instanceof Stop) && existsSync(goal.folder)) console.error(`It cannot be told where goal ${goal.id} would land:`, error);
@@ -681,21 +728,27 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
      */
     async press(goalId: string, press: Press): Promise<void> {
       if (goals.get(goalId).state === 'done') return press.seen.startsWith(bringing) ? bringHome(goalId, press.seen, press.bring ?? false) : undefined;
+      if (agentCommits.isOn(goalId)) return;
+      const agent = await forAgent(goalId, press);
       const its = await look(goalId, press);
-      its?.write();
-      if (its) kick(its.branch);
+      if (!its || agentCommits.isOn(goalId)) return;
+      if (agent) return insistRests(goalId), agentCommits.begin(goalId, press, agent);
+      its.write();
+      kick(its.branch);
     },
 
     /** One press for several: each lands after the one before it. What cannot is left as it is and named; the others land. */
     async pressAll(all: { goalId: string; seen: string }[]): Promise<void> {
-      const looks: (NonNullable<Awaited<ReturnType<typeof look>>> & { id: string; readyAt: number; files: string[] })[] = [];
+      const looks: (NonNullable<Awaited<ReturnType<typeof look>>> & { id: string; readyAt: number; files: string[]; agent: Awaited<ReturnType<typeof forAgent>> })[] = [];
       const refused: string[] = [];
       const known = new Map(all.map((one) => [one.goalId, one]));
       for (const { goalId, seen } of known.values()) {
         try {
           const readyAt = goals.get(goalId).changedAt;
-          const its = goals.get(goalId).state === 'done' ? null : await look(goalId, { seen });
-          if (its) looks.push({ ...its, id: goalId, readyAt, files: its.sight.own.map(({ path }) => path) });
+          if (goals.get(goalId).state === 'done' || agentCommits.isOn(goalId)) continue;
+          const agent = await forAgent(goalId, { seen });
+          const its = await look(goalId, { seen });
+          if (its) looks.push({ ...its, id: goalId, readyAt, agent, files: its.sight.own.map(({ path }) => path) });
         } catch (error) {
           if (!(error instanceof Refused)) throw error;
           refused.push(goalId);
@@ -705,7 +758,13 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
         // While the others were looked at it may have gone back to work, or somebody has pressed.
         if (isUnderWay(id)) return [];
         if (goals.get(id).state !== 'ready') return refused.push(id), [];
-        const { write, branch } = looks.find((one) => one.id === id)!;
+        const { write, branch, agent } = looks.find((one) => one.id === id)!;
+        if (agent) {
+          // Pressed on another page meanwhile, or its agent is at work.
+          if (agentCommits.isOn(id)) return [];
+          if (isBusy(goals.get(id).leadChatId)) return refused.push(id), [];
+          return agentCommits.begin(id, { seen: known.get(id)!.seen }, agent), [];
+        }
         write();
         return [branch];
       }));
@@ -720,7 +779,10 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
       const { state } = goals.get(goalId);
       const entry = line.of(goalId);
       if (entry?.does === 'land' && !entry.began && state === 'ready') line.done(goalId);
+      agentCommits.callOff(goalId);
     },
+    /** A turn of this chat is over: it may be the one in which the agent was to commit. */
+    turnOver: (chatId: string): Promise<void> => agentCommits.turnOver(chatId).catch(unlessClosed),
 
     /** The key that began it was taken back: what waits leaves the line and stays ready, what lands ends as long as that is in time (`land.ts`). */
     callOff(goalId: string, key: string): void {
@@ -760,6 +822,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     /** Looks at those that became ready right before the last core ended. */
     begin(): void {
       for (const { scope } of store.settings.ofName('toJudge')) void consider(scope);
+      void agentCommits.resume().catch(unlessClosed);
     },
     /** The person has seen that it landed without them. */
     seen(goalId: string): void {

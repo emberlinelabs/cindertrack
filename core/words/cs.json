@@ -68,6 +68,7 @@
     "working": "Ve stejné složce pracuje „{chat}“. Přesto převzít? Chat se nezastaví, ale soubory se mu můžou změnit pod rukama.",
     "hook": "Váš hook {hook} to odmítl.",
     "git": "Git to nezvládl.",
+    "committer": { "not": "{agent} svou práci necommitl, takže se nic nepřevzalo.", "open": "{agent} nechal tyto soubory necommitnuté: {files}. Nic se proto nepřevzalo.", "stray": "{agent} commitl i soubory, které k tomuto úkolu nepatří: {files}. Nic se proto nepřevzalo." },
     "agent": "Nechat to na agentovi",
     "again": "Zkusit znovu",
     "rule": { "refuse": "Nic se nepřevzalo, protože vaše pravidlo „{rule}“ odmítá příkaz, který tento úkol testuje:\n\n{command}", "ask": "Vaše pravidlo „{rule}“ chce, abyste byli dotázáni, než se spustí příkaz, který tento úkol testuje. Spustit ho teď?\n\n{command}", "proof": "Kvůli kontrole úkolu chce agent spustit příkaz níže. Vaše pravidlo „{rule}“ chce, abyste byli pokaždé dotázáni. Spustit ho tentokrát?\n\n{command}" },

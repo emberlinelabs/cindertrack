@@ -67,6 +67,7 @@
     "working": "„{chat}“ arbeitet im selben Ordner. Trotzdem übernehmen? Der Chat wird nicht gestoppt, aber Dateien können sich ändern, während er arbeitet.",
     "hook": "Dein Hook {hook} hat Nein gesagt.",
     "git": "Git konnte es nicht tun.",
+    "committer": { "not": "{agent} hat die Arbeit nicht committet, deshalb wurde nichts übernommen.", "open": "{agent} hat diese Dateien nicht committet: {files}. Deshalb wurde nichts übernommen.", "stray": "{agent} hat auch Dateien committet, die nicht zu dieser Aufgabe gehören: {files}. Deshalb wurde nichts übernommen." },
     "agent": "Dem Agenten überlassen",
     "again": "Erneut versuchen",
     "rule": { "refuse": "Es wurde nichts übernommen, denn deine Regel „{rule}“ lehnt den Befehl ab, der diese Aufgabe testet:\n\n{command}", "ask": "Deine Regel „{rule}“ verlangt, dass du gefragt wirst, bevor der Befehl läuft, der diese Aufgabe testet. Jetzt ausführen?\n\n{command}", "proof": "Um diese Aufgabe zu prüfen, will der Agent den Befehl unten ausführen. Deine Regel „{rule}“ verlangt, dass du jedes Mal gefragt wirst. Dieses eine Mal ausführen?\n\n{command}" },

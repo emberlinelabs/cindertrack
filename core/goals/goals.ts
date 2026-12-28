@@ -14,6 +14,7 @@ import { beforeTurn } from '../git/undo.ts';
 import { nameIn } from '../git/whose.ts';
 import type { Chat } from '../store/chats.ts';
 import type { GoalChat } from '../store/goals.ts';
+import { commitsFirst } from './agent-commits.ts';
 import { beforeOn, decidedIn, keepDecided } from './before.ts';
 import { bookOf, type GoalNow, type Ports, type Question } from './book.ts';
 import { capsOn } from './caps.ts';
@@ -113,6 +114,7 @@ export function createGoals(ports: Ports) {
       doing: goal.endedAt === null ? chat.doing : null,
       used: goal.usedShare,
       ...((goal.state === 'ready' || goal.state === 'landing') && placeIn(store, goal.id, now())),
+      ...(goal.state === 'ready' && commitsFirst(store, goal.id) && { commitsFirst: true as const }),
       ...(goal.state === 'landing' && { step: shownAs[(store.settings.get(goal.id, 'landing') as Note | null)?.step ?? 'commit'] }),
       ...(byKey !== null && { byKey }),
       ...(known && { tried: known.state === 'running' ? known.pieces.filter(({ held }) => held !== null).length : -1 }),

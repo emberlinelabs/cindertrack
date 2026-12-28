@@ -384,7 +384,7 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     // Let in a moment before.
     if (!keys.get(row.keyId)) throw new Refusal(401, 'key-over', 'This key was taken back.');
     insistLand(...landingOf(row));
-    const work = seenOf(goalId).then((seen) => act({ type: 'goal-land', goalId, seen }, by));
+    const work = seenOf(goalId).then((seen) => act({ type: 'goal-land', goalId, seen, commits: 'app' }, by));
     pressing.set(goalId, work);
     await work.finally(() => { if (pressing.get(goalId) === work) pressing.delete(goalId); });
   }

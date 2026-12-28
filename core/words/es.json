@@ -67,6 +67,7 @@
     "working": "“{chat}” está trabajando en la misma carpeta. ¿Integrar de todos modos? Ese chat no se detiene, pero los archivos pueden cambiar mientras trabaja.",
     "hook": "Tu hook {hook} lo rechazó.",
     "git": "Git no pudo hacerlo.",
+    "committer": { "not": "{agent} no hizo commit de su trabajo, así que no se integró nada.", "open": "{agent} dejó estos archivos sin commit: {files}. Así que no se integró nada.", "stray": "{agent} también hizo commit de archivos que no son de esta tarea: {files}. Así que no se integró nada." },
     "agent": "Que lo haga el agente",
     "again": "Reintentar",
     "rule": { "refuse": "No se integró nada, porque tu regla “{rule}” rechaza el comando que prueba esta tarea:\n\n{command}", "ask": "Tu regla “{rule}” pide que se te pregunte antes de ejecutar el comando que prueba esta tarea. ¿Ejecutarlo ahora?\n\n{command}", "proof": "Para comprobar esta tarea, el agente quiere ejecutar el comando de abajo. Tu regla “{rule}” pide que se te pregunte cada vez. ¿Ejecutarlo esta vez?\n\n{command}" },

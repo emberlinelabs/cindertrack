@@ -67,6 +67,7 @@
     "working": "“{chat}” está trabalhando na mesma pasta. Integrar mesmo assim? Esse chat não é interrompido, mas os arquivos podem mudar enquanto ele trabalha.",
     "hook": "O seu hook {hook} recusou.",
     "git": "O Git não conseguiu fazer isso.",
+    "committer": { "not": "{agent} não fez commit do seu trabalho, então nada foi integrado.", "open": "{agent} deixou estes arquivos sem commit: {files}. Então nada foi integrado.", "stray": "{agent} também fez commit de arquivos que não são desta tarefa: {files}. Então nada foi integrado." },
     "agent": "Deixar com o agente",
     "again": "Tentar de novo",
     "rule": { "refuse": "Nada foi integrado, porque sua regra “{rule}” recusa o comando que testa esta tarefa:\n\n{command}", "ask": "Sua regra “{rule}” pede que você seja consultado antes de executar o comando que testa esta tarefa. Executar agora?\n\n{command}", "proof": "Para comprovar esta tarefa, o agente quer executar o comando abaixo. Sua regra “{rule}” pede que você seja consultado a cada vez. Executar desta vez?\n\n{command}" },

@@ -67,6 +67,7 @@
     "working": "“{chat}” aynı klasörde çalışıyor. Yine de projeye alınsın mı? Sohbet durdurulmaz, ama çalışırken dosyalar değişebilir.",
     "hook": "{hook} hook'unuz izin vermedi.",
     "git": "Git bunu yapamadı.",
+    "committer": { "not": "{agent} işini commit etmedi, bu yüzden projeye hiçbir şey alınmadı.", "open": "{agent} şu dosyaları commit etmeden bıraktı: {files}. Bu yüzden projeye hiçbir şey alınmadı.", "stray": "{agent} bu göreve ait olmayan dosyaları da commit etti: {files}. Bu yüzden projeye hiçbir şey alınmadı." },
     "agent": "Ajana bırak",
     "again": "Yeniden dene",
     "rule": { "refuse": "“{rule}” kuralınız bu görevi test eden komutu reddettiği için projeye hiçbir şey alınmadı:\n\n{command}", "ask": "“{rule}” kuralınız, bu görevi test eden komut çalışmadan önce size sorulmasını istiyor. Şimdi çalıştırılsın mı?\n\n{command}", "proof": "Ajan bu görevi doğrulamak için aşağıdaki komutu çalıştırmak istiyor. “{rule}” kuralınız her seferinde size sorulmasını istiyor. Bu seferlik çalıştırılsın mı?\n\n{command}" },

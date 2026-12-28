@@ -74,6 +74,8 @@ export const landingWords = (say: Say) => {
           return say('landing.working', { chat: why.chat });
         case 'hook':
           return say('landing.hook', { hook: why.hook }) + quote(why.said);
+        case 'committer':
+          return say(`landing.committer.${why.why}`, { agent: why.agent, files: files(why.files) });
         case 'git':
           return say('landing.git') + quote(why.said);
       }

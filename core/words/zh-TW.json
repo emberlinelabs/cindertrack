@@ -66,6 +66,7 @@
     "working": "「{chat}」正在同一個資料夾中工作。仍要併入嗎？它不會被停止，但檔案可能會在它工作時改變。",
     "hook": "你的 {hook} hook 沒有放行。",
     "git": "Git 無法完成。",
+    "committer": { "not": "{agent} 沒有 commit 它的工作，所以沒有併入任何內容。", "open": "{agent} 沒有 commit 這些檔案：{files}。所以沒有併入任何內容。", "stray": "{agent} 還 commit 了不屬於這個任務的檔案：{files}。所以沒有併入任何內容。" },
     "agent": "讓 Agent 來做",
     "again": "再試一次",
     "rule": { "refuse": "沒有併入任何內容，因為你的規則「{rule}」拒絕執行測試這個任務的指令：\n\n{command}", "ask": "你的規則「{rule}」要求在執行測試這個任務的指令之前先問你。現在執行嗎？\n\n{command}", "proof": "為了檢查這個任務，Agent 想執行下面的指令。你的規則「{rule}」要求每次都先問你。這次執行嗎？\n\n{command}" },

@@ -29,6 +29,8 @@ export const StuckSchema = z.discriminatedUnion('kind', [
   /** This chat is at work in the folder, or these: `chat` has their names. */
   kinded('working', { chat: z.string(), ids: z.array(z.string()).optional() }),
   kinded('hook', { hook: z.enum(['commit', 'merge', 'push']), said }),
+  /** Its agent was to commit first, and nothing was merged. `not`: it did not do it. `open`: it left these files out. `stray`: these it committed are not the goal's. */
+  kinded('committer', { why: z.enum(['not', 'open', 'stray']), agent: z.string(), files }),
   /** `kept`: the ref under which the state from before is kept. */
   kinded('git', { said, files: files.optional(), kept: z.string().optional() }),
 ]);

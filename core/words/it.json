@@ -67,6 +67,7 @@
     "working": "“{chat}” sta lavorando nella stessa cartella. Integrare lo stesso? La chat non viene fermata, ma i file potrebbero cambiarle sotto mano.",
     "hook": "Il tuo hook {hook} ha detto di no.",
     "git": "Git non ci è riuscito.",
+    "committer": { "not": "{agent} non ha fatto il commit del suo lavoro, quindi non è stato integrato nulla.", "open": "{agent} ha lasciato questi file senza commit: {files}. Quindi non è stato integrato nulla.", "stray": "{agent} ha fatto il commit anche di file che non sono di questa attività: {files}. Quindi non è stato integrato nulla." },
     "agent": "Affida all'agente",
     "again": "Riprova",
     "rule": { "refuse": "Non è stato integrato nulla, perché la tua regola “{rule}” rifiuta il comando che testa questa attività:\n\n{command}", "ask": "La tua regola “{rule}” vuole che ti venga chiesto prima di eseguire il comando che testa questa attività. Eseguirlo ora?\n\n{command}", "proof": "Per verificare questa attività, l'agente vuole eseguire il comando qui sotto. La tua regola “{rule}” vuole che ti venga chiesto ogni volta. Eseguirlo questa volta?\n\n{command}" },

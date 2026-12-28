@@ -66,6 +66,7 @@
     "working": "“{chat}” sedang bekerja di folder yang sama. Tetap masukkan? Chat itu tidak dihentikan, tetapi file bisa berubah selagi ia bekerja.",
     "hook": "Hook {hook} Anda menolaknya.",
     "git": "Git tidak bisa melakukannya.",
+    "committer": { "not": "{agent} tidak meng-commit pekerjaannya, jadi belum ada yang dimasukkan.", "open": "{agent} membiarkan file ini belum di-commit: {files}. Jadi belum ada yang dimasukkan.", "stray": "{agent} juga meng-commit file yang bukan bagian tugas ini: {files}. Jadi belum ada yang dimasukkan." },
     "agent": "Serahkan ke agen",
     "again": "Coba lagi",
     "rule": { "refuse": "Belum ada yang dimasukkan, karena aturan Anda \"{rule}\" menolak perintah yang menguji tugas ini:\n\n{command}", "ask": "Aturan Anda \"{rule}\" meminta Anda ditanya sebelum perintah yang menguji tugas ini berjalan. Jalankan sekarang?\n\n{command}", "proof": "Untuk memeriksa tugas ini, agen ingin menjalankan perintah di bawah. Aturan Anda \"{rule}\" meminta Anda ditanya setiap kali. Jalankan kali ini?\n\n{command}" },

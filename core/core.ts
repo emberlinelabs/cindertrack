@@ -295,7 +295,9 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     if (event.type === 'turn-began' && store.settings.get(chatId, leftFolder)) store.settings.set(chatId, leftFolder, null);
     for (const one of [services, stats, credits, rounds, surfaces, names, letters, programs]) one.heard(chatId, event);
     if (foldsOnly(store, chatId, event)) return Promise.resolve();
-    return retry(`What the agent of chat ${chatId} told could not be noted for its goal.`, () => goals.heard(chatId, event), (error) => { if (isUnwritten(error)) return true; throw error; }).then(() => {});
+    return retry(`What the agent of chat ${chatId} told could not be noted for its goal.`, () => goals.heard(chatId, event), (error) => { if (isUnwritten(error)) return true; throw error; }).then(() => {
+      if (event.type === 'turn-over') void landings.turnOver(chatId);
+    });
   }
   const credits = createCredits({ store, home, adapterOf: services.agents.adapterFor, environment, language, now, news: services.news, chats: () => chats });
   const shared = sharedOn({ store, abilitiesOf, labelOf, mayOpen: guest?.terminal !== false, isByKey: credits.payer.isOn, say: (...given) => chats.say(...given) });
@@ -329,6 +331,18 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     isKept: trees.isOfPerson,
     makeFolder,
     say: (chatId, level, text, itemId) => chats.say(chatId, level, () => text, itemId === undefined ? {} : { itemId }),
+    nameOf: labelOf,
+    async canCommit(chatId) {
+      const { adapter, options } = store.chats.get(chatId)!;
+      return options.permission !== 'read' && options.permission !== 'plan' && !terminals.holds(chatId) && (await abilitiesOf(adapter)).seen !== 'terminal';
+    },
+    send(chatId, text) {
+      const id = newId();
+      chats.queue.follow(chatId, { id, text, files: [], from: 'app' });
+      return id;
+    },
+    // Read already, or gone for good: then there is nothing to take back.
+    unsend: (chatId, messageId) => void chats.queue.takeBack(chatId, messageId).catch(() => {}),
   });
 
   const homeward = homeOn({ store, settings, goals, landings, language, now, isBusy: chats.isBusy });

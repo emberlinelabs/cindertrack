@@ -67,6 +67,7 @@
     "working": "“{chat}” is at work in the same folder. Land anyway? It is not stopped, but files may change under it.",
     "hook": "Your {hook} hook said no.",
     "git": "Git could not do it.",
+    "committer": { "not": "{agent} did not commit its work, so nothing was landed.", "open": "{agent} left these files uncommitted: {files}. So nothing was landed.", "stray": "{agent} also committed files that are not this goal's: {files}. So nothing was landed." },
     "agent": "Let the agent do it",
     "again": "Try again",
     "rule": { "refuse": "Nothing was landed, because your rule “{rule}” refuses the command that tests this goal:\n\n{command}", "ask": "Your rule “{rule}” wants you to be asked before the command that tests this goal runs. Run it now?\n\n{command}", "proof": "To check this goal, the agent wants to run the command below. Your rule “{rule}” wants you to be asked each time. Run it this once?\n\n{command}" },

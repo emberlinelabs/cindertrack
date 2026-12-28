@@ -67,6 +67,7 @@
     "working": "« {chat} » travaille dans le même dossier. Intégrer quand même ? La discussion n’est pas arrêtée, mais des fichiers peuvent changer pendant son travail.",
     "hook": "Votre hook {hook} a dit non.",
     "git": "Git n’a pas pu le faire.",
+    "committer": { "not": "{agent} n’a pas commité son travail, donc rien n’a été intégré.", "open": "{agent} n’a pas commité ces fichiers : {files}. Rien n’a donc été intégré.", "stray": "{agent} a aussi commité des fichiers qui ne sont pas de cette tâche : {files}. Rien n’a donc été intégré." },
     "agent": "Confier à l’agent",
     "again": "Réessayer",
     "rule": { "refuse": "Rien n’a été intégré, car votre règle « {rule} » refuse la commande qui teste cette tâche :\n\n{command}", "ask": "Votre règle « {rule} » demande qu’on vous consulte avant de lancer la commande qui teste cette tâche. La lancer maintenant ?\n\n{command}", "proof": "Pour vérifier cette tâche, l’agent veut exécuter la commande ci-dessous. Votre règle « {rule} » demande qu’on vous consulte à chaque fois. L’exécuter cette fois ?\n\n{command}" },

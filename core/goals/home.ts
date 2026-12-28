@@ -69,7 +69,7 @@ export function homeOn({ store, settings, goals, landings, language, now, isBusy
       const ways = await Promise.all((['pull-request', merge] as const).toReversed().map((how) => wayOf(chatId, how)));
       return { ways: ways.filter((way) => way !== null) };
     },
-    async bring({ goalId, chatId, how, seen }: Extract<Action, { type: 'goal-home' }>): Promise<void> {
+    async bring({ goalId, chatId, how, seen, commits }: Extract<Action, { type: 'goal-home' }>): Promise<void> {
       // Pressed twice: it is under way.
       if (store.goals.get(goalId)) return;
       if (isBusy(chatId)) refuse('busy', 'The agent is at work. Stop it first, or wait for its end.');
@@ -84,7 +84,7 @@ export function homeOn({ store, settings, goals, landings, language, now, isBusy
         store.goalChats.add({ goalId, chatId, round: 1, role: 'maker' });
         goals.standsAs(goalId, sight);
       });
-      await landings.press(goalId, { seen });
+      await landings.press(goalId, { seen, commits });
     },
   };
 }

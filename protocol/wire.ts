@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { AgentOptionsSchema, OutgoingSchema } from './commands.ts';
 import { AnswerSchema, AttachmentSchema, BackgroundItemSchema, DoingSchema, StandsSchema } from './events.ts';
-import { GoalLineSchema, LandingSchema, LevelSchema } from './goals.ts';
+import { CommitterSchema, GoalLineSchema, LandingSchema, LevelSchema } from './goals.ts';
 import { CursorSchema, ItemSchema } from './items.ts';
 import { surfaceActions, surfaceFrame, SurfaceLineSchema } from './surfaces.ts';
 import { typed } from './tagged.ts';
@@ -179,7 +179,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** `seen`: that of `lands` as the person saw it, '' where there was none. `also`: files of `apart` that go along, each as it was seen. `bring`: those of `ignored` go into the project's folder. */
   typed('goal-land', { goalId: z.string(), seen: z.string(), also: z.array(z.object({ path: z.string(), mark: z.string() })).optional(), bring: z.boolean().optional(),
     /** What the commit says, where the person changed it (`Goal.message`). */
-    commitMessage: z.string().trim().min(1).max(20_000).optional() }),
+    commitMessage: z.string().trim().min(1).max(20_000).optional(),
+    /** Who commits, this once; left out: as the project has it. */
+    commits: CommitterSchema.optional() }),
   typed('goal-drop', { goalId: z.string(), round: z.number().int().optional() }),
   /** Null: as soon as its turn comes. */
   typed('queue-later', { chatId: z.string(), messageId: z.string(), later: OutgoingSchema.shape.later.unwrap().nullable() }),
@@ -202,7 +204,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** The agent forgets the whole chat, at once and without a summary; what was said stays to be read. */
   typed('clear', { chatId: z.string() }),
   /** Brings what a chat made in a folder of its own home, though no goal was opened for it (`GET /api/chats/:id/home`): it becomes the goal `goalId`, and that one lands. */
-  typed('goal-home', { goalId: z.string(), chatId: z.string(), how: LandingSchema.shape.how, seen: z.string() }),
+  typed('goal-home', { goalId: z.string(), chatId: z.string(), how: LandingSchema.shape.how, seen: z.string(), commits: CommitterSchema.optional() }),
   /** Whether this chat may be folded before its cache goes cold; that all may is a setting. */
   typed('fold-early', { chatId: z.string(), on: z.boolean() }),
   /** Several that are ready, one after the other, each as it was seen (`goal-land`). One that is not so any more is left out and named in the answer; the others land. */

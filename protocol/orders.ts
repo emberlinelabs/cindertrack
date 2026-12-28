@@ -14,6 +14,7 @@ export const orders = {
   moreForChat: 'You were stopped at the budget of this chat. The person agreed to more, so go on where you were.',
   unproven: 'Files changed after you proved this goal: {files}. So it was not landed. Look at what changed, show your proof again with goal_prove and call goal_ready. Do not land it yourself.',
   unprovenSomewhere: 'Files changed after you proved this goal. So it was not landed. Look at what changed, show your proof again with goal_prove and call goal_ready. Do not land it yourself.',
+  commit: 'The person wants to land this goal. Commit your work for it now, in as many commits as make sense, with messages as this project writes them. Commit these files and no others: {files}. Change no file, do not merge and do not push. Then end your turn: CinderTrack lands it.',
   conflict: `Landing this goal met a conflict: {into} changed the same places in {files}. Merge {into} into your branch here and bring both together. ${mend}`,
   red: `This goal was merged with {into} here in your branch, and then the tests were red:\n\n{said}\n\nFind out why and mend it. ${mend}`,
   reminded: 'You ended your turn, but the goal "{title}" is not ready, and nobody works on it now. {wanted} If only the person can decide what comes next, ask them with goal_ask. You are reminded of this once.',

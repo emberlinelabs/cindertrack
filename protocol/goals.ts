@@ -41,6 +41,10 @@ export const AloneSchema = z.object({
 });
 export type Alone = z.infer<typeof AloneSchema>;
 
+/** Who commits the work of a goal before it is merged: CinderTrack, as one commit, or the agent that did it. */
+export const CommitterSchema = z.enum(['app', 'agent']);
+export type Committer = z.infer<typeof CommitterSchema>;
+
 export const LandingSchema = z.object({
   /** `merge`: here alone, without a push; in the project's own folder that is a commit. */
   how: z.enum(['commit', 'merge-push', 'pull-request', 'merge']),
@@ -50,6 +54,8 @@ export const LandingSchema = z.object({
   after: z.string().nullable(),
   /** Which goals land without a press; left out or null: none. Only a project has it, never all of them. */
   alone: AloneSchema.nullable().optional(),
+  /** Who commits when a person presses; left out: the app. Where nobody presses, or a key does, it is always the app. */
+  commits: CommitterSchema.optional(),
 });
 export type Landing = z.infer<typeof LandingSchema>;
 
@@ -136,6 +142,8 @@ export const GoalLineSchema = z.object({
   waitsToLand: z.number().int().optional(),
   /** It lands without a press at this time, unless the person says no before. */
   landsAt: z.number().optional(),
+  /** The person has pressed, and its agent commits first. Then it lands. */
+  commitsFirst: z.literal(true).optional(),
   /** It has landed without a press, and the person has not seen it yet. */
   landedAlone: z.literal(true).optional(),
   /** Its landing is being taken back, was, or could not be: then its page says why. */
@@ -180,7 +188,9 @@ export const GoalSchema = GoalLineSchema.extend({
    * What the button would do, said over it: `text` in the person's language as far as the core has it, `key` and `values` for all others. Null:
    * there is nothing to press, or it cannot be known now. Of a goal that is done: its code is still on its own branch alone, and this would merge it.
    */
-  lands: z.object({ key: z.string(), values: z.record(z.string(), z.union([z.string(), z.number()])), text: z.string(), /** Stands for all of this, to be sent with the press. */ seen: z.string(), /** Nothing of the goal differs: what is said in place of `text` as long as the person takes no file along. A press then only ends it. */ nothing: z.string().optional() }).nullable(),
+  lands: z.object({ key: z.string(), values: z.record(z.string(), z.union([z.string(), z.number()])), text: z.string(), /** Stands for all of this, to be sent with the press. */ seen: z.string(), /** Nothing of the goal differs: what is said in place of `text` as long as the person takes no file along. A press then only ends it. */ nothing: z.string().optional(),
+    /** So many files are not committed yet, and who does it as the project has it (`Landing.commits`). `agent`: its agent can be asked. Left out: there are none. */
+    commits: z.object({ files: z.number().int(), by: CommitterSchema, agent: z.boolean() }).optional() }).nullable(),
   /**
    * Ready, and its worktree goes with the landing: files in it that Git ignores, so that they are not in the commit. While there are `files`, `more`
    * than these counted, the worktree stays, unless the person wants them brought into the project's folder. `again` can be made again and goes.
