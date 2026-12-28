@@ -11,6 +11,8 @@ What a person can do with each release. The newest stands first.
 - Open what an agent saved in the folder CinderTrack gave its chat, as a picture in the message, as a file or as a page: it was refused as CinderTrack's own. A file in the folder of another chat of the project, such as a subagent's, opens too. What stays closed says whether it belongs to version control or to CinderTrack, and what you can do.
 - Under Projects in the settings, the line that asks you to choose one project stands at the top, and says that its browser is set there too.
 - See a goal you gave Claude, Codex or OpenCode with its own `/goal` among your goals, and how it stands: at work, paused, stuck or reached. The same for one DSH sets itself. It goes when you clear it, and once it is reached the app says that it did not check it.
+- Go on with another agent in a long chat, and it still knows what you asked for first, which files went with your messages and which were changed. One that comes back hears of a goal you opened meanwhile.
+- Make a message a goal in a chat with Pi, and it no longer pays for the whole chat again. An update that brings other tools waits with them until the cache of a chat is cold; a goal and subagents you allow come at once.
 
 ## 0.1.1 (2026-12-28)
 

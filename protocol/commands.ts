@@ -94,6 +94,11 @@ export const StartInputSchema = z.object({
   preface: z.string().nullable(),
   /** Whether the session in `resume` has heard the preface already. Left out: it has. One begun in the agent's own program has not. */
   prefaceTold: z.boolean().optional(),
+  /**
+   * What the session in `resume` was begun with, where `preface` or `skills` are others by now. For an agent that has to be given them with each of its
+   * processes. Left out: the same.
+   */
+  begunWith: z.object({ preface: z.string().nullable(), skills: z.array(z.object({ id: z.string(), folder: z.string() })) }).optional(),
   /** What was said in the chat before this agent came, or while another one was in its place. Told once, ahead of the first message, so that it stands in the session from then on. */
   told: z.string().optional(),
   /** The folders besides `folder` the agent may work in. */

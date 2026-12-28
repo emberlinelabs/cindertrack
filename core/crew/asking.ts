@@ -7,6 +7,7 @@ import type { Answer } from '../agent-tools/tools.ts';
 import { takeAnswer } from '../chats/own-ask.ts';
 import type { Queue } from '../chats/queue.ts';
 import { refuse } from '../chats/refuse.ts';
+import { lookedAtAnew } from '../chats/start.ts';
 import type { Settings } from '../settings.ts';
 import type { Chat } from '../store/chats.ts';
 import type { HelperRow } from '../store/helpers.ts';
@@ -110,7 +111,7 @@ export function askingOn({ store, settings, now, language, follow, begin }: Aski
         const had = settings.helpersOf(chatId, chat.projectId);
         settings.allowHelpers(chatId, chat.projectId, wanted.reduce((all, { chosen }) => widened(all, chat.adapter, chosen.adapter) ?? all, had));
         // The agent's own helpers and the other tools for them come with its next process.
-        if (had.how === 'off') store.chats.change(chatId, { start: null, runStale: !chat.runOver });
+        if (had.how === 'off') store.chats.change(chatId, { start: lookedAtAnew(chat.start), runStale: !chat.runOver });
         for (const { chosen, its, ...one } of wanted) {
           const isOver = its.goalId !== null && store.goals.get(its.goalId)!.endedAt !== null;
           // Nobody needs a look at what has landed or was dropped.

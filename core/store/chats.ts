@@ -20,8 +20,8 @@ export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'curs
   model: string | null;
   limits: Told<'limits'>['limits'] | null;
   nativeGoal: Told<'native-goal'> | null;
-  /** What its first runner began with, so that later ones begin the same: anything else would throw its prompt cache away. Only an update with other tools changes it. */
-  start: (Pick<StartInput, 'skills' | 'helpers' | 'layers' | 'creditLines' | 'serversOff' | 'preface' | 'moreFolders' | 'as'> & { toolNames: string[]; /** The runner of the build that last looked at them. */ program?: string; /** That of what it was begun as, where the person chose none. */ model?: string }) | null;
+  /** What its first runner began with, so that later ones begin the same: anything else would throw its prompt cache away. Only what the person asks for changes it, and an update with other tools. */
+  start: (Pick<StartInput, 'skills' | 'helpers' | 'layers' | 'creditLines' | 'serversOff' | 'preface' | 'begunWith' | 'moreFolders' | 'as'> & { toolNames: string[]; /** The `seq` of the chat when other words came than its session was begun with. */ wordsSince?: number; /** The runner of the build that last looked at them; '': they are to be looked at anew. */ program?: string; /** That of what it was begun as, where the person chose none. */ model?: string }) | null;
   /** The next runner makes a branch of this session that ends with the row `upTo`, or with all of it; null: it goes on with `agentSession`. */
   resumeFrom: { agentSession: string; upTo: string | null } | null;
   /** A limit stopped it: when it goes on by itself, and how often in a row it has. */

@@ -122,6 +122,33 @@ test('what was said before Pi came goes into its session with the first message,
   await chat.close();
 });
 
+test('newer words than those its session was begun with go into it, and what Pi stands on stays, or its prompt cache would be lost', async () => {
+  const systemOf = () => JSON.stringify(world.bodies.at(-1).messages[0]);
+  const first = await openChat(startOf(world, { preface: 'You work for a farmer.' }));
+  await first.turn('hello');
+  const { agentSession } = await first.until('identity');
+  const before = systemOf();
+  await first.close();
+  const skill = path.join(world.home, 'land');
+  mkdirSync(skill);
+  writeFileSync(path.join(skill, 'SKILL.md'), '---\nname: land\ndescription: >-\n  Brings it\n  home\n---\nLand it.\n');
+  const begunWith = { preface: 'You work for a farmer.', skills: [] };
+  const later = { preface: 'SAID BEFORE: a goal is open.', skills: [{ id: 'land', folder: skill }], begunWith, resume: { agentSession, asNew: false } };
+  const count = () => JSON.stringify(world.bodies.at(-1).messages).split('SAID BEFORE').length - 1;
+  for (const prefaceTold of [false, true]) {
+    const chat = await openChat(startOf(world, { ...later, prefaceTold }));
+    await chat.turn('hello');
+    assert.deepEqual([systemOf() === before, count()], [true, 1]);
+    assert.match(JSON.stringify(world.bodies.at(-1).messages), /- land \([^)]*land\/SKILL\.md\): Brings it home/);
+    if (prefaceTold) {
+      await chat.fold();
+      await chat.turn('hello');
+      assert.equal(count(), 1, 'a summary leaves them out, so they are said again');
+    }
+    await chat.close();
+  }
+});
+
 test('a message during a turn waits for its end, and both are answered', async () => {
   const chat = await openChat(startOf(world));
   await chat.say('run');

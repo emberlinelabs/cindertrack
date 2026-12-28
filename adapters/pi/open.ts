@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 import type { AgentOptions, Outgoing, Permission, StartInput } from '../../protocol/commands.ts';
@@ -31,6 +31,19 @@ const gateFile = path.join(import.meta.dirname, 'gate.ts');
 
 type Dialog = { request: Record<string, any>; answered(answer: Answer | null): void };
 
+/** Skills that Pi does not list itself, in the way it lists its own. */
+function asWords(skills: StartInput['skills']): string {
+  if (skills.length === 0) return '';
+  const lines = skills.map(({ id, folder }) => {
+    const file = path.join(folder, 'SKILL.md');
+    // On its line, in quotes, or folded over the lines below.
+    const [, words = ''] = (existsSync(file) && /^description:(?:[ \t]*[>|][+-]?(?=\r?\n))?(.*(?:\r?\n[ \t]+.*)*)/m.exec(readFileSync(file, 'utf8'))) || [];
+    const description = words.replace(/\s+/g, ' ').trim().replace(/^(['"])(.*)\1$/, '$2');
+    return `- ${id} (${file})${description ? `: ${description}` : ''}`;
+  });
+  return `More skills for some kinds of work. Before such work, read the file of the one that fits:\n${lines.join('\n')}`;
+}
+
 export async function open(start: StartInput, pass: (event: AgentEvent) => void): Promise<LiveAgent> {
   const environment: NodeJS.ProcessEnv = { ...process.env, ...start.environment };
   const options: AgentOptions = { ...start.options };
@@ -39,7 +52,7 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
   const pi = await usablePi(environment);
 
   const home = homeOf(environment);
-  const where: Where = { folder: start.folder, moreFolders: start.moreFolders, skills: start.skills.map((skill) => skill.folder), home, goalTools: start.tools !== null };
+  const where: Where = { folder: start.folder, moreFolders: start.moreFolders, skills: [...start.skills, ...(start.begunWith?.skills ?? [])].map((skill) => skill.folder), home, goalTools: start.tools !== null };
   const desk = { folder: start.folder, home, textOf };
   const course = newCourse(newId, desk);
   const dialogs = new Map<string, Dialog>();
@@ -64,6 +77,8 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
   const tell = (...events: AgentEvent[]) => {
     if (closing) return;
     for (const event of events) {
+      // A summary leaves them out. After this process the core sees to it (`prefaceTold`).
+      if (event.type === 'folded') told ||= newer;
       if ('itemId' in event && event.itemId && event.type !== 'ask' && !rows.seen.has(event.itemId)) {
         rows.seen.add(event.itemId);
         rows.last = event.itemId;
@@ -83,7 +98,11 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
   let aborting: Promise<unknown> = Promise.resolve();
   let prompting: Promise<unknown> | null = null;
   let folding = false;
-  let { told } = start;
+  /** Pi is given these with each process, and they stand before all else: others would throw the prompt cache away. */
+  const standing = start.begunWith ?? start;
+  /** So what is new goes into the session. */
+  const newer = [start.preface !== standing.preface && start.preface, asWords(start.skills.filter(({ id }) => !standing.skills.some((skill) => skill.id === id)))].filter(Boolean).join('\n\n');
+  let told = [start.prefaceTold === false && newer, start.told].filter(Boolean).join('\n\n') || undefined;
   /** Pi works, also when an extension and not a person began it. */
   let running = false;
 
@@ -241,8 +260,8 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
     if (from) args.push(asNew ? '--fork' : '--session', from.file);
     if (options.model) args.push('--model', options.model);
     if (options.effort) args.push('--thinking', options.effort);
-    for (const skill of start.skills) args.push('--skill', skill.folder);
-    if (start.preface) args.push('--append-system-prompt', start.preface);
+    for (const skill of standing.skills) args.push('--skill', skill.folder);
+    if (standing.preface) args.push('--append-system-prompt', standing.preface);
 
     args.push(...(start.moreArgs ?? []));
     const fence = options.permission === 'fenced' ? fenceWith(start, ownDataOf(environment)) : undefined;

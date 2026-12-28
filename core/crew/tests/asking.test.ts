@@ -55,7 +55,7 @@ test('where helpers are off the person is asked once for all of them, and with t
   for (const { id, name } of c.helpers(c.chatId)) assert.ok([first, again[0]!].some(({ text }) => text.startsWith(`"${name}" (${id})`)), 'under the id it was told of');
   assert.deepEqual([c.way().level, c.way().delegation.how, c.w.core.settings.of('p').level], ['balanced', 'same', 'saver'], 'this chat alone');
   assert.equal(c.w.chat(c.helpers(c.chatId).find(({ name }) => name === 'reader')!.id).options.model, 'small');
-  assert.deepEqual([c.open().length, c.w.chat(c.chatId).runStale || c.w.chat(c.chatId).runOver, c.w.chat(c.chatId).start], [0, true, null], 'its next process has the helpers of its own agent too');
+  assert.deepEqual([c.open().length, c.w.chat(c.chatId).runStale || c.w.chat(c.chatId).runOver, c.w.chat(c.chatId).start?.toolNames], [0, true, []], 'its next process has the helpers of its own agent too');
   assert.match((await c.call(c.chatId, 'helper_start', { task: 'quick' })).text, /\(\w{12}\)/, 'and is not asked again');
   c.go('lead');
   await until('the end of the quick one', () => c.told(c.chatId).some((told) => /The quick one is done/.test(told)));

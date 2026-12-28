@@ -13,7 +13,7 @@ import type { Store } from '../store/open.ts';
 import { programAt } from '../programs.ts';
 import type { Files } from './files.ts';
 import { furtherOf } from './move.ts';
-import { toldOf } from './other-agent.ts';
+import { hasHeard, toldOf } from './other-agent.ts';
 import { refuse } from './refuse.ts';
 
 /** The setting that lets an agent say what the person may want to write next. */
@@ -21,6 +21,7 @@ export const suggestNext = 'suggest-next';
 
 export interface StartPorts {
   store: Store;
+  now(): number;
   files: Files;
   grounds: Grounds;
   /** The person's shell environment, with what was set for the agent and the project. */
@@ -60,7 +61,7 @@ const idsOf = (skills: StartInput['skills']) => skills.map(({ id }) => id);
 export const lookedAtAnew = (start: Chat['start']): Chat['start'] => start && { ...start, program: '', toolNames: [] };
 
 /** What the next runner of this chat is begun with. */
-export function startFor({ store, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed, fence: fenceFor }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
+export function startFor({ store, now: time, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed, fence: fenceFor }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
   const { id, adapter, folder, options } = chat;
   // Whatever begins an agent, a person, a schedule or another agent, comes by here.
   for (const place of [folder, store.projects.list().find((project) => project.id === chat.projectId)!.path]) insist(grounds, place);
@@ -69,11 +70,19 @@ export function startFor({ store, files, grounds, environment, startsWith, ownAg
   const program = programAt('runner/main');
   const toolsNow = now.offers.map(({ name }) => name);
   let { start } = chat;
-  // Without this a chat would never get what an update brought. Its prompt cache is worth more than new words alone.
-  const isSame = (began: NonNullable<Chat['start']>) => isDeepStrictEqual([began.toolNames, idsOf(began.skills)], [toolsNow, idsOf(now.skills)]);
-  const isRenewed = start !== null && start.program !== program && !isSame(start);
+  // Asked for by the person, or another agent was here meanwhile.
+  const isAsked = start?.program === '';
+  // Without this a chat would never get what an update brought. New words alone are not worth its prompt cache, unless they were asked for.
+  const isSame = (began: NonNullable<Chat['start']>) =>
+    isDeepStrictEqual([began.toolNames, idsOf(began.skills)], [toolsNow, idsOf(now.skills)]) && (!isAsked || (began.preface || null) === (now.preface || null));
+  const isOther = start !== null && start.program !== program && !isSame(start);
+  // An update nobody waits for is not worth a cache that is still warm: it is looked at again before the next runner. Where a tool is gone the cache is lost anyway.
+  const waits = isOther && !isAsked && resume !== null && (chat.warmUntil ?? 0) > time() && start!.toolNames.every((name) => toolsNow.includes(name));
+  const isRenewed = isOther && !waits;
+  // A new session is begun with the words of now.
+  if (start?.begunWith && !resume) store.chats.change(id, { start: (start = { ...start, begunWith: undefined, wordsSince: undefined }) });
   // A chat that was taken over has a session, but no runner of ours has told it anything yet.
-  const prefaceTold = start !== null && !isRenewed && resume !== null;
+  const prefaceTold = start !== null && resume !== null && !isRenewed && (start.wordsSince === undefined || hasHeard(store, id, start.wordsSince));
   if (!start) {
     const { skills, helpers, layers, creditLines, serversOff, preface } = now;
     const role = options.as === undefined || !abilities.beginsAs ? undefined : roleOf?.(chat, options.as);
@@ -81,15 +90,17 @@ export function startFor({ store, files, grounds, environment, startsWith, ownAg
     if (options.as !== undefined && !role && store.olderRows(id, Number.MAX_SAFE_INTEGER, 1).items.length === 0) refuse('cannot', `"${options.as}" is not there any more, so nothing was begun as it.`);
     start = {
       skills, helpers, layers, creditLines, serversOff, preface, toolNames: toolsNow, program, moreFolders: [files.folderOf(id)],
+      ...(resume && { begunWith: { preface: null, skills: [] }, wordsSince: chat.seq }),
       ...(role && { as: { name: role.name, words: role.words, ...(role.settings && { settings: role.settings }) }, ...(role.model && { model: role.model }) }),
     };
     store.chats.change(id, { start });
-  } else if (start.program !== program) {
+  } else if (start.program !== program && !waits) {
     const { offers: _, ...renewed } = now;
-    start = { ...start, ...(isRenewed && { ...renewed, preface: renewed.preface ?? null, toolNames: toolsNow }), program };
+    const words = resume && { begunWith: start.begunWith ?? { preface: start.preface, skills: start.skills }, wordsSince: chat.seq };
+    start = { ...start, ...(isRenewed && { ...renewed, preface: renewed.preface ?? null, toolNames: toolsNow, ...words }), program };
     store.chats.change(id, { start });
   }
-  const { toolNames, preface, model, program: _, ...fixed } = start;
+  const { toolNames, preface, model, wordsSince: _, program: __, ...fixed } = start;
   // Only those the chat began with or an update brought: another list would throw its prompt cache away.
   const offers = now.offers.filter(({ name }) => toolNames.includes(name));
   const moreFolders = [...new Set([...fixed.moreFolders, ...furtherOf(store, id)])];
