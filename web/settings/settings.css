@@ -28,6 +28,7 @@
   @media (width < 760px) {
     .settings-find { inline-size: calc(100% - 2 * var(--side)); margin-inline: var(--side); }
     .leaf > .leaf-does { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-end: var(--space-12); }
+    .leaf > header + .leaf-does { margin-block-start: var(--space-8); }
     .settings-pages a[aria-current] { background: none; color: var(--soft); font-weight: 400; }
   }
 

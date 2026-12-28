@@ -19,8 +19,9 @@ export const TabOf = createContext<{ name: string; tabs: ReactNode } | null>(nul
 export function Leaf({ name, lead, aside, note, children }: { name: ReactNode; lead?: ReactNode; aside?: ReactNode; note?: ReactNode; children: ReactNode }) {
   const whole = useContext(TabOf);
   const isTab = whole !== null && !lead;
-  // On a phone it stands under the tabs: beside the name it would move them up and down from page to page. shortcut: a phone turned round keeps its order until the page is drawn anew.
-  const isUnder = isTab && matchMedia('(width < 760px)').matches;
+  // On a phone it stands under the tabs: beside the name it would move them up and down from page to page. So it does under a name of one thing, which may be long
+  // and would break anew with each word of the button. shortcut: a phone turned round keeps its order until the page is drawn anew.
+  const isUnder = (isTab || lead !== undefined) && matchMedia('(width < 760px)').matches;
   return (
     <article className="leaf">
       <header>{lead}<h1>{isTab ? whole.name : name}</h1>{!isUnder && aside}</header>

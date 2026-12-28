@@ -33,6 +33,7 @@ export const askOmp = (file: string, environment: NodeJS.ProcessEnv): Promise<{ 
 const keepFor = 60_000;
 /** One list for each folder of OMP. */
 const kept = new Map<string, { askedAt: number; list: Promise<ModelChoice[]> }>();
+export const forgetModels = (): void => kept.clear();
 
 /** `known`: the program, for one who has just looked at it. `find` asks first, and what it hears is still fresh when the models are wanted. */
 export function models(environment: NodeJS.ProcessEnv, known?: string): Promise<ModelChoice[]> {

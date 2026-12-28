@@ -1,5 +1,5 @@
 import { act as inReact, cleanup, render, screen, waitFor, within } from '@testing-library/react';
-import { forgetAnswers } from '../../live/answers.ts';
+import { answersChanged, forgetAnswers } from '../../live/answers.ts';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { go, takeLinks, usePlace } from '../../frame/place.ts';
@@ -392,6 +392,17 @@ test('an agent of one\'s own is tried first, and what is wrong with it is said',
   expect([shortName('  My Agent 2! '), shortName('!!!'), shortName('a'.repeat(40))]).toEqual(['my-agent-2', '', 'a'.repeat(32)]);
 });
 
+test.each([['claude', claude], ['acp:cafe-noel', agent('acp:cafe-noel', 'Café Noël', { own: { name: 'cafe-noel', command: 'cafe --acp' } })]])('an agent that works is looked at again when the person says so, also one of their own: %s', async (id, now) => {
+  let isAsked: true | undefined;
+  const sent = open(`agent-${id}`, { '/api/agents': () => agentsOf({ ...now, isAsked }), 'POST /api/agents/look-again': () => { isAsked = true; return agentsOf({ ...now, isAsked }); } });
+  await press('Check again');
+  expect(sent).toEqual([{ method: 'POST', where: '/api/agents/look-again', body: { id } }]);
+  expect((await screen.findByRole('button', { name: 'Checking…' })).getAttribute('aria-disabled')).toBe('true');
+  isAsked = undefined;
+  inReact(() => answersChanged(['agents']));
+  expect(await screen.findByRole('button', { name: 'Check again' })).toBeTruthy();
+});
+
 const gemini = agent('gemini', 'Gemini CLI', { untried: true, isMet: false, signedIn: null, models: [], notices: [{ code: 'untried', text: '…' }] });
 const amp = agent('amp', 'Amp', { untried: true, isMet: false, installed: false, toDo: { command: 'install amp' } });
 const lost = agent('lost', 'Lost', { installed: false, toDo: null });
@@ -413,6 +424,7 @@ test('an untried agent is started only when the person says so, and what to know
   const sent = open('agent-gemini', { '/api/agents': () => agentsOf(claude, now), 'POST /api/agents/look-again': () => { now = met; return agentsOf(claude, now); } });
   expect(await screen.findByText('Installed, not tried here by anyone')).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'New chats begin with' })).toBe(null);
+  expect(screen.queryByRole('button', { name: 'Check again' }), 'Try does that').toBe(null);
   await press('Try');
   expect(sent).toEqual([{ method: 'POST', where: '/api/agents/look-again', body: { id: 'gemini' } }]);
   const notes = (await part('Before your first chat')).getAllByRole('listitem').map((one) => one.textContent);

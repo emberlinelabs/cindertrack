@@ -105,6 +105,49 @@ test('what an agent needs from its maker is fetched when somebody chooses it; wi
   assert.equal((await when('needs', ({ models }) => models.length > 0)).library, undefined);
 });
 
+test('looked at again by the person: that is told until it has answered, also when nothing is new, and nothing kept of its models is taken for new', async (t) => {
+  let [answer, forgotten] = [Promise.resolve(found), 0];
+  const { house, token, clock, when, one, send } = await houseWith(t, [agent('a', { find: () => answer, forgetModels: () => void forgotten++ })], 50);
+  house.addChat('c');
+  const page = house.connect(token, 'c');
+  await until(() => page.chats.has('c'));
+  await when('a', ({ models }) => models.length > 0);
+  clock.now += 60 * 60_000;
+  await when('a', ({ at }) => at === clock.now);
+  assert.deepEqual([(await one('a')).isAsked, forgotten], [undefined, 0], 'by itself it is asked without a word');
+
+  const wait = Promise.withResolvers<Found>();
+  answer = wait.promise;
+  await send('/api/agents/look-again', { id: 'a' });
+  const meanwhile = await one('a');
+  assert.deepEqual([meanwhile.isAsked, meanwhile.state, meanwhile.models.length, forgotten], [true, 'known', 1, 1], 'what is known stays');
+  const slow = await when('a', ({ state }) => state === 'slow');
+  assert.equal(slow.isAsked, undefined, 'one that does not answer can be asked again');
+  wait.resolve(found);
+  await when('a', ({ state }) => state === 'known');
+
+  const heard = page.of('changed').length;
+  await send('/api/agents/look-again', { id: 'a' });
+  await until(() => page.of('changed').length > heard);
+  assert.equal((await one('a')).isAsked, undefined);
+  page.socket.close();
+});
+
+test('looked at again while it is being asked by itself: what was asked before the press does not count for it', async (t) => {
+  const [before, after] = [Promise.withResolvers<Found>(), Promise.withResolvers<Found>()];
+  const answers = [before.promise, after.promise];
+  let forgotten = 0;
+  const { when, one, send } = await houseWith(t, [agent('a', { find: () => answers.shift() ?? assert.fail('asked once too often'), forgetModels: () => void forgotten++ })]);
+  assert.equal((await one('a')).state, 'looking');
+  await send('/api/agents/look-again', { id: 'a' });
+  await send('/api/agents/look-again', { id: 'a' });
+  before.resolve({ ...found, version: 'old' });
+  await until(() => forgotten > 0);
+  assert.deepEqual([(await one('a')).isAsked, (await one('a')).version, forgotten], [true, null, 1], 'a second press waits for the first');
+  after.resolve({ ...found, version: 'new' });
+  assert.equal((await when('a', ({ isAsked }) => !isAsked)).version, 'new');
+});
+
 test('what was found is kept, also over a restart; it is asked again when it is old or a person says so, and windows hear of a change only', async (t) => {
   let asked = 0;
   let version = '1';

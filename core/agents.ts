@@ -104,6 +104,8 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
   }
   /** The round of asking that counts for each agent. */
   const asking = new Map<string, symbol>();
+  /** Those somebody waits for: the person had them looked at again. */
+  const awaited = new Set<string>();
   const timers = new Set<NodeJS.Timeout>();
   const loaded = new Map<string, Promise<Adapter>>();
   /** Cards that are having their turn. */
@@ -146,17 +148,25 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     return now() - known.at >= (isAbsent(known) ? freshFor.absent : freshFor.there);
   }
 
-  /** `anew`: also when it was asked and has not answered yet. */
+  /** Who waits hears of the end also when nothing is new. */
+  function endWait(id: string): void {
+    if (awaited.delete(id) && !isClosed) news('agents');
+  }
+
+  /** `anew`: also when it was asked and has not answered yet, for that answer may be from before the press. Only who waits already waits on. */
   function ask(id: string, anew: boolean): void {
-    if (isClosed || (asking.has(id) && !(anew && facts.get(id)?.state === 'slow'))) return;
+    if (isClosed || (asking.has(id) && (!anew || awaited.has(id)))) return;
+    if (anew) awaited.add(id);
     const round = Symbol(id);
     asking.set(id, round);
     const counts = () => !isClosed && asking.get(id) === round;
     const timer = setTimeout(() => {
-      if (counts()) set(id, { state: 'slow', trouble: null, at: now() });
+      if (!counts()) return;
+      set(id, { state: 'slow', trouble: null, at: now() });
+      endWait(id);
     }, limitMs);
     timers.add(timer);
-    void look(id, counts)
+    void look(id, counts, anew)
       .catch((error: Error) => {
         if (counts()) set(id, { state: 'broken', trouble: error.message.slice(0, 500), at: now() });
       })
@@ -164,12 +174,15 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       .finally(() => {
         clearTimeout(timer);
         timers.delete(timer);
-        if (asking.get(id) === round) asking.delete(id);
+        if (asking.get(id) !== round) return;
+        asking.delete(id);
+        endWait(id);
       });
   }
 
-  async function look(id: string, counts: () => boolean): Promise<void> {
+  async function look(id: string, counts: () => boolean, anew: boolean): Promise<void> {
     const adapter = await adapterFor(id);
+    if (anew) adapter.forgetModels?.();
     const isBrief = !isKnownHere(adapter);
     const { installed, version, path, signedIn, account = null, isFree, toDo }: Found = await adapter.find(environment({ agent: id }), isBrief);
     if (!counts()) return;
@@ -276,7 +289,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       const { permissions, asks, ...abilities } = adapter.abilities;
       const { mark, meters, install, signIn, untried } = adapter;
       return [{
-        id, label: adapter.label, own: ownLine(id), ...known, library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
+        id, label: adapter.label, own: ownLine(id), ...known, ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
         ...(untried && { untried, isMet: isKnownHere(adapter) }), ...(adapter.answerOnce && { canName: true }), notices: noticesOf(adapter, adapter.abilities),
         abilities: { ...abilities, permissions: [...permissions], asks: [...asks] },
         start: startOf(adapter, known.models, projectId), ...(last?.of[id] && { last: lastOf(adapter, known.models, projectId!, last.of[id]) }),
@@ -392,6 +405,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
   function forget(id: string): void {
     loaded.delete(id);
     asking.delete(id);
+    awaited.delete(id);
     facts.delete(id);
     settings.set('all', 'agents', Object.fromEntries(facts));
   }

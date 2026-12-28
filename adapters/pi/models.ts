@@ -78,6 +78,11 @@ const keepFor = 60_000;
 /** One list for each home of Pi. */
 const kept = new Map<string, { fetchedAt: number; askedAt: number; list: Promise<ModelChoice[]>; last: ModelChoice[] | null }>();
 
+/** The catalogue is fetched again too. What was told last stays, for a Pi that does not answer. */
+export function forgetModels(): void {
+  for (const entry of kept.values()) entry.askedAt = entry.fetchedAt = 0;
+}
+
 /** `known`: the program, for one who has just looked at it. `find` asks first, and what it hears is still fresh when the models are wanted. */
 export async function models(environment: NodeJS.ProcessEnv, known?: string): Promise<ModelChoice[]> {
   const key = JSON.stringify([environment.PATH, homeOf(environment), environment.PI_CODING_AGENT_DIR]);

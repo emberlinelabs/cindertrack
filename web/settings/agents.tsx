@@ -164,8 +164,10 @@ export function AgentPage({ id }: { id: string }) {
   }
   const { label, own, state, installed, signedIn, isMet } = agent;
   const isReady = installed && signedIn !== false && state !== 'broken';
+  // One that lacks something has its button beside what is to do, one that is not met yet has "Try".
+  const lookAgain = isReady && isMet !== false && <Button label={t('box.lookAgain')} busy={agent.isAsked && t('settings.habits.checkupRuns')} onPress={() => post('/api/agents/look-again', { id })} />;
   return (
-    <Leaf name={label} lead={<Logo of={id} />} note={stateOf(agent)}>
+    <Leaf name={label} lead={<Logo of={id} />} aside={lookAgain} note={stateOf(agent)}>
       {state === 'slow' && <Notice level="info">{t('settings.agent.slow')}</Notice>}
       {state !== 'looking' && !isReady && <ToDo agent={agent} />}
       {isReady && isMet === false && <Meet agent={agent} />}

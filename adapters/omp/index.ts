@@ -1,7 +1,7 @@
 import type { Adapter } from '../contract.ts';
 import { about } from './about.ts';
 import { find } from './find.ts';
-import { commands, models } from './models.ts';
+import { commands, forgetModels, models } from './models.ts';
 import { open, permissions } from './open.ts';
 import { outside } from './outside.ts';
 
@@ -14,5 +14,5 @@ export const omp: Adapter = {
   },
   // Its shell ends a command after five minutes, if the model does not say otherwise.
   longestCall: 280_000,
-  find, models: (environment) => models(environment), commands, open, ...outside,
+  find, models: (environment) => models(environment), forgetModels, commands, open, ...outside,
 };

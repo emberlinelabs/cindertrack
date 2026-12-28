@@ -39,6 +39,9 @@ test('its models come with their own efforts, and nothing of a project or a chat
   const starts = world.heard('started');
   assert.equal(starts.length, 1);
   assert.deepEqual([starts[0]!.words.includes('--no-session'), starts[0]!.words.includes('--no-tools'), starts[0]!.folder], [true, false, world.home]);
+  omp.forgetModels!();
+  await omp.models(world.environment);
+  assert.equal(world.heard('started').length, 2, 'the person wants them anew');
 });
 
 test('what can be typed after "/" is what OMP says, and a folder that brings something along is not entered for it', async () => {

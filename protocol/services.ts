@@ -174,6 +174,8 @@ export const AgentSchema = z.object({
   library: z.object({ by: z.string(), bytes: z.number(), state: z.enum(['missing', 'fetching', 'failed']), trouble: z.string().nullable() }).optional(),
   /** When it was last asked. */
   at: z.number().nullable(),
+  /** The person had it looked at again (`look-again`), and it has not answered yet. Told by `changed` when it has, also when nothing is new. */
+  isAsked: z.literal(true).optional(),
   installed: z.boolean(),
   version: z.string().nullable(),
   /** Null: it cannot be known without asking the provider. */

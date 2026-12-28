@@ -250,6 +250,8 @@ export interface Adapter extends About {
   /** `isBrief`: only whether its program is there and which version. Nothing else of it is started. */
   find(environment: NodeJS.ProcessEnv, isBrief?: boolean): Promise<Found>;
   models(environment: NodeJS.ProcessEnv): Promise<ModelChoice[]>;
+  /** The person wants the models as they are now: `find` and `models` ask the program next time. Not there: they always do. */
+  forgetModels?(): void;
   /**
    * The meters of the person's plan now, by the ids under which `limits` tells them, without a turn. Empty: there is no plan, or nothing is said of it.
    * Rejects when it could not be asked: that is no zero. Not there: it can only be heard in a turn.

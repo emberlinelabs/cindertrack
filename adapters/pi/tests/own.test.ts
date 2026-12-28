@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 
 import { behind, fenceHere, fenceWith } from '../../fence.ts';
 import { startPi } from '../link.ts';
-import { fetchCatalogue } from '../models.ts';
+import { fetchCatalogue, forgetModels, models } from '../models.ts';
 import { checkKeys, ownDataOf } from '../own.ts';
 
 function world(t: TestContext) {
@@ -41,6 +41,19 @@ test('a key that runs a command is refused when it came after Pi worked behind a
 
   rmSync(at('cindertrack-known-keys.json'));
   checkKeys(environment);
+});
+
+test('the catalogue is fetched every few hours, and at once when the person looks again', async (t) => {
+  const { home, environment } = world(t);
+  const [file, heard] = [path.join(home, 'pi'), path.join(home, 'heard')];
+  writeFileSync(file, `#!/bin/sh\necho "$1" >> '${heard}'\n`, { mode: 0o755 });
+  const fetched = async () => {
+    await assert.rejects(models(environment, file), 'this one only listens');
+    return readFileSync(heard, 'utf8').split('\n').filter((line) => line === 'update').length;
+  };
+  assert.deepEqual([await fetched(), await fetched()], [1, 1]);
+  forgetModels();
+  assert.equal(await fetched(), 2);
 });
 
 test('behind the fence Pi renews its sign-in, and changes nothing that starts later or that says what was known', { skip: fenceHere() === null && 'no fence can be made here' }, (t) => {
