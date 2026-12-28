@@ -61,30 +61,35 @@ export function isQuiet(shellId: string): boolean {
   return quiet.delete(shellId) || isAny;
 }
 
-/** What agents opened here. Only that they may close again. */
-const opened = new Set<string>();
+/** What agents opened here, and what puts back the page that stood there before. Only that they may close again. */
+const opened = new Map<string, () => void>();
 /** The last word on that. The ones before it lead back from pages that are gone. */
 let note = { id: 0, address: '' };
 
-/** An agent wants something to be seen. `agent`: how it is called; `name`: what it shows. */
-export function hearShow({ id, chatId, what, closed }: ShowFrame, around: { width: Width; isTwo: boolean; agent: string; name: string }): void {
+/** An agent wants something to be seen. `agent`: how it is called; `name`: what it shows; `back`: gives the panel the page it has now, which the talk alone does not know. */
+export function hearShow({ id, chatId, what, closed }: ShowFrame, around: { width: Width; isTwo: boolean; agent: string; name: string; back(): void }): void {
   const answer = (how: 'shown' | 'offered') => here().connection.send({ type: 'shown', id, how });
   const to = placeShown(chatId, what);
   const address = addressOf(to);
   if (closed) {
     const isOpen = addressOf(placeNow()) === address;
-    if ((isOpen && isInUse()) || !opened.delete(address)) return answer('offered');
+    const putBack = opened.get(address);
+    if ((isOpen && isInUse()) || !putBack) return answer('offered');
+    opened.delete(address);
     const tab = tabOf(what);
     if (tab && tabsOfChat(chatId).some((one) => isSame(one, tab))) closeTab(chatId, tab, { forGood: true });
     if (note.address === address) drop(note.id);
-    if (isOpen) go(talkOf(chatId), { replace: true });
+    if (isOpen) {
+      go(talkOf(chatId), { replace: true });
+      putBack();
+    }
     return answer('shown');
   }
-  const { agent, name } = around;
+  const { agent, name, back } = around;
   const before = placeNow();
   const open = () => {
     if (what.view === 'terminal') keepQuiet(what.path ?? '');
-    opened.add(address);
+    opened.set(address, back);
     // From page to page of the panel is no step one would want to walk back.
     go(to, { replace: !isTalk(before) });
   };
@@ -100,7 +105,9 @@ export function hearShow({ id, chatId, what, closed }: ShowFrame, around: { widt
     // Somebody went on from there: then that is where they want to be.
     if (addressOf(placeNow()) !== address) return;
     shut(chatId);
+    opened.delete(address);
     go(before, { replace: true });
+    back();
   });
   note = { id: lastNote()!.id, address };
   answer('shown');

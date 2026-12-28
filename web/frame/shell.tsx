@@ -180,7 +180,7 @@ export function Shell() {
     const { surfaces } = here().store.lists();
     const { view, path } = frame.what;
     const name = view === 'goals' ? t('frame.goalsOfChat') : view === 'surface' ? (surfaces.find(({ id }) => id === path)?.title ?? t('frame.panel')) : t(`frame.${view}`);
-    hearShow(frame, { width, isTwo: two !== null, agent: agents?.agents.find(({ id }) => id === chat?.adapter)?.label ?? t('schedule.agent'), name });
+    hearShow(frame, { width, isTwo: two !== null, agent: agents?.agents.find(({ id }) => id === chat?.adapter)?.label ?? t('schedule.agent'), name, back: () => setWish(wish) });
   });
   useEffect(() => onShow(onShown), []);
 

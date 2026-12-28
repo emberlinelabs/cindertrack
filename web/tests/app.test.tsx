@@ -1,10 +1,11 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import type { ServerFrame } from '../../protocol/wire.ts';
 import { App } from '../app.tsx';
 import { answers, socketOf } from '../frame/show-world.ts';
 import { closeLive, openLive } from '../live/here.ts';
 
-const world = () => (window as unknown as { world: { cut(): void } }).world;
+const world = () => (window as unknown as { world: { cut(): void; say(frame: ServerFrame): void } }).world;
 function open(name: string): void {
   const scene = { layout: 'inline', look: 'night', name };
   const answer = answers(scene);
@@ -71,4 +72,24 @@ test('when the line is cut the chat stays and says that it is old', async () => 
   act(() => world().cut());
   expect(await screen.findByText(/^No connection to the computer since/)).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'A smoother app' })).toBeTruthy();
+});
+
+test('what an agent opened in the panel gives its place back, whoever takes it away', async () => {
+  const { innerWidth: before, happyDOM } = window as unknown as { innerWidth: number; happyDOM: { setViewport(size: { width: number }): void } };
+  happyDOM.setViewport({ width: 1440 });
+  onTestFinished(() => happyDOM.setViewport({ width: before }));
+  localStorage.setItem('cindertrack.panel', JSON.stringify({ open: true, tab: 'changes' }));
+  history.replaceState(null, '', '/chat/smooth');
+  open('');
+  const panel = await screen.findByRole('complementary', { name: 'Panel' });
+  const standing = () => panel.querySelector('[aria-current=page]')?.textContent;
+  const show = (closed?: true) => act(async () => world().say({ type: 'show', id: 's', chatId: 'smooth', what: { view: 'files' }, ...(closed && { closed }) }));
+  expect(standing()).toBe('Changes');
+  await show();
+  expect(standing()).toBe('Files');
+  await show(true);
+  expect(standing()).toBe('Changes');
+  await show();
+  await act(async () => screen.getByRole('button', { name: 'Undo' }).click());
+  expect(standing()).toBe('Changes');
 });

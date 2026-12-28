@@ -12,7 +12,7 @@ import { hearShow, isQuiet, placeShown, shut } from '../shown.ts';
 const terminal: Show = { view: 'terminal', path: 'abcdefabcdef' };
 /** For the closed ones are known for as long as the page. */
 const server: Show = { view: 'terminal', path: 'serverserver' };
-const desk = { width: 'wide', isTwo: false, agent: 'Claude', name: 'Terminal' } as const;
+const desk = { width: 'wide', isTwo: false, agent: 'Claude', name: 'Terminal', back() {} } as const;
 let last = 0;
 const hear = (what: Show, around: Parameters<typeof hearShow>[1] = desk, closed?: true) => {
   const id = `s${++last}`;
