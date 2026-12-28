@@ -232,5 +232,11 @@ test('retries are one line that changes, and a goal is told as one', () => {
   const said = events.flatMap((event) => (event.type === 'said' ? [event] : []));
   assert.equal(said.length, 2);
   assert.equal(new Set(said.map((one) => one.itemId)).size, 1);
-  assert.deepEqual(events.find((event) => event.type === 'native-goal'), { type: 'native-goal', text: 'make it', state: 'paused', reason: 'tired' });
+  assert.deepEqual(events.find((event) => event.type === 'native-goal'), { type: 'native-goal', text: 'make it', state: 'paused', stands: 'paused', reason: 'tired' });
+});
+
+test('each word of OpenCode for how its goal stands is one of ours, and one nobody knows is unknown', () => {
+  const goals = ['active', 'paused', 'complete', 'constructor', undefined].map((status) => ({ sessionUpdate: 'session_info_update', _meta: { 'opencode/goal': { objective: 'win', status } } }));
+  const events = told(opencode, begin, ...goals, { sessionUpdate: 'session_info_update', _meta: { 'opencode/goal': null } }, over).filter((event) => event.type === 'native-goal');
+  assert.deepEqual(events.map(({ text, stands }) => [text, stands]), [['win', 'at-work'], ['win', 'paused'], ['win', 'reached'], ['win', 'unknown'], ['win', 'unknown'], [null, undefined]]);
 });

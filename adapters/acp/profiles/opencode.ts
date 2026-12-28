@@ -2,6 +2,7 @@ import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readSync } from 
 import os from 'node:os';
 import path from 'node:path';
 
+import type { Stands } from '../../../protocol/events.ts';
 import { hasOurName } from '../../brings.ts';
 import { personsFiles } from '../../fence.ts';
 import { readOpenCodeGo } from '../limits.ts';
@@ -26,6 +27,9 @@ function endOfLog(environment: NodeJS.ProcessEnv): string {
     if (log !== undefined) closeSync(log);
   }
 }
+
+/** `paused` also when its reviewer says that it is blocked: then the reason says so. */
+const goalStands = new Map<unknown, Stands>([['active', 'at-work'], ['paused', 'paused'], ['complete', 'reached']]);
 
 const childStates: Record<string, 'working' | 'ok' | 'failed'> = { created: 'working', running: 'working', completed: 'ok', interrupted: 'failed', failed: 'failed' };
 
@@ -116,7 +120,9 @@ export const opencode: Profile = {
     if (retry.attempt !== undefined) told.push({ type: 'said', key: 'retry', level: 'info', text: `Tries again (${String(retry.attempt)}): ${String(fieldsOf(retry.error).message ?? 'no reason given')}` });
     if ('opencode/goal' in meta) {
       const { objective, status, reason } = fieldsOf(meta['opencode/goal']);
-      told.push({ type: 'native-goal', text: typeof objective === 'string' ? objective : null, ...(typeof status === 'string' && { state: status }), ...(typeof reason === 'string' && { reason }) });
+      told.push(typeof objective === 'string'
+        ? { type: 'native-goal', text: objective, ...(typeof status === 'string' && { state: status }), stands: goalStands.get(status) ?? 'unknown', ...(typeof reason === 'string' && { reason }) }
+        : { type: 'native-goal', text: null });
     }
     return told;
   },

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { Outgoing } from '../../protocol/commands.ts';
-import type { Act, AgentEvent, Answer, BackgroundItem, Output } from '../../protocol/events.ts';
+import type { Act, AgentEvent, Answer, BackgroundItem, Output, Stands } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { isKeyOver } from '../why.ts';
 import { cut, filesOf, meaningOf, type KeepPicture, type Meaning } from './items.ts';
@@ -30,6 +30,8 @@ interface Helper { itemId: string; act: Extract<Act, { kind: 'helper' }>; parent
 export type Awaited = { kind: 'message'; plan?: boolean; silent?: Outgoing } | { kind: 'own' } | { kind: 'fold' };
 
 type Limit = Extract<AgentEvent, { type: 'limits' }>['limits'][number];
+
+const goalStands = new Map<string, Stands>([['active', 'at-work'], ['paused', 'paused'], ['blocked', 'stuck'], ['usageLimited', 'stuck'], ['budgetLimited', 'stuck'], ['complete', 'reached']]);
 
 export interface State {
   thread: string;
@@ -480,7 +482,7 @@ class Reading {
 
   goal(goal: { objective: string; status: string; tokenBudget?: number | null; tokensUsed: number } | null) {
     const event: AgentEvent = goal
-      ? { type: 'native-goal', text: goal.objective, state: goal.status, used: goal.tokensUsed, cap: goal.tokenBudget ?? null }
+      ? { type: 'native-goal', text: goal.objective, state: goal.status, stands: goalStands.get(goal.status) ?? 'unknown', used: goal.tokensUsed, cap: goal.tokenBudget ?? null }
       : { type: 'native-goal', text: null };
     const written = goal && JSON.stringify(event);
     if (written === this.state.goal) return;

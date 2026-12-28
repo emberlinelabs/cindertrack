@@ -193,9 +193,16 @@ test('a goal is told with its use and its budget, and its end once', () => {
   const { hear } = chat();
   const goal = { objective: 'win', status: 'active', tokenBudget: 250, tokensUsed: 70 };
   assert.deepEqual(hear('thread/goal/cleared', {}), []);
-  assert.deepEqual(hear('thread/goal/updated', { goal }), [{ type: 'native-goal', text: 'win', state: 'active', used: 70, cap: 250 }]);
+  assert.deepEqual(hear('thread/goal/updated', { goal }), [{ type: 'native-goal', text: 'win', state: 'active', stands: 'at-work', used: 70, cap: 250 }]);
   assert.deepEqual(hear('thread/goal/updated', { goal }), []);
   assert.deepEqual(hear('thread/goal/cleared', {}), [{ type: 'native-goal', text: null }]);
+});
+
+test('each word of Codex for how its goal stands is one of ours, and one nobody knows is unknown', () => {
+  const { hear } = chat();
+  const stands = (status: string) => hear('thread/goal/updated', { goal: { objective: 'win', status, tokensUsed: 0 } }).map((event) => event.type === 'native-goal' && event.stands);
+  const words = ['active', 'paused', 'blocked', 'usageLimited', 'budgetLimited', 'complete', 'constructor'];
+  assert.deepEqual(words.flatMap(stands), ['at-work', 'paused', 'stuck', 'stuck', 'stuck', 'reached', 'unknown']);
 });
 
 test('the context is folded by a person or because it is full, and told once', () => {

@@ -835,11 +835,32 @@ test('a /goal is the goal of the chat, with the reason of its last check', async
     await one.say('/goal make it blue');
     await one.turns(1);
     assert.deepEqual(one.all('native-goal'), [
-      { type: 'native-goal', text: 'make it blue', state: 'set' },
-      { type: 'native-goal', text: 'make it blue', state: 'checked', reason: 'still red' },
+      { type: 'native-goal', text: 'make it blue', state: 'set', stands: 'at-work' },
+      { type: 'native-goal', text: 'make it blue', state: 'checked', stands: 'at-work', reason: 'still red' },
       { type: 'native-goal', text: null },
     ]);
   });
+});
+
+test('a goal outlives a chat that is closed in the middle: nothing is told of it when that is opened again, only its end', async () => {
+  const start = world.start({});
+  const one = await openChat(start);
+  await one.say('/goal hang');
+  await one.until('the goal', () => one.all('native-goal').length > 0);
+  await one.agent.stop();
+  assert.equal((await one.turns(1)).how, 'stopped');
+  await one.agent.close();
+  assert.deepEqual(one.all('native-goal').map(({ text, stands }) => [text, stands]), [['hang', 'at-work']]);
+  const next = await openChat({ ...start, resume: { agentSession: one.all('identity')[0]!.agentSession, asNew: false } });
+  await next.say('hang');
+  await next.until('it works', () => next.all('words').some(({ who }) => who === 'agent'));
+  await next.agent.stop();
+  await next.turns(1);
+  assert.deepEqual(next.all('native-goal'), [], 'the kept one still holds');
+  await next.say('say: on');
+  await next.turns(2);
+  await next.agent.close();
+  assert.deepEqual(next.all('native-goal'), [{ type: 'native-goal', text: null }]);
 });
 
 test('failures: one reason with its kind; a short one is no end; the chat goes on after it', async () => {

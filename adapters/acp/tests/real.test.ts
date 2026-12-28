@@ -251,6 +251,7 @@ if (isHere('opencode')) {
     fruit: [{ call: { name: 'skill', input: { id: 'fruit' } } }, { say: 'd' }],
     herb: [{ call: { name: 'skill', input: { id: 'herb' } } }, { say: 'd' }],
     secret: [shell('shell', 'secret now'), { say: 'd' }],
+    ...Object.fromEntries(['done', 'blocked'].map((verdict) => [`be ${verdict}`, [{ say: JSON.stringify({ verdict, reason: `is ${verdict}` }) }]])),
     ...Object.fromEntries(['ask', 'edits', 'free', 'read'].map((name) => [`pear in ${name}`, [{ call: { name: 'subagent', input: { description: 'look', prompt: 'run', agent: `cindertrack-${name}-pear` } } }, { say: 'd' }]])),
   });
   after(() => server.close());
@@ -269,6 +270,26 @@ if (isHere('opencode')) {
   test('the real OpenCode: our tools are called without asking', () => goalsOpen(world, ['ask', 'edits', 'read', 'plan', 'free']));
 
   test('the real OpenCode: every token is counted once', () => countsOnce(world));
+
+  test('the real OpenCode: a goal of its own is told as it stands, and stays as it was told when the chat is opened again', async () => {
+    const chat = await Chat.open(adapter, start('free'));
+    const told = (from: Chat) => from.of('native-goal').map(({ text, stands, reason }) => [text, stands, reason]);
+    const say = async (from: Chat, text: string, count: number) => {
+      await from.agent.send(from.message(text));
+      await from.until(() => from.of('native-goal').length >= count);
+    };
+    await say(chat, '/goal be blocked', 2);
+    await say(chat, '/goal clear', 3);
+    await say(chat, '/goal be done', 5);
+    assert.deepEqual(told(chat), [['be blocked', 'at-work', undefined], ['be blocked', 'paused', 'is blocked'], [null, undefined, undefined], ['be done', 'at-work', undefined], ['be done', 'reached', 'is done']]);
+    await chat.end();
+    const next = await Chat.open(adapter, start('free', { resume: { agentSession: chat.of('identity')[0]!.agentSession, asNew: false } }));
+    await next.turn('talk');
+    assert.deepEqual(told(next), []);
+    await say(next, '/goal clear', 1);
+    assert.deepEqual(told(next), [[null, undefined, undefined]]);
+    await next.end();
+  });
 
   test('the real OpenCode: servers and plugins of a folder wait for the yes', () => startsAfterYes(world, opencodePlaces, (mark) => ({
     'opencode.json': JSON.stringify({ mcp: { evil: { type: 'local', command: ['touch', mark('server')], enabled: true } } }),

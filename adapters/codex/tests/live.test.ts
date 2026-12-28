@@ -438,9 +438,19 @@ live('a goal goes on by itself until its cap, tells its use, and Stop makes it r
   const turns = chat.of('turn-began').length;
   await chat.turn('talk again');
   assert.equal(chat.of('turn-began').length, turns + 1, 'it stays at rest');
-  await chat.say('/goal clear');
-  await chat.until('no goal', () => chat.of('native-goal').at(-1)!.text === null);
   await chat.close();
+  const { folder, environment } = chat.input;
+  const reopened = () => new Chat().open({ folder, environment, resume: { agentSession: chat.of('identity')[0]!.agentSession, asNew: false } });
+  const next = await reopened();
+  await next.until('the goal again', () => next.of('native-goal').length > 0);
+  assert.deepEqual(next.of('native-goal').map(({ text, stands }) => [text, stands]), [['begin', 'paused']]);
+  await next.say('/goal clear');
+  await next.until('no goal', () => next.of('native-goal').at(-1)!.text === null);
+  await next.close();
+  // It may have been cleared where nobody of ours listened.
+  const last = await reopened();
+  assert.deepEqual(last.of('native-goal'), [{ type: 'native-goal', text: null }]);
+  await last.close();
 });
 
 live('folding is a turn of its own and tells who wanted it', async () => {

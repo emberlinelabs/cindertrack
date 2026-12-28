@@ -49,6 +49,8 @@ export function faultsOf(events: readonly AgentEvent[], over = false): string[] 
     } else if (event.type === 'background') {
       hasBackground = event.items.length > 0;
       background = event.items.flatMap((item) => item.itemId ?? []);
+    } else if (event.type === 'native-goal') {
+      if (event.text !== null && !event.stands) faults.push('a goal does not say how it stands');
     }
   }
   if (over) {

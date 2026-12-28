@@ -71,7 +71,8 @@ export interface Course {
   cacheLife: number | null;
   /** Tokens told so far, by model: the SDK only gives sums over the whole process. Null: an old chat, whose sum is not known yet. */
   counted: Map<string, Tokens> | null;
-  goal: { text: string } | null;
+  /** Undefined: an old chat, of whose goal Claude says nothing when it opens. */
+  goal: { text: string } | null | undefined;
   /** This Claude tells of its goal by itself. */
   goalIsTold: boolean;
 }
@@ -83,7 +84,7 @@ export const newCourse = (resumed: boolean): Course => ({
   acts: new Map(), quiet: new Map(), refused: new Set(), left: new Set(), made: new Map(), steps: new Map(),
   background: newBackground(), listed: '[]',
   window: null, contextUsed: null, contextTold: '', folded: null, cacheLife: null, counted: resumed ? null : new Map(),
-  goal: null, goalIsTold: false,
+  goal: resumed ? undefined : null, goalIsTold: false,
 });
 
 /** Who asks, when it is a helper. */

@@ -156,6 +156,8 @@ class Chat {
       if (resume) {
         const { goal } = GoalSchema.parse(await rpc.request('thread/goal/get', { threadId: thread.id }));
         if (goal) this.#line.unshift({ news: { method: 'thread/goal/updated', params: { threadId: thread.id, goal } } });
+        // It may have been cleared in Codex's own program meanwhile, where nobody of ours listened.
+        else this.#tell({ type: 'native-goal', text: null });
         if (goal && this.#cap !== null) await rpc.request('thread/goal/set', { threadId: thread.id, tokenBudget: goal.tokensUsed + this.#cap });
       }
       void this.#readLine();

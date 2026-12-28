@@ -63,6 +63,7 @@ export function read(course: Course, heard: Heard, now: number): AgentEvent[] {
               type: 'native-goal',
               text: heard.value.condition,
               state: heard.value.iterations ? 'checked' : 'set',
+              stands: 'at-work',
               ...(heard.value.last_reason && { reason: heard.value.last_reason }),
             }
           : { type: 'native-goal', text: null },
@@ -233,7 +234,7 @@ function user(course: Course, out: AgentEvent[], message: UserMessage & { goal_n
   if (message.goal_not_met && !course.goalIsTold && course.goal) {
     const text = blocks.map((block) => (block.type === 'text' ? block.text : '')).join('\n');
     const reason = text.slice(text.indexOf(`[${course.goal.text}]: `)).slice(course.goal.text.length + 4);
-    out.push({ type: 'native-goal', text: course.goal.text, state: 'checked', ...(reason && { reason }) });
+    out.push({ type: 'native-goal', text: course.goal.text, state: 'checked', stands: 'at-work', ...(reason && { reason }) });
   }
   // All other words of a "user" were written by the program: reminders, a skill, a helper's task, the mark of a stop.
 }
@@ -321,9 +322,9 @@ function tellBackground(course: Course, out: AgentEvent[]) {
 }
 
 function setGoal(course: Course, out: AgentEvent[], goal: { text: string } | null) {
-  if (course.goalIsTold || (!goal && !course.goal)) return;
+  if (course.goalIsTold || (!goal && course.goal === null)) return;
   course.goal = goal;
-  out.push(goal ? { type: 'native-goal', text: goal.text, state: 'set' } : { type: 'native-goal', text: null });
+  out.push(goal ? { type: 'native-goal', text: goal.text, state: 'set', stands: 'at-work' } : { type: 'native-goal', text: null });
 }
 
 // ---- Ends

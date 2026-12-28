@@ -328,12 +328,12 @@ test('compacting is told when it begins, and again only when it came to nothing'
 test('a goal: told by the program where it does, read from its words where not, and never called met', () => {
   const told = (value: object | null) => heard({ type: 'active_goal', value });
   assert.deepEqual(only(play(told({ condition: 'g', iterations: 0 }), told({ condition: 'g', iterations: 2, last_reason: 'not yet' }), told(null)), 'native-goal'), [
-    { type: 'native-goal', text: 'g', state: 'set' }, { type: 'native-goal', text: 'g', state: 'checked', reason: 'not yet' }, { type: 'native-goal', text: null },
+    { type: 'native-goal', text: 'g', state: 'set', stands: 'at-work' }, { type: 'native-goal', text: 'g', state: 'checked', stands: 'at-work', reason: 'not yet' }, { type: 'native-goal', text: null },
   ]);
   const no = heard({ type: 'user', parent_tool_use_id: null, isSynthetic: true, goal_not_met: true, message: { role: 'user', content: [{ type: 'text', text: 'Stop hook feedback:\n[g]: not blue' }] } });
   const events = play(handed('a'), init(['a']), synthetic('Goal set: g'), says('x'), no, says('y'), over(['a']));
   assert.deepEqual(only(events, 'native-goal'), [
-    { type: 'native-goal', text: 'g', state: 'set' }, { type: 'native-goal', text: 'g', state: 'checked', reason: 'not blue' }, { type: 'native-goal', text: null },
+    { type: 'native-goal', text: 'g', state: 'set', stands: 'at-work' }, { type: 'native-goal', text: 'g', state: 'checked', stands: 'at-work', reason: 'not blue' }, { type: 'native-goal', text: null },
   ]);
   const broken = task('notification', { key: 'stop-hook-error', text: 'x' });
   assert.equal(only(play(handed('a'), init(['a']), synthetic('Goal set: g'), broken, over(['a'])), 'native-goal').length, 1, 'a check that broke says nothing');

@@ -59,6 +59,11 @@ test('faultsOf: what runs in the background may go on after its turn, and ends o
   assert.deepEqual(faultsOf(began, true), ['act a1 is still running at the end', 'turn t1 never ended']);
 });
 
+test('faultsOf: a goal says how it stands, and none needs no word', () => {
+  assert.deepEqual(faultsOf([{ type: 'native-goal', text: 'Win', state: 'on' }]), ['a goal does not say how it stands']);
+  assert.deepEqual(faultsOf([{ type: 'native-goal', text: 'Win', stands: 'unknown' }, { type: 'native-goal', text: null }]), []);
+});
+
 test('wordsOf reads pieces and wholes as one text, without those of helpers', () => {
   const words = (itemId: string, more: object): AgentEvent => ({ type: 'words', itemId, who: 'agent', ...more });
   assert.equal(wordsOf([words('a', { add: 'caf' }), words('b', { full: '!' }), words('a', { add: 'é' }), words('c', { full: 'x', parent: 'p' })]), 'café!');
