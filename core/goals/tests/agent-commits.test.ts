@@ -151,7 +151,9 @@ test('while the agent works on something else it is not asked', async (t) => {
 });
 
 test('several land with one press, each after its agent has committed', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  // The second one's agent says that it has, and does nothing.
+  const idle: Step[] = [began, person, over];
+  const g = await goalOf(t, { ...(whenAsked(inTwo) as Record<string, Step[]>), more: idle, [orders.commit.replace('{files}', 'd.txt')]: idle });
   const second = newId();
   await g.w.act({ type: 'chat-begin', chatId: second, projectId: 'r', adapter: 'scripted', options: g.w.line(g.chatId).options, message: message('more'), ownFolder: true });
   await g.w.turns(second, 1);
@@ -161,9 +163,9 @@ test('several land with one press, each after its agent has committed', async (t
   await g.w.core.goals.ready(id, second);
   const seen = async (goalId: string) => ({ goalId, seen: (await g.w.core.goal(goalId))!.lands!.seen });
   await g.w.act({ type: 'goals-land', goals: [await seen(g.goalId), await seen(id)] });
-  assert.equal((await g.looked()).state, 'done');
+  const first = await g.looked();
+  assert.equal(first.state, 'done', JSON.stringify([first, (await g.page()).stuck, g.said()]));
   assert.ok(log(g.folder).includes('feat: c is new'));
-  // The other one's agent has nothing by the names of the first: it did not commit, and that alone stays.
   const other = await until('the second', () => (g.state(id).commitsFirst || g.state(id).state === 'landing' ? null : g.state(id)));
   assert.equal(other.state, 'ready');
 });

@@ -75,7 +75,7 @@ export const pages: SettingsPage[] = [
   },
   {
     id: 'projects', group: 'app', name: 'settings.projects.name', icon: FolderGit2, Page: Projects,
-    holds: ['settings.projects.goneOnes', 'settings.projects.landing', 'settings.projects.into', 'settings.projects.after', 'settings.projects.trees', 'settings.projects.treesIn', 'settings.projects.branchNames', 'settings.projects.tests', 'settings.projects.minutes', 'settings.projects.credits', 'settings.projects.commands'],
+    holds: ['settings.projects.goneOnes', 'settings.projects.landing', 'settings.projects.into', 'settings.projects.after', 'goal.committer', 'settings.projects.trees', 'settings.projects.treesIn', 'settings.projects.branchNames', 'settings.projects.tests', 'settings.projects.minutes', 'settings.projects.credits', 'settings.projects.commands'],
     ofProject: ['settings.projects.label', 'settings.projects.folder', 'settings.projects.alone.name', 'settings.projects.alone.read', 'settings.projects.alone.lines', 'settings.projects.alone.files', 'settings.projects.alone.never', 'settings.git.name', 'settings.git.author', 'settings.git.email', 'settings.git.account', 'settings.projects.may', 'settings.env.name', 'settings.servers.name', 'frame.browser', 'browser.keepsCookies'],
   },
   { id: 'tools', group: 'app', name: 'settings.tools.name', icon: Wrench, Page: AgentTools, holds: ['settings.tools.chats', 'settings.tools.wide', 'settings.tools.shells', 'settings.tools.run', 'settings.tools.readShells', 'browser.inSettings', 'browser.forAgents', 'browser.looks', 'simulator.forAgents'] },

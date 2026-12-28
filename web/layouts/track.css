@@ -132,7 +132,7 @@
       background: var(--ground); z-index: 2;
       &::before { content: ""; position: absolute; inset-block: -2px 48px; inset-inline-start: calc(var(--rail) - 2px); width: calc(var(--side) - var(--rail) + 2px); clip-path: inset(2px 0 0); border: 0 solid var(--lit); border-block-end-width: 2px; border-inline-start-width: 2px; border-end-start-radius: var(--corner-sheet); pointer-events: none; }
       > * { margin-inline: var(--side); }
-      > .land-bar { margin-block-end: var(--space-16); border: 1px solid var(--line-strong); border-radius: var(--corner-box); background: var(--raised); grid-template-columns: minmax(0, 1fr) auto; align-items: center; > :not(p, .land-bar-acts) { grid-column: 1 / -1; } }
+      > .land-bar { margin-block-end: var(--space-16); border: 1px solid var(--line-strong); border-radius: var(--corner-box); background: var(--raised); display: flex; flex-wrap: wrap; align-items: center; > * { flex: 1 0 100%; min-width: 0; } > p { flex: 1 1 18rem; } > .land-bar-acts { flex: 0 1 auto; margin-inline-start: auto; } }
     }
   }
 
