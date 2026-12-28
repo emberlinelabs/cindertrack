@@ -469,6 +469,9 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
     if ((chat === null || justBegun === chatId) && !isUnderThumb()) {
       const at = field.current!;
       at.focus({ preventScroll: true });
+      // What lies in it already, such as a quote, is written on.
+      at.setSelectionRange(at.value.length, at.value.length);
+      at.scrollTop = at.scrollHeight;
       // The home page glows for whoever comes to the box, not for a focus nobody asked for.
       at.dataset.byItself = '';
       at.addEventListener('pointerdown', () => at.removeAttribute('data-by-itself'), { once: true });

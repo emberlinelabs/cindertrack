@@ -90,9 +90,10 @@ export function Quote({ within, onQuote, onNew, onAsk }: { within: RefObject<HTM
   }, [within]);
   const put = (to: (text: string) => void) => {
     if (!text) return;
-    to(text);
+    // First: it would take the caret out of the field that `to` leads into.
     document.getSelection()?.removeAllRanges();
     tip.current?.hidePopover();
+    to(text);
   };
   const quote = () => put((words) => onQuote(words, row.current));
   useKey('Q', quote);

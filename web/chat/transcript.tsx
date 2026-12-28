@@ -20,6 +20,7 @@ import { Aside } from './aside.tsx';
 import { useAside } from './asides.ts';
 import { useShowsThoughts } from './asked.ts';
 import { Background } from './background.tsx';
+import { boxHere } from './box-here.ts';
 import { ChatPlaceContext, type ChatPlace, type Shown } from './chat-place.tsx';
 import { Clock } from './clock.tsx';
 import { allWork, entryReader, guess, type Entry, type Opened } from './entries.ts';
@@ -211,7 +212,7 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
         {isAway && <div className="to-end"><Button icon={ArrowDown} label={t('chat.toEnd')} onPress={toEnd} /></div>}
         {chatId && <Aside chatId={chatId} agent={agent} />}
         {find && <FindBar find={find} />}
-        {chatId && <Quote within={box} onQuote={(text, itemId) => quoteInto(chatId, { text, chatId, itemId })} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask({ about: about.slice(0, 8000), question: '', chatId: null })} />}
+        {chatId && <Quote within={box} onQuote={(text, itemId) => { quoteInto(chatId, { text, chatId, itemId }); boxHere()?.focus(); }} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask({ about: about.slice(0, 8000), question: '', chatId: null })} />}
         {large && <Viewer pictures={large.pictures} first={large.at} onClose={() => setLarge(null)} />}
       </div>
     </ChatPlaceContext>

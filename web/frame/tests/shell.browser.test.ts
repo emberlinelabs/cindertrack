@@ -724,3 +724,54 @@ test('on a phone the way back stands at the same place on every page, in every l
     expect(lefts[0], layout).toBe(lefts[1]);
   }
 });
+
+test('who quotes marked words writes on behind them at once', { timeout: 60_000 }, async () => {
+  const box = (page: Page) => page.locator('.talk .composer textarea');
+  const mark = (page: Page) => page.locator('.transcript .prose p').last().evaluate((words) => {
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.selectAllChildren(words);
+  });
+  // The talk may still be on its way to its end, and whatever scrolls hides the button.
+  const quote = async (page: Page, name: string, by = 'press') => {
+    const button = page.getByRole('button', { name });
+    await expect.poll(async () => {
+      await mark(page);
+      const found = by === 'tap' ? button.tap({ timeout: 1000 }) : by === 'key' ? button.waitFor({ timeout: 1000 }) : button.click({ timeout: 1000 });
+      return found.then(() => true, () => false);
+    }, { timeout: 20_000 }).toBe(true);
+    if (by === 'key') await page.keyboard.press('q');
+  };
+  const atEnd = (page: Page) => box(page).evaluate((field) => field.scrollHeight - field.clientHeight - field.scrollTop);
+  const before = Array.from({ length: 40 }, (_, at) => `Line ${at}`).join('\n');
+  for (const [browser, options] of [[chrome, desk], [safari, desk], [safari, phone]] as const) {
+    for (const by of options === phone ? ['tap'] : ['press', 'key']) {
+      const page = await open(browser, '/chat/e2e', options);
+      await box(page).fill(before);
+      await box(page).evaluate((field: HTMLTextAreaElement) => { field.setSelectionRange(0, 0); field.scrollTop = 0; field.blur(); });
+      await quote(page, 'Quote in the message', by);
+      await page.keyboard.type('And why?');
+      expect(await box(page).inputValue(), by).toMatch(/^Line 0\n[^]*Line 39\n\n> [^]+\n\nAnd why\?$/);
+      expect(await atEnd(page), by).toBeLessThan(2);
+      await page.context().close();
+    }
+  }
+  for (const browser of [chrome, safari]) {
+    const page = await open(browser, '/chat/e2e', desk);
+    await page.locator('.transcript .prose p').last().waitFor();
+    // Something lies in the box of the new chat already.
+    await quote(page, 'Quote in a new chat');
+    await expect.poll(() => place(page)).toMatch(/^\/new/);
+    await box(page).fill(before);
+    await page.goBack();
+    await quote(page, 'Quote in a new chat');
+    await expect.poll(() => place(page)).toMatch(/^\/new/);
+    await page.keyboard.type('And why?');
+    expect(await box(page).inputValue()).toMatch(/Line 39\n\n> [^]+\n\nAnd why\?$/);
+    expect(await atEnd(page)).toBeLessThan(2);
+    await page.goBack();
+    await quote(page, 'Ask beside');
+    await page.keyboard.type('And why?');
+    expect(await page.evaluate(() => (document.activeElement as HTMLTextAreaElement).value)).toBe('And why?');
+    await page.context().close();
+  }
+});
