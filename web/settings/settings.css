@@ -101,7 +101,15 @@
     > .lucide { color: var(--faint); }
   }
   .leaf-switch, .skill { > .switch { align-content: center; } }
-  .leaf-switch { position: relative; > .switch { flex: 1; align-self: stretch; padding-block: 0; } > .button { position: absolute; inset-inline-end: 46px; } &:has(> .button) > .switch { column-gap: 112px; } }
+  .leaf-switch > .switch { flex: 1; align-self: stretch; padding-block: 0; }
+  @media (width >= 760px) {
+    /* The way back to what holds for all, in a tip where it has one: the words end before it, however long it is, and the switch stays at the edge. A button that opens a menu keeps its place in the row. */
+    .leaf-switch:has(> .button, > .tip-of > .button:not([aria-haspopup])) {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center;
+      > .switch { display: contents; > input { grid-column: 3; } }
+      > .button, > .tip-of > .button { grid-area: 1 / 2 / span 2; }
+    }
+  }
   /* the row a person looked for, until they do something else */
   .leaf [data-found] { border-radius: var(--corner); background: var(--raised); box-shadow: 0 0 0 var(--space-8) var(--raised); }
   .skill { position: relative; > .switch { flex: 1; align-self: stretch; padding-block: 0; column-gap: 80px; } > output { position: absolute; inset-inline-end: 46px; color: var(--faint); font-size: var(--size-small); pointer-events: none; } }
@@ -256,7 +264,10 @@
       > .choice:has(> :nth-child(4):last-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); inline-size: 100%; }
     }
     /* the way back goes under its name, which needs the width */
-    .leaf-switch:has(> .button) { flex-wrap: wrap; > .switch { flex: 1 1 100%; column-gap: var(--space-10); } > .button { position: static; } }
+    .leaf-switch:has(> .button, > .tip-of > .button:not([aria-haspopup])) {
+      flex-wrap: wrap;
+      > .switch { flex: 1 1 100%; column-gap: var(--space-10); }
+    }
     /* under 16 px an iPhone makes the page larger when one writes */
     .leaf-part .leaf-area > textarea { font-size: var(--size-read); }
     .leaf-line > .leaf-line-end { max-inline-size: 100%; }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { chromium, webkit, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import { languageTags } from '../../../protocol/languages.ts';
 import { ShapeSchema } from '../../../protocol/services.ts';
 
 let vite: ViteDevServer;
@@ -646,6 +647,39 @@ test('the tabs of a settings page stay where they are, whichever is open, and wh
     await page.context().close();
   }
   expect([...tops]).toHaveLength(1);
+});
+
+test('a switch stays where it was pressed when the way back to all projects appears beside it', { timeout: 60_000 }, async () => {
+  for (const [browser, options] of [[chrome, desk], [safari, phone]] as const) {
+    const page = await open(browser, '/settings/tools', options);
+    await page.getByRole('button', { name: 'All projects' }).click();
+    await page.getByRole('menuitemradio').nth(1).click();
+    const [may, back] = [page.getByRole('switch', { name: 'Agents may use the browser' }), page.getByRole('button', { name: 'Same as all' })];
+    const before = (await may.boundingBox())!;
+    await may.click();
+    await back.waitFor();
+    const [after, way] = [(await may.boundingBox())!, (await back.boundingBox())!];
+    expect(Math.round(after.x)).toBe(Math.round(before.x));
+    expect(way.x + way.width <= after.x || way.y >= after.y + after.height).toBe(true);
+    await page.context().close();
+  }
+});
+
+test('the way back to all projects never lies over the words of its row, however long it is in a language', { timeout: 60_000 }, async () => {
+  const page = await open(chrome, '/settings', desk);
+  for (const language of languageTags) {
+    await page.goto(`${new URL(page.url()).origin}/frame/show.html?language=${language}&at=${encodeURIComponent('/settings/projects?in=aurora-shop')}`);
+    const row = page.locator('.leaf-switch').first();
+    await row.getByRole('switch').click();
+    await row.getByRole('button').waitFor();
+    const room = await row.evaluate((one) => {
+      const [from, to] = [document.createRange(), one.querySelector('.button')!.getBoundingClientRect()];
+      const isBefore = document.dir === 'rtl' ? (at: DOMRect) => at.left - to.right : (at: DOMRect) => to.left - at.right;
+      return Math.min(...[...one.querySelectorAll('.switch > :is(span, small)')].flatMap((text) => (from.selectNodeContents(text), [...from.getClientRects()].map(isBefore))));
+    });
+    expect(room, language).toBeGreaterThan(0);
+  }
+  await page.context().close();
 });
 
 test('on a phone the way back stands at the same place on every page, in every layout', { timeout: 60_000 }, async () => {

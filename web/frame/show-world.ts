@@ -129,13 +129,16 @@ export function answers({ layout, look, name, palette = 'cinder', shape = 'cinde
   let values: SettingsAnswer['values'] = {
     ...way, checkMinutes: 20, setup: null, cleanup: null, creditLines: false, openIn: '', htmlIn: 'app', keepAwake: 'working', tellNewer: true, language, layout: layout as 'inline', colours: look as 'night', palette: palette as 'cinder', shape: shape as 'cinder', startScene: startScene as 'none', 'text-size': 'normal', 'talk-size': 'normal', 'talk-space': 'normal', 'talk-width': 'normal', 'font-app': '', 'font-talk': '', 'font-code': '', 'code-size': 'small', 'code-lines': true, 'code-wrap': false, usageAtFoot: 'chat', sendWith: 'enter', vimKeys: false, keys: {}, suggestNext: false, thoughts: false, ringsHidden: false, ringsFor: { asks: true, ready: true, failed: true, done: false }, goOnAfterLimit: true, foldEarly: true, foldFrom: 200_000, tidyAfter: 'never', tidyLanded: false, agentsReadShells: false, agentsChats: 'off', agentsChatsWide: false, agentsShells: false, agentsBrowser: false, agentsLook: false, agentsSimulator: false, treesIn: '', branchNames: 'goal/{name}', helpersOnStop: 'stop', nameChats: true, namedBy: null,
   };
+  let changed: string[] = [];
   return (address, body) => {
     const [path] = address.split('?');
     if (path === '/api/door') return { door: 'show', now: Date.now() };
     if (path === '/api/agent-files/as') return { all: address.includes('agent=claude') ? [{ name: 'reviewer', about: 'Reads a change again and looks for bugs before merging', side: 'project' }, { name: 'write-docs', about: 'Writes the README and release notes', side: 'person' }, { name: 'impeccable-manual-edit-applier', about: 'Applies leased live manual copy-edit batches to the source, one after the other, and returns what came of each. Never for anything that is not such a batch.', side: 'person' }] : [] };
     if (path === '/api/settings') {
-      values = { ...values, ...(body as { set?: object } | undefined)?.set };
-      return { values, own: [], all: values, first: values, perProject: [], skills: [], costs: { saver: 0.003, balanced: 0.005, thorough: 0.012 }, helpersLeftOn: [], moved: null };
+      const { set = {}, project } = (body ?? {}) as { set?: object; project?: string };
+      values = { ...values, ...set };
+      changed = [...changed, ...Object.keys(set)];
+      return { values, own: project || address.includes('project=') ? changed : [], all: values, first: values, perProject: [], skills: [], costs: { saver: 0.003, balanced: 0.005, thorough: 0.012 }, helpersLeftOn: [], moved: null };
     }
     if (path === '/api/house') return { version: '2.0.0', first: isFirst, language, layout, colours: look, computer: { name: 'studio', system: 'mac', home: '/Users/sam' }, device: { id: 'd', name: 'Chrome' }, person: 'Sam' };
     // Nothing is known here yet; the folder that is taken is one of ours.
