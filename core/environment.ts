@@ -105,7 +105,7 @@ export function environmentRoutes({ store, environments, news, isFixed = () => f
     const pays = (name: string) => isPaying(name) && !(byKey?.on === false && apart!.keys.includes(name));
     const isOurs = (chat: { projectId: string; adapter: string }) => (scope.project === undefined ? chat.adapter === scope.agent : chat.projectId === scope.project);
     return {
-      names: [...Object.keys(env), ...lost].filter((name) => name !== apart?.word).sort().map((name) => ({ name, shown: shown[name] ?? '', pays: pays(name), ...(lost.includes(name) && { lost: true }) })),
+      names: [...Object.keys(env), ...lost].filter((name) => name !== apart?.word || lost.includes(name)).sort().map((name) => ({ name, shown: shown[name] ?? '', pays: pays(name), ...(lost.includes(name) && { lost: true }) })),
       args: scope.project === undefined ? args : null,
       files: scope.project === undefined ? [] : filesIn(folderOf(scope.project)),
       living: store.chats.lines().filter((chat) => isOurs(chat) && store.chats.get(chat.id)!.runOver === false).length,

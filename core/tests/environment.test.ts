@@ -49,7 +49,7 @@ test('what is set for an agent goes over the shell, and what is set for a projec
 });
 
 test('whether a key may pay for Claude is a switch of its own, which wins over the shell, and what is left out is named', async (t) => {
-  const { environments, shell, get, post } = await world(t);
+  const { house, environments, shell, get, post } = await world(t);
   const byKey = async () => (await get('?agent=claude')).body.byKey;
   const name = 'CINDERTRACK_CLAUDE_USE_KEY';
   assert.deepEqual(await byKey(), { name, on: false, found: null });
@@ -63,6 +63,8 @@ test('whether a key may pay for Claude is a switch of its own, which wins over t
   await post({ agent: 'claude', set: { [name]: '0' } });
   assert.deepEqual([(await byKey()).on, environments.of({ agent: 'claude' })[name]], [false, '0']);
   for (const other of ['?agent=codex', '?project=p']) assert.equal((await get(other)).body.byKey, undefined);
+  house.store.settings.set('all', 'start-with:claude', { env: { [name]: 'sealed:1:made with a key that is gone' }, args: [] });
+  assert.deepEqual((await get('?agent=claude')).body.names.map((one: { name: string; lost?: boolean }) => [one.name, one.lost]), [[name, true]], 'it is to be entered again, so it has to stand there');
 });
 
 test('what the core needs itself cannot be set, and it says so', async (t) => {
