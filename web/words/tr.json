@@ -106,7 +106,8 @@
     "decided": "Siz yokken karar verilenler",
     "decidedAlone": { "one": "Siz yokken {count} karar", "other": "Siz yokken {count} karar" },
     "change": "Değiştir…",
-    "then": "{before}, sonra {after}"
+    "then": "{before}, sonra {after}",
+    "own": { "by": "{agent} ajanının kendi görevi", "rests": "henüz tamamlanmadı", "paused": "duraklatıldı", "stuck": "takıldı", "tokens": "{cap} tokenin {used} kadarı", "notProven": "{agent} denetledi, bu uygulama değil" }
   },
   "chat": {
     "new": "Yeni sohbet",

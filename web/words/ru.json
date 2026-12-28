@@ -106,7 +106,8 @@
     "decided": "Решено без вас",
     "decidedAlone": { "one": "{count} решение без вас", "few": "{count} решения без вас", "many": "{count} решений без вас", "other": "{count} решения без вас" },
     "change": "Изменить…",
-    "then": "{before}, затем {after}"
+    "then": "{before}, затем {after}",
+    "own": { "by": "Собственная задача {agent}", "rests": "ещё не выполнена", "paused": "на паузе", "stuck": "застряла", "tokens": "{used} из {cap} токенов", "notProven": "проверил {agent}, а не это приложение" }
   },
   "chat": {
     "new": "Новый чат",

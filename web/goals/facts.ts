@@ -1,11 +1,14 @@
 import type { Goal, GoalLine, Proof, ProofKind } from '../../protocol/goals.ts';
 import { isUnclear } from '../../protocol/measured.ts';
+import type { OwnGoal } from '../../protocol/wire.ts';
 import { facts, t, upperFirst, withMore, type WordKey } from '../words/words.ts';
 
 export type GroupName = 'needsYou' | 'ready' | 'working' | 'done';
 export interface Group {
   name: GroupName;
   goals: GoalLine[];
+  /** The one the agent of the chat keeps by itself; it stands first. A group is there also with this alone. */
+  own?: OwnGoal;
 }
 
 const order: GroupName[] = ['needsYou', 'ready', 'working', 'done'];
@@ -13,16 +16,22 @@ const groupOf: Record<GoalLine['state'], GroupName> = {
   'needs-you': 'needsYou', ready: 'ready', landing: 'ready', working: 'working', done: 'done', dropped: 'done',
 };
 
+/** What is reached stands with what is done, all else with what is worked on. */
+export const groupOfOwn = ({ stands }: OwnGoal): 'working' | 'done' => (stands === 'reached' ? 'done' : 'working');
+
+/** So many stand in it. */
+export const sizeOf = ({ goals, own }: Group): number => goals.length + (own ? 1 : 0);
+
 /** Of those that are ready, the ones in which something was decided without the person. */
 export const decidedFirst = (a: GoalLine, b: GoalLine): number => Number((b.decidedAlone ?? 0) > 0) - Number((a.decidedAlone ?? 0) > 0);
 
 /** `askers`: the goals of which a helper asks the person. Those that need the person stand first, the longest waiting on top; of what is done, the last. */
-export function goalsOfChat(goals: GoalLine[], chatId: string, askers: ReadonlyMap<string, unknown> = new Map()): Group[] {
+export function goalsOfChat(goals: GoalLine[], chatId: string, askers: ReadonlyMap<string, unknown> = new Map(), own?: OwnGoal): Group[] {
   const mine = Map.groupBy(goals.filter((goal) => goal.leadChatId === chatId), ({ id, state }) => (askers.has(id) ? 'needsYou' : groupOf[state]));
   return order.flatMap((name) => {
-    const some = mine.get(name);
-    if (!some) return [];
-    return [{ name, goals: some.toSorted((a, b) => (name === 'done' ? b.changedAt - a.changedAt : (name === 'ready' && decidedFirst(a, b)) || a.changedAt - b.changedAt)) }];
+    const isOwns = own !== undefined && groupOfOwn(own) === name;
+    if (!mine.has(name) && !isOwns) return [];
+    return [{ name, ...(isOwns && { own }), goals: (mine.get(name) ?? []).toSorted((a, b) => (name === 'done' ? b.changedAt - a.changedAt : (name === 'ready' && decidedFirst(a, b)) || a.changedAt - b.changedAt)) }];
   });
 }
 

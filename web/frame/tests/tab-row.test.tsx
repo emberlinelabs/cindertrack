@@ -5,6 +5,7 @@ import type { SurfaceLine } from '../../../protocol/surfaces.ts';
 import { world } from '../../goals/tests/world.tsx';
 import { chatLine, FakeSocket } from '../../live/tests/help.ts';
 import { closedOfChat, closeTab, openTab, tabsOfChat } from '../open-tabs.ts';
+import { wear } from '../look.ts';
 import { go, usePlace } from '../place.ts';
 import { TabRow } from '../tab-row.tsx';
 
@@ -61,4 +62,13 @@ test('files a link brought into the browser share its one tab', async () => {
   show();
   for (const path of ['a.html', 'b.html']) inReact(() => go({ view: 'browser', chatId: 'c', path }));
   expect(tabsOfChat('c').map(({ view, path }) => [view, path])).toEqual([['browser', undefined]]);
+});
+
+test('the tab of the goals counts the one the agent keeps by itself', async () => {
+  inReact(() => wear({ layout: 'beside' }));
+  show();
+  expect(screen.getByRole('link', { name: 'Goal' })).toBeTruthy();
+  inReact(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [chatLine('c', { ownGoal: { text: 'Win', stands: 'paused' } })], goals: [], gone: [] }));
+  expect(screen.getByRole('link', { name: /^Goal/ }).textContent).toBe('Goal1');
+  inReact(() => wear({ layout: 'inline' }));
 });

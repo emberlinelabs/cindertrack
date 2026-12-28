@@ -106,7 +106,8 @@
     "decided": "Đã quyết khi bạn vắng",
     "decidedAlone": { "other": "{count} điều đã quyết khi bạn vắng" },
     "change": "Đổi…",
-    "then": "{before}, rồi {after}"
+    "then": "{before}, rồi {after}",
+    "own": { "by": "Việc riêng của {agent}", "rests": "chưa xong", "paused": "tạm dừng", "stuck": "đang kẹt", "tokens": "{used}/{cap} token", "notProven": "{agent} tự kiểm tra, app không kiểm" }
   },
   "chat": {
     "new": "Chat mới",

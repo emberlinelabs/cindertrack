@@ -37,7 +37,8 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
   const always: readonly Tab[] = projectOfNew(chatId) === null ? ofLayout : ['changes', 'files', 'terminal'];
   const opened = useOpenTabs(chatId);
   const { goals } = useLists();
-  const count = goals.filter((goal) => goal.leadChatId === chatId && goal.state !== 'dropped').length;
+  const hasOwn = useChat(chatId)?.ownGoal !== undefined;
+  const count = goals.filter((goal) => goal.leadChatId === chatId && goal.state !== 'dropped').length + (hasOwn ? 1 : 0);
   // The browser is one page, whatever file a link brought to it.
   const now: OpenTab | null = tab === 'goals' || tab === 'surface' ? null : { view: tab, ...('path' in place && place.path && tab !== 'browser' && { path: place.path }) };
   const current = now && opened.find((one) => isSame(one, now));

@@ -106,7 +106,8 @@
     "decided": "Decidido sin ti",
     "decidedAlone": { "one": "{count} decisión sin ti", "other": "{count} decisiones sin ti" },
     "change": "Cambiar…",
-    "then": "{before}, luego {after}"
+    "then": "{before}, luego {after}",
+    "own": { "by": "Tarea propia de {agent}", "rests": "aún sin completar", "paused": "en pausa", "stuck": "atascada", "tokens": "{used} de {cap} tokens", "notProven": "comprobada por {agent}, no por esta aplicación" }
   },
   "chat": {
     "new": "Chat nuevo",

@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronLeft, Maximize2, Minimize2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useGoal, useLists } from '../live/use-store.ts';
+import { useChat, useGoal, useLists } from '../live/use-store.ts';
 import { Nothing } from '../panels/head.tsx';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
@@ -33,7 +33,8 @@ interface PanelAreaProps {
 
 export function PanelArea({ place, chatId, tab, width, isWide, onWide, onClose }: PanelAreaProps) {
   const goalId = place.view === 'goal' ? place.goalId : null;
-  const hasGoals = useLists().goals.some(({ leadChatId }) => leadChatId === chatId);
+  const hasOwn = useChat(chatId)?.ownGoal !== undefined;
+  const hasGoals = useLists().goals.some(({ leadChatId }) => leadChatId === chatId) || hasOwn;
   // On a phone the goals are a page with a name; the other pages of the panel have each other beside them.
   const isPage = width === 'phone' && tab === 'goals';
   const surface = place.view === 'surface' ? <Piece is="SurfaceView" key={place.surfaceId} surfaceId={place.surfaceId} in={place.full ? 'full' : 'panel'} /> : null;

@@ -106,7 +106,8 @@
     "decided": "Diputuskan tanpa Anda",
     "decidedAlone": { "other": "{count} diputuskan tanpa Anda" },
     "change": "Ubah…",
-    "then": "{before}, lalu {after}"
+    "then": "{before}, lalu {after}",
+    "own": { "by": "Tugas milik {agent} sendiri", "rests": "belum tercapai", "paused": "dijeda", "stuck": "macet", "tokens": "{used} dari {cap} token", "notProven": "diperiksa oleh {agent}, bukan oleh aplikasi ini" }
   },
   "chat": {
     "new": "Chat baru",

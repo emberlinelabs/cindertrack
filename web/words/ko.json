@@ -106,7 +106,8 @@
     "decided": "답 없이 정한 것",
     "decidedAlone": { "other": "답 없이 정한 것 {count}개" },
     "change": "바꾸기…",
-    "then": "{before} 다음 {after}"
+    "then": "{before} 다음 {after}",
+    "own": { "by": "{agent} 자체 작업", "rests": "아직 완료되지 않음", "paused": "일시 중지됨", "stuck": "막힘", "tokens": "{cap}토큰 중 {used}", "notProven": "이 앱이 아니라 {agent}에서 확인함" }
   },
   "chat": {
     "new": "새 채팅",

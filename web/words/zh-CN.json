@@ -106,7 +106,8 @@
     "decided": "你不在时的决定",
     "decidedAlone": { "other": "你不在时决定了 {count} 项" },
     "change": "更改…",
-    "then": "{before}，然后{after}"
+    "then": "{before}，然后{after}",
+    "own": { "by": "{agent} 自己的任务", "rests": "尚未完成", "paused": "已暂停", "stuck": "卡住了", "tokens": "{used}/{cap} token", "notProven": "由 {agent} 检查，本应用没有检查" }
   },
   "chat": {
     "new": "新对话",

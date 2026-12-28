@@ -106,7 +106,8 @@
     "decided": "回答なしで決めたこと",
     "decidedAlone": { "other": "回答なしの決定 {count} 件" },
     "change": "変更…",
-    "then": "{before} → {after}"
+    "then": "{before} → {after}",
+    "own": { "by": "{agent}自身のタスク", "rests": "未達成", "paused": "一時停止中", "stuck": "行き詰まり", "tokens": "{cap}トークン中{used}", "notProven": "確認したのは{agent}で、このアプリではありません" }
   },
   "chat": {
     "new": "新しいチャット",

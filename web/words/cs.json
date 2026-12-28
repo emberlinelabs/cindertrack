@@ -106,7 +106,8 @@
     "decided": "Rozhodnuto bez vás",
     "decidedAlone": { "one": "{count} rozhodnutí bez vás", "few": "{count} rozhodnutí bez vás", "other": "{count} rozhodnutí bez vás" },
     "change": "Změnit…",
-    "then": "{before}, pak {after}"
+    "then": "{before}, pak {after}",
+    "own": { "by": "Vlastní úkol agenta {agent}", "rests": "zatím nesplněno", "paused": "pozastaveno", "stuck": "uvízlo", "tokens": "{used} z {cap} tokenů", "notProven": "ověřil {agent}, ne tato aplikace" }
   },
   "chat": {
     "new": "Nový chat",

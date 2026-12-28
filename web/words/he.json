@@ -106,7 +106,8 @@
     "decided": "הוחלט בלעדיכם",
     "decidedAlone": { "one": "החלטה אחת בלעדיכם", "two": "שתי החלטות בלעדיכם", "other": "{count} החלטות בלעדיכם" },
     "change": "שינוי…",
-    "then": "{before}, ואז {after}"
+    "then": "{before}, ואז {after}",
+    "own": { "by": "משימה של {agent} עצמו", "rests": "עוד לא הושלמה", "paused": "מושהית", "stuck": "תקועה", "tokens": "{used} מתוך {cap} טוקנים", "notProven": "נבדקה על ידי {agent}, לא על ידי האפליקציה הזו" }
   },
   "chat": {
     "new": "צ'אט חדש",

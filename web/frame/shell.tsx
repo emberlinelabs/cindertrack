@@ -145,7 +145,7 @@ export function Shell() {
   const app = useRef<HTMLDivElement>(null);
   const { chats, goals } = useLists();
   const titleOf = (id: string) => chats.find((one) => one.id === id)?.title ?? '';
-  const hasGoals = (id: string) => goals.some(({ leadChatId }) => leadChatId === id);
+  const hasGoals = (id: string) => goals.some(({ leadChatId }) => leadChatId === id) || chats.some((one) => one.id === id && one.ownGoal);
   const goal = useGoal(place.view === 'goal' ? place.goalId : '');
   const surface = useSurfaceLine(place.view === 'surface' ? place.surfaceId : '');
   const [ownList, setOwnList] = useDevice<number | null>('width-of-list', null);

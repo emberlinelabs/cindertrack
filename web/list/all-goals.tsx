@@ -3,7 +3,8 @@ import type { ChatLine } from '../../protocol/wire.ts';
 import { visible } from '../../protocol/visible.ts';
 import { askersByGoal } from '../crew/state.ts';
 import { addressOf } from '../frame/place.ts';
-import { decidedFirst } from '../goals/facts.ts';
+import { decidedFirst, groupOfOwn } from '../goals/facts.ts';
+import { OwnFacts, OwnMark } from '../goals/own-goal.tsx';
 import { projectIn, projectName } from '../live/loose.ts';
 import { useLists, useOlder } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
@@ -41,6 +42,11 @@ function Goal({ goal, asker, mark, name, project, chat }: { goal: GoalLine; aske
   );
 }
 
+/** A goal the agent of a chat keeps by itself: it has no page, so it leads to the chat. */
+const Own = ({ chat, project }: { chat: ChatLine; project: Marked | undefined }) => (
+  <Row lead={<OwnMark chat={chat} />} name={chat.ownGoal!.text} href={addressOf({ view: 'chat', chatId: chat.id })} under={<>{project && <ProjectName of={project} />}<bdi>{chat.title}</bdi><OwnFacts chat={chat} /></>} />
+);
+
 /** The goals of every chat: who waits longest first, what is done folded away. Those of a sleeping or archived chat are left out, as it is. */
 export function AllGoals() {
   const { goals, chats, projects } = useLists();
@@ -49,26 +55,29 @@ export function AllGoals() {
   const older = useOlder({ of: 'goals', projectId: null }, goals.filter(({ state }) => state === 'done').length < 20);
   const chatOf = new Map(chats.map((chat) => [chat.id, chat]));
   const askers = askersByGoal(chats);
+  const isHere = (chat: ChatLine) => chat.archivedAt === null && !isAsleep(chat, Date.now());
   const shown = goals.filter((goal) => {
     const chat = chatOf.get(goal.leadChatId);
-    return !chat || goal.landedAlone || (chat.archivedAt === null && !isAsleep(chat, Date.now()));
+    return !chat || goal.landedAlone || isHere(chat);
   });
-  const rows = groups.map(({ states, ...group }) => ({ ...group, goals: shown.filter(({ id, state, landedAlone }) => (askers.has(id) ? group.mark === 'asks' : states.includes(state) && (state !== 'done' || Boolean(landedAlone) === Boolean(group.isAlone)))).sort((a, b) => (group.mark === 'asks' ? a.changedAt - b.changedAt : (group.mark === 'ready' && decidedFirst(a, b)) || b.changedAt - a.changedAt)) }));
-  if (rows.every((group) => group.goals.length === 0)) return <p className="all-goals-none">{t('goal.none')}</p>;
+  const owns = Map.groupBy(chats.filter((chat) => chat.ownGoal && isHere(chat)), ({ ownGoal }) => `goal.groups.${groupOfOwn(ownGoal!)}`);
+  const rows = groups.map(({ states, ...group }) => ({ ...group, own: owns.get(group.name) ?? [], goals: shown.filter(({ id, state, landedAlone }) => (askers.has(id) ? group.mark === 'asks' : states.includes(state) && (state !== 'done' || Boolean(landedAlone) === Boolean(group.isAlone)))).sort((a, b) => (group.mark === 'asks' ? a.changedAt - b.changedAt : (group.mark === 'ready' && decidedFirst(a, b)) || b.changedAt - a.changedAt)) }));
+  if (rows.every((group) => group.goals.length + group.own.length === 0)) return <p className="all-goals-none">{t('goal.none')}</p>;
   return (
     <div className="all-goals">
-      {rows.map(({ name, mark, isAlone, goals: mine }) => {
-        if (mine.length === 0) return null;
-        const list = mine.map((goal) => (
+      {rows.map(({ name, mark, isAlone, goals: mine, own }) => {
+        const count = mine.length + own.length;
+        if (count === 0) return null;
+        const list = [...own.map((chat) => <Own key={chat.id} chat={chat} project={projectIn(chat.projectId, projects)} />), ...mine.map((goal) => (
           <Goal key={goal.id} goal={goal} asker={askers.get(goal.id)} mark={mark} name={t(name)} project={projectIn(goal.projectId, projects)} chat={chatOf.get(goal.leadChatId)?.title} />
-        ));
-        return mark === 'done' && !isAlone ? <Fold key={name} name={t(name)} sum={`${mine.length}${older.state === 'all' ? '' : '+'}`} open={isOpen} onOpen={setOpen}>
+        ))];
+        return mark === 'done' && !isAlone ? <Fold key={name} name={t(name)} sum={`${count}${older.state === 'all' ? '' : '+'}`} open={isOpen} onOpen={setOpen}>
             {list}
             {older.state !== 'all' && <Button kind="bare" label={t('list.showOlder')} busy={older.state === 'loading' && t('list.loading')} onPress={older.ask} />}
           </Fold> : (
           <section key={name} aria-label={t(name)} data-mark={mark}>
             <header>
-              <h2>{t(name)} <span>{mine.length}</span></h2>
+              <h2>{t(name)} <span>{count}</span></h2>
               {mark === 'ready' && [...Map.groupBy(mine, ({ projectId }) => projectId)].filter(([projectId, its]) => machineOf(projectId) === null && pressable(its).length > 1).map(([projectId, its], _, all) => (
                 <LandAll key={projectId} goals={its} project={all.length > 1 || its.length < mine.length ? projectName(projectId, projects) : undefined} />
               ))}

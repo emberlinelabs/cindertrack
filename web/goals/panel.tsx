@@ -8,11 +8,12 @@ import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { moneyOf } from '../stats/numbers.ts';
 import { facts, share, t } from '../words/words.ts';
-import { goalsOfChat, type Group } from './facts.ts';
+import { goalsOfChat, sizeOf, type Group } from './facts.ts';
 import { GoalRow } from './goal-line.tsx';
 import { LandAll, pressable } from './land-all.tsx';
 import { GoalBody } from './goal-page.tsx';
 import { LandBar } from './land-bar.tsx';
+import { OwnGoalRow } from './own-goal.tsx';
 import './panel.css';
 import '../layouts/goals.css';
 
@@ -39,25 +40,27 @@ export function ChatGoals({ chatId }: { chatId: string }) {
   const askers = askersByGoal(chats);
   const chat = useChat(chatId);
   const place = usePlace();
-  const groups = goalsOfChat(goals, chatId, askers);
+  const groups = goalsOfChat(goals, chatId, askers, chat?.ownGoal);
   if (groups.length === 0) return null;
   const openId = place.view === 'goal' ? place.goalId : null;
-  const count = groups.reduce((sum, group) => sum + group.goals.length, 0);
+  const count = groups.reduce((sum, group) => sum + sizeOf(group), 0);
   // One act of a view is the one that is due: an open goal's landing or a permission comes before the answer to a goal.
-  const firstAsked = openId === null && chat?.state !== 'asking' ? groups[0]!.goals[0]!.id : null;
+  const firstAsked = openId === null && chat?.state !== 'asking' ? groups[0]!.goals[0]?.id : null;
   const row = (goal: GoalLine) => (
     <GoalRow key={goal.id} goal={goal} asker={askers.get(goal.id)} leads={goal.id === firstAsked} isOpen={goal.id === openId}>
       {goal.id === openId ? <><GoalBody goalId={goal.id} inList /><LandBar goalId={goal.id} /></> : undefined}
     </GoalRow>
   );
+  const own = chat && <OwnGoalRow chat={chat} />;
   return (
     <section className="chat-goals" aria-label={t('goal.ofChat')}>
       <header>
         <h2>{t('goal.count', { count })}</h2>
-        <Spent chatId={chatId} stamp={groups.flatMap((group) => group.goals.map(({ used }) => used)).join()} />
+        {/* The level and the week are about what the app checks and counts. */}
+        {groups.some(({ goals }) => goals.length > 0) && <Spent chatId={chatId} stamp={groups.flatMap((group) => group.goals.map(({ used }) => used)).join()} />}
       </header>
       {groups.map((group) => (
-        group.name === 'done' ? <Done key="done" group={group} row={row} openId={openId} /> : <Open key={group.name} group={group} row={row} />
+        group.name === 'done' ? <Done key="done" group={group} row={row} own={own} openId={openId} /> : <Open key={group.name} group={group} row={row} own={own} />
       ))}
     </section>
   );
@@ -65,38 +68,41 @@ export function ChatGoals({ chatId }: { chatId: string }) {
 
 type RowOf = (goal: GoalLine) => React.ReactNode;
 
-function Rows({ goals, row }: { goals: GoalLine[]; row: RowOf }) {
+function Rows({ goals, row, own }: { goals: GoalLine[]; row: RowOf; own: React.ReactNode }) {
   const [most, setMost] = useState(atFirst);
   return (
     <>
-      <ul>{goals.slice(0, most).map(row)}</ul>
+      <ul>{own}{goals.slice(0, most).map(row)}</ul>
       {goals.length > most && <Button kind="bare" label={t('goal.more', { count: goals.length - most })} onPress={() => setMost(most + 200)} />}
     </>
   );
 }
 
-function Open({ group: { name, goals }, row }: { group: Group; row: RowOf }) {
+/** `own`: the row of the agent's own goal, for the group it stands in. */
+function Open({ group, row, own }: { group: Group; row: RowOf; own: React.ReactNode }) {
+  const { name, goals } = group;
   return (
     <section className="goal-group" data-group={name}>
-      <h3>{t(`goal.groups.${name}`)} <span>{goals.length}</span>{name === 'ready' && goals.some(({ used }) => used !== null) && <span className="goal-unit">{t('goal.ofWeek')}</span>}</h3>
+      <h3>{t(`goal.groups.${name}`)} <span>{sizeOf(group)}</span>{name === 'ready' && goals.some(({ used }) => used !== null) && <span className="goal-unit">{t('goal.ofWeek')}</span>}</h3>
       {name === 'ready' && pressable(goals).length > 1 && <p className="goal-all"><LandAll goals={goals} /></p>}
-      <Rows goals={goals} row={row} />
+      <Rows goals={goals} row={row} own={group.own && own} />
     </section>
   );
 }
 
 /** What is done stands in one line until somebody wants to see it. */
-function Done({ group: { goals }, row, openId }: { group: Group; row: RowOf; openId: string | null }) {
+function Done({ group, row, own, openId }: { group: Group; row: RowOf; own: React.ReactNode; openId: string | null }) {
+  const { goals } = group;
   const [isOpen, setOpen] = useState(false);
   return (
     <details className="goal-group" data-group="done" open={isOpen || goals.some(({ id }) => id === openId)} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <span className="goal-state" aria-hidden>{t('goal.groups.done')}</span>
-        <h3>{t('goal.groups.done')} <span>{goals.length}</span></h3>
-        <span className="goal-done-count">{t('goal.count', { count: goals.length })}</span>
-        <span className="goal-done-names">{facts(...goals.slice(0, 12).map(({ title }) => title))}</span>
+        <h3>{t('goal.groups.done')} <span>{sizeOf(group)}</span></h3>
+        <span className="goal-done-count">{t('goal.count', { count: sizeOf(group) })}</span>
+        <span className="goal-done-names">{facts(group.own?.text, ...goals.slice(0, 12).map(({ title }) => title))}</span>
       </summary>
-      <Rows goals={goals} row={row} />
+      <Rows goals={goals} row={row} own={group.own && own} />
     </details>
   );
 }

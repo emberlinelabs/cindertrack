@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { Stands } from '../../../protocol/events.ts';
 import { goalsOfChat, knownOf, proofsShown, testsIn, uncheckedOf } from '../facts.ts';
 import { goal, goalLine, proof, turn } from './help.ts';
 
@@ -23,6 +24,14 @@ test('the goals of a chat: needs you by longest waiting, to review, working, don
     ['done', ['done', 'dropped']],
   ]);
   expect(goalsOfChat([], 'c')).toEqual([]);
+});
+
+test("an agent's own goal stands with what is worked on, or with what is done once it is reached, also alone", () => {
+  const its = (stands: Stands, goals = [goalLine('works'), goalLine('ready', { state: 'ready' })]) =>
+    goalsOfChat(goals, 'c', undefined, { text: 'Win', stands }).map(({ name, goals, own }) => [name, goals.length, own?.text]);
+  for (const stands of ['at-work', 'paused', 'stuck', 'unknown'] as const) expect(its(stands), stands).toEqual([['ready', 1, undefined], ['working', 1, 'Win']]);
+  expect(its('reached')).toEqual([['ready', 1, undefined], ['working', 1, undefined], ['done', 0, 'Win']]);
+  expect(its('paused', [])).toEqual([['working', 0, 'Win']]);
 });
 
 test('what is known in one line', () => {

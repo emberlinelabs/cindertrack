@@ -2,14 +2,16 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 import type { GoalLine } from '../../protocol/goals.ts';
+import type { ChatLine } from '../../protocol/wire.ts';
 import { askersByGoal } from '../crew/state.ts';
 import { BrandMark } from '../frame/brand.tsx';
 import { goalBeside, goalsInOrder } from '../frame/goal-steps.ts';
 import { addressOf, go, goUp } from '../frame/place.ts';
 import { useIsLow } from '../frame/width.ts';
-import { goalsOfChat, type Group } from '../goals/facts.ts';
+import { goalsOfChat, sizeOf, type Group } from '../goals/facts.ts';
 import { GoalRow } from '../goals/goal-line.tsx';
 import { LandAll, pressable } from '../goals/land-all.tsx';
+import { isAtOwn, OwnGoalRow } from '../goals/own-goal.tsx';
 import { useAsked } from '../live/use-asked.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
@@ -30,10 +32,11 @@ const SpentSchema = z.object({ used: z.number().nullable(), cap: z.number().null
 /** The line over the talk: the head of the chat stands on it, its goals hang from it. */
 export function Track({ chatId, openId, isPhone, head }: { chatId: string; openId: string | null; isPhone: boolean; head: (at: HTMLElement | null) => void }) {
   const { goals, chats } = useLists();
-  const groups = goalsOfChat(goals, chatId, askersByGoal(chats));
+  const chat = chats.find(({ id }) => id === chatId);
+  const groups = goalsOfChat(goals, chatId, askersByGoal(chats), chat?.ownGoal);
   const isLow = useIsLow();
   const isSmall = isPhone || isLow || openId !== null;
-  const { value: spent } = useAsked(SpentSchema, isSmall || groups.length === 0 ? null : `/api/chats/${encodeURIComponent(chatId)}/goals`, String(goals.length));
+  const { value: spent } = useAsked(SpentSchema, isSmall || groups.every((group) => group.goals.length === 0) ? null : `/api/chats/${encodeURIComponent(chatId)}/goals`, String(goals.length));
   return (
     <>
       <section className="track" data-small={isSmall || undefined} data-open={openId !== null || undefined} data-bare={groups.length === 0 || undefined} aria-label={t('goal.ofChat')}>
@@ -42,7 +45,7 @@ export function Track({ chatId, openId, isPhone, head }: { chatId: string; openI
         {groups.length > 0 && (
           <ol className="track-stops">
             {stops.flatMap((name) => groups.filter((group) => group.name === name)).map((group) => (
-              <Stop key={group.name} group={group} chatId={chatId} openId={openId} isSmall={isSmall} isPhone={isPhone}>
+              <Stop key={group.name} group={group} chat={chat} chatId={chatId} openId={openId} isSmall={isSmall} isPhone={isPhone}>
                 {group.name === 'done' && !isSmall && spent?.used != null && <p className="track-spent">{spent.cap === null ? t('goal.share', { share: share(spent.used) }) : t('goal.stopsAt', { share: share(spent.used), cap: share(spent.cap) })}</p>}
               </Stop>
             ))}
@@ -50,26 +53,30 @@ export function Track({ chatId, openId, isPhone, head }: { chatId: string; openI
         )}
         {openId && <><i className="line-to" aria-hidden /><i className="line-down" aria-hidden /></>}
       </section>
-      {!isPhone && chats.find(({ id }) => id === chatId)?.state === 'working' && <Fuse working down />}
+      {!isPhone && chat?.state === 'working' && <Fuse working down />}
     </>
   );
 }
 
-function Stop({ group: { name, goals }, chatId, openId, isSmall, isPhone, children }: { group: Group; chatId: string; openId: string | null; isSmall: boolean; isPhone: boolean; children: React.ReactNode }) {
-  const first = goals[0]!;
+function Stop({ group, chat, chatId, openId, isSmall, isPhone, children }: { group: Group; chat: ChatLine | undefined; chatId: string; openId: string | null; isSmall: boolean; isPhone: boolean; children: React.ReactNode }) {
+  const { name, goals, own } = group;
+  const first = goals[0];
+  /** Nothing hangs here but the agent's own goal, and nobody is at it. */
+  const rests = name === 'working' && !first && !(chat && isAtOwn(chat));
   const [most, setMost] = useState(atFirst[name]);
-  const rest = isSmall ? 0 : goals.length - most;
+  const rest = isSmall ? 0 : sizeOf(group) - most;
   const canLandAll = name === 'ready' && !isSmall && pressable(goals).length > 1;
+  const words = <><span className="stop-name">{t(`goal.groups.${name}`)}</span> <span className="stop-count">{sizeOf(group)}</span></>;
   return (
     <li className="track-stop" data-group={name} data-here={goals.some(({ id }) => id === openId) || undefined}>
-      {name === 'working' && <Fuse working />}
-      <Mark state={marks[name]} />
-      <h2><a href={addressOf(isPhone ? { view: 'goals', chatId } : { view: 'goal', goalId: first.id })}><span className="stop-name">{t(`goal.groups.${name}`)}</span> <span className="stop-count">{goals.length}</span></a></h2>
-      {isSmall ? name === 'needsYou' && !isPhone && <Small goal={first} /> : most > 0 && <ul>{goals.slice(0, most).map((goal) => <GoalRow key={goal.id} goal={goal} leads={name === 'needsYou' && goal === first} />)}</ul>}
+      {name === 'working' && !rests && <Fuse working />}
+      <Mark state={rests ? 'queued' : marks[name]} />
+      <h2>{isPhone || first ? <a href={addressOf(isPhone || !first ? { view: 'goals', chatId } : { view: 'goal', goalId: first.id })}>{words}</a> : words}</h2>
+      {isSmall ? name === 'needsYou' && !isPhone && first && <Small goal={first} /> : most > 0 && <ul>{own && chat && <OwnGoalRow chat={chat} />}{goals.slice(0, own ? most - 1 : most).map((goal) => <GoalRow key={goal.id} goal={goal} leads={name === 'needsYou' && goal === first} />)}</ul>}
       {(rest > 0 || canLandAll) && (
         <div className="stop-foot">
           {canLandAll && <LandAll goals={goals} />}
-          {rest > 0 && <Button kind="bare" label={t('goal.more', { count: rest })} onPress={() => setMost(goals.length)} />}
+          {rest > 0 && <Button kind="bare" label={t('goal.more', { count: rest })} onPress={() => setMost(sizeOf(group))} />}
         </div>
       )}
       {children}
