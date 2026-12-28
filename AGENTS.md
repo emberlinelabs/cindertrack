@@ -16,6 +16,7 @@ For whoever changes the code, a person or an agent. [CONTRIBUTING.md](CONTRIBUTI
 - The smallest change that does the whole thing. Small files with one job, plain names, no abstraction for later. A comment says only why.
 - Node runs the TypeScript by taking the types out: no `enum`, no `namespace`, no parameter properties. Imports end in `.ts`; types come with `import type`.
 - Each folder imports only from those the table in CONTRIBUTING.md names. [test] Nothing outside `adapters/` compares the id of an agent: ask its `abilities`. [test] The web asks the core only through `web/live/`. [test]
+- What is planned or built for one agent works with all the others too, or is done for each by itself. Before you begin, look up who has it, in the installed program and its documentation: a `false` in `abilities` may only be old. What they share is one event or one ability and one screen; what differs stays in the adapter; who has nothing says no in its `abilities`. The plan and the report name every agent, also one that nobody looked at.
 - A runner and a shell outlive the server that started them, and speak with a newer one: what they exchange only ever gains fields.
 - Write to disk before you tell: what was asked or answered must be there after a kill in the middle.
 - A shortcut with a known limit says so: `shortcut: <the limit>, <when to do more>`.
