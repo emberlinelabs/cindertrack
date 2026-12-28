@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -10,7 +11,10 @@ import { trouble } from './asks.ts';
  * reaches Claude as something pasted. But it opens what stands in the box in an editor (⌃G), and for one moment that editor is we.
  */
 
-/** Takes an order that lies ready (`next`: these words into the box; `read`: only say what stands there), each once. Else it is the person who wants their editor. */
+/**
+ * Takes an order that lies ready (`next`: these words into the box; `read`: only say what stands there), each once. `late`: the key was ours, and nobody
+ * waits for it any more. Else it is the person who wants their editor.
+ */
 const script = `#!/bin/sh
 box="$CINDERTRACK_BOX"
 case "$1" in */claude-prompt-*) ;; *) exec \${CINDERTRACK_OWN_EDITOR:-vi} "$1";; esac
@@ -22,10 +26,14 @@ if mv "$box/next" "$box/taken" 2>/dev/null; then
   cat "$box/taken" > "$1"
   say put
 fi
+if mv "$box/late" "$box/taken" 2>/dev/null; then exit 0; fi
 exec \${CINDERTRACK_OWN_EDITOR:-vi} "$1"
 `;
 
 const opensWithin = 1_500;
+const looksAgainIn = 100;
+/** After this a key of ours that nothing came of was lost, and the next ⌃G is the person's. */
+const lateFor = 10_000;
 /** Claude reads the file once more after its editor has ended. */
 const settlesIn = 60;
 const hearsWithin = 300;
@@ -54,24 +62,33 @@ export function boxOf({ folder, press, hold, isAsking, untilFree }: BoxPorts) {
   /** So many looks in a row nothing was asked: between two questions there is one such moment. */
   let quietLooks = 0;
 
+  /** Our editor runs and has not come to its end; the person's own, which takes its place, does not count. */
+  const isStarting = () => (spawnSync('ps', ['-Ao', 'args='], { encoding: 'utf8', timeout: 5_000 }).stdout ?? '').includes(editor);
+
   /** Null: no editor opened, so what is in front is no box. */
   async function order(what: 'next' | 'read', words = ''): Promise<{ said: string; draft: string } | null> {
     for (const name of ['read', 'next', 'taken', 'said']) fs.rmSync(at(name), { force: true });
     fs.writeFileSync(at('order'), words, { mode: 0o600 });
     fs.renameSync(at('order'), at(what));
-    const isSaid = async (ms: number) => {
-      for (const until = Date.now() + ms; !fs.existsSync(at('said')); await pause(10)) if (Date.now() > until) return false;
+    const isSaid = async () => {
+      for (let until = Date.now() + opensWithin; !fs.existsSync(at('said')); await pause(10)) {
+        if (Date.now() <= until) continue;
+        // On a busy computer the start alone may take that long.
+        if (!isStarting()) return false;
+        until = Date.now() + looksAgainIn;
+      }
       return true;
     };
     // Also a key of which nobody knows whether it has arrived may open it.
     await press('\x07');
-    if (!(await isSaid(opensWithin))) {
+    if (!(await isSaid())) {
       try {
         // Back, before an editor that comes late finds it.
-        fs.renameSync(at(what), at('back'));
+        fs.renameSync(at(what), at('late'));
+        setTimeout(() => fs.rmSync(at('late'), { force: true }), lateFor).unref();
         return null;
       } catch {
-        if (!(await isSaid(opensWithin))) return null;
+        if (!(await isSaid())) return null;
       }
     }
     await pause(settlesIn);
