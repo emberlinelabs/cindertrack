@@ -31,7 +31,9 @@ export function startsWith(ports: { store: Store; settings: Settings; desk: Desk
     const way = settings.ofChat(chatId, chat.projectId);
     const isHelper = chat.parentChatId !== null;
     const helper = store.helpers.get(chatId);
-    const goal = store.goalChats.ofChat(chatId).map(({ goalId }) => store.goals.get(goalId)!).find(({ leadChatId, state }) => leadChatId === chatId && state === 'working');
+    const mine = store.goalChats.ofChat(chatId).map(({ goalId }) => store.goals.get(goalId)!).filter(({ leadChatId }) => leadChatId === chatId);
+    const goal = mine.find(({ state }) => state === 'working');
+    const waits = goal ? undefined : mine.find(({ state }) => state === 'ready');
     const listed = desk.tools(chatId);
     const skills = skillsFor(way, project, shelf);
     const byCommand = abilities.tools === 'command';
@@ -41,6 +43,7 @@ export function startsWith(ports: { store: Store; settings: Settings; desk: Desk
       byCommand && listed.length > 0 ? `In your shell you have these commands of CinderTrack:\n\n${usageOfAll(listed)}` : !isHelper && hasGoals && whenToOpen,
       // Opened by the person or a program: its agent has not called `goal_open` and would never call it ready.
       goal && `A goal is open: "${goal.title}". Show with goal_prove that it is reached, then call goal_ready.`,
+      waits && hasGoals && `The goal "${waits.title}" is ready, and waits for the person. Once they have said in this chat that they are content, and all of it is merged, call goal_ready: that ends it.`,
       hasGoals && (way.surfaces ? `${seeFirst} ${orOwnScreen}` : seeFirst),
       hasGoals && !isHelper && askFirst,
       settings.moreOfChat(chatId, chat.projectId).looks && listed.some(({ name }) => name === 'page_open') && wantsLook(chat.folder) && (listed.some(({ name }) => name === 'terminal_run') ? `${lookAtIt} ${byTerminal}` : lookAtIt),

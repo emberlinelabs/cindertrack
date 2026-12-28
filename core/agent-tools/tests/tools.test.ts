@@ -91,6 +91,49 @@ test('from opening to ready: each answer says what is the case and what to do ne
   assert.match((await call('goal_ready')).text, /already.*End your turn/);
 });
 
+test('called again once the person is content it ends the goal, or says what speaks against that', async (t) => {
+  const { call, openGoal, goals, store, makes, clock } = deskWorld(t);
+  await openGoal();
+  await call('goal_prove', { kind: 'tests', command: 'true' });
+  assert.match((await call('goal_ready')).text, /End your turn.*content.*call goal_ready again: that ends the goal/);
+  const again = await call('goal_ready');
+  assert.deepEqual([again.ok, again.text], [false, 'The goal is ready already, and the person looks at it. End your turn.']);
+  const writes = () => {
+    const { runnerSeq } = store.chats.get('maker')!;
+    if (runnerSeq === 0) store.beginRun('maker', 'talk');
+    store.foldEvents('maker', 0, [{ seq: runnerSeq + 1, at: (clock.now += 10), event: { type: 'words', itemId: `w${clock.now}`, who: 'person', full: 'Good, end it' } }]);
+  };
+  makes('a.txt', 'two\n');
+  writes();
+  assert.match((await call('goal_ready')).text, /^Not ended: files have changed since you showed it\..*goal_prove/);
+  // What was shown anew is called ready anew.
+  const shows = async () => { await call('goal_prove', { kind: 'tests', command: 'true' }); writes(); assert.ok((await call('goal_ready')).ok); };
+  await shows();
+  const { ok, text } = await call('goal_ready');
+  assert.deepEqual([ok, /^Not ended: not all of it is merged yet: \S+ \(not committed: a\.txt\)\. Tell the person/.test(text)], [false, true], text);
+  makes('a.txt', 'one\n');
+  await shows();
+  const ended = await call('goal_ready');
+  assert.deepEqual([ended.ok, ended.text, goals.lines()[0]!.state], [true, 'The goal is over.', 'done']);
+});
+
+test('without Git only the person can end it', async (t) => {
+  const { call, openGoal, store, clock } = deskWorld(t, {}, { git: false });
+  await openGoal();
+  await call('goal_prove', { kind: 'tests', command: 'true' });
+  await call('goal_ready');
+  store.beginRun('maker', 'talk');
+  store.foldEvents('maker', 0, [{ seq: 1, at: (clock.now += 10), event: { type: 'words', itemId: 'w', who: 'person', full: 'End it' } }]);
+  assert.match((await call('goal_ready')).text, /^Only the person can end this goal: without Git nobody can tell/);
+});
+
+test('what an agent reads of goal_ready before it calls it stays as it is: another text would cost every open chat its cache', (t) => {
+  const { desk } = deskWorld(t);
+  const { description, inputSchema } = desk.tools('maker').find(({ name }) => name === 'goal_ready')!;
+  assert.equal(description, 'Say that the goal is reached. Refused with what is still wanted. The person looks at it, and CinderTrack lands it: do not merge or push yourself.');
+  assert.deepEqual(inputSchema.properties, {});
+});
+
 test('red tests come back with the end of their output, and not as a success', async (t) => {
   const { call, openGoal } = deskWorld(t);
   await openGoal();

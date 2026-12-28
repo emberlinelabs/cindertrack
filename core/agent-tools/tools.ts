@@ -5,7 +5,7 @@ import { isUnclear, plainly } from '../../protocol/measured.ts';
 import type { Pictures } from '../chats/pictures.ts';
 import { BeforeSchema, type Before } from '../goals/before.ts';
 import { inTurn } from '../goals/check-run.ts';
-import type { Goals, Opening } from '../goals/goals.ts';
+import type { End, Goals, Opening } from '../goals/goals.ts';
 import { stillWanted } from '../goals/levels.ts';
 import { ClaimSchema } from '../goals/proofs.ts';
 import { Refused } from '../goals/states.ts';
@@ -208,11 +208,12 @@ const goalTools: Tool[] = [
     async run({ goals, settings, store, helpers, chat }) {
       const goal = goalOf(store, chat);
       if (!goal) return noGoal(store, chat);
+      if (goal.state === 'ready' && goal.leadChatId === chat.id) return ended(goal, await goals.end(goal.id, chat.id), settings.ofChat(chat.id, chat.projectId));
       if (goal.state !== 'working') return waits(goal);
       const atWork = helpers.atWork(chat.id);
       if (atWork.length > 0) return no(`Not ready: your helpers still work: ${atWork.join(', ')}. Wait for them with helper_wait, or end your turn: their ends come as messages.`);
       const answer = await goals.ready(goal.id, chat.id);
-      if (answer.ok) return yes('The goal is ready, and the person looks at it now. End your turn with a short summary.');
+      if (answer.ok) return yes('The goal is ready, and the person looks at it now. End your turn with a short summary. Once they have said in this chat that they are content, and all of it is merged, call goal_ready again: that ends the goal.');
       if (store.goals.get(goal.id)!.state === 'needs-you')
         return no(`Not ready: still wanted: ${answer.missing.join(', ')}. After so many tries the person was asked how to go on. End your turn: the answer comes as a message.`);
       if (goals.climbsNow(goal.id)) return no(`Not ready: still wanted: ${answer.missing.join(', ')}. ${climbs}`);
@@ -372,6 +373,20 @@ function waits({ state }: GoalRow): Answer {
   if (state === 'needs-you') return yes('The goal waits for the person, who was asked something. End your turn: the answer comes as a message.');
   if (state === 'ready') return no('The goal is ready already, and the person looks at it. End your turn.');
   return no('CinderTrack is landing the goal. Leave its files alone and end your turn.');
+}
+
+/** What came of `goal_ready` for a goal that was ready already. */
+function ended(goal: GoalRow, answer: End, way: Parameters<typeof stillWanted>[1]): Answer {
+  if (answer.ok) return yes('The goal is over.');
+  switch (answer.why) {
+    case 'word': return waits(goal);
+    case 'blind': return no('Only the person can end this goal: without Git nobody can tell what is merged. End your turn.');
+    case 'missing': return no(`Not ended: files have changed since you showed it. ${stillWanted(answer.missing, way)}`);
+    case 'out': {
+      const names = answer.out.map(({ branch, folder, files, lacks }) => `${branch ?? folder} (${[lacks && `not in ${lacks}`, files.length > 0 && `not committed: ${files.slice(0, 5).join(', ')}${files.length > 5 ? ` and ${files.length - 5} more` : ''}`].filter(Boolean).join('; ')})`);
+      return no(`Not ended: not all of it is merged yet: ${names.join(', ')}. Tell the person: the button of the goal lands what is in its own folder.`);
+    }
+  }
 }
 
 /** What came of a claim. Of a red command the end of its output goes along, enough to find the fault by. */

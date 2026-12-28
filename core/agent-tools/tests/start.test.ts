@@ -101,6 +101,16 @@ test('screens have a switch of their own: their tools and their skill come toget
   assert.match(preface!, /as Markdown pictures in the same message\. .* on a screen of your own: read the skill draw/);
 });
 
+test('a session that begins while a goal waits for the person hears how it ends', async (t) => {
+  const { start, goals } = world(t, {});
+  const { id } = await goals.open({ chatId: 'maker', title: 'T', wish: 'do it' });
+  await goals.prove(id, { kind: 'tests', command: 'true' }, 'maker');
+  await goals.ready(id, 'maker');
+  const { preface } = start('maker', { tools: 'mcp', skills: 'per-chat' });
+  assert.match(preface!, /The goal "T" is ready, and waits for the person\. .*call goal_ready: that ends it/);
+  assert.doesNotMatch(preface!, /A goal is open/);
+});
+
 test('a goal that a person or a program opens there is worked on with the tools for it, by a helper that checks it too', async (t) => {
   const { start, goals, addChat } = world(t, { level: 'plain' });
   const goal = await goals.open({ chatId: 'maker', title: 'T', wish: 'do it' });

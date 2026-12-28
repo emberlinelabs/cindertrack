@@ -5,8 +5,8 @@ import { world } from '../../goals/tests/help.ts';
 import { deskOf, type Answer, type Helpers, type Ports } from '../tools.ts';
 
 /** The tools over real goals. Helpers are only written down. */
-export function deskWorld(t: TestContext, way: Partial<Way> = {}) {
-  const all = world(t);
+export function deskWorld(t: TestContext, way: Partial<Way> = {}, more: Parameters<typeof world>[1] = {}) {
+  const all = world(t, more);
   // Surfaces have tests of their own; here they would only be three more names in each list.
   all.settings.change('p', { surfaces: false, ...way });
   const asked: { chatId: string; input: unknown; gone?: AbortSignal }[] = [];
