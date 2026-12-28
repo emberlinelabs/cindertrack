@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "זה כבר לא נמצא בסל המיחזור.",
     "isNotAFolder": "{name} אינו תיקייה.",
-    "belongsToVersionControlOrTo": "{path} שייך לניהול הגרסאות או ל-CinderTrack עצמו, ולא נפתח כאן.",
+    "belongsToVersionControl": "{path} שייך לניהול הגרסאות ולא נפתח כאן. אפשר לראות אותו בטרמינל.",
+    "belongsToCindertrack": "{name} שייך ל-CinderTrack עצמו ולא נפתח כאן. אם סוכן יצר אותו בשבילך, אפשר לבקש ממנו עותק בתוך הפרויקט.",
     "aNameCannotHoldAZero": "שם לא יכול להכיל בית אפס.",
     "liesOutsideThisProject": "{name} נמצא מחוץ לפרויקט הזה.",
     "somethingElseWasPutInIts": "ממש עכשיו הושם במקומו משהו אחר. כדאי לבדוק שוב.",

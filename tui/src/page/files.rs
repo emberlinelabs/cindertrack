@@ -383,10 +383,8 @@ impl App {
         }
         self.shown = Shown { of: Some(of.clone()), drawn: None, is_on_screen: self.shown.is_on_screen };
         let place = self.place_of(path);
-        let way = match path.split("/files/").nth(1).zip(self.chat.as_ref()).filter(|_| path.contains("/.cindertrack/") || path.contains("/files/")) {
-            Some((rest, chat)) if rest.starts_with(chat.as_str()) => format!("/api/chats/{chat}/files/{}", door::quoted(rest.rsplit('/').next().unwrap_or_default())),
-            _ => self.files_way("bytes", &format!("path={}", door::quoted(path))),
-        };
+        let kept = self.chat.as_ref().and_then(|chat| kept_in(path, chat).map(|name| format!("/api/chats/{chat}/files/{}", door::quoted(name))));
+        let way = kept.unwrap_or_else(|| self.files_way("bytes", &format!("path={}", door::quoted(path))));
         let (door, can) = (self.door.clone(), self.pictures);
         self.later(move || {
             let bytes = place.and_then(|place| std::fs::read(place).ok()).or_else(|| door.fetch(&way).ok())?;
@@ -399,9 +397,27 @@ impl App {
     }
 }
 
+/// The name of a file that went with a message of this chat: the core has given it, and hands it out by it. What an agent saved beside it is a file like any other.
+fn kept_in<'a>(path: &'a str, chat: &str) -> Option<&'a str> {
+    let name = path.rsplit_once("/files/")?.1.strip_prefix(chat)?.strip_prefix('/')?;
+    let (stem, ending) = name.split_once('.').unwrap_or((name, "x"));
+    let is_ours = |text: &str| text.bytes().all(|one| matches!(one, b'a'..=b'z' | b'0'..=b'9'));
+    (stem.len() == 12 && (1..=8).contains(&ending.len()) && is_ours(stem) && is_ours(ending)).then_some(name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_what_the_core_has_named_is_asked_for_by_its_name() {
+        let kept = |path: &str| kept_in(path, "llv4qtluxnue").map(str::to_string);
+        assert_eq!(kept("/home/me/.cindertrack/files/llv4qtluxnue/abc123def456.png").as_deref(), Some("abc123def456.png"));
+        assert_eq!(kept("/data/files/llv4qtluxnue/abc123def456").as_deref(), Some("abc123def456"));
+        for path in ["/data/files/llv4qtluxnue/x-cover.png", "/data/files/llv4qtluxnue/whole/abc123def456.png", "/data/files/anotherchat1/abc123def456.png", "/data/files/llv4qtluxnue/abc123def456.", "/p/abc123def456.png"] {
+            assert_eq!(kept(path), None, "{path}");
+        }
+    }
 
     #[test]
     fn what_would_run_is_not_opened() {

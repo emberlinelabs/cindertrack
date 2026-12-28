@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "Isto não está mais na lixeira.",
     "isNotAFolder": "{name} não é uma pasta.",
-    "belongsToVersionControlOrTo": "{path} é do controle de versão ou do próprio CinderTrack e não é aberto aqui.",
+    "belongsToVersionControl": "{path} é do controle de versão e não é aberto aqui. Você pode ver o conteúdo em um terminal.",
+    "belongsToCindertrack": "{name} é do próprio CinderTrack e não é aberto aqui. Se um agente fez isso para você, peça uma cópia no projeto.",
     "aNameCannotHoldAZero": "Um nome não pode conter um byte zero.",
     "liesOutsideThisProject": "{name} está fora deste projeto.",
     "somethingElseWasPutInIts": "Outra coisa acabou de ser colocada no lugar. Olhe de novo.",

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { AgentEvent, Attachment } from '../../protocol/events.ts';
-import { ownFolders } from '../closed.ts';
+import { chatFolderIn } from '../closed.ts';
 import type { Grounds } from '../files/grounds.ts';
 import { pictureType } from '../files/read.ts';
 import { plain } from '../plain.ts';
@@ -91,7 +91,7 @@ export function picturesOn({ store, files, home, grounds }: { store: Store; file
   function mayShow(file: string): boolean {
     if (!grounds.has(file) && !grounds.temporary.some((folder) => isBelow(real(folder), file))) return false;
     const own = [home, path.join(homedir(), '.cindertrack')].map(real);
-    const isOfChats = own.some((folder) => folder && ['files', ...ownFolders].some((name) => isBelow(path.join(folder, name), file)));
+    const isOfChats = own.some((folder) => folder && chatFolderIn(folder, file));
     return !isBelow(real(path.join(homedir(), '.ssh')), file) && (isOfChats || !own.some((folder) => isBelow(folder, file)));
   }
 

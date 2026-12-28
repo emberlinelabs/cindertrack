@@ -6,7 +6,7 @@ import { after, test } from 'node:test';
 
 import { isClosed, wantsClosed } from '../../adapters/closed.ts';
 import type { Act } from '../../protocol/events.ts';
-import { closedIn } from '../closed.ts';
+import { chatFolderIn, closedIn } from '../closed.ts';
 
 const home = realpathSync(mkdtempSync(path.join(tmpdir(), 'cindertrack-closed-')));
 after(() => rmSync(home, { recursive: true, force: true }));
@@ -42,4 +42,15 @@ test('files are refused in every mode, a command that names one where the agent 
   }
   for (const command of ['ls src/', 'cat ~/.cindertrack/files/c/given.png', 'echo a/b']) assert.equal(wants(run(command), 'read'), false, command);
   assert.equal(wants(run('cat ../../door.json'), 'read', path.join(data, 'worktrees/w')), true);
+});
+
+test('of our own data a person is shown what lies in the folder of a chat, and nothing else, whatever comes later into it', () => {
+  const at = (place: string) => chatFolderIn(data, path.join(data, place));
+  assert.deepEqual(['files/c/cover.png', 'files/c/deep/page.html', 'files/c', 'worktrees/w/src/a.ts', 'loose/c/made.ts'].map(at), ['files/c', 'files/c', 'files/c', 'worktrees/w', 'loose/c'].map((folder) => path.join(data, folder)));
+  const shut = [
+    'door.json', 'web.key', 'core.log', 'cindertrack.db', 'credits/x', 'machines/x', 'agents/x', 'agent-files/x', 'shells/x', 'browser/x', 'run/r/start.json', 'run/r/log.jsonl', 'run/r/runner.txt',
+    // Where agents may work and nobody looks: the way to our tools lies there, with its token.
+    'run/r/agent/own/servers.json', 'people/ann/data/files/c/x.png', 'people/ann/work/x', 'skills/x/SKILL.md', 'something-new', 'files', 'worktrees', '', '..', '../shop/files/c',
+  ];
+  for (const place of shut) assert.equal(at(place), null, place);
 });

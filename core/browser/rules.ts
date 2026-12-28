@@ -4,8 +4,9 @@ import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import type { RefusedHost } from '../../protocol/browser.ts';
+import { chatFolderIn } from '../closed.ts';
 import { realOf } from '../files/grounds.ts';
-import { isOwnFolder, within as isIn } from '../files/places.ts';
+import { within as isIn } from '../files/places.ts';
 
 export type Who = 'agent' | 'person';
 /** Who opens something, and for which project. */
@@ -77,7 +78,7 @@ export function createRules({ home, mayOpen = () => true, corePorts, projectPort
     return way.ok ? yes : way;
   }
 
-  /** Links are followed, so no other name leads there. The folders chats work in lie in our data too, and what is made in them is the person's. */
+  /** Links are followed, so no other name leads there. The folders of chats lie in our data too, and what is made in them is the person's. */
   function isOwnFile(url: URL): boolean {
     let file;
     try {
@@ -87,7 +88,7 @@ export function createRules({ home, mayOpen = () => true, corePorts, projectPort
       return true;
     }
     const [data, real] = [realOf(home), realOf(file)];
-    return (isIn(data, real) !== null && !isOwnFolder(data, real)) || !mayOpen(file);
+    return (isIn(data, real) !== null && chatFolderIn(data, real) === null) || !mayOpen(file);
   }
 
   return { connect, open, isOwnFile };

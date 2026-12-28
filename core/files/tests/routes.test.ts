@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { Agent, request } from 'node:http';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { openHouse, until, type House } from '../../tests/house.ts';
@@ -149,6 +150,40 @@ test("a chat's files are those of its own folder", async () => {
   writeFileSync(path.join(house.folder, 'tree/only-here'), '');
   house.addChat('c', { folder: path.join(house.folder, 'tree') });
   assert.deepEqual((await get('folder', { path: '', chat: 'c' })).body.entries.map((entry: any) => entry.name), ['only-here']);
+});
+
+test('what an agent saved in the folder of its chat, or in its worktree, opens from the chats of that project, to read, and from no other project', async (t) => {
+  const data = path.join(realpathSync(house.folder), 'home');
+  const beside = realpathSync(mkdtempSync(path.join(tmpdir(), 'cindertrack-beside-')));
+  t.after(() => rmSync(beside, { recursive: true, force: true }));
+  house.store.projects.add({ id: 'q', name: 'Beside', path: beside, missing: false });
+  const save = (place: string) => {
+    mkdirSync(path.dirname(path.join(data, place)), { recursive: true });
+    writeFileSync(path.join(data, place), 'made');
+    return path.join(data, place);
+  };
+  // The first project holds our own data, as a home folder would. Each has a chat, and another one that works in a worktree of its own.
+  const own = { p: ['chatofpaaaaa', 'chatofpbbbbb'], q: ['chatofqaaaaa', 'chatofqbbbbb'] };
+  for (const [projectId, [first, second]] of Object.entries(own)) {
+    house.addChat(first!, { projectId });
+    house.addChat(second!, { projectId, folder: path.join(data, `worktrees/${projectId}-tree`), branch: 'feat/x', cutFrom: 'main' });
+  }
+  const made = (projectId: 'p' | 'q') => [...own[projectId].map((id) => save(`files/${id}/x-cover.png`)), save(`files/${own[projectId][0]}/page.html`), save(`worktrees/${projectId}-tree/notes.md`)];
+  const files = { p: made('p'), q: made('q') };
+  const ask = (projectId: string, what: string, query: Record<string, string>, more = {}) => house.ask(`/api/projects/${projectId}/files/${what}?${new URLSearchParams(query)}`, { token, ...more });
+  for (const [mine, theirs] of [['p', 'q'], ['q', 'p']] as const) {
+    const chat = own[mine][0]!;
+    for (const file of files[mine]) {
+      assert.deepEqual((await ask(mine, 'point', { chat, text: file })).body, { path: file, kind: 'file', outside: true, line: null, column: null });
+      assert.equal((await ask(mine, 'bytes', { chat, path: file })).body, 'made', file);
+      assert.equal((await ask(mine, 'open', { chat, path: file })).body.outside, true);
+      const { hash } = (await ask(mine, 'open', { chat, path: files[mine][2]! })).body.version;
+      const written = await ask(mine, 'save', { chat }, { method: 'POST', body: { path: file, text: 'x', encoding: 'utf-8', hash } });
+      assert.equal(written.status, 403);
+      assert.equal(readFileSync(file, 'utf8'), 'made');
+    }
+    for (const file of files[theirs]) for (const what of ['bytes', 'open']) assert.deepEqual(codeOf(await ask(mine, what, { chat, path: file })), [403, 'closed'], file);
+  }
 });
 
 test('a file opens in a program only from a page on the computer itself, and only one a person may open here', async () => {

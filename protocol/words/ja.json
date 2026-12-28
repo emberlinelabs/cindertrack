@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "ゴミ箱にもうありません。",
     "isNotAFolder": "{name}はフォルダではありません。",
-    "belongsToVersionControlOrTo": "{path}はバージョン管理またはCinderTrack自身のもののため、ここでは開きません。",
+    "belongsToVersionControl": "{path}はバージョン管理のもののため、ここでは開きません。ターミナルで確認できます。",
+    "belongsToCindertrack": "{name}はCinderTrack自身のもののため、ここでは開きません。エージェントが作成したものなら、プロジェクト内へのコピーを依頼してください。",
     "aNameCannotHoldAZero": "名前にゼロバイトは使えません。",
     "liesOutsideThisProject": "{name}はこのプロジェクトの外にあります。",
     "somethingElseWasPutInIts": "ちょうど今、その場所に別のものが置かれました。もう一度確認してください。",

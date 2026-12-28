@@ -16,6 +16,8 @@ export function openProject(t: TestContext, files: Record<string, string> = {}) 
   const home = path.join(top, 'home');
   const temporary = path.join(top, 'tmp');
   const others: string[] = [];
+  /** Chats whose folders in our data are open here. */
+  const theirs: string[] = [];
   for (const one of [folder, home, temporary]) mkdirSync(one);
   const put = (name: string, text: string | Buffer = '') => {
     mkdirSync(path.dirname(path.join(top, name)), { recursive: true });
@@ -23,8 +25,8 @@ export function openProject(t: TestContext, files: Record<string, string> = {}) 
   };
   put('secret.txt', 'secret');
   for (const [name, text] of Object.entries(files)) put(`app/${name}`, text);
-  const places = createPlaces({ closed: home, readable: () => [temporary, ...others] });
-  return { top, folder, home, temporary, others, put, places, git: (...words: string[]) => git(folder, ...words) };
+  const places = createPlaces({ closed: home, readable: () => [temporary, ...others], isOpen: (chatFolder) => theirs.includes(path.basename(chatFolder)) });
+  return { top, folder, home, temporary, others, theirs, put, places, git: (...words: string[]) => git(folder, ...words) };
 }
 
 export const git = (folder: string, ...words: string[]) =>

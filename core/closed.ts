@@ -4,8 +4,10 @@ import type { Closed } from '../protocol/commands.ts';
 
 /** The own folders of chats and goals in a data folder: with a branch, and of those without a project. */
 export const ownFolders = ['worktrees', 'loose'];
-/** What in a data folder agents work with: their own folders, what was handed to them, and what the runner has written for them. */
-const open = [...ownFolders, 'files', 'skills', 'commands', 'libraries', 'repositories', 'run/*/agent'];
+/** All folders of chats: beside those they work in `files`, with what was handed to each, and where its agent saves what it wants to show. */
+const ofChats = [...ownFolders, 'files'];
+/** What in a data folder agents work with: the folders of chats, skills, and what the runner has written for them. */
+const open = [...ofChats, 'skills', 'commands', 'libraries', 'repositories', 'run/*/agent'];
 const secrets = ['*.json', '*.key', '*.log', 'cindertrack*', 'credits/**', 'machines/**', 'agents/**', 'agent-files/**', 'shells/**', 'browser/**', 'run/*/*.json', 'run/*/*.jsonl', 'run/*/*.txt'];
 
 /**
@@ -17,4 +19,13 @@ export function closedIn(home: string, isGuest: boolean): Closed[] {
   if (!isGuest) return [{ ...own, secrets: [...secrets, 'people/**'] }];
   const person = path.dirname(home);
   return [own, { folder: path.resolve(person, '../..'), open: [`people/${path.basename(person)}`], secrets }];
+}
+
+/**
+ * The one answer to what of our data a person may be shown: what lies in the folder of a chat, which this gives. Null: all else, closed or not
+ * ours. Nor what the runner keeps for an agent, though agents name files there: the token of our tools lies beside them. Both places without a link.
+ */
+export function chatFolderIn(data: string, real: string): string | null {
+  const [kind = '', name] = path.relative(data, real).split(path.sep);
+  return name && ofChats.includes(kind) ? path.join(data, kind, name) : null;
 }

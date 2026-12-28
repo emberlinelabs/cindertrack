@@ -8,7 +8,7 @@ import { createBin } from './bin.ts';
 import { bestOf, createNames, pointAt } from './find.ts';
 import { detailsOf, listFolder } from './list.ts';
 import { packedIn } from './packed.ts';
-import { isOwnFolder, refusalOf, within, type Place, type Room } from './places.ts';
+import { isOwnFolder, refusalOf, within, type Place, type Places, type Room } from './places.ts';
 import { attachment, largestWhole, openFile, sendFile } from './read.ts';
 import type { Rooms } from './rooms.ts';
 import { findText } from './search.ts';
@@ -46,13 +46,12 @@ export function filesRoutes({ rooms, home, systemBin, openIn, mostUpload = 200 *
   /** Bytes of one file that comes from a page. */
   mostUpload?: number;
 }): Route[] {
-  const { places } = rooms;
   const names = createNames();
-  const writer = createWriter(places);
-  const bin = createBin({ places, writer, folder: path.join(home, 'bin'), system: systemBin });
+  const writer = createWriter(rooms.places);
+  const bin = createBin({ places: rooms.places, writer, folder: path.join(home, 'bin'), system: systemBin });
   bin.clear().catch((error) => console.error('The bin could not be cleared:', error));
 
-  function route<T extends z.ZodType>(method: 'GET' | 'POST', name: string, schema: T, run: (room: Room, given: z.infer<T>, asked: Asked) => Promise<Answered>, { takes, ticket }: Pick<Route, 'takes' | 'ticket'> = {}): Route {
+  function route<T extends z.ZodType>(method: 'GET' | 'POST', name: string, schema: T, run: (room: Room, given: z.infer<T>, asked: Asked, places: Places) => Promise<Answered>, { takes, ticket }: Pick<Route, 'takes' | 'ticket'> = {}): Route {
     return {
       method,
       path: `/api/projects/:id/files/${name}`,
@@ -63,7 +62,7 @@ export function filesRoutes({ rooms, home, systemBin, openIn, mostUpload = 200 *
         const given = check(schema, method === 'GET' || takes === 'stream' ? Object.fromEntries(asked.query) : asked.body);
         const { path: named, from } = given as { path?: string; from?: unknown };
         try {
-          return await run(await rooms.of(asked.params.id!, asked.query.get('chat')), given, asked);
+          return await run(await rooms.of(asked.params.id!, asked.query.get('chat')), given, asked, rooms.placesOf(asked.params.id!));
         } catch (error) {
           throw refusalOf(error, named || (typeof from === 'string' ? from : 'This'));
         }
@@ -74,9 +73,9 @@ export function filesRoutes({ rooms, home, systemBin, openIn, mostUpload = 200 *
   const placed = ({ path: name }: Place): Answered => ({ body: { path: name } });
 
   return [
-    route('GET', 'folder', FolderSchema, async (room, { path: asked, from, most }) => ({ body: await listFolder(places, await places.at(room, asked), { from, most }) })),
-    route('GET', 'details', PathSchema, async (room, { path: asked }) => ({ body: await detailsOf(places, room, asked) })),
-    route('GET', 'point', PointSchema, async (room, { text }) => ({ body: await pointAt(places, room, text) })),
+    route('GET', 'folder', FolderSchema, async (room, { path: asked, from, most }, _, places) => ({ body: await listFolder(places, await places.at(room, asked), { from, most }) })),
+    route('GET', 'details', PathSchema, async (room, { path: asked }, _, places) => ({ body: await detailsOf(places, room, asked) })),
+    route('GET', 'point', PointSchema, async (room, { text }, _, places) => ({ body: await pointAt(places, room, text) })),
     route('GET', 'names', NamesSchema, async (room, { find }) => {
       const { index, complete } = await names.of(room);
       return { body: { hits: bestOf(index, find), complete } };
@@ -93,23 +92,23 @@ export function filesRoutes({ rooms, home, systemBin, openIn, mostUpload = 200 *
       };
       return { headers: { 'content-type': 'application/x-ndjson' }, body: Readable.from(lines()) };
     }),
-    route('GET', 'open', OpenSchema, async (room, { path: asked, line, at }) => ({ body: await openFile(places, await places.at(room, asked), { line, at }) })),
-    route('POST', 'open-in', OpenInSchema, async (room, { path: asked, line, show, program }, { address }) => {
+    route('GET', 'open', OpenSchema, async (room, { path: asked, line, at }, _, places) => ({ body: await openFile(places, await places.at(room, asked), { line, at }) })),
+    route('POST', 'open-in', OpenInSchema, async (room, { path: asked, line, show, program }, { address }, places) => {
       // A window that opens on a computer far away helps nobody.
       if (!openIn || !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):/.test(address)) throw new Refusal(409, 'not-here', 'A program is opened only from a page on the computer itself.');
       const { real } = await places.at(room, asked);
       await openIn(real, line, show, program);
       return {};
     }),
-    route('GET', 'bytes', BytesSchema, async (room, { path: asked, download, version }, { headers }) => {
+    route('GET', 'bytes', BytesSchema, async (room, { path: asked, download, version }, { headers }, places) => {
       const answer = await sendFile(places, await places.at(room, asked), headers, download !== undefined);
       return version === undefined ? answer : { ...answer, headers: { ...answer.headers, 'cache-control': 'private, max-age=31536000, immutable' } };
     }, { ticket: true }),
-    route('GET', 'archive', PathSchema, async (room, { path: asked }) => {
+    route('GET', 'archive', PathSchema, async (room, { path: asked }, _, places) => {
       const { name, stream } = await zipOf(places, await places.at(room, asked));
       return { headers: { 'content-type': 'application/zip', 'content-disposition': attachment(name) }, body: stream };
     }, { ticket: true }),
-    route('GET', 'packed', PathSchema, async (room, { path: asked }) => ({ body: await packedIn(places, await places.at(room, asked)) })),
+    route('GET', 'packed', PathSchema, async (room, { path: asked }, _, places) => ({ body: await packedIn(places, await places.at(room, asked)) })),
     route('GET', 'limits', z.object({}), async () => ({ body: { upload: mostUpload, text: largestWhole } })),
     route('GET', 'bin', z.object({}), async (room) => ({ body: await bin.list(room) })),
     // As JSON a letter takes up to six bytes for one.

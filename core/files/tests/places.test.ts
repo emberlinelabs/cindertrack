@@ -58,6 +58,52 @@ test("a chat's own folder lies in our data and is open to it, with nothing besid
   await assert.rejects(places.at(loose, '../../door.json'));
 });
 
+test('what an agent saved in the folder its chat was given can be read and never written, also where the project holds our data', async (t) => {
+  const { places, folder, top, home, theirs, put } = openProject(t);
+  theirs.push('mine');
+  put('home/files/mine/cover.png', 'png');
+  put('home/files/mine/repo/.git/config', '');
+  put('home/files/other/cover.png', 'png');
+  put('home/files/loose.png', 'png');
+  put('home/people/ann/data/files/mine/cover.png', 'png');
+  put('home/run/r/agent/own/servers.json', 'token');
+  put('home/door.json', 'secret');
+  const cover = path.join(home, 'files/mine/cover.png');
+  symlinkSync(path.join(home, 'door.json'), path.join(home, 'files/mine/way-in.png'));
+  symlinkSync(path.join(home, 'files/other'), path.join(home, 'files/mine/beside'));
+  symlinkSync(path.join(top, 'secret.txt'), path.join(home, 'files/mine/key.png'));
+  for (const room of [await places.room(folder), await places.room(top)]) {
+    const place = await places.at(room, cover);
+    assert.deepEqual([place.outside, place.path], [true, cover]);
+    const { handle } = await places.open(place);
+    await handle.close();
+    await refused(places.slot(room, cover), 'outside');
+    await refused(places.slot(room, path.join(home, 'files/mine/new.png')), 'outside');
+    await refused(places.at(room, path.join(home, 'files/mine/none.png')), 'gone');
+    for (const shut of ['files/mine/repo/.git/config', 'files/mine/way-in.png', 'files/mine/../../door.json', 'files/mine/beside/cover.png', 'files/other/cover.png', 'files/other/none.png', 'files/loose.png', 'files', 'people/ann/data/files/mine/cover.png', 'run/r/agent/own/servers.json', 'none'])
+      await refused(places.at(room, path.join(home, shut)), 'closed', shut);
+  }
+  await refused(places.at(await places.room(folder), path.join(home, 'files/mine/key.png')), 'outside');
+});
+
+test('a refusal says whether it is version control or our own data, and what to do', async (t) => {
+  const { places, top } = openProject(t, { '.git/config': '' });
+  const room = await places.room(top);
+  await assert.rejects(places.at(room, 'app/.git/config'), { message: 'app/.git/config belongs to version control and is not opened here. You can look at it in a terminal.' });
+  await assert.rejects(places.at(room, 'home/door.json'), { message: 'home/door.json belongs to CinderTrack itself and is not opened here. If an agent made it for you, ask for a copy in the project.' });
+});
+
+test('a folder of a chat that is swapped for a link opens nothing', async (t) => {
+  const { places, folder, top, home, theirs, put } = openProject(t);
+  theirs.push('mine');
+  put('home/files/mine/a.txt', 'mine');
+  put('else/a.txt', 'secret');
+  const place = await places.at(await places.room(folder), path.join(home, 'files/mine/a.txt'));
+  renameSync(path.join(home, 'files/mine'), path.join(top, 'was'));
+  symlinkSync(path.join(top, 'else'), path.join(home, 'files/mine'));
+  await refused(places.open(place), 'moved');
+});
+
 test('temporary files and other projects can be read and never written', async (t) => {
   const { places, folder, top, others, put } = openProject(t);
   put('tmp/run.log', 'log');

@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "Cái này không còn trong thùng rác.",
     "isNotAFolder": "{name} không phải là thư mục.",
-    "belongsToVersionControlOrTo": "{path} thuộc về hệ thống quản lý phiên bản hoặc về chính CinderTrack nên không mở ở đây.",
+    "belongsToVersionControl": "{path} thuộc về hệ thống quản lý phiên bản nên không mở ở đây. Bạn có thể xem trong terminal.",
+    "belongsToCindertrack": "{name} thuộc về chính CinderTrack nên không mở ở đây. Nếu agent làm file này cho bạn, hãy bảo agent chép một bản vào dự án.",
     "aNameCannotHoldAZero": "Tên không được chứa byte 0.",
     "liesOutsideThisProject": "{name} nằm ngoài dự án này.",
     "somethingElseWasPutInIts": "Vừa có thứ khác được đặt vào chỗ đó. Hãy xem lại.",

@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "它已不在垃圾桶中。",
     "isNotAFolder": "{name} 不是資料夾。",
-    "belongsToVersionControlOrTo": "{path} 屬於版本控制或 CinderTrack 本身，不在這裡開啟。",
+    "belongsToVersionControl": "{path} 屬於版本控制，不在這裡開啟。可以在終端機查看。",
+    "belongsToCindertrack": "{name} 屬於 CinderTrack 本身，不在這裡開啟。如果是 Agent 為你做的，請它在專案裡放一份副本。",
     "aNameCannotHoldAZero": "名稱中不能有零位元組。",
     "liesOutsideThisProject": "{name} 在這個專案之外。",
     "somethingElseWasPutInIts": "它的位置剛剛放上了別的內容。請重新看一次。",

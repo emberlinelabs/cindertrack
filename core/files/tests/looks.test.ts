@@ -11,7 +11,7 @@ function looking(t: TestContext, files: Record<string, string>) {
   const project = openProject(t, files);
   mkdirSync(path.join(project.top, 'other'));
   const watch = createWatch({ quiet: 20, longest: 200, every: 50 });
-  const rooms = { places: project.places, of: async (id: string) => project.places.room(id === 'p' ? project.folder : path.join(project.top, 'other')) };
+  const rooms = { placesOf: () => project.places, of: async (id: string) => project.places.room(id === 'p' ? project.folder : path.join(project.top, 'other')) };
   const looks = createLooks(rooms, watch);
   t.after(looks.close);
   const told: string[][] = [];

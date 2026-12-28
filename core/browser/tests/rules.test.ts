@@ -151,6 +151,8 @@ test('the person opens anything but what is CinderTrack\'s own', async (t) => {
   symlinkSync(home, path.join(folder, 'link'));
   mkdirSync(path.join(home, 'worktrees'));
   symlinkSync(path.join(home, 'cindertrack.db'), path.join(home, 'worktrees', 'leads-out'));
+  mkdirSync(path.join(home, 'files/c'), { recursive: true });
+  symlinkSync(path.join(home, 'cindertrack.db'), path.join(home, 'files/c/leads-out'));
   const at = (...parts: string[]) => pathToFileURL(path.join(folder, ...parts)).href;
   const wanted: [string, string | null][] = [
     ['http://192.168.1.1/', open],
@@ -166,6 +168,11 @@ test('the person opens anything but what is CinderTrack\'s own', async (t) => {
     [at('link', 'cindertrack.db'), 'own'],
     [at('Data', 'worktrees', 'shop', 'page.html'), open],
     [at('Data', 'loose', 'a', 'page.html'), open],
+    [at('Data', 'files', 'c', 'page.html'), open],
+    [at('Data', 'files'), 'own'],
+    [at('Data', 'files', 'c', 'leads-out'), 'own'],
+    [at('Data', 'people', 'ann', 'data', 'files', 'c', 'page.html'), 'own'],
+    [at('Data', 'run', 'r', 'agent', 'page.html'), 'own'],
     [at('Data', 'worktrees'), 'own'],
     [at('Data', 'worktrees', '..', 'cindertrack.db').replace('/worktrees/', '/worktrees/x/../'), 'own'],
     [at('Data', 'worktrees', 'leads-out'), 'own'],

@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "Ce n’est plus dans la corbeille.",
     "isNotAFolder": "{name} n’est pas un dossier.",
-    "belongsToVersionControlOrTo": "{path} appartient au contrôle de version ou à CinderTrack lui-même et ne s’ouvre pas ici.",
+    "belongsToVersionControl": "{path} appartient au contrôle de version et ne s’ouvre pas ici. Vous pouvez le consulter dans un terminal.",
+    "belongsToCindertrack": "{name} appartient à CinderTrack lui-même et ne s’ouvre pas ici. Si un agent l’a créé pour vous, demandez-lui une copie dans le projet.",
     "aNameCannotHoldAZero": "Un nom ne peut pas contenir d’octet nul.",
     "liesOutsideThisProject": "{name} est hors de ce projet.",
     "somethingElseWasPutInIts": "Autre chose vient de prendre sa place. Regardez de nouveau.",

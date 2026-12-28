@@ -1,7 +1,7 @@
 import type { Stats } from 'node:fs';
 import { constants, lstat, open, readlink, realpath, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
-import { ownFolders } from '../closed.ts';
+import { chatFolderIn, ownFolders } from '../closed.ts';
 import { Refusal } from '../refusal.ts';
 
 /** A folder a person works in, by its real place: a project's, a goal's own, or the one a chat was given. */
@@ -29,12 +29,20 @@ export const isOwnFolder = (data: string, room: Room) => ownFolders.some((name) 
 
 /**
  * The one way from a path somebody names to a file. `closed` is our own data folder, `readable` are folders outside a room that may be
- * read: of other projects, and those for temporary files, where agents keep what their commands said.
+ * read: of other projects, and those for temporary files, where agents keep what their commands said. `isOpen`: whether the folder of a chat in
+ * our data may be read; left out, none may.
  */
-export function createPlaces({ closed, readable }: { closed: string; readable(): string[] }) {
-  /** Null: outside of everything. */
-  async function placeOf(room: Room, real: string): Promise<Place | null> {
+export function createPlaces({ closed, readable, isOpen = () => false }: { closed: string; readable(): string[]; isOpen?(chatFolder: string): boolean }) {
+  /** Null: outside of everything. `asked`: what a refusal names. */
+  async function placeOf(room: Room, real: string, asked: string): Promise<Place | null> {
+    const data = await realpath(closed).catch(() => closed);
     const own = within(room, real);
+    if (within(data, real) !== null && (own === null || !isOwnFolder(data, room))) {
+      const chatFolder = chatFolderIn(data, real);
+      if (chatFolder === null || !isOpen(chatFolder)) throw ownData(asked);
+      // From the folder above on: the agent may put a link in the place of its own.
+      return seen({ room, path: real, real, base: path.dirname(chatFolder), outside: true });
+    }
     if (own !== null) return seen({ room, path: own.split(path.sep).join('/'), real, base: room, outside: false });
     for (const folder of readable()) {
       const base = await realpath(folder).catch(() => folder);
@@ -43,12 +51,8 @@ export function createPlaces({ closed, readable }: { closed: string; readable():
     return null;
   }
 
-  async function seen(place: Place): Promise<Place> {
-    const data = await realpath(closed).catch(() => closed);
-    const isOwn = !place.outside && isOwnFolder(data, place.room);
-    if (within(place.base, place.real)!.split(path.sep).some(isVersionControl) || (within(data, place.real) !== null && !isOwn)) {
-      throw new Refusal(403, 'closed', `${place.path} belongs to version control or to CinderTrack itself and is not opened here.`);
-    }
+  function seen(place: Place): Place {
+    if (within(place.base, place.real)!.split(path.sep).some(isVersionControl)) throw new Refusal(403, 'closed', `${place.path} belongs to version control and is not opened here. You can look at it in a terminal.`);
     return place;
   }
 
@@ -57,10 +61,10 @@ export function createPlaces({ closed, readable }: { closed: string; readable():
     const wanted = resolve(room, asked);
     const real = await realpath(wanted).catch(async (error) => {
       // Whether something exists outside is told to nobody.
-      if (!(await placeOf(room, await realOfNearest(wanted)))) throw outside(asked);
+      if (!(await placeOf(room, await realOfNearest(wanted), asked))) throw outside(asked);
       throw refusalOf(error, asked);
     });
-    const place = await placeOf(room, real);
+    const place = await placeOf(room, real, asked);
     if (!place) throw outside(asked);
     return place;
   }
@@ -75,7 +79,7 @@ export function createPlaces({ closed, readable }: { closed: string; readable():
     // The disk's own spelling; of a link this would be where it leads.
     if (there && !there.isSymbolicLink()) real = await realpath(real);
     if (real === room) throw wholeProject();
-    const place = await placeOf(room, real);
+    const place = await placeOf(room, real, asked);
     if (!place || place.outside) throw outside(asked);
     return place;
   }
@@ -191,6 +195,7 @@ async function realOfNearest(wanted: string): Promise<string> {
 }
 
 const outside = (asked: string) => new Refusal(403, 'outside', `${asked} lies outside this project.`);
+const ownData = (asked: string) => new Refusal(403, 'closed', `${asked} belongs to CinderTrack itself and is not opened here. If an agent made it for you, ask for a copy in the project.`);
 const moved = () => new Refusal(409, 'moved', 'Something else was put in its place just now. Look again.');
 const wholeProject = () => new Refusal(400, 'whole-project', "The project's own folder cannot be changed from here.");
 const notAFile = ({ path: name }: Place) => new Refusal(400, 'not-a-file', `${name} is not a file that can be opened.`);

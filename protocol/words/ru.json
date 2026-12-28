@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "В корзине этого больше нет.",
     "isNotAFolder": "{name} не папка.",
-    "belongsToVersionControlOrTo": "{path} относится к системе контроля версий или к самому CinderTrack и здесь не открывается.",
+    "belongsToVersionControl": "{path} относится к системе контроля версий и здесь не открывается. Посмотреть можно в терминале.",
+    "belongsToCindertrack": "{name} относится к самому CinderTrack и здесь не открывается. Если это сделал для вас агент, попросите его положить копию в проект.",
     "aNameCannotHoldAZero": "В имени не может быть нулевого байта.",
     "liesOutsideThisProject": "{name} лежит вне этого проекта.",
     "somethingElseWasPutInIts": "На этом месте только что появилось что-то другое. Посмотрите ещё раз.",

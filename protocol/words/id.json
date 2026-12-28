@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "Ini sudah tidak ada di tempat sampah.",
     "isNotAFolder": "{name} bukan folder.",
-    "belongsToVersionControlOrTo": "{path} milik version control atau CinderTrack sendiri dan tidak dibuka di sini.",
+    "belongsToVersionControl": "{path} milik version control dan tidak dibuka di sini. Anda bisa melihatnya di terminal.",
+    "belongsToCindertrack": "{name} milik CinderTrack sendiri dan tidak dibuka di sini. Jika agen membuatnya untuk Anda, minta salinannya di dalam proyek.",
     "aNameCannotHoldAZero": "Nama tidak boleh berisi byte nol.",
     "liesOutsideThisProject": "{name} ada di luar proyek ini.",
     "somethingElseWasPutInIts": "Tempatnya baru saja diisi sesuatu yang lain. Lihat lagi.",

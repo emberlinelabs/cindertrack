@@ -1,4 +1,4 @@
-import type { Place, Room } from './places.ts';
+import type { Place, Places, Room } from './places.ts';
 import type { Rooms } from './rooms.ts';
 import type { Watch } from './watch.ts';
 
@@ -24,12 +24,12 @@ export type Looks = ReturnType<typeof createLooks>;
 const changes = '.git';
 
 /** What each open page looks at, and the word to it when that has changed. `hear` tells when the changes in a folder are to be read again. */
-export function createLooks(rooms: Pick<Rooms, 'of'> & { places: Pick<Rooms['places'], 'at' | 'slot'> }, watch: Watch, hear?: (folder: Room, tell: () => void) => Promise<() => void>) {
+export function createLooks(rooms: Pick<Rooms, 'of' | 'placesOf'>, watch: Watch, hear?: (folder: Room, tell: () => void) => Promise<() => void>) {
   const pages = new Map<object, Page>();
 
   /** Null: it cannot be looked at. A file that is not there (any more) can, by the place it would have. */
-  async function placeOf(room: Room, name: string): Promise<Place | null> {
-    return rooms.places.at(room, name).catch((error) => (error.code === 'gone' ? rooms.places.slot(room, name).catch(() => null) : null));
+  async function placeOf(places: Places, room: Room, name: string): Promise<Place | null> {
+    return places.at(room, name).catch((error) => (error.code === 'gone' ? places.slot(room, name).catch(() => null) : null));
   }
 
   function end(page: Page, names: Iterable<string>): void {
@@ -86,7 +86,7 @@ export function createLooks(rooms: Pick<Rooms, 'of'> & { places: Pick<Rooms['pla
             else look.stop = stop;
             return;
           }
-          const place = await placeOf(folder, name);
+          const place = await placeOf(rooms.placesOf(projectId), folder, name);
           if (look.isOver) return;
           // Forgotten, so that the next list tries again.
           if (!place) return void page.looks.delete(name);

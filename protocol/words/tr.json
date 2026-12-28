@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "Bu artık çöp kutusunda değil.",
     "isNotAFolder": "{name} bir klasör değil.",
-    "belongsToVersionControlOrTo": "{path} sürüm denetimine ya da CinderTrack'in kendisine ait, burada açılmaz.",
+    "belongsToVersionControl": "{path} sürüm denetimine ait, burada açılmaz. Terminalde bakabilirsiniz.",
+    "belongsToCindertrack": "{name} CinderTrack'in kendisine ait, burada açılmaz. Sizin için bir ajan oluşturduysa projeye bir kopyasını koymasını isteyin.",
     "aNameCannotHoldAZero": "Bir ad sıfır baytı içeremez.",
     "liesOutsideThisProject": "{name} bu projenin dışında.",
     "somethingElseWasPutInIts": "Az önce yerine başka bir şey kondu. Yeniden bakın.",

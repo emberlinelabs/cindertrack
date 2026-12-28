@@ -491,7 +491,8 @@
   "files": {
     "thisIsNotInTheBin": "V koši už to není.",
     "isNotAFolder": "{name} není složka.",
-    "belongsToVersionControlOrTo": "{path} patří správě verzí nebo samotnému CinderTracku a tady se neotevírá.",
+    "belongsToVersionControl": "{path} patří správě verzí a tady se neotevírá. Podívat se můžete v terminálu.",
+    "belongsToCindertrack": "{name} patří samotnému CinderTracku a tady se neotevírá. Pokud to pro vás vytvořil agent, požádejte ho o kopii v projektu.",
     "aNameCannotHoldAZero": "Název nesmí obsahovat nulový bajt.",
     "liesOutsideThisProject": "{name} leží mimo tento projekt.",
     "somethingElseWasPutInIts": "Právě se na jeho místo dostalo něco jiného. Podívejte se znovu.",
