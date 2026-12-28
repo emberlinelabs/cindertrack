@@ -2,14 +2,17 @@ import { ArrowUpRight, Copy, Eraser, MessageSquarePlus, Pencil, Play, Plus, Rota
 import { useCallback, useDeferredValue, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import type { Listening, SavedCommand, ShellLine } from '../../protocol/shells.ts';
 import { visible } from '../../protocol/visible.ts';
-import { useKept } from '../frame/kept.ts';
+import { useTurn } from '../frame/in-focus.ts';
+import { keep, keptNow, useKept } from '../frame/kept.ts';
 import { Panel } from '../frame/panel-area.tsx';
 import { onWorn } from '../frame/look.ts';
 import { openFile } from '../frame/open-file.ts';
 import { isQuiet } from '../frame/shown.ts';
-import { go } from '../frame/place.ts';
+import { turnPanel } from '../frame/open-tabs.ts';
+import { go, isTalk, placeNow } from '../frame/place.ts';
 import type { FilesOf } from '../live/looks.ts';
 import { act } from '../live/act.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { useChat, useWorkplace } from '../live/use-store.ts';
 import { chatThere } from '../live/not-yet.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
@@ -77,9 +80,18 @@ function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; 
   // A terminal that is the talk with an agent stands in the place of that talk, but for the one that goes on beside this chat.
   const shells = all?.filter(({ projectId, isAgent, chatId }) => projectId === of.projectId && (!isAgent || chatId === of.chatId));
   const chat = useChat(of.chatId);
-  const [lastId, setLast] = useKept<string | null>(`terminal ${of.projectId}`, null);
-  const shownId = named ?? lastId;
-  const show = (id: string) => (named ? go({ view: 'terminal', chatId: of.chatId, path: id }, { replace: true }) : setLast(id));
+  const [lastId, setLast] = useKept<string | null>(`terminal ${of.chatId}`, null);
+  // A chat that has shown none yet begins with the one looked at last in its project, and stays there.
+  const [firstId] = useState(() => keptNow<string | null>(`terminal ${of.projectId}`, null));
+  const shownId = named ?? lastId ?? firstId;
+  const turn = useTurn(of.chatId);
+  const show = (id: string) => {
+    keep(`terminal ${of.projectId}`, id);
+    const to = { view: 'terminal', chatId: of.chatId, path: id } as const;
+    if (!named) setLast(id);
+    else if (isTalk(placeNow())) turnPanel(of.chatId, to);
+    else turn(to);
+  };
   const beside = shells?.find((one) => one.chatId === of.chatId);
   /** It is on its way: its agent has to end what it is at, or is just beginning. */
   const isComing = shownId === besideChat && !beside && chat?.inTerminal === true;
@@ -345,6 +357,13 @@ export function Window(props: {
       opened.close();
     };
   }, [shell.id, onTerminal]);
+
+  const isOnScreen = useOnScreen();
+  useEffect(() => {
+    if (isOnScreen || !terminal) return;
+    terminal.rest(true);
+    return () => terminal.rest(false);
+  }, [terminal, isOnScreen]);
 
   const isOver = shell.state !== 'running';
   const keys = (event: KeyboardEvent) => {

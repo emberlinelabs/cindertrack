@@ -154,3 +154,49 @@ test('keys for a terminal just opened wait for it, but not for ever', () => {
   expect(last().sent.slice(1)).toEqual([]);
   expect(states).toEqual(['connecting', 'away', 'live']);
 });
+
+test('a window that nobody sees lets its line go without a word, and goes on where it was when it is seen again', () => {
+  const heard: string[] = [];
+  const link = linkTo('abc', { hear: () => {}, print: (_, at) => heard.push(`@${at}`), state: (state) => heard.push(state) });
+  last().opens();
+  last().tells(joined);
+  last().prints('hello');
+  link.rest(true);
+  vi.advanceTimersByTime(60_000);
+  expect([Socket.all.length, last().readyState, heard]).toEqual([1, 3, ['connecting', 'live', '@105']]);
+  link.rest(false);
+  last().opens();
+  expect([Socket.all.length, last().sent]).toEqual([2, [{ type: 'join', after: { run: 'r', at: 105 }, led: false }]]);
+  last().tells({ ...joined, at: 105, now: 110, reset: false });
+  last().prints('again');
+  expect(heard).toEqual(['connecting', 'live', '@105', 'live', '@110']);
+  link.close();
+});
+
+test('a shell that turned the window away is not said to be away after a rest, and what was let go starts no clock', () => {
+  const states: string[] = [];
+  const begin = () => linkTo('abc', { hear: () => {}, print: () => {}, state: (state) => states.push(state) });
+  const refused = begin();
+  last().closes(4404);
+  refused.rest(true);
+  refused.rest(false);
+  const closed = begin();
+  closed.rest(true);
+  closed.close();
+  closed.rest(false);
+  vi.advanceTimersByTime(60_000);
+  expect([states, vi.getTimerCount()]).toEqual([['connecting', 'refused', 'connecting'], 0]);
+});
+
+test('what is typed into a window that nobody sees goes nowhere', () => {
+  const link = linkTo('abc', { hear: () => {}, print: () => {}, state: () => {} });
+  last().opens();
+  last().tells(joined);
+  link.rest(true);
+  link.type('rm');
+  link.rest(false);
+  last().opens();
+  last().tells({ ...joined, reset: false });
+  expect(last().sent).toHaveLength(1);
+  link.close();
+});

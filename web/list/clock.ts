@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { useOnScreen } from '../live/on-screen.ts';
 
 const listeners = new Set<() => void>();
 let now = Date.now();
@@ -34,7 +35,8 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Draws again only when what `read` makes of the time is another text or number, not every second. */
+const never = () => () => {};
+/** Draws again only when what `read` makes of the time is another text or number, not every second. It stands still in a panel nobody sees. */
 export function useClock<T extends string | number | boolean>(read: (now: number) => T): T {
-  return useSyncExternalStore(subscribe, () => read(now));
+  return useSyncExternalStore(useOnScreen() ? subscribe : never, () => read(now));
 }

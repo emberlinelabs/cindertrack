@@ -17,11 +17,12 @@ import { Tip } from '../parts/tip.tsx';
 import { SurfaceTabs } from '../surfaces/mention.tsx';
 import { useShells } from '../shells/shells-here.ts';
 import { t } from '../words/words.ts';
-import { placeOfTab, type Page, type Tab } from './areas.ts';
+import { placeOfPage, type Page, type Tab } from './areas.ts';
+import { useTurn } from './in-focus.ts';
 import { keyFact, keyOf } from './keys.ts';
 import { closeTab, isSame, openTab, useClosedTabs, useOpenTabs, type OpenTab } from './open-tabs.ts';
 import { pieceOf } from './pieces.tsx';
-import { addressOf, go, isTalk, type PanelView, type Place } from './place.ts';
+import { addressOf, type PanelView, type Place } from './place.ts';
 
 const nameOf = (tab: Tab): string => (tab === 'goals' ? t('goal.one') : t(`frame.${tab}`));
 
@@ -46,8 +47,8 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
   const isNew = now !== null && !current && !always.includes(now.view);
   useEffect(() => { if (isNew) openTab(chatId, now); }, [isNew, chatId, now?.view, now?.path]);
 
-  // Leafing through the pages is no way one would want to walk back.
-  const turnTo = (to: Place) => go(to, { replace: !isTalk(place) });
+  const turnTo = useTurn(chatId);
+  const showSurface = (surfaceId: string) => turnTo({ view: 'surface', surfaceId });
   const link = (to: Place, isCurrent: boolean, children: ReactNode) => (
     <a
       href={addressOf(to)} aria-current={isCurrent ? 'page' : undefined}
@@ -66,21 +67,21 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
     if (one !== current) return;
     const at = opened.indexOf(one);
     const next = opened[at + 1] ?? opened[at - 1];
-    turnTo(next ? { ...next, chatId } : placeOfTab(always.includes(one.view) ? one.view : always[0]!, chatId));
+    turnTo(next ? { ...next, chatId } : placeOfPage({ tab: always.includes(one.view) ? one.view : always[0]! }, chatId));
   };
   return (
     <>
       <nav className="tabs goes-on" aria-label={t('frame.panel')} onWheel={alongRow}>
-        {always.map((one) => <span key={one}>{link(placeOfTab(one, chatId), one === tab && !current, <>{nameOf(one)}{one === 'goals' && count > 0 && <span>{count}</span>}</>)}</span>)}
+        {always.map((one) => <span key={one}>{link(placeOfPage({ tab: one }, chatId), one === tab && !current, <>{nameOf(one)}{one === 'goals' && count > 0 && <span>{count}</span>}</>)}</span>)}
         {opened.map((one) => {
           const tab = { onClose: () => close(one), link: (name: ReactNode) => link({ ...one, chatId }, one === current, name) };
           const key = `${one.view} ${one.path}`;
           if (one.view === 'terminal' && one.path) return <ShellTab key={key} chatId={chatId} id={one.path} onGone={() => close(one, true)} {...tab} />;
           return <OpenedTab key={key} name={one.path?.split('/').at(-1) ?? nameOf(one.view)} path={one.path} {...tab} />;
         })}
-        <SurfaceTabs chatId={chatId} />
+        <SurfaceTabs chatId={chatId} now={place.view === 'surface' ? place.surfaceId : null} onShow={showSurface} />
       </nav>
-      <OpenMore chatId={chatId} inRow={[...always, ...opened.map(({ view }) => view)]} onOpen={(one) => { openTab(chatId, one); turnTo({ ...one, chatId }); }} onShow={(surfaceId) => turnTo({ view: 'surface', surfaceId })} />
+      <OpenMore chatId={chatId} inRow={[...always, ...opened.map(({ view }) => view)]} onOpen={(one) => { openTab(chatId, one); turnTo({ ...one, chatId }); }} onShow={showSurface} />
     </>
   );
 }

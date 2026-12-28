@@ -11,6 +11,7 @@ import { useKept } from '../frame/kept.ts';
 import { does, keyOf, keyWords } from '../frame/keys.ts';
 import { late } from '../frame/late.ts';
 import { Piece } from '../frame/pieces.tsx';
+import { takePanelAlong } from '../frame/open-tabs.ts';
 import { go } from '../frame/place.ts';
 import { isUnderThumb, useWidth } from '../frame/width.ts';
 import { mayReopen } from '../goals/reopen.tsx';
@@ -335,6 +336,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
       await act({ type: 'chat-begin', chatId: id, projectId, adapter: agent.id, options, message, ownFolder, ...(ownFolder && (folder ? { folder } : from && { from })), ...(folders?.length && { folders }), ...(level && { level }), ...(goal && { goal }) });
       if (isHere.current) {
         justBegun = id;
+        takePanelAlong(id);
         go({ view: 'chat', chatId: id });
       } else setBegun({ chatId: id, what: brief(message.text) || message.files.map((file) => file.name).join(', ') });
     } catch {

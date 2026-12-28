@@ -40,8 +40,8 @@ function rowsBy(by: By, stats: Stats, isOneProject: boolean, known: ProjectLine[
 }
 
 /** The dearest first, until one sorts them by something else. `when`: which time it is of, where that is not chosen right over it. */
-export function ByWhat({ stats, query, stamp, typed, onType, when, children }: { stats: Stats; query: Query; stamp: number; typed: string; onType: (typed: string) => void; when?: ReactNode; children?: ReactNode }) {
-  const [kept, setBy] = useKept<By>('stats by', 'projects');
+export function ByWhat({ stats, query, stamp, typed, onType, when, children, chatId = '' }: { chatId?: string | undefined; stats: Stats; query: Query; stamp: number; typed: string; onType: (typed: string) => void; when?: ReactNode; children?: ReactNode }) {
+  const [kept, setBy] = useKept<By>(`stats by ${chatId}`, 'projects');
   const isOneProject = query.project !== undefined;
   const by = isOneProject && kept === 'projects' ? 'chats' : kept;
   const { total, own, helpers, agents } = stats;

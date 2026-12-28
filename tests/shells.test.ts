@@ -21,6 +21,7 @@ before(async () => {
   writeFileSync(path.join(house.folder, 'work/long'), Array.from({ length: 200 }, (_, n) => `row ${n} of the file`).join('\n'));
   writeFileSync(path.join(house.folder, 'work/a.ts'), '1\n2\n3\n');
   house.addChat('c', { folder: path.join(house.folder, 'work') });
+  house.addChat('d', { folder: path.join(house.folder, 'work') });
 });
 after(() => {
   endShells(house.folder);
@@ -172,14 +173,53 @@ for (const [name, browserType, options] of [
       await page.keyboard.press('Enter');
       await page.getByText('Ended with code 4').waitFor({ state: 'detached' });
       await shows(page, /\n> $/);
-      await enter(page, 'sleep 1000');
-      await shows(page, /sleep 1000\n$/);
+      // Not before it runs: a shell that has only read the line has nothing to lose, and is closed without a question.
+      await enter(page, `sh -c 'echo a""sleep; exec sleep 1000'`);
+      await shows(page, /\nasleep\n$/);
       await list.click();
       await page.getByRole('menuitem', { name: 'Close the terminal' }).click();
       await page.getByRole('dialog', { name: /^Close/ }).getByRole('button', { name: 'Close and stop' }).click();
       await page.getByRole('button', { name: 'Open a terminal' }).waitFor();
       assert.deepEqual(faults, []);
     } finally {
+      await browser.close();
+    }
+  });
+}
+
+for (const [name, browserType] of [['Chrome', chromium], ['WebKit', webkit]] as const) {
+  test(`${name}: a terminal stands there as it was left when one comes back from another chat, with what it printed meanwhile`, { skip: !existsSync(browserType.executablePath()) && 'this browser is not installed' }, async () => {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 800 } });
+      const to = (chatId: string) => page.locator(`.list a[href="/chat/${chatId}"]`).first().click();
+      const seen = () => page.locator('.panel:not([hidden]) .terminal-place');
+      await page.goto(`${house.address}/chat/c/terminal#in=${house.door.linkIn().split('#in=')[1]}`);
+      await page.getByRole('button', { name: 'Open a terminal' }).click();
+      await seen().waitFor();
+      await seen().click();
+      await enter(page, "seq 1 100; (while [ ! -e go ]; do sleep 0.1; done; echo la''ter) &");
+      await shows(page, /\n100\n/);
+      await seen().evaluate((place) => { place.dataset.same = ''; });
+      const [box, before] = [await seen().boundingBox(), await text(page)];
+
+      await to('d');
+      await page.waitForFunction(() => document.querySelector('.terminal-place[data-same]')?.closest('[hidden]'));
+      writeFileSync(path.join(house.folder, 'work/go'), '');
+      await to('c');
+      await seen().waitFor();
+      assert.equal(await seen().getAttribute('data-same'), '');
+      assert.deepEqual(await seen().boundingBox(), box);
+      await shows(page, /later/);
+      assert.ok((await text(page)).startsWith(before.trimEnd()));
+      await seen().click();
+      await enter(page, 'echo ty""ped');
+      await shows(page, /\ntyped\n> $/);
+      await page.getByRole('button', { name: /change the terminal/ }).click();
+      await page.getByRole('menuitem', { name: 'Close the terminal' }).click();
+      await page.getByRole('button', { name: 'Open a terminal' }).waitFor();
+    } finally {
+      rmSync(path.join(house.folder, 'work/go'), { force: true });
       await browser.close();
     }
   });

@@ -6,6 +6,7 @@ import { Address, useRecent } from '../browser/address.tsx';
 import { Picture } from '../browser/picture.tsx';
 import { openScreen, type Screen } from '../browser/screen.ts';
 import { AgentSwitches } from '../browser/switches.tsx';
+import { useRest } from '../browser/windows-here.ts';
 import { writeDraft } from '../chat/draft.ts';
 import { useDevice } from '../frame/device.ts';
 import { useKept } from '../frame/kept.ts';
@@ -36,7 +37,7 @@ export function Simulator({ chatId }: { chatId: string }) {
 function Phones({ chatId, projectId }: { chatId: string; projectId: string }) {
   const { value, error, again } = useAnswer(DevicesSchema, '/api/simulator');
   const [last, setLast] = useDevice<string | null>('simulator', null);
-  const [isSetting, setSetting] = useKept(`simulator set ${projectId}`, false);
+  const [isSetting, setSetting] = useKept(`simulator set ${chatId}`, false);
   const [form, setForm] = useState<'install' | 'launch' | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
@@ -171,6 +172,7 @@ function Shown({ device, noHands, onGone, toAddress }: { device: DeviceLine; noH
     setScreen(opened);
     return () => opened.close();
   }, [device.id, round]);
+  useRest(screen);
   return (
     <>
       {screen && <Picture screen={screen} shown={`${device.id} ${round}`} name={t('simulator.screenOf', { name: device.name })} isOld={state !== 'live'} hands={noHands === null ? { mayTouch: () => state === 'live', say: screen.say, pointing: () => null, toAddress } : undefined} />}

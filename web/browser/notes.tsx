@@ -5,6 +5,7 @@ import { newId } from '../../protocol/ids.ts';
 import { writeDraft } from '../chat/draft.ts';
 import { addFiles } from '../chat/uploads.ts';
 import { useKept } from '../frame/kept.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
 import './notes.css';
@@ -115,6 +116,10 @@ export function DrawOver({ picture, name, onDone, onNo }: { picture: HTMLCanvasE
   useEffect(() => {
     paint();
     sheet.current!.focus({ preventScroll: true });
+  }, []);
+  const isOnScreen = useOnScreen();
+  useEffect(() => {
+    if (!isOnScreen) return;
     // Before anybody else: Esc would close the panel as well.
     const hear = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -124,7 +129,7 @@ export function DrawOver({ picture, name, onDone, onNo }: { picture: HTMLCanvasE
     };
     addEventListener('keydown', hear, true);
     return () => removeEventListener('keydown', hear, true);
-  }, []);
+  }, [isOnScreen]);
 
   const placeOf = ({ clientX, clientY }: PointerEvent): Place => {
     const box = sheet.current!.getBoundingClientRect();

@@ -42,3 +42,13 @@ test('a picture of the window before is not drawn over the new one, whether it w
   await vi.waitFor(() => expect(line.said.filter((text) => text.includes('got'))).toHaveLength(5));
   screen.close();
 });
+
+test('nothing is filmed for a panel that is not on the screen, and the same window is once it is back', () => {
+  line.said = [];
+  const screen = openScreen('/live/browser', { hear() {}, state() {} });
+  screen.look(7);
+  screen.rest(true);
+  screen.rest(false);
+  expect(line.said.map((text) => JSON.parse(text).window)).toEqual([7, null, 7]);
+  screen.close();
+});

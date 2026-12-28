@@ -12,6 +12,7 @@ import { go, usePlace } from '../frame/place.ts';
 import { useWidth } from '../frame/width.ts';
 import { act } from '../live/act.ts';
 import { useGuest } from '../live/guest.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { useChat } from '../live/use-store.ts';
 import { askCore, Declined, wayTo } from '../panels/ask-core.ts';
 import { Nothing } from '../panels/head.tsx';
@@ -117,8 +118,9 @@ function Windows({ chat }: { chat: ChatLine }) {
     stopPointing();
     setDrawsOn(null);
   }, [shown?.id, stopPointing]);
+  const isOnScreen = useOnScreen();
   useEffect(() => {
-    if (!isPointing) return;
+    if (!isPointing || !isOnScreen) return;
     // Before anybody else: Esc would close the panel as well.
     const hear = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -128,7 +130,7 @@ function Windows({ chat }: { chat: ChatLine }) {
     };
     addEventListener('keydown', hear, true);
     return () => removeEventListener('keydown', hear, true);
-  }, [isPointing, stopPointing]);
+  }, [isPointing, stopPointing, isOnScreen]);
 
   const trying = async (work: Promise<unknown>) => {
     try {

@@ -50,8 +50,8 @@ const words: Record<SearchOver['over'], () => string | null> = {
 
 /** Finds files by their name or by what is in them, over the whole project. Enter opens the marked one, the best at first. */
 export function Finder({ of, onOpen, onClose }: { of: FilesOf; onOpen: (path: string, isFolder: boolean, where?: Where) => void; onClose: () => void }) {
-  const [text, setText] = useKept(`files find ${of.projectId}`, '');
-  const [by, setBy] = useKept<By>(`files find by ${of.projectId}`, 'name');
+  const [text, setText] = useKept(`files find ${of.chatId}`, '');
+  const [by, setBy] = useKept<By>(`files find by ${of.chatId}`, 'name');
   const [found, setFound] = useState<Found>({ of: '', hits: [], said: null, isDone: true });
   const [chosen, setChosen] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);

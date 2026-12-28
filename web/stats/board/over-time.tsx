@@ -11,8 +11,8 @@ type Drawn = 'time' | 'price' | 'tokens';
 type Day = { day: string; sum: Stats['days'][number] | null };
 
 /** What was used on each day, one measure at a time: two of them on one axis would say something about each other that is not so. */
-export function OverTime({ days, total, onDay }: { days: Day[]; total: Stats['total']; onDay?: ((day: string) => void) | undefined }) {
-  const [of, setOf] = useKept<Drawn>('stats over time', 'time');
+export function OverTime({ days, total, onDay, chatId = '' }: { days: Day[]; total: Stats['total']; onDay?: ((day: string) => void) | undefined; chatId?: string | undefined }) {
+  const [of, setOf] = useKept<Drawn>(`stats over time ${chatId}`, 'time');
   const [at, setAt] = useState<number | null>(null);
   /** A finger reads a day by a tap, and it stays read; opening it is a second press. */
   const [isTapped, setTapped] = useState(false);

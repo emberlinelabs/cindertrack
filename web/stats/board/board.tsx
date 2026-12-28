@@ -14,7 +14,7 @@ import './board.css';
  * What was used in some days, by everything or by one project: the figures beside the days before, their course, what used it, and the days on which agents worked.
  * `onDay`: opens one of them.
  */
-export function Board({ stats, unit, period, query, now, onDay, typed, onType }: { stats: Stats; unit: Wish['unit']; period: Period; query: Query; now: number; onDay?: (day: string) => void; typed: string; onType: (typed: string) => void }) {
+export function Board({ stats, unit, period, query, now, onDay, typed, onType, chatId }: { /** Beside a chat: what is chosen there holds for that chat alone. */ chatId?: string; stats: Stats; unit: Wish['unit']; period: Period; query: Query; now: number; onDay?: (day: string) => void; typed: string; onType: (typed: string) => void }) {
   const sums = new Map(stats.days.map((sum) => [sum.day, sum]));
   // Days before the first on which anything was used say nothing.
   const first = stats.days[0]!.day;
@@ -32,9 +32,9 @@ export function Board({ stats, unit, period, query, now, onDay, typed, onType }:
   return (
     <div className="board">
       <Figures figures={figures} />
-      {days.length > 1 && <OverTime days={days} total={total} onDay={onDay} />}
+      {days.length > 1 && <OverTime chatId={chatId} days={days} total={total} onDay={onDay} />}
       <div className="board-parts">
-        <ByWhat stats={stats} query={query} stamp={now} typed={typed} onType={onType} />
+        <ByWhat chatId={chatId} stats={stats} query={query} stamp={now} typed={typed} onType={onType} />
         <ActivityPart project={query.project ?? null} now={now} stats={stats} onDay={onDay} />
       </div>
       <HowCounted />

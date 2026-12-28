@@ -64,6 +64,8 @@ export function Picture({ screen, shown, name, hands, field: fieldOf, onBox, isO
   useLayoutEffect(() => {
     const place = box.current!;
     const watch = new ResizeObserver(() => {
+      // Not on the screen now. It comes back as it was.
+      if (place.clientWidth === 0) return;
       const { view: before } = now.current;
       // What was near stays near; only the box is another one.
       if (before) put(zoomed({ ...before, box: sizeOf(place) }, 1, { x: 0, y: 0 }));

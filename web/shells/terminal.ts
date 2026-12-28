@@ -520,6 +520,7 @@ export function openTerminal(parts: TerminalParts) {
     clear: (): void => link.say({ type: 'clear' }),
     /** From now on this window's size counts. */
     lead: (): void => link.say({ type: 'use' }),
+    rest: (is: boolean): void => link.rest(is),
     /** Closes this window. The shell goes on. */
     close(): void {
       over.abort();

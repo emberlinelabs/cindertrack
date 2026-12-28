@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Branch, Fetched, FolderChanges, Made, Merged, NoHub, Pulled, Pushed, Request, Switched, Trouble, Way } from '../../protocol/git.ts';
 import { saidOfHub, type PullWatch, type PullWords } from '../../protocol/pulls.ts';
 import { dropAll } from '../list/way-back.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { useLineState } from '../live/use-store.ts';
 import { askCore } from '../panels/ask-core.ts';
 import { Button } from '../parts/button.tsx';
@@ -182,11 +183,13 @@ function useRequest(branch: string | null, wayOf: BranchLineProps['wayOf']): [Hu
       if (turn.current === mine) setHub({ of: branch, answer: request });
     }, () => {});
   }, [branch, wayOf]);
+  const isOnScreen = useOnScreen();
   useEffect(() => {
+    if (!isOnScreen) return;
     ask();
     const timer = setInterval(() => document.visibilityState === 'visible' && ask(), 60_000);
     return () => clearInterval(timer);
-  }, [ask]);
+  }, [ask, isOnScreen]);
   return [hub?.of === branch ? hub.answer : undefined, () => ask(true)];
 }
 

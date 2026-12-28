@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createDesk, deskOf, type FilesDesk } from '../desk.ts';
+import { keepPanel, panelOf, takePanelAlong } from '../../frame/open-tabs.ts';
 
 /** A disk behind `fetch`, which answers as the core does. */
 let disk: Map<string, string>;
@@ -207,7 +208,7 @@ test('an answer that comes late never lands in what was opened since', async () 
 test('the files of a folder are asked for as the chat that shows them, also when the one before is deleted', async () => {
   const gone = new Set<string | null>();
   vi.stubGlobal('fetch', async (way: string, init?: RequestInit) => (gone.has(new URL(way, 'http://core').searchParams.get('chat')) ? refuse(404, 'not-found') : core(way, init)));
-  const of = (chatId: string) => (desk = deskOf({ projectId: 'p', chatId }, '/p', { look: () => [] }));
+  const of = (chatId: string) => (desk = deskOf({ projectId: 'p', chatId }, '/p', { look: () => [], isGone: (one) => gone.has(one) }));
   const leave = of('one').subscribe(() => {});
   desk.openFile('a.ts', { keep: true });
   await opened('a.ts');
@@ -222,6 +223,57 @@ test('the files of a folder are asked for as the chat that shows them, also when
   of('two').subscribe(() => {});
   await opened('src/b.ts');
   await vi.waitFor(() => expect([disk.get('a.ts'), desk.isSafe(), desk.now().tree.folders.get('src')?.error]).toEqual(['mine one\n', true, null]));
+});
+
+test('each chat has its own open files, also in one folder', async () => {
+  const of = (chatId: string) => deskOf({ projectId: 'each', chatId }, '/p', { look: () => [] });
+  of('one').openFile('a.ts', { keep: true });
+  of('two').openFile('src/b.ts', { keep: true });
+  expect([of('one').now().shown, of('two').now().shown]).toEqual(['a.ts', 'src/b.ts']);
+  expect(of('one').now().tabs.map(({ path }) => path)).toEqual(['a.ts']);
+});
+
+test('a chat that was begun beside open files goes on with them, and with the page of the panel', () => {
+  const of = (chatId: string) => deskOf({ projectId: 'begun', chatId }, '/p', { look: () => [] });
+  history.replaceState(null, '', '/new?in=begun&tool=files');
+  of('new:begun').openFile('a.ts', { keep: true });
+  keepPanel('new:begun', { open: true, tab: 'files' });
+  takePanelAlong('real');
+  expect([of('real').now().shown, panelOf('real')]).toEqual(['a.ts', { open: true, tab: 'files' }]);
+  // The next new chat begins with nothing open.
+  expect(of('new:begun').now().shown).toBe(null);
+  // What is opened beside that one is not for a chat that was begun before it and shows files only now.
+  takePanelAlong('late');
+  of('new:begun').openFile('src/b.ts', { keep: true });
+  expect([of('late').now().shown, of('new:begun').now().shown]).toEqual([null, 'src/b.ts']);
+  // One that was begun without a panel takes none along.
+  history.replaceState(null, '', '/new?in=begun');
+  takePanelAlong('other');
+  expect(panelOf('other')).toBeUndefined();
+});
+
+test('files that nobody looked at for a while are read again when somebody does', async () => {
+  const of = deskOf({ projectId: 'again', chatId: 'c' }, '/p', { look: () => [] });
+  const leave = of.subscribe(() => {});
+  of.openFile('a.ts', { keep: true });
+  await vi.waitFor(() => expect(of.editorOf('a.ts')?.text()).toBe('one\n'));
+  leave();
+  disk.set('a.ts', 'newer\n');
+  of.subscribe(() => {});
+  await vi.waitFor(() => expect(of.editorOf('a.ts')!.text()).toBe('newer\n'));
+});
+
+test('unsaved words of a deleted chat are saved where another one has files of its own open', async () => {
+  localStorage.setItem('cindertrack.saves-by-itself', 'false');
+  const gone = new Set<string>();
+  const of = (chatId: string) => (desk = deskOf({ projectId: 'orphan', chatId }, '/p', { look: () => [], isGone: (one) => gone.has(one) }));
+  of('two').subscribe(() => {});
+  of('one').openFile('a.ts', { keep: true });
+  await opened('a.ts');
+  type('a.ts', 'mine ');
+  gone.add('one');
+  of('two');
+  await vi.waitFor(() => expect(disk.get('a.ts')).toBe('mine one\n'));
 });
 
 test('of many folders the first ones are let go, but none with unsaved words', async () => {

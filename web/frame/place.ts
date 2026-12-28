@@ -125,6 +125,11 @@ const depthNow = (): number => (history.state as { depth?: number } | null)?.dep
 let depth = depthNow();
 let isTaken = false;
 let isOurs = false;
+/** The chat one stood at before the last step, if that was a step back. */
+let backFrom: string | null = null;
+export const cameBackFrom = (): string | null => backFrom;
+/** Whose goal or screen the address is about, which it does not say. */
+export const standsAt = (chatId: string): void => void (inFocus = chatId);
 
 /** What lies over the page, uppermost first: a dialog that opens closes every menu, so a menu lies over the dialogs. */
 function closeUppermost(): boolean {
@@ -142,6 +147,7 @@ function stepped(): void {
   if (isTaken) return history.go(depth - at);
   // Forward, also by the menu of the desktop app: what one asked for must not lie under a dialog.
   if (at > depth) while (closeUppermost());
+  backFrom = at < depth ? inFocus : null;
   depth = at;
   tell();
 }
@@ -204,6 +210,7 @@ export function go(place: Place, how: { replace?: boolean } = {}): void {
 
 function move(to: string, how: { replace?: boolean } = {}): void {
   if (to === here()) return;
+  backFrom = null;
   if (how.replace) history.replaceState(history.state, '', to);
   else history.pushState({ from: here(), depth: ++depth }, '', to);
   tell();

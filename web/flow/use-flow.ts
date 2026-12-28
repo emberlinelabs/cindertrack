@@ -3,6 +3,7 @@ import { FlowSchema, type Flow } from '../../protocol/stats.ts';
 import { isAtWork } from '../crew/state.ts';
 import { useClock } from '../list/clock.ts';
 import { ask } from '../live/ask.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { useLineState, useLists } from '../live/use-store.ts';
 
 /** How often it is looked at while somebody works, in milliseconds. The clock stands still while nobody sees the page. */
@@ -28,6 +29,7 @@ export function useFlow(chatId: string, goalId: string | null): { flow: Flow | n
   last.current = { where, flow };
 
   const isAway = useLineState().is === 'away';
+  const isOnScreen = useOnScreen();
   const known = new Set([chatId, ...(flow?.chats.map((chat) => chat.chatId) ?? [])]);
   const mine = useLists().chats.filter((chat) => known.has(chat.id) || (chat.parentChatId !== null && known.has(chat.parentChatId)));
   const isAlive = mine.some((chat) => isAtWork(chat) || chat.state === 'asking');
@@ -35,7 +37,7 @@ export function useFlow(chatId: string, goalId: string | null): { flow: Flow | n
   const turned = mine.map(({ id, state, helper, cursor }) => `${id}${state}${helper?.state ?? ''}${isAlive ? '' : cursor.seq}`).join(' ');
   const step = useClock((now) => (isAlive ? Math.floor(now / often) : 0));
   useEffect(() => {
-    if (isAway) return;
+    if (isAway || !isOnScreen) return;
     const before = last.current.flow;
     const after = before?.next ? `?${new URLSearchParams({ after: before.next })}` : '';
     // On a slow line the next one is asked for before this one is there: whichever fits what is shown is taken, and none waits for the last.
@@ -44,6 +46,6 @@ export function useFlow(chatId: string, goalId: string | null): { flow: Flow | n
       (said) => isMeant() && setRead({ where, flow: laidOver(before, said), error: null }),
       (error: Error) => isMeant() && setRead({ where, flow: before, error }),
     );
-  }, [where, step, turned, tries, isAway]);
+  }, [where, step, turned, tries, isAway, isOnScreen]);
   return { flow, error, isAlive, again: () => setTries((count) => count + 1) };
 }

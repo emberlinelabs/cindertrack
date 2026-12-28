@@ -17,6 +17,8 @@
     @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) { > .talk { background-image: none; } }
     > .panel { grid-area: panel; background: var(--panel); }
     > :is(.list, .talk, .panel) { display: flex; flex-direction: column; min-width: 0; min-height: 0; outline: 0; }
+    /* that of a chat one was at before, kept as it was left */
+    > .panel[hidden] { display: none; }
     > :is(.talk, .panel) { border: 1px solid var(--line); border-radius: var(--corner-sheet); overflow: clip; }
     @media (width < 760px) { > :is(.talk, .panel) { border: 0; border-radius: 0; } }
 

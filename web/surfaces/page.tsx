@@ -4,6 +4,7 @@ import type { SurfaceBody } from '../../protocol/surfaces.ts';
 import { leadsTo } from '../chat/links.ts';
 import { onWorn, wornNow } from '../frame/look.ts';
 import { here } from '../live/here.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import type { SurfaceNow } from '../live/surfaces.ts';
 import { Button } from '../parts/button.tsx';
 import { Notice } from '../parts/notice.tsx';
@@ -143,10 +144,12 @@ function Framed({ address, now, agent, isOff, isBehind, note, onTell, onRun, onL
   const actions = now.bindings.filter(({ path }) => path === null).map(({ id, label, state, ran }) => ({ id, label, state, said: ran?.said }));
   const give = useEffectEvent(() => bridge.current?.data(now.data, actions));
   const events = { onTell: useEffectEvent(onTell), onRun: useEffectEvent(onRun), onLead: useEffectEvent(onLead), onLost: useEffectEvent(onLost), onSet: useEffectEvent(onSet), onReady: useEffectEvent(onReady), onWhole: useEffectEvent(onWhole) };
+  const isOnScreen = useOnScreen();
+  const isSeen = useEffectEvent(() => isOnScreen && document.visibilityState === 'visible');
 
   useEffect(() => {
     const its = bridgeTo({
-      frame: frame.current!,
+      frame: frame.current!, isSeen,
       onReady() {
         setReady(true);
         its.look(tokensNow(frame.current!));
@@ -167,9 +170,8 @@ function Framed({ address, now, agent, isOff, isBehind, note, onTell, onRun, onL
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look, { signal: ends.signal });
     const quiet = onWorn(look);
     // A tab in the back may be put away without a word, and that is no page's fault.
-    document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? notes.write(note) : notes.drop(note)), { signal: ends.signal });
+    document.addEventListener('visibilitychange', () => (isSeen() ? notes.write(note) : notes.drop(note)), { signal: ends.signal });
     addEventListener('pagehide', () => notes.drop(note), { signal: ends.signal });
-    notes.write(note);
     return () => {
       notes.drop(note);
       ends.abort();
@@ -177,6 +179,7 @@ function Framed({ address, now, agent, isOff, isBehind, note, onTell, onRun, onL
       its.close();
     };
   }, []);
+  useEffect(() => (isOnScreen ? notes.write(note) : notes.drop(note)), [isOnScreen]);
   const known = JSON.stringify(actions);
   useEffect(() => { if (isReady) give(); }, [isReady, now.data, known]);
 

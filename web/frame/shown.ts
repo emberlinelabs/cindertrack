@@ -4,7 +4,7 @@ import type { ServerFrame } from '../../protocol/wire.ts';
 import { here } from '../live/here.ts';
 import { drop, lastNote, offer, tell } from '../list/way-back.ts';
 import { t } from '../words/words.ts';
-import type { Width } from './areas.ts';
+import { pageAt, type Width } from './areas.ts';
 import { closedOfChat, closeTab, isSame, tabsOfChat, type OpenTab } from './open-tabs.ts';
 import { addressOf, go, isTalk, placeNow, talkOf, type Place } from './place.ts';
 
@@ -38,7 +38,7 @@ function shutAt(chatId: string): number {
 
 /** Somebody has a hand in the panel, if only on the wheel, or left words there that would go with its page. */
 function isInUse(): boolean {
-  const panel = document.querySelector('.panel');
+  const panel = document.querySelector('.panel:not([hidden])');
   return panel !== null && (panel.matches(':hover') || panel.contains(document.activeElement) || [...panel.querySelectorAll('textarea')].some(({ value }) => value.trim() !== ''));
 }
 
@@ -66,13 +66,18 @@ const opened = new Map<string, () => void>();
 /** The last word on that. The ones before it lead back from pages that are gone. */
 let note = { id: 0, address: '' };
 
+/** The page the panel was left at. The address does not say it where one has come back to a chat. */
+let left: string | null = null;
+export const panelStandsAt = (place: Place | null): void => void (left = place && addressOf(place));
+const standing = (): string | null => (pageAt(placeNow()) ? addressOf(placeNow()) : left);
+
 /** An agent wants something to be seen. `agent`: how it is called; `name`: what it shows; `back`: gives the panel the page it has now, which the talk alone does not know. */
 export function hearShow({ id, chatId, what, closed }: ShowFrame, around: { width: Width; isTwo: boolean; agent: string; name: string; back(): void }): void {
   const answer = (how: 'shown' | 'offered') => here().connection.send({ type: 'shown', id, how });
   const to = placeShown(chatId, what);
   const address = addressOf(to);
   if (closed) {
-    const isOpen = addressOf(placeNow()) === address;
+    const isOpen = standing() === address;
     const putBack = opened.get(address);
     if ((isOpen && isInUse()) || !putBack) return answer('offered');
     opened.delete(address);
@@ -93,7 +98,7 @@ export function hearShow({ id, chatId, what, closed }: ShowFrame, around: { widt
     // From page to page of the panel is no step one would want to walk back.
     go(to, { replace: !isTalk(before) });
   };
-  if (addressOf(before) === address) return answer('shown');
+  if (standing() === address) return answer('shown');
   drop(note.id);
   if (!mayOpen(chatId, what, around)) {
     offer(t('frame.offeredBy', { agent, page: name }), t('frame.see'), () => go(to));
@@ -103,7 +108,7 @@ export function hearShow({ id, chatId, what, closed }: ShowFrame, around: { widt
   open();
   tell(() => t('frame.shownBy', { agent, page: name }), async () => {
     // Somebody went on from there: then that is where they want to be.
-    if (addressOf(placeNow()) !== address) return;
+    if (standing() !== address) return;
     shut(chatId);
     opened.delete(address);
     go(before, { replace: true });

@@ -1,7 +1,9 @@
 import { renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { closeLive, openLive } from '../here.ts';
 import { useLook } from '../looks.ts';
+import { OnScreen } from '../on-screen.ts';
 import { FakeSocket, openFake } from './help.ts';
 
 beforeEach(() => {
@@ -48,4 +50,22 @@ test('after a line that was lost it is said again, and all of it counts as chang
   FakeSocket.last.greets();
   expect((await said()).at(-1)!.paths).toEqual(['a']);
   expect(changed.mock.calls).toEqual([[['a']]]);
+});
+
+test('a panel that is not on the screen looks at nothing, so that the open one is told; back again it reads what it missed', async () => {
+  const [kept, open] = [vi.fn(), vi.fn()];
+  let isOnScreen = true;
+  const wrapper = ({ children }: { children: ReactNode }) => <OnScreen value={isOnScreen}>{children}</OnScreen>;
+  const one = renderHook(() => useLook(room, ['a'], kept), { wrapper });
+  isOnScreen = false;
+  one.rerender();
+  const two = renderHook(() => useLook({ projectId: 'p', chatId: 'd' }, ['b'], open));
+  expect((await said()).at(-1)).toMatchObject({ chatId: 'd', paths: ['b'] });
+  FakeSocket.last.says({ type: 'files-changed', projectId: 'p', paths: ['a', 'b'] });
+  expect([kept.mock.calls, open.mock.calls]).toEqual([[], [[['b']]]]);
+  two.unmount();
+  isOnScreen = true;
+  one.rerender();
+  expect((await said()).at(-1)).toMatchObject({ chatId: 'c', paths: ['a'] });
+  expect(kept.mock.calls).toEqual([[['a']]]);
 });

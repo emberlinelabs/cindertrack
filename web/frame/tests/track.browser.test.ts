@@ -150,7 +150,7 @@ test('the light passes behind the ring of what was asked, and what the message b
 test('the width of the talk that a person chose holds here too', { timeout: 60_000 }, async () => {
   const page = await open(chrome, '/chat/smooth', { viewport: { width: 1900, height: 900 } });
   await page.locator('.panel-here .button').click();
-  await page.waitForSelector('.app > .panel', { state: 'detached' });
+  await page.waitForSelector('.app > .panel', { state: 'hidden' });
   const widths: number[] = [];
   for (const width of ['narrow', 'normal', 'wide']) {
     await page.evaluate((one) => { document.documentElement.dataset.talkWidth = one; }, width);

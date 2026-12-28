@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FolderChanges } from '../../protocol/git.ts';
 import { useLook, type FilesOf } from '../live/looks.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { useChat, useLists } from '../live/use-store.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
 
@@ -59,12 +60,14 @@ export function useFolderChanges(of: Required<FilesOf>, { base, hideSpace = fals
 
   useLook(of, ['.git'], again);
   useEffect(() => void again(), [again, isAtWork]);
+  const isOnScreen = useOnScreen();
   useEffect(() => {
+    if (!isOnScreen) return;
     // On an installed iPhone app only this tells that somebody is back.
     const back = () => void (document.visibilityState === 'visible' && again());
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
-  }, [again]);
+  }, [again, isOnScreen]);
   const now = known.get(way);
   if (now) last.current = { of: without, answer: now };
   return { changes: now ?? (last.current?.of === without ? last.current.answer : null), error: error.current?.way === way ? error.current.error : null, again };

@@ -1,7 +1,9 @@
 import type { Extension } from '@codemirror/state';
 import type { Folder, Opened, Spot, Version } from '../../protocol/files.ts';
 import { wornNow } from '../frame/look.ts';
+import { isNameOfNext, nameBefore } from '../frame/open-tabs.ts';
 import type { FilesOf } from '../live/looks.ts';
+import { projectOfNew } from '../live/not-yet.ts';
 import { askCore, Declined, wayTo } from '../panels/ask-core.ts';
 import { t } from '../words/words.ts';
 import { createEditor, type Editor } from './editor.ts';
@@ -260,6 +262,11 @@ export function createDesk(of: FilesOf, parts: { look(path: string): Extension }
     now: () => desk,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
+      // Nobody told it what happened while nobody looked.
+      if (listeners.size === 1 && desk.tabs.length > 0) {
+        for (const { path } of desk.tabs) void renew(path);
+        readAgain([...desk.tree.folders.keys()]);
+      }
       readFolders();
       tryAgain();
       return () => listeners.delete(listener);
@@ -374,9 +381,25 @@ function textIn(opened: Opened): { text: string; version: Version } | null {
 /** The one looked at last stands last. */
 const desks = new Map<string, FilesDesk>();
 const mostDesks = 20;
-/** The same one whenever this folder is looked at again, unless many others were since and nothing in it is unsaved. */
-export function deskOf(of: FilesOf, folder: string, parts: Parameters<typeof createDesk>[1]): FilesDesk {
-  const key = `${of.projectId} ${folder}`;
+const keyOf = ({ projectId, chatId }: FilesOf, folder: string) => `${projectId} ${chatId ?? ''} ${folder}`;
+/**
+ * The same one whenever this chat looks at this folder again, unless many others were since and nothing in it is unsaved. Each chat has its own, also in one folder:
+ * what is opened beside one changes nothing beside another. `isGone`: whether a chat was deleted. Its unsaved words go to the next chat that opens the folder.
+ */
+export function deskOf(of: FilesOf, folder: string, { isGone = () => false, ...parts }: Parameters<typeof createDesk>[1] & { isGone?: (chatId: string) => boolean }): FilesDesk {
+  const own = keyOf(of, folder);
+  if (of.chatId && projectOfNew(of.chatId) !== null) isNameOfNext(of.chatId);
+  const before = keyOf({ ...of, chatId: (of.chatId && nameBefore(of.chatId)) ?? of.chatId }, folder);
+  const orphan = [...desks.keys()].find((one) => {
+    const { of: its, isSafe } = desks.get(one)!;
+    return its.projectId === of.projectId && one === keyOf(its, folder) && its.chatId !== undefined && isGone(its.chatId) && !isSafe();
+  });
+  const key = desks.has(own) ? own : desks.has(before) ? before : (orphan ?? own);
+  if (orphan !== undefined && orphan !== key) {
+    // Nobody can come back to those words, and there is no room for them here: then they belong on the disk.
+    desks.get(orphan)!.askFor(of);
+    desks.get(orphan)!.saveAll();
+  }
   const there = desks.get(key) ?? createDesk(of, parts);
   there.askFor(of);
   desks.delete(key);
@@ -386,7 +409,7 @@ export function deskOf(of: FilesOf, folder: string, parts: Parameters<typeof cre
     desk.end();
     desks.delete(other);
   }
-  desks.set(key, there);
+  desks.set(own, there);
   return there;
 }
 /** Whether a text would be lost if the page of the browser went now. */

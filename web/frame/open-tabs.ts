@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import type { PanelView } from './place.ts';
+import { pageAt, type PanelWish } from './areas.ts';
+import { placeNow, type PanelView, type Place } from './place.ts';
+import { projectOfNew } from '../live/not-yet.ts';
 
 /** A page of the panel that was opened with "+", beside those that are always there. */
 export interface OpenTab { view: PanelView; path?: string }
@@ -10,7 +12,7 @@ const mostChats = 100;
 const mostClosed = 20;
 
 /** On this device, for each chat; those that were changed last. */
-function listsOf<T extends OpenTab>(storedAs: string) {
+function listsOf<T>(storedAs: string) {
   const none: T[] = [];
   const listeners = new Set<() => void>();
   let all: [chatId: string, tabs: T[]][] | undefined;
@@ -46,6 +48,31 @@ const open = listsOf<OpenTab>('cindertrack.open-tabs');
 const closed = listsOf<ClosedTab>('cindertrack.closed-tabs');
 export const tabsOfChat = open.of;
 export const useOpenTabs = open.use;
+
+/** Where the panel of a chat was left: whether it is open, and at which page. A list of one; none: nobody was at that chat on this device. */
+const panels = listsOf<PanelWish>('cindertrack.panels');
+export const panelOf = (chatId: string): PanelWish | undefined => panels.of(chatId)[0];
+export const usePanelOf = (chatId: string): PanelWish | undefined => panels.use(chatId)[0];
+export const keepPanel = (chatId: string, wish: PanelWish): void => panels.keep(chatId, [wish]);
+/** For a chat that is not looked at now: this page stands there when one comes back. */
+export function turnPanel(chatId: string, to: Place): void {
+  const page = pageAt(to);
+  if (page) keepPanel(chatId, { open: true, ...panelOf(chatId), path: undefined, under: undefined, ...page });
+}
+const begunAs = new Map<string, string>();
+/** What a chat was called before it was there. */
+export const nameBefore = (chatId: string): string | undefined => begunAs.get(chatId);
+/** Another chat is on its way under that name: what stands beside it now is its own. */
+export const isNameOfNext = (name: string): void => begunAs.forEach((its, chatId) => { if (its === name) begunAs.delete(chatId); });
+/** A chat that was begun beside an open panel goes on with that panel. */
+export function takePanelAlong(chatId: string): void {
+  const place = placeNow();
+  if (!('chatId' in place) || projectOfNew(place.chatId) === null) return;
+  begunAs.set(chatId, place.chatId);
+  const left = panelOf(place.chatId);
+  if (left) keepPanel(chatId, left);
+}
+
 /** The one closed last first. */
 export const closedOfChat = closed.of;
 export const useClosedTabs = closed.use;

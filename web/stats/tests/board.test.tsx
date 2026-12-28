@@ -11,7 +11,7 @@ import { changeOf, curveOf, topOf } from '../board/measures.ts';
 import { OverTime } from '../board/over-time.tsx';
 
 const page = world();
-beforeEach(() => { keep('stats of', undefined); keep('stats over time', undefined); });
+beforeEach(() => { keep('stats of c', undefined); keep('stats over time ', undefined); });
 const [minute, hour] = [60_000, 3_600_000];
 const sum = (more: Partial<Sum> = {}): Sum => ({ turns: 1, time: hour, input: 1000, cacheRead: 0, cacheWritten: 0, output: 100, share: 0.01, price: 2, unpriced: 0, byKey: null, warm: 0, cold: 0, lost: { tokens: 0, share: null, price: null }, ...more });
 

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { SurfaceLine } from '../../protocol/surfaces.ts';
 import type { Shown } from '../chat/chat-place.tsx';
 import { Viewer } from '../chat/viewer.tsx';
+import { useTurn } from '../frame/in-focus.ts';
 import { useKey } from '../frame/keys.ts';
 import { back, go, goUp } from '../frame/place.ts';
 import { act } from '../live/act.ts';
@@ -58,6 +59,7 @@ function Framed({ surfaceId, line, now, where, onLeave, onFold }: { surfaceId: s
   const [said, setSaid] = useState<string | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [picture, setPicture] = useState<Shown | null>(null);
+  const turn = useTurn(line?.chatId ?? '');
   const folder = useFolderOf(line);
   const agent = agentOf(line?.madeBy ?? '');
   const isClosed = line !== undefined && line.closedAt !== null;
@@ -83,7 +85,7 @@ function Framed({ surfaceId, line, now, where, onLeave, onFold }: { surfaceId: s
     try {
       await act({ type: 'surface-run', surfaceId, bindingId });
       const its = here().store.surfaces.now(surfaceId)?.bindings.find(({ id }) => id === bindingId);
-      if (its?.does.type === 'open-file' && its.state !== 'failed' && line?.chatId) go({ view: 'files', chatId: line.chatId, path: its.does.path });
+      if (its?.does.type === 'open-file' && its.state !== 'failed' && line?.chatId) turn({ view: 'files', chatId: line.chatId, path: its.does.path }, {});
     } catch (error) {
       setTrouble(reason(error as Error));
     }

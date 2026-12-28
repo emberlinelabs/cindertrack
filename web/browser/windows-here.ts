@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DownloadLine, RefusedHost, ToScreen, WindowLine } from '../../protocol/browser.ts';
 import { useKept } from '../frame/kept.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import type { LinkState } from '../shells/link.ts';
 import { openScreen, type Screen } from './screen.ts';
 
@@ -31,6 +32,16 @@ export interface WindowsHere {
 
 /** What only the agent has to hear, or what stands on the page as a thing of its own. */
 const isElsewhere = new Set<Said['code']>(['taken', 'given', 'allowed', 'download', 'opened']);
+
+/** No pictures for a panel nobody sees. */
+export function useRest(screen: Screen | null): void {
+  const isOnScreen = useOnScreen();
+  useEffect(() => {
+    if (isOnScreen || !screen) return;
+    screen.rest(true);
+    return () => screen.rest(false);
+  }, [screen, isOnScreen]);
+}
 
 /** The windows of a chat, and which one is looked at. Costs the core nothing as long as there is none. */
 export function useWindows(chatId: string): WindowsHere {
@@ -66,6 +77,7 @@ export function useWindows(chatId: string): WindowsHere {
     };
   }, [chatId]);
 
+  useRest(screen);
   const shownId = shown?.id ?? null;
   useEffect(() => {
     screen?.look(shownId);

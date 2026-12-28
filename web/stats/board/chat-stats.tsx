@@ -32,18 +32,18 @@ const minute = 60_000;
 
 /** The page of the panel: what the open chat has used, or its project. */
 export function ChatStats({ chatId }: { chatId: string }) {
-  const [of, setOf] = useKept<'chat' | 'project'>('stats of', 'chat');
+  const [of, setOf] = useKept<'chat' | 'project'>(`stats of ${chatId}`, 'chat');
   const projectId = useChat(chatId)?.projectId;
   const which = <Choice name={t('stats.of')} value={of} options={(['chat', 'project'] as const).map((value) => ({ value, label: t(value === 'chat' ? 'stats.thisChat' : 'stats.thisProject') }))} onChange={setOf} />;
-  return <Panel tab="stats"><div className="stats stats-beside">{of === 'project' && projectId ? <OfProject projectId={projectId} which={which} /> : <OfChat chatId={chatId} which={which} />}</div></Panel>;
+  return <Panel tab="stats"><div className="stats stats-beside">{of === 'project' && projectId ? <OfProject projectId={projectId} chatId={chatId} which={which} /> : <OfChat chatId={chatId} which={which} />}</div></Panel>;
 }
 
 function Failed({ why, again }: { why: Error; again: () => void }) {
   return <Notice level="trouble" answers={<Button label={t('state.tryAgain')} onPress={again} />}>{t('stats.failed', { why: why.message })}</Notice>;
 }
 
-function OfProject({ projectId, which }: { projectId: string; which: ReactNode }) {
-  const [wish, setWish] = useKept<Wish>('stats beside wish', { unit: 'month', back: 0 });
+function OfProject({ projectId, chatId, which }: { projectId: string; chatId: string; which: ReactNode }) {
+  const [wish, setWish] = useKept<Wish>(`stats beside wish ${chatId}`, { unit: 'month', back: 0 });
   const [typed, setTyped] = useState('');
   const find = useDeferredValue(typed.trim());
   const now = useClock((at) => Math.floor(at / minute)) * minute;
@@ -60,7 +60,7 @@ function OfProject({ projectId, which }: { projectId: string; which: ReactNode }
       {error && <Failed why={error} again={again} />}
       {!value ? !error && <p className="stats-note">{t('stats.loading')}</p>
         : value.total.turns === 0 ? <p className="stats-note">{t('stats.none', { when })}</p>
-        : <Board stats={value} unit={wish.unit} period={period} query={query} now={now} typed={typed} onType={setTyped} />}
+        : <Board chatId={chatId} stats={value} unit={wish.unit} period={period} query={query} now={now} typed={typed} onType={setTyped} />}
     </>
   );
 }

@@ -6,6 +6,7 @@ import { answerTrust } from '../chat/trust.ts';
 import { openFile } from '../frame/open-file.ts';
 import { go } from '../frame/place.ts';
 import type { FilesOf } from '../live/looks.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
 import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
@@ -29,7 +30,9 @@ export function useDevServers({ projectId, chatId }: Required<FilesOf>): OwnServ
   const way = wayTo({ projectId, chatId }, 'servers');
   // Its terminal may be ended or typed into elsewhere.
   const terminals = useShells(projectId)?.filter((one) => one.projectId === projectId).map(({ id, state, program }) => `${id} ${state} ${program}`).join();
+  const isOnScreen = useOnScreen();
   useEffect(() => {
+    if (!isOnScreen) return;
     let isMeant = true;
     const look = () => void askCore<Answer>(way).then((said) => isMeant && setFound(said), () => isMeant && setFound((now) => now ?? { servers: [], wrong: [] }));
     look();
@@ -40,7 +43,7 @@ export function useDevServers({ projectId, chatId }: Required<FilesOf>): OwnServ
       isMeant = false;
       document.removeEventListener('visibilitychange', back);
     };
-  }, [way, terminals]);
+  }, [way, terminals, isOnScreen]);
   useEffect(() => {
     if (!found?.servers.some(({ state }) => state === 'starting')) return;
     const timer = setTimeout(() => void askCore<Answer>(way).then(setFound, () => setFound({ ...found })), looksEvery);

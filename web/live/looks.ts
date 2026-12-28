@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { ClientFrame, ServerFrame } from '../../protocol/wire.ts';
 import { here } from './here.ts';
+import { useOnScreen } from './on-screen.ts';
 import { chatThere } from './not-yet.ts';
 
 /** Whose files: a project's, or with a chat those of the folder it works in. */
@@ -69,13 +70,22 @@ export function createLooks(send: (frame: ClientFrame) => void) {
   };
 }
 
-/** Looks at these as long as the component stands. */
+/** Looks at these as long as the component stands and is on the screen. */
 export function useLook({ projectId, chatId }: FilesOf, paths: string[], changed: (paths: string[]) => void): void {
   const { looks } = here();
   const tell = useEffectEvent(changed);
   // No path holds a zero byte.
   const all = paths.length > 0 ? paths.join('\0') : null;
+  const isOnScreen = useOnScreen();
+  const wasAway = useRef(false);
   useEffect(() => {
-    if (all !== null) return looks.look({ projectId, chatId, paths: all.split('\0'), changed: (some) => tell(some) });
-  }, [looks, projectId, chatId, all]);
+    if (!isOnScreen) wasAway.current = true;
+    if (all === null || !isOnScreen) return;
+    const its = all.split('\0');
+    const end = looks.look({ projectId, chatId, paths: its, changed: (some) => tell(some) });
+    // Nobody told of what happened meanwhile.
+    if (wasAway.current) tell(its);
+    wasAway.current = false;
+    return end;
+  }, [looks, projectId, chatId, all, isOnScreen]);
 }

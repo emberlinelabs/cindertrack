@@ -24,8 +24,9 @@ export function openScreen(where: string, { hasWindows = true, ...parts }: { hea
   let resting: ReturnType<typeof setTimeout> | undefined;
 
   let owes = false;
+  let isResting = false;
 
-  const isSeen = () => document.visibilityState === 'visible';
+  const isSeen = () => !isResting && document.visibilityState === 'visible';
   const say = (words: FromScreen) => line.say(JSON.stringify(words));
   /** Nothing is filmed for a page nobody sees: neither does it look, nor does it ask for the next picture. A simulator knows only the latter. */
   const look = () => {
@@ -80,6 +81,11 @@ export function openScreen(where: string, { hasWindows = true, ...parts }: { hea
       size = next;
       clearTimeout(resting);
       resting = setTimeout(() => window !== null && isSeen() && say({ type: 'size', ...next }), isFirst ? 0 : rest);
+    },
+    /** It stands in a panel that is not on the screen now. */
+    rest(is: boolean): void {
+      isResting = is;
+      look();
     },
     close(): void {
       clearTimeout(resting);

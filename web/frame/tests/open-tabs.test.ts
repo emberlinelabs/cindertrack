@@ -19,6 +19,17 @@ test('what was opened is remembered for each chat, also by a new page', async ()
   expect(tabsOfChat('c1')).toBe(tabsOfChat('c1'));
 });
 
+test('where the panel of a chat was left is remembered for each chat, also by a new page', async () => {
+  const { keepPanel } = await load();
+  keepPanel('c1', { open: true, tab: 'terminal', path: 'chat', under: { open: false, tab: 'changes' } });
+  keepPanel('c2', { open: false, tab: 'files' });
+  vi.resetModules();
+  const { panelOf, turnPanel } = await load();
+  expect([panelOf('c1')?.path, panelOf('c2'), panelOf('c3')]).toEqual(['chat', { open: false, tab: 'files' }, undefined]);
+  turnPanel('c1', { view: 'files', chatId: 'c1' });
+  expect(panelOf('c1')).toEqual({ open: true, tab: 'files' });
+});
+
 test('a store that is broken is an empty one', async () => {
   localStorage.setItem('cindertrack.open-tabs', '{"c1":');
   expect((await load()).tabsOfChat('c1')).toEqual([]);

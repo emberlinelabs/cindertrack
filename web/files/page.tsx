@@ -9,11 +9,13 @@ import { useKept } from '../frame/kept.ts';
 import { isOnComputer } from '../frame/open-file.ts';
 import { useOpenIn } from '../frame/open-in.ts';
 import { Panel } from '../frame/panel-area.tsx';
-import { go } from '../frame/place.ts';
+import { go, isTalk, placeNow } from '../frame/place.ts';
 import { tell } from '../list/way-back.ts';
 import { useGuest } from '../live/guest.ts';
+import { here } from '../live/here.ts';
 import { forBrowser } from '../live/key.ts';
 import { useLook, type FilesOf } from '../live/looks.ts';
+import { projectOfNew } from '../live/not-yet.ts';
 import { useWorkplace } from '../live/use-store.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
 import { About, Head, Nothing, Open } from '../panels/head.tsx';
@@ -54,7 +56,7 @@ document.addEventListener('visibilitychange', () => {
 
 /** Who hears that something was selected in an editor, or the cursor went elsewhere: what is on the page. The editors live longer than it. */
 const hearers = new Set<() => void>();
-const parts = { look: () => editorLook(() => hearers.forEach((hear) => hear())) };
+const parts = { look: () => editorLook(() => hearers.forEach((hear) => hear())), isGone: (chatId: string) => projectOfNew(chatId) === null && !here().store.chat(chatId) && here().store.isAbsent(chatId) };
 const hearSelected = (hear: () => void) => {
   hearers.add(hear);
   return () => void hearers.delete(hear);
@@ -65,7 +67,7 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
   const desk = deskOf(of, folder, parts);
   const { tree, tabs, shown } = useSyncExternalStore(desk.subscribe, desk.now);
   const tab = tabs.find((one) => one.path === shown);
-  const [isFinding, setFinding] = useKept(`files finding ${projectId}`, false);
+  const [isFinding, setFinding] = useKept(`files finding ${chatId}`, false);
   const [isTreeSeen, setTreeSeen] = useDevice('files-tree', true);
   const [naming, setNaming] = useState<Naming | null>(null);
   const [asked, setAsked] = useState<{ path: string; files: string } | null>(null);
@@ -77,7 +79,8 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
 
   useLook(of, useMemo(() => [...seen(tree), ...tabs.map((one) => one.path)], [tree, tabs]), desk.changed);
   useEffect(() => {
-    if (path === undefined) return;
+    // No link led here: the chat was come back to, and it knows better which file was looked at last.
+    if (path === undefined || (isTalk(placeNow()) && desk.now().shown !== null)) return;
     const over = new AbortController();
     askCore<{ path: string; kind: string; line: number | null; column: number | null }>(wayTo(of, 'files/point', { text: path }), { signal: over.signal }).then(
       ({ path: found, kind, line, column }) => {

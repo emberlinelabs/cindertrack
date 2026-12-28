@@ -128,7 +128,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
 
   // What was looked at is done with, and folds.
   const seen = useSeen(scopeKey);
-  const [folds, setFolds] = useKept<Record<string, boolean>>(`changes folds ${scopeKey}`, {});
+  const [folds, setFolds] = useKept<Record<string, boolean>>(`changes folds ${chatId} ${scopeKey}`, {});
   const isFolded = useCallback((file: OneFile) => folds[file.path] ?? (seen[file.path] === file.mark || isLong(file)), [folds, seen]);
   const fold = (file: string, is: boolean) => setFolds({ ...folds, [file]: is });
   const mark = (file: OneFile) => {

@@ -21,6 +21,7 @@ export function lineTo<Tell = ShellTell>(where: string, parts: { opened(socket: 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let opening: ReturnType<typeof setTimeout> | undefined;
   let isDone = false;
+  let isResting = false;
 
   function connect(): void {
     clearTimeout(timer);
@@ -42,10 +43,10 @@ export function lineTo<Tell = ShellTell>(where: string, parts: { opened(socket: 
       parts.heard(JSON.parse(data));
     });
     mine.addEventListener('close', async ({ code, reason }) => {
-      if (isDone) return;
+      if (isDone || isResting) return;
       // Turned away, but only because the core has begun anew, or nobody could say: then another line may be let in.
       const isOver = (isFinal(code) || reason === 'gone') && !(code === 4401 && (await isStale(used).catch(() => true)));
-      if (isDone || mine !== socket) return;
+      if (isDone || isResting || mine !== socket) return;
       isDone = isOver;
       parts.away(isDone);
       if (isDone) return stopWatching();
@@ -65,6 +66,16 @@ export function lineTo<Tell = ShellTell>(where: string, parts: { opened(socket: 
 
   return {
     say: (data: string | Uint8Array<ArrayBuffer>): void => void (socket.readyState === WebSocket.OPEN && socket.send(data)),
+    /** Nobody looks for a while: the line is let go, and then taken up again. */
+    rest(is: boolean): void {
+      if (isDone || is === isResting) return;
+      isResting = is;
+      if (!is) return connect();
+      clearTimeout(timer);
+      clearTimeout(opening);
+      timer = undefined;
+      socket.close();
+    },
     close(): void {
       isDone = true;
       clearTimeout(timer);
@@ -90,6 +101,7 @@ export function linkTo(id: string, parts: { hear(tell: ShellTell): void; /** `at
   let early: Uint8Array<ArrayBuffer>[] = [];
   let until = Infinity;
   let late: ReturnType<typeof setTimeout> | undefined;
+  let isOver = false;
 
   function keepFor(time: number): void {
     if (clock() + time >= until) return;
@@ -126,9 +138,10 @@ export function linkTo(id: string, parts: { hear(tell: ShellTell): void; /** `at
       place!.at += bytes.length;
       parts.print(bytes, place!.at);
     },
-    away(isOver) {
+    away(isForGood) {
       isLive = false;
-      if (!isOver) return keepFor(breakWithin);
+      if (!isForGood) return keepFor(breakWithin);
+      isOver = true;
       clearTimeout(late);
       parts.state('refused');
     },
@@ -146,7 +159,18 @@ export function linkTo(id: string, parts: { hear(tell: ShellTell): void; /** `at
     },
     /** Words are not kept while the line is away. */
     say: (ask: ShellAsk): void => void (isLive && line.say(JSON.stringify(ask))),
+    /** Nobody sees this window: it leads no size and has read nothing. What was printed meanwhile comes when it is seen again. */
+    rest(is: boolean): void {
+      if (isOver) return;
+      isLive = false;
+      clearTimeout(late);
+      early = [];
+      until = is ? -Infinity : Infinity;
+      if (!is) keepFor(firstJoinWithin);
+      line.rest(is);
+    },
     close(): void {
+      isOver = true;
       clearTimeout(late);
       line.close();
     },

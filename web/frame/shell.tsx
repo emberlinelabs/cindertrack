@@ -12,7 +12,7 @@ import { AwayNotice, MachineNotice } from '../start/away.tsx';
 import { NewChat } from '../start/new-chat.tsx';
 import { NoChat } from '../start/no-chat.tsx';
 import { t } from '../words/words.ts';
-import { areasOf, type PanelWish } from './areas.ts';
+import { areasOf, chatOf, pageAt, pageLeft, placeOfPage, type PanelWish } from './areas.ts';
 import { BrandHome } from './brand.tsx';
 import { ChatHead } from './chat-head.tsx';
 import { tellFailed } from '../list/way-back.ts';
@@ -24,12 +24,13 @@ import { InFocus, useInFocus } from './in-focus.ts';
 import { watchKeyboard } from './keyboard.ts';
 import { useKey } from './keys.ts';
 import { ListArea, PlacesBar } from './list-area.tsx';
-import { PanelArea } from './panel-area.tsx';
+import { keepPanel, usePanelOf } from './open-tabs.ts';
+import { Panels } from './panel-area.tsx';
 import { fetchAhead, Piece } from './pieces.tsx';
 import { openLink } from './open-file.ts';
 import { KeysSheet } from './keys-sheet.tsx';
-import { hearShow, shut, type ShowFrame } from './shown.ts';
-import { closeOne, focusOn, go, goBack, goUp, isTalk, settingsPage, takeLinks, talkOf, useBoth, usePlace, type Place } from './place.ts';
+import { hearShow, panelStandsAt, shut, type ShowFrame } from './shown.ts';
+import { cameBackFrom, closeOne, focusOn, go, goBack, goUp, isTalk, settingsPage, standsAt, takeLinks, talkOf, useBoth, usePlace, type Place } from './place.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { keepApp } from '../rings/rings.ts';
 import { OthersWait, WaitsLine } from './waits-line.tsx';
@@ -144,7 +145,7 @@ export function Shell() {
   const width = two && ownWidth === 'wide' ? 'narrow' : ownWidth;
   const layout = useLayout();
   const app = useRef<HTMLDivElement>(null);
-  const { chats, goals } = useLists();
+  const { chats, goals, surfaces } = useLists();
   const titleOf = (id: string) => chats.find((one) => one.id === id)?.title ?? '';
   const hasGoals = (id: string) => goals.some(({ leadChatId }) => leadChatId === id) || chats.some((one) => one.id === id && one.ownGoal);
   const goal = useGoal(place.view === 'goal' ? place.goalId : '');
@@ -152,23 +153,43 @@ export function Shell() {
   const [ownList, setOwnList] = useDevice<number | null>('width-of-list', null);
   const [ownPanel, setOwnPanel] = useDevice<number | null>('width-of-panel', null);
   const [isFolded, setFolded] = useDevice('list-folded', false);
-  const [wish, setWish] = useDevice<PanelWish>('panel', { open: true, tab: tabsOf[layout][0]! });
-  const [isWide, setWide] = useState(false);
+  /** For a chat nobody was at yet on this device; every other one has its panel as it was left. */
+  const [first, setFirst] = useDevice<PanelWish>('panel', { open: true, tab: tabsOf[layout][0]! });
 
   useEffect(() => takeLinks((to) => (to.view === 'files' ? void openLink(to) : go(to))), []);
   useEffect(watchKeyboard, []);
   // The list stands: a chat that is opened next is to be there at once, and so are the menus and what the finder finds, also without a line.
   useEffect(() => void fetchAhead().then(keepApp).catch(() => {}), []);
 
-  const { chatId, tab, front } = areasOf(place, { width, layout, wish, goalChatId: goal?.leadChatId ?? null, surfaceChatId: surface?.chatId ?? null, hasGoals });
+  const [goalChatId, surfaceChatId] = [goal?.leadChatId ?? null, surface?.chatId ?? null];
+  const ofChat = chatOf(place, goalChatId, surfaceChatId);
+  const kept = usePanelOf(ofChat ?? '');
+  const isBack = isTalk(place) && cameBackFrom() === ofChat;
+  // A screen of an agent can be gone since.
+  const isGone = kept?.tab === 'surface' && chats.length > 0 && !surfaces.some(({ id }) => id === kept.path);
+  const wish = (isGone ? kept.under : isBack ? (kept?.under ?? kept) : kept) ?? first;
+  const setWish = (next: PanelWish) => {
+    if (ofChat) keepPanel(ofChat, next);
+    setFirst({ open: width === 'wide' ? next.open : first.open, tab: tabsOf[layout].some((one) => one === next.tab) ? next.tab : first.tab });
+  };
+  const { chatId, tab, beside, front } = areasOf(place, { width, layout, wish, goalChatId, surfaceChatId, hasGoals });
   /** The tools of a project beside a chat that is not there yet. */
   const newIn = chatId === null ? null : projectOfNew(chatId);
   const isDrawer = width === 'narrow' && tab !== null;
-  const isPanelWide = isWide && tab !== null && width === 'wide';
-  // The page of the panel one was at stands there again in the next chat.
+  const isPanelWide = wish.wide === true && tab !== null && width === 'wide';
   useEffect(() => {
-    if (tab && tab !== 'surface' && tab !== wish.tab && tabsOf[layout].includes(tab)) setWish({ ...wish, tab });
-  }, [tab, wish, layout, setWish]);
+    panelStandsAt(beside);
+    if (!chatId) return;
+    standsAt(chatId);
+    const { under, ...now } = wish;
+    const seen = width === 'wide' ? { open: true } : width === 'narrow' ? { drawer: true as const } : {};
+    const next: PanelWish = tab && beside === place ? { ...now, ...seen, path: undefined, ...pageAt(place)!, under: under ?? now } : now;
+    if (JSON.stringify(next) !== JSON.stringify(kept)) keepPanel(chatId, next);
+  });
+  // A chat nobody was at yet begins with the page one was at last.
+  useEffect(() => {
+    if (tab && tab !== 'surface' && tab !== first.tab && tabsOf[layout].includes(tab)) setFirst({ ...first, tab });
+  }, [tab, first, layout, setFirst]);
 
   useEffect(() => { if (two && chatId) here().connection.show(chatId); }, [two, chatId]);
 
@@ -187,23 +208,22 @@ export function Shell() {
   // On a phone another area has come to the front: what the keyboard and a screen reader stood at is hidden now.
   const lastFront = useRef(front);
   useEffect(() => {
-    if (lastFront.current !== front && width === 'phone') app.current!.querySelector<HTMLElement>(`:scope > .${front}`)?.focus({ preventScroll: true });
+    if (lastFront.current !== front && width === 'phone') app.current!.querySelector<HTMLElement>(`:scope > .${front}:not([hidden])`)?.focus({ preventScroll: true });
     lastFront.current = front;
   }, [front, width]);
 
   const closePanel = () => {
-    setWide(false);
     if (chatId) shut(chatId);
-    if (width === 'wide') setWish({ ...wish, open: false });
+    setWish({ ...wish, ...(width === 'wide' && { open: false, wide: undefined }), drawer: undefined, under: undefined });
     if (chatId && !isTalk(place)) goUp(talkOf(chatId));
   };
   const openPanel = () => {
     if (chatId) shut(chatId, false);
-    const to = tabsOf[layout].includes(wish.tab) ? wish.tab : tabsOf[layout][0]!;
+    const to = pageLeft(wish, layout);
     const isKept = width === 'wide' && isTalk(place);
     if (isKept) setWish({ ...wish, open: true });
     // Without a goal that page stays shut by itself; who presses sees what will stand there.
-    if (!isKept || (to === 'goals' && !hasGoals(chatId!))) go({ view: to, chatId: chatId! });
+    if (!isKept || (to.tab === 'goals' && !hasGoals(chatId!))) go(placeOfPage(to, chatId!));
   };
   const panel = chatId && width !== 'phone' ? { isOpen: tab !== null, toggle: tab ? closePanel : openPanel } : null;
   const above = upOf(place, chatId);
@@ -213,7 +233,7 @@ export function Shell() {
   const isOnTrack = hasTrack[layout] && chatId !== null && newIn === null && !two && chats.length > 0 && (front === 'talk' || place.view === 'goals' || place.view === 'goal' || width !== 'phone');
   const isSettings = place.view === 'settings';
   const leads = chatId !== null && (isDrawer || place.view === 'goal' || place.view === 'helper') && !(place.view === 'surface' && place.full);
-  useWays(chatId, place.view === 'goal' ? place.goalId : null, isSettings ? () => goBack({ view: 'list' }) : leads ? () => step(place.view === 'helper' ? above! : talkOf(chatId)) : null);
+  useWays(chatId, place.view === 'goal' ? place.goalId : null, isSettings ? () => goBack({ view: 'list' }) : leads && isDrawer ? closePanel : leads ? () => step(place.view === 'helper' ? above! : talkOf(chatId)) : null);
 
   const [, setFinding] = useFinding();
   const [, setFindsSecond] = useFindsSecond();
@@ -251,7 +271,7 @@ export function Shell() {
         )}
         {!isFolded && <Edge name={t('frame.widthOfList')} area="list" app={app} onWidth={setOwnList} />}
         {isDrawer && <button type="button" className="veil" aria-label={t('frame.closePanel')} onClick={closePanel} />}
-        {tab && chatId && <PanelArea place={place} chatId={chatId} tab={tab} width={width} isWide={isPanelWide} onWide={setWide} onClose={closePanel} />}
+        <Panels chatId={chatId} tab={tab} place={beside} width={width} isWide={isPanelWide} onWide={(isWide) => setWish({ ...wish, wide: isWide || undefined })} onClose={closePanel} />
         {tab && width === 'wide' && !isPanelWide && <Edge name={t('frame.widthOfPanel')} area="panel" app={app} onWidth={setOwnPanel} />}
         {place.view === 'surface' && !chatId && <Piece is="SurfaceView" surfaceId={place.surfaceId} in="full" />}
         {bar && width === 'phone' && <PlacesBar at={bar} />}

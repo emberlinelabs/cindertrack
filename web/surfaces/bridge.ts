@@ -5,6 +5,8 @@ import { isFields } from './values.ts';
  * The other side of it is in `core/surfaces/page.ts`. Nothing the page says about itself is believed.
  */
 export interface Bridged {
+  /** A page nobody sees is hardly ever given time. */
+  isSeen(): boolean;
   frame: HTMLIFrameElement;
   /** The page listens: it may be given its data and our colours. */
   onReady(): void;
@@ -33,7 +35,7 @@ const longestAddress = 8000;
 /** For so long after a press a browser says that somebody has pressed. */
 const pressLasts = 5000;
 
-export function bridgeTo({ frame, onReady, onSet, onTell, onRun, onLead, onLost, onBeat, onAnswer }: Bridged) {
+export function bridgeTo({ frame, isSeen, onReady, onSet, onTell, onRun, onLead, onLost, onBeat, onAnswer }: Bridged) {
   const ends = new AbortController();
   const { signal } = ends;
   let silent = 0;
@@ -105,8 +107,8 @@ export function bridgeTo({ frame, onReady, onSet, onTell, onRun, onLead, onLost,
 
   const heart = setInterval(() => {
     messages = 0;
-    // A page in the back is hardly ever given time, and that is not its fault.
-    if (document.visibilityState !== 'visible') return;
+    // That is not its fault.
+    if (!isSeen()) return;
     if (silent >= (isReady ? mostSilent : mostOpening)) return lost('stopped');
     silent++;
     onBeat();

@@ -315,7 +315,10 @@ test('on a phone, in WebKit: the bar at the thumb, a finger presses and scrolls,
     await tap(300, 400);
     await its.waitForFunction(() => document.body.hasAttribute('data-touched'));
 
+    const high = await its.evaluate(() => innerHeight);
     await page.getByRole('button', { name: 'Point at something on the page to put it into the chat' }).tap();
+    // The picture is lower at once, the page a moment later: until then a finger points beside what stands there.
+    await its.waitForFunction((before) => innerHeight < before, high);
     await its.evaluate(() => document.getElementById('buy')!.scrollIntoView({ block: 'center' }));
     const top = await its.evaluate(() => document.getElementById('buy')!.getBoundingClientRect().top);
     await tap(100, top + 20);
@@ -351,7 +354,9 @@ test('a pressed link to an HTML file shows the page in one window; one that is g
     await press('./a b.html');
     await isDone();
     await isGreen(page);
-    const lines = await browser.lines('chatwithhtml');
+    let lines = await browser.lines('chatwithhtml');
+    // It is loaded anew, and has no name for a moment.
+    while (lines[0]?.title === '') lines = await browser.lines('chatwithhtml');
     assert.deepEqual(lines.map(({ title }) => title), ['Second']);
     assert.match(lines[0]!.address, /^file:\/\/\/.*\/work\/a%20b\.html$/);
     await page.getByRole('button', { name: 'Page size, windows, permissions', exact: true }).click();

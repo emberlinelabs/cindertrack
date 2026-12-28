@@ -161,4 +161,4 @@ Take the first kind that would have gone red:
 
 **A shape.** Its name at the end of `ShapeSchema` (`protocol/services.ts`) · its sheet in `web/shapes/`, called as it is on the screen · its line in the table of [DESIGN.md](DESIGN.md#shapes) · its line in `web/frame/shape-sheets.ts` · how it is called in `web/settings/shapes.tsx` · its colours as a palette of the same name: `PaletteSchema`, `web/styles/shape-palettes.css`, which comes only when one of them is worn, `web/settings/palettes.tsx` · looked at in all three layouts, by day and by night, in its own colours and in ours.
 
-**A page of the panel.** Its name in `web/frame/place.ts` · its piece in `web/frame/pieces.tsx` · the word `frame.<name>`.
+**A page of the panel.** Its name in `web/frame/place.ts` · its piece in `web/frame/pieces.tsx` · the word `frame.<name>` · what it keeps goes by the chat · it stays while another chat is open: what it looks at or films rests while `useOnScreen` is false, and it turns to another page with `useTurn`.

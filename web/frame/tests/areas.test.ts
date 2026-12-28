@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { areasOf } from '../areas.ts';
+import { areasOf, pageAt, type PanelWish } from '../areas.ts';
 
 const wish = { open: true, tab: 'files' } as const;
 const hasGoals = () => true;
@@ -33,8 +33,24 @@ test('a goal opens in the talk, in the panel, or as a page of its own on a phone
 
 test('a screen of an agent stands in the panel beside its chat; one without a chat has the window to itself', () => {
   const screen = { view: 'surface', surfaceId: 's1' } as const;
-  for (const width of ['wide', 'narrow', 'phone'] as const) expect(areasOf(screen, { width, layout: 'inline', wish: { open: false, tab: 'files' }, goalChatId: null, surfaceChatId: 'c3', hasGoals })).toEqual({ chatId: 'c3', tab: 'surface', front: 'panel' });
-  expect(areasOf(screen, { width: 'wide', layout: 'inline', wish, goalChatId: null, hasGoals })).toEqual({ chatId: null, tab: null, front: 'talk' });
+  for (const width of ['wide', 'narrow', 'phone'] as const) expect(areasOf(screen, { width, layout: 'inline', wish: { open: false, tab: 'files' }, goalChatId: null, surfaceChatId: 'c3', hasGoals })).toEqual({ chatId: 'c3', tab: 'surface', beside: screen, front: 'panel' });
+  expect(areasOf(screen, { width: 'wide', layout: 'inline', wish, goalChatId: null, hasGoals })).toEqual({ chatId: null, tab: null, beside: null, front: 'talk' });
+});
+
+test('beside the talk stands the very page a chat was left at, and an address goes before it', () => {
+  const beside = (place: Parameters<typeof areasOf>[0], tab: PanelWish['tab'], path?: string, layout: 'inline' | 'beside' = 'inline') =>
+    areasOf(place, { width: 'wide', layout, wish: { open: true, tab, ...(path && { path }) }, goalChatId: 'c1', hasGoals }).beside;
+  expect(beside(chat, 'terminal', 'chat')).toEqual({ view: 'terminal', chatId: 'c1', path: 'chat' });
+  expect(beside(chat, 'browser')).toEqual({ view: 'browser', chatId: 'c1' });
+  expect(beside(chat, 'surface', 's1')).toEqual({ view: 'surface', surfaceId: 's1' });
+  expect([beside(chat, 'goals', 'g1', 'beside'), beside(chat, 'goals', 'g1')]).toEqual([goal, { view: 'changes', chatId: 'c1' }]);
+  expect(beside({ view: 'files', chatId: 'c1', path: 'a.ts' }, 'terminal', 'chat')).toEqual({ view: 'files', chatId: 'c1', path: 'a.ts' });
+});
+
+test('what stands in the panel is kept as it is shown: the browser is one page, whatever led to it', () => {
+  expect(pageAt({ view: 'files', chatId: 'c1', path: 'a.ts' })).toEqual({ tab: 'files', path: 'a.ts' });
+  expect(pageAt({ view: 'browser', chatId: 'c1', path: 'a.html' })).toEqual({ tab: 'browser' });
+  expect([pageAt(goal), pageAt(chat)]).toEqual([{ tab: 'goals', path: 'g1' }, null]);
 });
 
 test('a phone begins with the list, and with that of the settings', () => {

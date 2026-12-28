@@ -1,13 +1,14 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import type { ClientFrame, ServerFrame } from '../../protocol/wire.ts';
 import { App } from '../app.tsx';
+import { go } from '../frame/place.ts';
 import { answers, socketOf } from '../frame/show-world.ts';
 import { closeLive, openLive } from '../live/here.ts';
 
 const world = () => (window as unknown as { world: { did: ClientFrame[]; cut(): void; say(frame: ServerFrame): void } }).world;
-function open(name: string): void {
-  const scene = { layout: 'inline', look: 'night', name };
+function open(name: string, layout = 'inline'): void {
+  const scene = { layout, look: 'night', name };
   const answer = answers(scene);
   vi.stubGlobal('fetch', async (address: string, init?: RequestInit) => {
     const said = answer(address, init?.body ? JSON.parse(String(init.body)) : undefined);
@@ -94,4 +95,115 @@ test('what an agent opened in the panel gives its place back, whoever takes it a
   await show();
   await act(async () => screen.getByRole('button', { name: 'Undo' }).click());
   expect(standing()).toBe('Changes');
+});
+
+/** A window of this width, until the test is over. */
+function wide(width: number): void {
+  const { innerWidth: before, happyDOM } = window as unknown as { innerWidth: number; happyDOM: { setViewport(size: { width: number }): void } };
+  happyDOM.setViewport({ width });
+  onTestFinished(() => happyDOM.setViewport({ width: before }));
+}
+const panel = () => screen.queryByRole('complementary', { name: 'Panel' });
+const standing = () => panel()?.querySelector('[aria-current=page]')?.textContent ?? null;
+const to = (chatId: string) => act(async () => go({ view: 'chat', chatId }));
+
+test('each chat keeps its own panel: what stood in it is there untouched when one comes back, and another chat changes nothing of it', async () => {
+  wide(1440);
+  localStorage.setItem('cindertrack.panel', JSON.stringify({ open: false, tab: 'changes' }));
+  history.replaceState(null, '', '/chat/e2e');
+  open('');
+  const turn = (name: string) => act(async () => within(panel()!).getByRole('link', { name }).click());
+  await screen.findByRole('button', { name: 'Show the panel' });
+
+  // Opened by an address, as the terminal of an agent is.
+  await act(async () => go({ view: 'terminal', chatId: 'e2e', path: 'chat' }));
+  await waitFor(() => expect(panel()!.querySelector('.panel-body > *')).not.toBeNull());
+  const [its, body] = [panel()!, panel()!.querySelector('.panel-body > *')];
+  expect(standing()).toBe('Terminal');
+  await to('pay');
+  // The panel was shut on this device, and what was opened beside the other chat is not opened here.
+  expect(panel()).toBeNull();
+  await act(async () => screen.getByRole('button', { name: 'Show the panel' }).click());
+  await turn('Files');
+  expect(standing()).toBe('Files');
+  await to('e2e');
+  expect([standing(), panel() === its, its.querySelector('.panel-body > *') === body]).toEqual(['Terminal', true, true]);
+  // The same chat pressed once more changes nothing either.
+  await to('e2e');
+  expect(standing()).toBe('Terminal');
+  await to('pay');
+  expect(standing()).toBe('Files');
+  await act(async () => within(panel()!).getByRole('button', { name: 'Close the panel' }).click());
+  await to('e2e');
+  expect(standing()).toBe('Terminal');
+  await to('pay');
+  expect(panel()).toBeNull();
+});
+
+test('a step back within a chat gives the panel the page it had before', async () => {
+  wide(1440);
+  localStorage.setItem('cindertrack.panel', JSON.stringify({ open: false, tab: 'changes' }));
+  history.replaceState(null, '', '/chat/german');
+  open('');
+  await screen.findByRole('button', { name: 'Show the panel' });
+  await act(async () => go({ view: 'files', chatId: 'german', path: 'a.ts' }));
+  expect(screen.queryByRole('complementary', { name: 'Panel' })).not.toBeNull();
+  await act(async () => history.back());
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Panel' })).toBeNull());
+});
+
+test('a drawer, too, stands there untouched when one comes back to its chat, until somebody shuts it', async () => {
+  wide(1000);
+  history.replaceState(null, '', '/chat/metrics');
+  open('');
+  await screen.findByRole('button', { name: 'Show the panel' });
+  await act(async () => go({ view: 'terminal', chatId: 'metrics', path: 'chat' }));
+  await waitFor(() => expect(panel()!.querySelector('.panel-body > *')).not.toBeNull());
+  const [its, body] = [panel()!, panel()!.querySelector('.panel-body > *')];
+  await to('tables');
+  expect(panel()).toBeNull();
+  await to('metrics');
+  expect([standing(), panel() === its, its.querySelector('.panel-body > *') === body]).toEqual(['Terminal', true, true]);
+  await act(async () => document.querySelector<HTMLElement>('.veil')!.click());
+  await waitFor(() => expect(panel()).toBeNull());
+  await to('tables');
+  await to('metrics');
+  expect(panel()).toBeNull();
+  // Shut is not gone: the button brings the same one.
+  await act(async () => screen.getByRole('button', { name: 'Show the panel' }).click());
+  expect([standing(), panel() === its]).toEqual(['Terminal', true]);
+});
+
+test('an agent closes what it opened also after the person was at another chat', async () => {
+  wide(1440);
+  localStorage.setItem('cindertrack.panel', JSON.stringify({ open: true, tab: 'changes' }));
+  history.replaceState(null, '', '/chat/node');
+  open('');
+  await screen.findByRole('complementary', { name: 'Panel' });
+  await waitFor(() => expect(world().did).toContainEqual(expect.objectContaining({ type: 'visible', chatId: 'node' })));
+  const show = (closed?: true) => act(async () => world().say({ type: 'show', id: 's', chatId: 'node', what: { view: 'files' }, ...(closed && { closed }) }));
+  const before = standing();
+  await show();
+  expect(standing()).toBe('Files');
+  await to('tables');
+  await to('node');
+  expect(standing()).toBe('Files');
+  await show(true);
+  expect(standing()).toBe(before);
+});
+
+test('one press shuts the panel also in a page that began with the address of a goal', async () => {
+  wide(1440);
+  history.replaceState({ from: '/chat/smooth', depth: 1 }, '', '/goal/ring');
+  open('', 'beside');
+  await screen.findByRole('complementary', { name: 'Panel' });
+  // The browser takes the step a moment later.
+  vi.spyOn(history, 'back').mockImplementation(() => void setTimeout(() => {
+    history.replaceState(null, '', '/chat/smooth');
+    dispatchEvent(new PopStateEvent('popstate'));
+  }));
+  onTestFinished(() => void vi.restoreAllMocks());
+  await act(async () => within(panel()!).getByRole('button', { name: 'Close the panel' }).click());
+  await waitFor(() => expect(location.pathname).toBe('/chat/smooth'));
+  expect(panel()).toBeNull();
 });

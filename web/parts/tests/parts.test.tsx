@@ -4,6 +4,7 @@ import { Copy } from 'lucide-react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useKey } from '../../frame/keys.ts';
+import { OnScreen } from '../../live/on-screen.ts';
 import { agent, agentsOf, coreOf } from '../../settings/tests/help.ts';
 import { dropAll, lastNote } from '../../list/way-back.ts';
 import { setLanguage } from '../../words/words.ts';
@@ -385,4 +386,17 @@ test('a key works outside a field, and with one held also in it', async () => {
 test('the name of a switch is its label; what it does is told after it', () => {
   render(<Switch label="Fold early" hint="Costs nothing" on onChange={() => {}} />);
   expect(screen.getByRole('switch', { name: 'Fold early', description: 'Costs nothing' })).toBeTruthy();
+});
+
+test('a dialog of a panel nobody sees does not hold the page; it asks once the panel is there, and says no to nothing meanwhile', () => {
+  const no = vi.fn();
+  const at = (isOnScreen: boolean) => <OnScreen value={isOnScreen}><Dialog name="Delete?" open onClose={no} answers={null} /></OnScreen>;
+  const { container, rerender } = render(at(false));
+  const isOpen = () => container.querySelector('dialog')!.open;
+  const seen = [isOpen()];
+  for (const next of [true, false, true]) {
+    rerender(at(next));
+    seen.push(isOpen());
+  }
+  expect([seen, no.mock.calls.length]).toEqual([[false, true, false, true], 0]);
 });

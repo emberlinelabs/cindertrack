@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Binding, SurfaceLine } from '../../../protocol/surfaces.ts';
 import type { Action } from '../../../protocol/wire.ts';
+import { go } from '../../frame/place.ts';
 import { lastNote } from '../../list/way-back.ts';
 import { closeLive, openLive } from '../../live/here.ts';
 import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
@@ -264,7 +265,8 @@ test('older versions are in a menu, and one of them is brought back', async () =
 test('a line in the talk and a tab lead to it; closed ones wait in the menu', async () => {
   const user = userEvent.setup();
   act(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [], goals: [], surfaces: [line({ id: 't', title: 'Old table', closedAt: 3 })], gone: [] }));
-  render(<><SurfaceMention surfaceId="s" /><nav><SurfaceTabs chatId="c" /></nav></>);
+  render(<><SurfaceMention surfaceId="s" /><nav><SurfaceTabs chatId="c" now="s" onShow={(surfaceId) => go({ view: 'surface', surfaceId })} /></nav></>);
+  expect(within(screen.getByRole('navigation')).getByRole('link', { name: /Measure the speed/ }).getAttribute('aria-current')).toBe('page');
   for (const link of screen.getAllByRole('link', { name: /Measure the speed/ })) expect(link.getAttribute('href')).toBe('/surface/s');
   expect(screen.queryByRole('link', { name: /Old table/ })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'The screens of this chat' }));
@@ -275,7 +277,7 @@ test('a line in the talk and a tab lead to it; closed ones wait in the menu', as
 test('what "close all" could not close is said', async () => {
   const user = userEvent.setup();
   act(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [], goals: [], surfaces: [line({ id: 't' })], gone: [] }));
-  render(<SurfaceTabs chatId="c" />);
+  render(<SurfaceTabs chatId="c" now={null} onShow={() => {}} />);
   await user.click(screen.getByRole('button', { name: 'The screens of this chat' }));
   await user.click(screen.getByRole('menuitem', { name: 'Close all' }));
   const [first, second] = done('surface-close');

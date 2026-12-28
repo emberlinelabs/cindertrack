@@ -209,7 +209,7 @@ test('without room for it the panel is a drawer: a press beside it or Esc closes
     // The talk keeps its place under it.
     expect(await areas(page)).toMatchObject({ talk: [296, 1092], panel: [644, 1084] });
     await close();
-    await page.waitForFunction(() => !document.querySelector('.app > .panel'));
+    await page.waitForFunction(() => !document.querySelector('.app > .panel:not([hidden])'));
     expect(await place(page)).toBe('/chat/smooth');
   }
   await page.context().close();
@@ -326,7 +326,7 @@ test('two chats stand side by side, each with its own box; the keys go to the on
     expect(await chatsAt(page)).toEqual(['A smoother app', 'Add Apple Pay to the checkout']);
     expect([await place(page), await title(page)]).toEqual(['/chat/pay', 'Add Apple Pay to the checkout']);
     // The panel has no room any more; no area is drawn over another one.
-    const edges = await page.evaluate(() => [...document.querySelectorAll('.app > :is(.list, .talk, .panel)')].map((it) => Math.round(it.getBoundingClientRect().right)));
+    const edges = await page.evaluate(() => [...document.querySelectorAll('.app > :is(.list, .talk, .panel):not([hidden])')].map((it) => Math.round(it.getBoundingClientRect().right)));
     expect(edges).toEqual([288, 856, 1432]);
 
     const [first, second] = [page.locator('.app > .talk').nth(0), page.locator('.app > .talk').nth(1)];
@@ -372,7 +372,7 @@ test('the finder puts what is chosen beside the open chat; where there is no roo
   await page.context().close();
 });
 
-const tabs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.tabs > *')].map((it) => `${it.querySelector('a')!.textContent}${it.querySelector('[aria-current]') ? '*' : ''}`));
+const tabs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.panel:not([hidden]) .tabs > *')].map((it) => `${it.querySelector('a')!.textContent}${it.querySelector('[aria-current]') ? '*' : ''}`));
 
 test('a page of the panel that is not always there gets a tab that can be closed, and is there again in a new page', { timeout: 60_000 }, async () => {
   const page = await open(chrome, '/chat/smooth/browser', desk);
@@ -380,7 +380,7 @@ test('a page of the panel that is not always there gets a tab that can be closed
   const always = (await tabs(page)).slice(0, -1);
   expect((await tabs(page)).at(-1)).toMatch(/\*$/);
   expect(always.join()).not.toContain('*');
-  await page.locator('.tabs > *').first().click();
+  await page.locator('.panel:not([hidden]) .tabs > *').first().click();
   await expect.poll(() => place(page)).toBe('/chat/smooth/changes');
   await page.goto(page.url().replace(/\/chat.*/, `/frame/show.html?layout=inline&at=${encodeURIComponent('/chat/smooth')}`));
   await page.waitForSelector('.tabs [data-opened]');
@@ -388,9 +388,9 @@ test('a page of the panel that is not always there gets a tab that can be closed
   await page.locator('.list a[href^="/chat/"]:not([href="/chat/smooth"])').first().click();
   await expect.poll(async () => (await tabs(page)).length).toBe(always.length);
   await page.goBack();
-  await page.locator('.tabs [data-opened] a').click();
+  await page.locator('.panel:not([hidden]) .tabs [data-opened] a').click();
   await expect.poll(() => place(page)).toBe('/chat/smooth/browser');
-  await page.locator('.tabs [data-opened] button').click();
+  await page.locator('.panel:not([hidden]) .tabs [data-opened] button').click();
   await expect.poll(() => tabs(page)).toEqual([`${always[0]}*`, ...always.slice(1)]);
   await page.context().close();
 });

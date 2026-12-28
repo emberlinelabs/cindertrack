@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { ShellLine } from '../../../protocol/shells.ts';
 import type { ChatLine, ServerFrame } from '../../../protocol/wire.ts';
+import { keepPanel, panelOf } from '../../frame/open-tabs.ts';
 import { forgetAnswers } from '../../live/answers.ts';
 import { closeLive, openLive } from '../../live/here.ts';
 import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
@@ -52,4 +53,16 @@ test('until it is there the page says what it waits for', async () => {
   // It was closed again, or could not be opened: the others are there as ever.
   chatIs({ state: 'resting' });
   expect(await screen.findByRole('button', { name: /Shell/ })).toBeTruthy();
+});
+
+test('another terminal chosen beside the talk is what this chat was left at, and no step to walk back', async () => {
+  shells = [shell('One'), shell('Two')];
+  chatIs({});
+  history.replaceState(null, '', '/chat/c');
+  keepPanel('c', { open: true, tab: 'terminal', path: 'One' });
+  render(<Terminal chatId="c" path="One" />);
+  const steps = history.length;
+  await userEvent.click(await screen.findByRole('button', { name: /One/ }));
+  await userEvent.click(screen.getByRole('menuitemradio', { name: /Two/ }));
+  expect([location.pathname, history.length - steps, panelOf('c')?.path]).toEqual(['/chat/c', 0, 'Two']);
 });

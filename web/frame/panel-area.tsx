@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft, Maximize2, Minimize2, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { useChat, useGoal, useLists } from '../live/use-store.ts';
 import { Nothing } from '../panels/head.tsx';
 import { Button } from '../parts/button.tsx';
@@ -7,7 +7,9 @@ import { t } from '../words/words.ts';
 import type { Page, Width } from './areas.ts';
 import { goalBeside, goalsInOrder } from './goal-steps.ts';
 import { Piece, pieceOf } from './pieces.tsx';
-import { go, goUp, type Place } from './place.ts';
+import { addressOf, go, goUp, type Place } from './place.ts';
+import { projectOfNew } from '../live/not-yet.ts';
+import { OnScreen } from '../live/on-screen.ts';
 import { TabRow } from './tab-row.tsx';
 import './panel-area.css';
 
@@ -31,7 +33,43 @@ interface PanelAreaProps {
   onClose: () => void;
 }
 
-export function PanelArea({ place, chatId, tab, width, isWide, onWide, onClose }: PanelAreaProps) {
+/** So many panels stay as they were left while one is at another chat; a phone has the memory for one. shortcut: one that was left before those is built anew, at the page it was left at; more of them when somebody misses it */
+const mostKept = 8;
+interface Kept extends Pick<PanelAreaProps, 'chatId' | 'place' | 'tab'> { /** The higher, the later it was looked at. */ turn: number }
+
+/** Those that were there, in their places, as a frame that is moved in the page loads anew. The same list when nothing is different. */
+export function withNow(kept: Kept[], chatId: string | null, now: Omit<Kept, 'turn'> | null, most: number): Kept[] {
+  const its = kept.find((one) => one.chatId === chatId);
+  const last = Math.max(0, ...kept.map(({ turn }) => turn));
+  // One that was shut, or has no room now, is only out of sight.
+  const isSame = !now || (its?.turn === last && its.tab === now.tab && addressOf(its.place) === addressOf(now.place));
+  const next = isSame ? kept
+    : its ? kept.map((one) => (one === its ? { ...now, turn: last + 1 } : one))
+    : [...kept, { ...now, turn: last + 1 }];
+  const turns = next.map(({ turn }) => turn).sort((one, other) => other - one);
+  // What stands beside a chat that is not there yet goes on beside the chat it becomes.
+  const stays = next.filter((one) => one.chatId === chatId || (one.turn > (turns[most] ?? 0) && projectOfNew(one.chatId) === null));
+  return stays.length === next.length ? next : stays;
+}
+
+const nothing = () => {};
+/** The panel of the open chat, and unseen beside it those of the chats one was at before: untouched, so that each stands there again as it was left. */
+export function Panels({ chatId, tab, place, width, ...ofNow }: Omit<PanelAreaProps, 'chatId' | 'tab' | 'place'> & { chatId: string | null; tab: Page | null; place: Place | null }) {
+  const [kept, setKept] = useState<Kept[]>([]);
+  const now = chatId && tab && place ? { chatId, tab, place } : null;
+  const all = withNow(kept, chatId, now, width === 'phone' ? 1 : mostKept);
+  if (all !== kept) setKept(all);
+  return all.map((one) => {
+    const isOnScreen = now !== null && one.chatId === chatId;
+    return (
+      <OnScreen key={one.chatId} value={isOnScreen}>
+        <PanelArea chatId={one.chatId} tab={one.tab} place={one.place} width={width} isHidden={!isOnScreen} {...(isOnScreen ? ofNow : { isWide: false, onWide: nothing, onClose: nothing })} />
+      </OnScreen>
+    );
+  });
+}
+
+const PanelArea = memo(function PanelArea({ place, chatId, tab, width, isWide, onWide, onClose, isHidden }: PanelAreaProps & { isHidden: boolean }) {
   const goalId = place.view === 'goal' ? place.goalId : null;
   const hasOwn = useChat(chatId)?.ownGoal !== undefined;
   const hasGoals = useLists().goals.some(({ leadChatId }) => leadChatId === chatId) || hasOwn;
@@ -39,9 +77,9 @@ export function PanelArea({ place, chatId, tab, width, isWide, onWide, onClose }
   const isPage = width === 'phone' && tab === 'goals';
   const surface = place.view === 'surface' ? <Piece is="SurfaceView" key={place.surfaceId} surfaceId={place.surfaceId} in={place.full ? 'full' : 'panel'} /> : null;
   // There it is a page of its own, and brings its name and the way back along.
-  if (surface && width === 'phone') return <aside className="panel" tabIndex={-1} aria-label={t('frame.panel')}>{surface}</aside>;
+  if (surface && width === 'phone') return <aside className="panel" tabIndex={-1} aria-label={t('frame.panel')} hidden={isHidden}>{surface}</aside>;
   return (
-    <aside className="panel" tabIndex={-1} aria-label={t('frame.panel')}>
+    <aside className="panel" tabIndex={-1} aria-label={t('frame.panel')} hidden={isHidden}>
       <header className="bar">
         <span className="on-phone"><Button icon={ChevronLeft} hint={t('frame.back')} onPress={() => goUp(goalId ? { view: 'goals', chatId } : { view: 'chat', chatId })} /></span>
         {isPage ? (
@@ -61,7 +99,7 @@ export function PanelArea({ place, chatId, tab, width, isWide, onWide, onClose }
       )}
     </aside>
   );
-}
+});
 
 /** One goal, with the way back to the others and on to the next. */
 function OneGoal({ goalId, chatId }: { goalId: string; chatId: string }) {
