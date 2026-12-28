@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "Autorisations et outils", "devices": "Appareils et personnes", "api": "API et webhooks", "app": "Version et espace disque", "general": "Général", "instructions": "Instructions", "subagents": "Sous-agents" },
     "scope": "S’applique à",
     "allProjects": "Tous les projets",
+    "projectRemoved": "Projet retiré",
     "asAll": "Comme pour tous",
     "ownHere": "Ce projet a ses propres réglages",
     "less": "Moins",

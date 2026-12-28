@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "権限とツール", "devices": "デバイスとユーザー", "api": "APIとWebhook", "app": "バージョンとストレージ", "general": "全般", "instructions": "指示", "subagents": "サブエージェント" },
     "scope": "適用先",
     "allProjects": "すべてのプロジェクト",
+    "projectRemoved": "一覧から外れたプロジェクト",
     "asAll": "全体と同じ",
     "ownHere": "このプロジェクト独自の設定です",
     "less": "減らす",

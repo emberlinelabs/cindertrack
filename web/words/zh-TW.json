@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "權限與工具", "devices": "裝置與使用者", "api": "API 與 Webhook", "app": "版本與儲存空間", "general": "一般", "instructions": "指示", "subagents": "子 Agent" },
     "scope": "套用於",
     "allProjects": "所有專案",
+    "projectRemoved": "專案已移除",
     "asAll": "與所有專案相同",
     "ownHere": "這個專案有自己的設定",
     "less": "減少",

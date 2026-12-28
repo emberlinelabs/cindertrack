@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "권한과 도구", "devices": "기기와 사용자", "api": "API와 웹훅", "app": "버전과 저장 공간", "general": "일반", "instructions": "지침", "subagents": "서브에이전트" },
     "scope": "적용 대상",
     "allProjects": "모든 프로젝트",
+    "projectRemoved": "목록에서 빠진 프로젝트",
     "asAll": "전체 설정과 같음",
     "ownHere": "이 프로젝트만의 설정이에요",
     "less": "줄이기",

@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "Izin dan alat", "devices": "Perangkat dan pengguna", "api": "API dan webhook", "app": "Versi dan penyimpanan", "general": "Umum", "instructions": "Instruksi", "subagents": "Subagen" },
     "scope": "Berlaku untuk",
     "allProjects": "Semua proyek",
+    "projectRemoved": "Proyek dihapus dari daftar",
     "asAll": "Sama seperti semua",
     "ownHere": "Proyek ini punya pengaturan sendiri",
     "less": "Kurangi",

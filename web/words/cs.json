@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "Oprávnění a nástroje", "devices": "Zařízení a lidé", "api": "API a webhooky", "app": "Verze a místo na disku", "general": "Obecné", "instructions": "Pokyny", "subagents": "Subagenti" },
     "scope": "Platí pro",
     "allProjects": "Všechny projekty",
+    "projectRemoved": "Projekt odebrán",
     "asAll": "Stejně jako všude",
     "ownHere": "Tento projekt to má po svém",
     "less": "Méně",

@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "Quyền và công cụ", "devices": "Thiết bị và người dùng", "api": "API và webhook", "app": "Phiên bản và dung lượng", "general": "Chung", "instructions": "Hướng dẫn", "subagents": "Agent phụ" },
     "scope": "Áp dụng cho",
     "allProjects": "Mọi dự án",
+    "projectRemoved": "Dự án đã gỡ",
     "asAll": "Như chung",
     "ownHere": "Dự án này có cách riêng",
     "less": "Bớt",

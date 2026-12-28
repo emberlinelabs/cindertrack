@@ -54,3 +54,35 @@ test('the browser and the simulator are given to agents in all projects, or in o
   await userEvent.click(screen.getByRole('button', { name: 'cindertrack' }));
   await userEvent.click(await screen.findByRole('menuitemradio', { name: 'All projects' }));
 });
+
+test('a project that is taken off the list meanwhile stays the one the page is about: a press changes nothing, least of all for all', async () => {
+  const sent = coreOf({
+    ...keepsSettings(), '/api/simulator/there': { there: false }, '/api/settings?project=p': settings({ all: values }),
+    'POST /api/settings': ({ project }: { project?: string }) => (project === 'p' ? Response.json({ error: { code: 'not-found', text: 'There is no such project.' } }, { status: 404 }) : settings()),
+  });
+  go({ view: 'settings', page: 'tools', project: 'p' });
+  render(<AgentTools />);
+  const other = { id: 'q', name: 'pocket-notes', path: '/notes', missing: false };
+  const lists = (projects: (typeof other)[]) => act(() => void FakeSocket.last.says({ type: 'lists', whole: true, projects, chats: [], goals: [], gone: [] }));
+  FakeSocket.last.opens();
+  lists([{ id: 'p', name: 'cindertrack', path: '/work', missing: false }, other]);
+  await screen.findByRole('button', { name: 'cindertrack' });
+  await screen.findByRole('switch', { name: 'Agents may use the browser' });
+  lists([other]);
+  expect(await screen.findByRole('button', { name: 'Project removed' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('switch', { name: 'Agents may use the browser' }));
+  expect(await screen.findByText('Not saved: There is no such project.')).toBeTruthy();
+  expect(sent.map(({ body }) => body)).toEqual([{ set: { agentsBrowser: true }, project: 'p' }]);
+  expect((screen.getByRole('switch', { name: 'Agents may use the browser' }) as HTMLInputElement).checked).toBe(false);
+
+  // Also on the next page, such as a form for something new, and when none is left: until somebody chooses.
+  act(() => go({ view: 'settings', page: 'tools' }));
+  expect(await screen.findByRole('button', { name: 'Project removed' })).toBeTruthy();
+  lists([]);
+  expect(screen.getByRole('button', { name: 'Project removed' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Project removed' }));
+  await userEvent.click(await screen.findByRole('menuitemradio', { name: 'All projects' }));
+  // As ever where there is nothing to choose from.
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^(Project removed|All projects)$/ })).toBeNull());
+  expect(window.location.search).toBe('');
+});

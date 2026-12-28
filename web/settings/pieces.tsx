@@ -122,7 +122,6 @@ export function Troubles({ settings: { answer, error, again, trouble } }: { sett
  * of the settings to the next it is kept.
  */
 export function useScope(): [string | null, (project: string | null) => void] {
-  const { projects } = useLists();
   const place = usePlace();
   const [kept, keep] = useKept<string | null>('settings scope', null);
   const said = place.view === 'settings' ? place.project : undefined;
@@ -131,8 +130,8 @@ export function useScope(): [string | null, (project: string | null) => void] {
     if (said === undefined && kept !== null) go({ ...place, project: kept }, { replace: true });
     else if (said !== undefined && said !== kept) keep(said);
   }, [place, said, kept, keep]);
-  const chosen = said ?? kept;
-  return [projects.some(({ id }) => id === chosen) ? chosen : null, (project) => {
+  // It stays also when it is taken off the list meanwhile, until somebody chooses: the core refuses a press then, which would else be meant for all.
+  return [said ?? kept, (project) => {
     keep(project);
     if (place.view === 'settings') go({ view: 'settings', page: place.page, ...(project !== null && { project }) }, { replace: true });
   }];
@@ -141,11 +140,11 @@ export function useScope(): [string | null, (project: string | null) => void] {
 export function ScopeMenu() {
   const { projects } = useLists();
   const [scope, choose] = useScope();
-  if (projects.length === 0) return null;
+  if (projects.length === 0 && scope === null) return null;
   const project = projects.find(({ id }) => id === scope);
   return (
     <ProjectPicker
-      button={<Button opens icon={project && <ProjectMark of={project} />} label={project?.name ?? t('settings.allProjects')} hint={t('settings.scope')} />}
+      button={<Button opens icon={project && <ProjectMark of={project} />} label={project?.name ?? t(scope === null ? 'settings.allProjects' : 'settings.projectRemoved')} hint={t('settings.scope')} />}
       value={scope} only={({ id, missing }) => !missing || id === scope} first={[{ label: t('settings.allProjects'), on: scope === null, onPress: () => choose(null) }]} onPick={choose}
     />
   );

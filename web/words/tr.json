@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "İzinler ve araçlar", "devices": "Cihazlar ve kişiler", "api": "API ve webhook’lar", "app": "Sürüm ve disk alanı", "general": "Genel", "instructions": "Talimatlar", "subagents": "Alt ajanlar" },
     "scope": "Geçerli olduğu yer",
     "allProjects": "Tüm projeler",
+    "projectRemoved": "Proje kaldırıldı",
     "asAll": "Hepsiyle aynı",
     "ownHere": "Bu projenin kendi ayarı var",
     "less": "Daha az",

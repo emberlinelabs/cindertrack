@@ -1171,6 +1171,7 @@
     "homes": { "permissions": "הרשאות וכלים", "devices": "מכשירים ואנשים", "api": "API ו-Webhooks", "app": "גרסה ונפח אחסון", "general": "כללי", "instructions": "הנחיות", "subagents": "סוכני משנה" },
     "scope": "חל על",
     "allProjects": "כל הפרויקטים",
+    "projectRemoved": "הפרויקט הוסר",
     "asAll": "כמו בכולם",
     "ownHere": "לפרויקט הזה יש הגדרה משלו",
     "less": "פחות",

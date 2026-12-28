@@ -15,6 +15,7 @@ What a person can do with each release. The newest stands first.
 - Come back to CinderTrack on your phone and it says that it is reconnecting, over the message box and over the chats, and only when that fails that there is no connection. It no longer waits long for a network that is just waking, and "Connect now" shows that it is trying.
 - Let agents use the browser of the app, or the simulator, in all projects at once: under Permissions and tools in the settings, on Tools for agents. A project can still have its own way, and keeps the one you gave it.
 - Under Projects in the settings, the line that asks you to choose one project stands at the top, and says what is set there.
+- A project that you take off the list while its settings are open elsewhere stays the one that page is about. A press there is refused and no longer meant for all projects.
 
 ## 0.1.1 (2026-12-28)
 
