@@ -43,7 +43,7 @@ const { store } = here();
 const hear = (frame: ServerFrame) => store.hear(frame);
 const isLive = rows.some((row) => row.kind === 'turn' && row.body.how === 'running');
 const background = [
-  ...(scene === 'states' ? [{ id: 'b', kind: 'command' as const, title: 'npm run dev', since: Date.now() - 200_000, canStop: true }] : []),
+  ...(scene === 'states' ? [{ id: 'b', kind: 'command' as const, title: 'Run the tests this change reaches, after those of other sessions', command: 'npm run test:changed -- origin/main > /tmp/q-tests.log 2>&1; c=$?', since: Date.now() - 200_000, canStop: true }] : []),
   // As the core tells of them; the second cannot be stopped.
   ...rows.flatMap((row) => (row.kind === 'act' && row.body.act.kind === 'helper' && row.body.state === 'running' ? [{ row, title: row.body.act.title }] : [])).map(({ row, title }, at) => {
     const now = rows.findLast((one) => one.parent === row.itemId && one.kind === 'act' && one.body.state === 'running');
@@ -53,6 +53,7 @@ const background = [
   ...Array.from({ length: Number(query.get('background') ?? 0) }, (_, at) => (at % 5 === 4
     ? { id: `c${at}`, kind: 'command' as const, title: `npm run test:changed -- part-${at}`, since: Date.now() - 80_000, canStop: true }
     : { id: `a${at}`, kind: 'helper' as const, title: `Part ${at}: the words of every sample in the talk`, since: Date.now() - 130_000 - at * 1000, canStop: at !== 3, itemId: `a${at}`, doing: { kind: 'change' as const, text: '/p/web/chat/tests/box.test.tsx' } })),
+  ...(query.has('background') ? [{ id: 'w', kind: 'other' as const, title: 'cindertrack/helper_wait', since: Date.now() - 60_000, canStop: true }] : []),
   // `nested=1`: three layers under one helper.
   ...(query.has('nested') ? [['n1', 'Check the shop', undefined], ['n2', 'Check the cart', 'n1'], ['n3', 'Read the coupon tests', 'n2'], ['n4', 'Check the stock', 'n1']] as const : []).map(([id, title, within]) => ({
     id, kind: 'helper' as const, title, since: Date.now() - 90_000, canStop: within === undefined, itemId: id, within, doing: { kind: 'read' as const, text: '/p/shop/cart.ts' },

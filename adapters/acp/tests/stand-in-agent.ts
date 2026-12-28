@@ -238,7 +238,7 @@ const works: Record<string, (turn: Turn) => Promise<string | void>> = {
     });
   },
   async shell({ call, say }) {
-    const child = spawn('sh', ['-c', 'while [ ! -e "$0" ]; do sleep 0.02; done', path.join(home, 'go')], { stdio: 'ignore' });
+    const child = spawn('sh', ['-c', '(echo begun; while [ ! -e "$0" ]; do sleep 0.02; done) > "$0.log"; true', path.join(home, 'go')], { stdio: 'ignore' });
     const id = await call('execute', { command: 'npm start', ...(is('dsh') && { run_in_background: true }) });
     await turnUpdate(is('dsh')
       ? { sessionUpdate: 'tool_call_update', toolCallId: id, status: 'completed', content: [{ type: 'content', content: { type: 'text', text: 'started background job bash-1' } }] }

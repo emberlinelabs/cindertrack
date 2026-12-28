@@ -24,9 +24,11 @@ export interface Background {
   list: Listed[];
   /** What will wake Claude at a time of its own. No task tells of it. */
   crons: Array<{ id: string; title: string; since: number }>;
+  /** The files Claude gathers in what its commands print, by task. */
+  prints: Map<string, string>;
 }
 
-export const newBackground = (): Background => ({ tasks: new Map(), list: [], crons: [] });
+export const newBackground = (): Background => ({ tasks: new Map(), list: [], crons: [], prints: new Map() });
 
 const over = new Set(['completed', 'failed', 'stopped', 'killed']);
 

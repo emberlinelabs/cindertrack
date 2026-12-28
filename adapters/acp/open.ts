@@ -12,6 +12,7 @@ import { bringsOf, hasOurName, leftOut, mayLoad } from '../brings.ts';
 import { wantsClosed } from '../closed.ts';
 import type { Abilities, LiveAgent } from '../contract.ts';
 import { fenceWith, inFence } from '../fence.ts';
+import { printedOf } from '../printed.ts';
 import { processesBelow, signal } from '../processes.ts';
 import { openAsking } from './asking.ts';
 import { follow, isWorking, newCourse, type Happening, type Used } from './events.ts';
@@ -77,6 +78,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   /** What to go on with when a plan is agreed to. */
   let beforePlan: Permission = options.permission !== 'plan' ? options.permission : abilities.permissions.includes('ask') ? 'ask' : 'edits';
   let live: Live | null = null;
+  /** With what its process was begun. */
+  let livesIn = base;
   let first: Settings = {};
   let sessionId = '';
   /** Nothing was said in this session yet: there is nothing to go on with. */
@@ -331,6 +334,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     const leftNow = () => (resume && !resume.asNew ? (profile.turnLeft?.(resume.agentSession, base) ?? null) : null);
     const fence = isFenced ? fenceWith(start, profile.ownData!({ home: base.HOME ?? os.homedir(), environment: base })) : undefined;
     const environment = environmentFor(fence ? inFence(fence, base) : base, extra.environment);
+    livesIn = environment;
     isOpening = true;
     const wire = await openWire(program, [...words, ...storeWords(profile, resume?.agentSession, base), ...(extra.words ?? []), ...(start.moreArgs ?? [])], { folder: start.folder, environment, fence }, { asked, told }, profile);
     try {
@@ -637,6 +641,10 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       const pids = watched.get(backgroundId);
       if (!pids) throw trouble('background-gone', `Nothing that can be stopped runs as ${backgroundId}`);
       for (const pid of pids.flatMap((one) => [...processesBelow(one), one])) signal(pid, 'SIGTERM');
+    },
+    printed(backgroundId) {
+      const isOurs = hands.pidOf(backgroundId) !== undefined;
+      return printedOf({ pid: watched.get(backgroundId)?.[0], ...(isOurs ? { text: hands.textOf(backgroundId) } : { file: profile.printsTo?.(backgroundId, livesIn) }) });
     },
     ...(abilities.steer && {
       async steer(message: Outgoing) {

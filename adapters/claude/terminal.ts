@@ -11,6 +11,7 @@ import { atWork, didNotStop, endedEarly, tooOld, wouldClose } from '../beside.ts
 import { bringsOf, leftOut, mayLoad, rowIds } from '../brings.ts';
 import type { Beside, LiveAgent } from '../contract.ts';
 import { pictureOf } from '../pictures.ts';
+import { printedOf } from '../printed.ts';
 import { signal } from '../processes.ts';
 import { isFields } from './acts.ts';
 import { createAsks, trouble } from './asks.ts';
@@ -462,6 +463,7 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
     async forget(choiceId) { asks.forget(choiceId); },
     fold: (keep) => hand(['/compact', keep].filter(Boolean).join(' '), null),
     takeBack,
+    printed: (backgroundId) => printedOf({ file: course.prints.get(backgroundId) }),
     async stopBackground() { throw trouble('cannot', 'Stop it in the terminal: /tasks shows it there.'); },
     close,
   };

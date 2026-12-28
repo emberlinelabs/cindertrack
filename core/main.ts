@@ -10,6 +10,7 @@ import { copiesIn } from './agent-files/copies.ts';
 import { chatFileRoutes } from './chats/file-routes.ts';
 import { systemClock } from './chats/clock.ts';
 import { takeInRoutes } from './chats/take-in.ts';
+import { printedRoutes } from './chats/printed.ts';
 import { wholeRoutes } from './chats/whole.ts';
 import { outsideRoutes } from './chats/outside-routes.ts';
 import { chatRoutes } from './chats/routes.ts';
@@ -146,7 +147,7 @@ function build(options: Pick<CoreOptions, 'address' | 'guest' | 'mark' | 'person
   core.devServers.use(shells);
   const webhooks = createWebhooks({ ports, seal: core.store.seal, clock: systemClock, isGuest: Boolean(options.guest) });
   const routes = [
-    ...webhooks.routes, ...core.beside.routes, ...core.terminals.routes, ...outsideRoutes(core.outside), ...chatRoutes(core), ...chatFileRoutes(core), ...wholeRoutes(core), ...takeInRoutes({ ...core, now: Date.now }), ...core.rules.routes, ...core.trust.routes, ...core.asides, ...goalRoutes(core),
+    ...webhooks.routes, ...core.beside.routes, ...core.terminals.routes, ...outsideRoutes(core.outside), ...chatRoutes(core), ...chatFileRoutes(core), ...wholeRoutes(core), ...printedRoutes(core), ...takeInRoutes({ ...core, now: Date.now }), ...core.rules.routes, ...core.trust.routes, ...core.asides, ...goalRoutes(core),
     ...core.programs.routes, ...core.devServers.routes,
   ];
   const id = (core.store.settings.get('all', 'core-id') as string | null) ?? newId();

@@ -282,6 +282,24 @@ test('what the core could not keep is told again', async (t) => {
   assert.deepEqual(kept, [1, 2]);
 });
 
+test('what a command in the background prints is asked for, without the token of the person, and is not written down', async (t) => {
+  const input = inputFor([{ type: 'background', items: [{ id: 'b', kind: 'command', title: 'prints gho_0123456789', since: 1, canStop: true }] }, { step: 'await', command: 'send' }]);
+  const ear = listener();
+  const handle = await startRunner(newFolder('run-'), { ...input, environment: { ...input.environment, GH_TOKEN: 'gho_0123456789' } }, ear.hearing);
+  t.after(() => handle.letGo());
+  await until('it runs', () => ear.events().length === 1);
+  const run = { command: 'grep x others.log', folder: newFolder(), since: 1 };
+  const before = fs.readdirSync(handle.folder).map((name) => fs.statSync(path.join(handle.folder, name)).size);
+  assert.deepEqual(await handle.printed('b', run), { text: 'prints ••••••\n' });
+  assert.equal(await handle.printed('other', run), null);
+  const others = path.join(run.folder, 'others.log');
+  fs.writeFileSync(others, 'gho_0123456789 went in\n');
+  assert.deepEqual(await handle.printed('other', run), { text: '•••••• went in\n', file: others }, 'it says nothing itself, and names a log');
+  assert.deepEqual(fs.readdirSync(handle.folder).map((name) => fs.statSync(path.join(handle.folder, name)).size), before);
+  await handle.close();
+  assert.equal(await handle.printed('b', run), null);
+});
+
 test('ping, letGo and a second door', async (t) => {
   const { folder, handle, heard, here } = await begin(t, {});
   assert.equal(here, 0);

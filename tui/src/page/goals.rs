@@ -706,9 +706,18 @@ impl App {
                 let row = Row::new(vec![span("╼ ", Style::new(Paint::Tip)), span(cut(&clean::line(&one.title), columns.saturating_sub(16)), INK)]).end(vec![span(format!("{}{}", talk::CLOCK, one.since), FAINT)]);
                 let action = json!({ "type": "stop-background", "chatId": chat, "backgroundId": one.id });
                 let title = clean::line(&one.title);
-                sheet.rows.push(if one.can_stop { row.press(on(move |app| {
-                    let action = action.clone();
-                    app.open_menu(Menu::new(cut(&title, 60), vec![super::menu::item(t!("chat.stop"), move |app| _ = app.act(action.clone()))]));
+                let is_command = one.kind == BackgroundKind::Command;
+                let (of, id, can_stop) = (chat.clone(), one.id.clone(), one.can_stop);
+                sheet.rows.push(if can_stop || is_command { row.press(on(move |app| {
+                    let (action, of, id) = (action.clone(), of.clone(), id.clone());
+                    let mut items = vec![];
+                    if is_command {
+                        items.push(super::menu::item(t!("act.output"), move |app| app.open_printed(&of, &id)));
+                    }
+                    if can_stop {
+                        items.push(super::menu::item(t!("chat.stop"), move |app| _ = app.act(action.clone())));
+                    }
+                    app.open_menu(Menu::new(cut(&title, 60), items));
                 })) } else { row });
             }
         }

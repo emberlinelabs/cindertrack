@@ -347,6 +347,8 @@ export interface Live extends Telling {
   readonly turn: string | null;
   /** What Claude said last. */
   readonly lastText: string;
+  /** The files in which it gathers what its commands print, by task. */
+  readonly prints: ReadonlyMap<string, string>;
 }
 
 /** `own`: the message of the chat that a line of the person is. Null: one of the app, which stands nowhere. Undefined: it was written over there. */
@@ -559,6 +561,7 @@ export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) =>
     get isOver() { return course.turn !== null && (isStopped || hasPrinted); },
     get turn() { return course.turn?.id ?? null; },
     get lastText() { return lastText; },
+    get prints() { return course.background.prints; },
     beside: below,
     take(line) {
       now = timeOf(line) || now;

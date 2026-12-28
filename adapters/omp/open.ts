@@ -234,7 +234,7 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
   link = await launch();
   isOpen = true;
 
-  const agent: Required<Omit<LiveAgent, 'now' | 'stopBackground' | 'cap' | 'forget'>> = {
+  const agent: Required<Omit<LiveAgent, 'now' | 'stopBackground' | 'printed' | 'cap' | 'forget'>> = {
     async send(message) {
       // What can be refused is refused now, not when its turn comes.
       outgoing(message);

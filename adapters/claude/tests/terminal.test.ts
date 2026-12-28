@@ -456,9 +456,11 @@ test('a long answer grows in the chat while it is written in the terminal, and s
 
 test('what goes on behind the turn is known, and wakes the chat when it ends', async (t) => {
   const it = await open(t, { options: { model: null, effort: null, permission: 'free', fast: false } });
-  await it.type('call: Bash {"command": "sleep 2; echo woke", "description": "waits", "run_in_background": true}');
+  await it.type('call: Bash {"command": "(echo tests; sleep 2) > tests.log; echo woke", "description": "waits", "run_in_background": true}');
   await it.turns(1);
   await it.until('it is listed', () => it.of('background').at(-1)?.items.length === 1);
+  const printed = await it.agent.printed!(it.of('background').at(-1)!.items[0]!.id);
+  assert.deepEqual([printed!.text, path.basename(printed!.file!)], ['tests\n', 'tests.log']);
   await it.turns(2);
   assert.equal(it.of('turn-began').at(-1)!.woken, true);
   assert.deepEqual(it.of('background').at(-1)!.items, []);

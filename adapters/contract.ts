@@ -1,4 +1,4 @@
-import type { AgentOptions, Outgoing, Permission, StartInput } from '../protocol/commands.ts';
+import type { AgentOptions, Outgoing, Permission, Printed, StartInput } from '../protocol/commands.ts';
 import type { AgentEvent, Answer } from '../protocol/events.ts';
 import type { BroughtAgent } from '../protocol/agent-files.ts';
 import type { AgentCommand } from '../protocol/services.ts';
@@ -112,6 +112,8 @@ export interface LiveAgent {
   /** False: the agent has read it already. */
   takeBack?(messageId: string): Promise<boolean>;
   stopBackground?(backgroundId: string): Promise<void>;
+  /** What this command in the background has printed so far, for whoever looks at it just now: it is asked every few seconds (`printed.ts`). Null, or not there: the agent does not tell. */
+  printed?(backgroundId: string): Promise<Printed | null>;
   /** Asks again for what this choice allowed (`kept.ts`). */
   forget?(choiceId: string): Promise<void>;
   /** The agent holds itself to this many more tokens; null takes the cap away. */

@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 
+import { namedIn } from '../adapters/printed.ts';
 import { ToRunnerSchema, type FromRunner, type StartInput, type ToRunner } from '../protocol/commands.ts';
+import { withoutTokens } from '../protocol/identity.ts';
 import { callsOver } from './calls.ts';
 import type { Life } from './life.ts';
 import type { Line, Log } from './log.ts';
@@ -126,6 +128,15 @@ export function serve(server: net.Server, start: StartFile, log: Log, life: () =
     }
   };
 
+  const tellPrinted = async ({ id, backgroundId, run }: Extract<ToRunner, { type: 'printed' }>) => {
+    const own = await life().printed(backgroundId).catch((error) => {
+      console.error(error);
+      return null;
+    });
+    const printed = own?.file || (own?.text.trim() && !own.untold) ? own : (namedIn(run.command, run.folder, run.since) ?? own);
+    say({ type: 'printed', id, printed: printed && { ...printed, text: withoutTokens(printed.text, start.input.environment) } });
+  };
+
   const hear = (socket: net.Socket, order: number, text: string) => {
     const frame = read(text);
     // After a stall the lines of one core are read in any order: the one opened last counts, or a core would take over from itself.
@@ -145,6 +156,7 @@ export function serve(server: net.Server, start: StartFile, log: Log, life: () =
     else if (frame?.type === 'do') life().take(frame.id, frame.command);
     else if (frame?.type === 'confirm') life().confirm(frame.seq);
     else if (frame?.type === 'ping') say({ type: 'pong', id: frame.id });
+    else if (frame?.type === 'printed') void tellPrinted(frame);
     else if (frame?.type === 'called') calls.answered(frame.id, frame.answer);
     else if (frame?.type === 'close') void life().leave('closed');
     else if (frame?.type === 'not-understood') say({ type: 'done', id: frame.id, error: { code: 'not-understood', text: 'This runner is older than the command' } });

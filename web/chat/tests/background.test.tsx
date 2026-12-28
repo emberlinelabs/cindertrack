@@ -8,6 +8,7 @@ import { closeLive, openLive } from '../../live/here.ts';
 import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
 import { setLanguage, t } from '../../words/words.ts';
 import { Background } from '../background.tsx';
+import { ChatPlaceContext } from '../chat-place.tsx';
 import { writer } from './rows.ts';
 
 let chatId = '';
@@ -35,7 +36,8 @@ const some = (count: number, its: Partial<BackgroundItem> = {}) =>
 const lists = (background: BackgroundItem[], helpers: ChatLine[] = []) => acts(() => FakeSocket.last.greets([chatLine(chatId, { adapter: 'claude', background }), ...helpers]));
 const shows = (background: BackgroundItem[], helpers: ChatLine[] = [], rows: Item[] = []) => {
   lists(background, helpers);
-  return render(<Background chatId={chatId} rows={rows} />);
+  const place = { chatId, projectId: 'p', folder: '/p', named: new Map(), agent: 'Claude', adapter: 'claude', fileAt: () => undefined, changesAt: () => undefined, openPicture() {} };
+  return render(<ChatPlaceContext value={place}><Background chatId={chatId} rows={rows} /></ChatPlaceContext>);
 };
 const helper = (id: string, its: Partial<NonNullable<ChatLine['helper']>> = {}, more: Partial<ChatLine> = {}): ChatLine =>
   chatLine(id, { title: id, parentChatId: chatId, state: 'working', since: Date.now() - 60_000, helper: { state: 'running', place: null, beganAt: 1, asks: null, endedAt: null, how: null, name: id, goalId: null, role: null, ...its }, ...more });
@@ -63,7 +65,7 @@ test('from four on they are one line with the longest time, until one opens it',
   expect(head().getAttribute('aria-expanded')).toBe('true');
 });
 
-test('a helper says what it is at and leads to its page, a command does neither', () => {
+test('a helper says what it is at and leads to its page, a command leads nowhere', () => {
   shows([
     { id: 'h', kind: 'helper', title: 'Read the docs', since: 1, canStop: false, itemId: 'i', doing: { kind: 'read', text: '/p/guide.md' } },
     { id: 'c', kind: 'command', title: 'npm run dev', since: 1, canStop: true, itemId: 'j' },
@@ -74,6 +76,27 @@ test('a helper says what it is at and leads to its page, a command does neither'
   expect(within(helper!).queryByRole('button')).toBeNull();
   expect(within(command!).queryByRole('link')).toBeNull();
   expect(within(command!).getByRole('button', { name: 'Stop' })).toBeTruthy();
+});
+
+test('a command says what it runs, and opens to its whole line and what it prints, which grows', async () => {
+  let printed: object = { command: 'npm test > x.log', text: '' };
+  vi.stubGlobal('fetch', async (address: string) => (asked.push(address), Response.json(printed)));
+  const user = userEvent.setup();
+  shows([{ id: 'c 1', kind: 'command', title: 'Run the tests', command: 'npm test > x.log', since: 1, canStop: true, itemId: 'j' }, { id: 'd', kind: 'command', title: 'npm run dev', since: 1, canStop: false }]);
+  const [words, line] = screen.getAllByRole('listitem');
+  expect([...words!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['npm test > x.log']);
+  expect([...line!.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['npm run dev']);
+  const looks = () => asked.filter((address) => address.includes('/background/'));
+  expect(looks()).toEqual([]);
+  await user.click(within(words!).getByRole('button', { name: /^Run the tests/ }));
+  await screen.findByText('Nothing printed yet');
+  expect(looks()).toEqual([`/api/chats/${chatId}/background/c%201`]);
+  printed = { ...printed, text: 'ok 1\n', cut: 12, file: '/p/x.log', untold: true };
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Output' }).textContent).toBe('…\nok 1'), { timeout: 5_000 });
+  expect(words!.textContent).toContain('From /p/x.log');
+  expect(words!.textContent).toContain('Claude tells the rest once it has ended');
+  await user.click(within(words!).getByRole('button', { name: /^Run the tests/ }));
+  expect(within(words!).queryByRole('region')).toBeNull();
 });
 
 test('a helper says what it runs on, opens to what it was asked, and stays open for whoever comes back', async () => {

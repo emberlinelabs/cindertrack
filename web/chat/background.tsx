@@ -1,4 +1,4 @@
-import { ChevronDown, Clock3, Terminal } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock3, Terminal } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BackgroundItem } from '../../protocol/events.ts';
 import type { Item } from '../../protocol/items.ts';
@@ -22,6 +22,7 @@ import { facts, t } from '../words/words.ts';
 import { Clock } from './clock.tsx';
 import { At, HelperLook, Quiet } from './helper-row.tsx';
 import { effortWord } from './models.ts';
+import { PrintedHere } from './printed-here.tsx';
 import { mostBare, openAsks } from './turns.ts';
 import './background.css';
 
@@ -71,7 +72,7 @@ export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
   const ofItem = (item: BackgroundItem, depth: number): Going => {
     const { id, kind, since, canStop, itemId, doing, model, effort } = item;
     const base = { id, depth, kind, since, canStop };
-    if (kind !== 'helper') return { ...base, agent: null, waits: false, line: () => <Line item={item} chatId={chat.id} /> };
+    if (kind !== 'helper') return { ...base, agent: null, waits: false, line: (isMany) => (kind === 'command' ? <Command item={item} chatId={chat.id} isMany={isMany} /> : <Line item={item} chatId={chat.id} />) };
     const { act, waits, heardAt } = toldOf(byParent, itemId ? rows.find((row) => row.itemId === itemId) : undefined);
     return {
       ...base, agent: chat.adapter, waits,
@@ -171,13 +172,36 @@ function Sign({ of: { agent, kind } }: { of: Pick<Going, 'agent' | 'kind'> }) {
   return <span className="sign">{agent !== null ? <Logo of={agent} /> : kind === 'command' ? <Terminal aria-hidden /> : <Clock3 aria-hidden />}</span>;
 }
 
-/** What is no helper: a command, or what comes back by itself. */
+/** A command: what it is for and its line, or the line alone. It opens to what it prints. */
+function Command({ item, chatId, isMany }: { item: BackgroundItem; chatId: string; isMany: boolean }) {
+  const [isOpen, setOpen] = useKept(`background ${chatId} ${item.id}`, false);
+  const turn = () => setOpen(!isOpen);
+  const title = visible(item.title);
+  return (
+    <div className="helper-row" data-look={isMany ? 'many' : undefined}>
+      <div className="line">
+        <button type="button" className="who" aria-expanded={isOpen} onClick={turn}>
+          <span className="name">{item.command ? <bdi>{title}</bdi> : <code dir="ltr">{title}</code>}</span>
+          <Sign of={{ agent: null, kind: 'command' }} />
+          {item.command && <span className="now"><At before="" code={visible(item.command)} /></span>}
+          <span className="end"><Clock since={item.since} /></span>
+        </button>
+        {item.canStop && <Button kind="bare" label={t('chat.stop')} onPress={() => stopInBackground(chatId, item.id)} />}
+        {/* For the hand, in the column of the others. The line itself is the button for all else. */}
+        <button type="button" className="unfold" tabIndex={-1} aria-hidden aria-expanded={isOpen} onClick={turn}><ChevronRight /></button>
+      </div>
+      {isOpen && <PrintedHere chatId={chatId} id={item.id} />}
+    </div>
+  );
+}
+
+/** What comes back by itself. */
 function Line({ item, chatId }: { item: BackgroundItem; chatId: string }) {
   const title = visible(item.title);
   return (
     <div className="going">
       <Sign of={{ agent: null, kind: item.kind }} />
-      <Tip text={title.length > 26 ? title : ''}><span className="name">{item.kind === 'command' ? <code dir="ltr">{title}</code> : <bdi>{title}</bdi>}</span></Tip>
+      <Tip text={title.length > 26 ? title : ''}><span className="name"><bdi>{title}</bdi></span></Tip>
       <Clock since={item.since} />
       {item.canStop && <Button kind="bare" label={t('chat.stop')} onPress={() => stopInBackground(chatId, item.id)} />}
     </div>

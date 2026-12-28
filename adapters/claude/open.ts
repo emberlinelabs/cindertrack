@@ -12,6 +12,7 @@ import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { bringsOf, leftOut, mayLoad, rowIds } from '../brings.ts';
 import type { LiveAgent } from '../contract.ts';
+import { printedOf } from '../printed.ts';
 import { endWithAllBelow } from '../processes.ts';
 import { isOutOfReach } from '../reach.ts';
 import { createAsks, trouble } from './asks.ts';
@@ -585,6 +586,7 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
       return uuid !== undefined && live !== null && takeBack(live.query, uuid);
     },
     stopBackground,
+    printed: (backgroundId) => printedOf({ file: course.background.prints.get(backgroundId) }),
     close: () => (closing ??= close()),
   };
 }

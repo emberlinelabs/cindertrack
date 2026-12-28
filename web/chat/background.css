@@ -17,6 +17,8 @@
       &[aria-expanded="true"] > svg { rotate: 180deg; }
       @media (hover: hover) { &:hover > :is(time, svg) { color: var(--ink); } }
     }
+    & .who > .sign { grid-area: logo; }
+    & .name > code { color: var(--ink); }
     & .kinds {
       display: flex; flex: none; gap: var(--space-6);
       > .sign { width: 24px; height: 24px; border: 1px solid var(--line); border-radius: var(--corner); background: var(--ground); color: var(--soft); }
@@ -42,7 +44,7 @@
       &[data-depth="3"] { --in: calc(3 * var(--step)); }
       &[data-depth="4"] { --in: calc(4 * var(--step)); }
       > .helper-row > .line { min-height: 2.25rem; }
-      @media (hover: hover) { &:hover { background: var(--low-hover); } }
+      @media (hover: hover) { &:hover:not(:has(.printed-here)) { background: var(--low-hover); } }
     }
     & .going {
       display: flex; align-items: center; gap: var(--space-4); min-height: 2.25rem; padding-inline-start: var(--from);
@@ -59,6 +61,7 @@
   @media (width < 760px) {
     /* the words need the room: the marks stand before the lines */
     .background .kinds, .background .waits + time { display: none; }
+    .background .helper-row .who:not(:has(> .now)) { grid-template-areas: "logo name end"; }
     /* its signs stand under those of the lines of work, and one alone needs no more than its own height */
     .background { li { --from: calc(var(--space-10) + var(--in, 0px)); } > .body > ul:has(> :only-child) { padding-block: 0; } }
   }

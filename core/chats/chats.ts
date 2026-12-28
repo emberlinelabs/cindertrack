@@ -3,7 +3,7 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Abilities } from '../../adapters/contract.ts';
-import type { AgentOptions, RunnerCommand, StartInput, ToolAnswer } from '../../protocol/commands.ts';
+import type { AgentOptions, Run, RunnerCommand, StartInput, ToolAnswer } from '../../protocol/commands.ts';
 import type { AgentEvent, NumberedEvent } from '../../protocol/events.ts';
 import { forAgent } from '../../protocol/efforts.ts';
 import { newId } from '../../protocol/ids.ts';
@@ -470,7 +470,7 @@ export function createChats(ports: ChatsPorts) {
     const handle: RunnerHandle = {
       folder,
       do: () => Promise.reject(new RunnerError('unknown', 'The folder of the runner is gone')),
-      confirm() {}, ping: async () => false, close: async () => {}, letGo() {},
+      confirm() {}, ping: async () => false, printed: async () => null, close: async () => {}, letGo() {},
     };
     const one: Living = { handle, told: new Set(), ended: { why: 'lost', at: now() }, failures: 0, inTerminal: false };
     living.set(chatId, one);
@@ -586,6 +586,8 @@ export function createChats(ports: ChatsPorts) {
     questions,
     say,
     isBusy,
+    /** What this command in the background has printed. Null: nobody can say. */
+    printed: async (chatId: string, backgroundId: string, run: Run) => (await living.get(chatId)?.handle.printed(backgroundId, run)) ?? null,
     /** Looks what there is to do in this chat now. */
     care,
     /** Does something with a chat while nobody else does. `endRunner` ends its runner, if there is one. */

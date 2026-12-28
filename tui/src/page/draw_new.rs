@@ -249,6 +249,27 @@ impl App {
         let rows: Rc<Vec<String>> = Rc::new(clean::text(text.trim_end()).lines().map(str::to_string).collect());
         self.open_page(Page::Text { title: title.into(), rows, name: name.into() });
     }
+    /// What a command in the background has printed up to now.
+    pub fn open_printed(&mut self, chat: &str, id: &str) {
+        #[derive(serde::Deserialize)]
+        struct Printed {
+            command: String,
+            text: String,
+            file: Option<String>,
+            #[serde(default)]
+            untold: bool,
+        }
+        let agent = self.agent_name(chat);
+        self.get(format!("/api/chats/{chat}/background/{id}"), move |app, printed: Result<Printed, crate::door::Refused>| match printed {
+            Ok(Printed { command, text, file, untold }) => {
+                let text = if text.trim().is_empty() { t!("act.nothingYet") } else { text };
+                let notes = [file.map(|file| t!("act.from", file = file)), untold.then(|| t!("act.untold", agent = agent))];
+                let all: Vec<String> = std::iter::once(command).chain(notes.into_iter().flatten()).chain(["".into(), text]).collect();
+                app.open_text(&t!("act.output"), &all.join("\n"), "");
+            }
+            Err(why) => app.say(t!("box.notDone", reason = words::said(&why.text)), true),
+        });
+    }
     /// All of an output that was too long for its row.
     pub fn open_whole(&mut self, item: &str) {
         let Some(chat) = self.chat.clone() else { return };

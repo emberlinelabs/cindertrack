@@ -21,6 +21,7 @@ const mayPass = new Map<string, Mark | null>([
   ['GET /api/chats/:id/items', null],
   ['GET /api/chats/:id/find', null],
   ['GET /api/chats/:id/whole/:item', null],
+  ['GET /api/chats/:id/background/:background', null],
   ['GET /api/chats/:id/undo/:message', null],
   ['GET /api/chats/:id/undone', null],
   ['POST /api/chats/:id/issue', null],

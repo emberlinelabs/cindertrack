@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 
 import type { LiveAgent } from '../adapters/contract.ts';
-import type { RunnerCommand } from '../protocol/commands.ts';
+import type { Printed, RunnerCommand } from '../protocol/commands.ts';
 import type { AgentEvent, Ask } from '../protocol/events.ts';
 import { withoutSecrets } from '../protocol/secret.ts';
 import { joinGrowth, type Log, type Trouble } from './log.ts';
@@ -33,6 +33,8 @@ export interface Life {
   confirm(seq: number): void;
   away(): void;
   leave(why: Ended['why'], error?: Trouble): Promise<void>;
+  /** What a command in the background has printed. Nothing of it goes into the file. */
+  printed(backgroundId: string): Promise<Printed | null>;
   readonly busy: boolean;
 }
 
@@ -265,6 +267,7 @@ export function live({ log, open, say, grown, changed, over, openMs, restMs, gra
     attached(after) { hasCore = true; confirmed = Math.max(confirmed, after); rest(); },
     confirm(seq) { confirmed = Math.max(confirmed, seq); rest(); },
     away() { hasCore = false; rest(); },
+    printed: async (backgroundId) => (await agent?.printed?.(backgroundId)) ?? null,
     get busy() { return isBusy(); },
   };
 }

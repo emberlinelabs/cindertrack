@@ -37,7 +37,7 @@ const model = await modelServer({
   write: [{ call: shell('echo x >> asked') }, done], both: [{ calls: [shell('echo x >> one'), shell('echo x >> two')] }, done], change: [{ call: { name: 'write', input: { path: 'made', content: 'x' } } }, done],
   wonder: [{ call: question }, { say: 'so be it' }], wait: [{ call: untilGo }, done], more: [{ say: 'more heard' }], hang: [{ say: 'I begin', hang: true }],
   help: [{ call: { name: 'subagent', input: { agent: 'cindertrack-ask-helper', description: 'look', prompt: 'look there' } } }, { say: 'it looks' }], 'look there': [{ call: shell('echo x >> looked') }, { say: 'seen' }],
-  later: [{ call: shell('until [ -e go ]; do sleep 0.02; done', { background: true }) }, { say: 'it runs' }], plan: [{ say: '# Do it' }], 'Implement the plan.': [{ say: 'planned and done' }], 'Tell me of pears': [{ say: 'they are sweet' }],
+  later: [{ call: shell('echo at work; until [ -e go ]; do sleep 0.02; done', { background: true }) }, { say: 'it runs' }], plan: [{ say: '# Do it' }], 'Implement the plan.': [{ say: 'planned and done' }], 'Tell me of pears': [{ say: 'they are sweet' }],
 });
 after(async () => {
   await model.close();
@@ -415,6 +415,9 @@ test('a command goes on behind the turn, is stopped from the chat, and the conte
   await it.turns(1);
   const [item] = it.of('background').at(-1)!.items;
   assert.deepEqual([item!.kind, item!.canStop], ['command', true]);
+  // It is listed before it has said a word.
+  for (const end = Date.now() + 5_000; !(await it.agent.printed!(item!.id))?.text && Date.now() < end; ) await pause(20);
+  assert.deepEqual(await it.agent.printed!(item!.id), { text: 'at work\n' });
   await it.agent.stopBackground!(item!.id);
   await it.until('it has ended', () => it.of('background').at(-1)!.items.length === 0);
   await it.until('it is told so', () => it.of('turn-over').length === 2);

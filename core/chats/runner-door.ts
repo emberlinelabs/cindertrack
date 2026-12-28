@@ -8,7 +8,7 @@ import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 import { signal } from '../../adapters/processes.ts';
-import { FromRunnerSchema, type FromRunner, type RunnerCommand, type StartInput, type ToolAnswer, type ToRunner } from '../../protocol/commands.ts';
+import { FromRunnerSchema, type FromRunner, type Printed, type Run, type RunnerCommand, type StartInput, type ToolAnswer, type ToRunner } from '../../protocol/commands.ts';
 import { NumberedEventSchema, readAct, type NumberedEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { Ended, StateFile } from '../../runner/life.ts';
@@ -46,6 +46,8 @@ export interface RunnerHandle {
   confirm(seq: number): void;
   /** False: there is no line, or no answer within 5 seconds; then the line is opened anew. */
   ping(): Promise<boolean>;
+  /** What a command in the background has printed. Null: the agent does not tell, or the runner is from before and does not know the question. */
+  printed(backgroundId: string, run: Run): Promise<Printed | null>;
   /** Ends the turn, the agent and the runner. Comes back when all are gone. */
   close(): Promise<void>;
   /** Lets go of a runner that goes on living, as a core does when it ends. */
@@ -69,6 +71,8 @@ export class RunnerError extends Error {
 }
 
 const LONGEST_WAIT = 5_000;
+/** A runner from before says nothing to this question, and somebody waits for the answer. */
+const LONGEST_LOOK = 3_000;
 
 /** Begins a runner in a new folder under `runs`. It lives on when this process ends. `timing` is for tests. */
 export async function startRunner(runs: string, input: StartInput, hearing: Hearing, timing: Pick<StartFile, 'restMs' | 'graceMs' | 'awake'> = {}): Promise<RunnerHandle> {
@@ -133,6 +137,7 @@ function hold(folder: string, start: StartFile, after: number, hearing: Hearing,
   let timer: NodeJS.Timeout | undefined;
   const orders = new Map<string, { command: RunnerCommand; promise: Promise<void>; settle(error?: RunnerError): void }>();
   const pings = new Map<string, (answered: boolean) => void>();
+  const looks = new Map<string, (printed: Printed | null) => void>();
   /** What the agent does with our tools, until its answer is on its way. */
   const calls = new Map<string, { gone: AbortController; answer: Promise<ToolAnswer | null> }>();
   let finish = () => {};
@@ -202,6 +207,7 @@ function hold(folder: string, start: StartFile, after: number, hearing: Hearing,
       if (frame.type === 'here') hearing.here?.({ pid: frame.pid, busy: frame.busy });
       if (frame.type === 'done') settle(frame.id, frame.error && new RunnerError(frame.error.code, frame.error.text));
       if (frame.type === 'pong') pings.get(frame.id)?.(true);
+      if (frame.type === 'printed') looks.get(frame.id)?.(frame.printed);
       if (frame.type === 'call') void answerCall(frame);
       if (frame.type === 'hung-up') calls.get(frame.id)?.gone.abort();
       if (frame.type === 'cut') {
@@ -226,6 +232,7 @@ function hold(folder: string, start: StartFile, after: number, hearing: Hearing,
     socket.on('close', () => {
       line = null;
       for (const answer of [...pings.values()]) answer(false);
+      for (const answer of [...looks.values()]) answer(null);
       again();
     });
     eachLine(socket, (texts) => {
@@ -301,6 +308,19 @@ function hold(folder: string, start: StartFile, after: number, hearing: Hearing,
       pings.delete(id);
       if (!answered) asked.destroy();
       return answered;
+    },
+    async printed(backgroundId, run) {
+      if (!line || over) return null;
+      const id = newId();
+      let limit: NodeJS.Timeout | undefined;
+      const printed = await new Promise<Printed | null>((resolve) => {
+        looks.set(id, resolve);
+        limit = setTimeout(() => resolve(null), LONGEST_LOOK);
+        send({ type: 'printed', id, backgroundId, run });
+      });
+      clearTimeout(limit);
+      looks.delete(id);
+      return printed;
     },
     async close() {
       if (over) return;

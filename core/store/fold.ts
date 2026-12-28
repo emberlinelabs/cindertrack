@@ -154,11 +154,13 @@ export function workOn(base: Base, chatId: string) {
       }
       return [];
     });
-    return [...listed, ...added].map((item) => ({ ...item, ...runsOn(item.itemId), ...pickDoing(chat.background.find(({ id, itemId }) => id === item.id || (itemId !== undefined && itemId === item.itemId))) }));
+    return [...listed, ...added].map((item) => ({ ...item, ...runsOn(item), ...pickDoing(chat.background.find(({ id, itemId }) => id === item.id || (itemId !== undefined && itemId === item.itemId))) }));
   }
 
-  function runsOn(itemId: string | undefined): Pick<BackgroundItem, 'model' | 'effort'> {
+  function runsOn({ itemId, title }: BackgroundItem): Pick<BackgroundItem, 'model' | 'effort' | 'command'> {
     const row = itemId === undefined ? undefined : find(itemId)?.item;
+    // Every page gets it with the lists, so only as much as a line shows.
+    if (row?.kind === 'act' && row.body.act.kind === 'run') return row.body.act.command === title ? {} : { command: row.body.act.command.slice(0, 200) };
     if (row?.kind !== 'act' || row.body.act.kind !== 'helper') return {};
     const { model, effort } = row.body.act;
     return { ...(model && { model }), ...(effort && { effort }) };

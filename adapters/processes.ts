@@ -1,11 +1,8 @@
 import { spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 
-/**
- * The numbers of all processes below `pid`, also of those that made a group of their own. A process whose parent is gone is not among them.
- * Always empty on Windows, where `taskkill /T` walks the tree itself.
- */
-export function processesBelow(pid: number): number[] {
+/** Which processes each one began, by their numbers. Empty on Windows. */
+export function childrenOfAll(): Map<number, number[]> {
   const ps = spawnSync('ps', ['-Ao', 'pid=,ppid='], { encoding: 'utf8', timeout: 5_000 });
   const children = new Map<number, number[]>();
   for (const line of (ps.stdout ?? '').split('\n')) {
@@ -13,6 +10,15 @@ export function processesBelow(pid: number): number[] {
     if (!child || parent === undefined || child === ps.pid) continue;
     children.set(parent, [...(children.get(parent) ?? []), child]);
   }
+  return children;
+}
+
+/**
+ * The numbers of all processes below `pid`, also of those that made a group of their own. A process whose parent is gone is not among them.
+ * Always empty on Windows, where `taskkill /T` walks the tree itself.
+ */
+export function processesBelow(pid: number): number[] {
+  const children = childrenOfAll();
   const found = [...(children.get(pid) ?? [])];
   for (const next of found) found.push(...(children.get(next) ?? []));
   return found;

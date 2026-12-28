@@ -595,6 +595,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     home: homeward,
     isBrowserRunning: beside.isBrowserRunning,
     stuck: chats,
+    printed: chats.printed,
     wish,
     /** What an agent in a terminal may do that comes with this token; null: nothing. */
     enter(token: string) {

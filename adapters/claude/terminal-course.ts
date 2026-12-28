@@ -116,6 +116,7 @@ export function courseOf({ tell, onResults }: { tell(event: AgentEvent): void; /
     forget(one?: { message: Outgoing | null }): void { given = one ? given.filter(({ message }) => message !== one.message) : []; },
     waits: () => [...given],
     get turn() { return live.turn; },
+    get prints() { return live.prints; },
     /** Something works behind the turns, which would end with the program. */
     get isBehind() { return tasks !== null && 'tasks' in tasks && (tasks.tasks as unknown[]).length > 0; },
     hear: (heard: Heard) => inTurn(() => pass(live.hear(heard))),

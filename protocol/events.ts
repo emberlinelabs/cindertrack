@@ -143,6 +143,8 @@ export const BackgroundItemSchema = z.object({
   itemId: maybeText,
   /** What a helper of the agent's own is at. The core adds it. */
   doing: DoingSchema.optional(),
+  /** The beginning of the line it runs, where `title` says it in words. The core adds it. */
+  command: maybeText,
   /** What such a helper runs on, from the act that began it. The core adds both. */
   model: maybeText,
   effort: maybeText,

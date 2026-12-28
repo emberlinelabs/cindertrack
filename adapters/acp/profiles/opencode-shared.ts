@@ -12,6 +12,7 @@ import { orderIn } from '../../../protocol/orders.ts';
 import { bringsOf, leftOut, mayLoad } from '../../brings.ts';
 import type { Beside, LiveAgent } from '../../contract.ts';
 import { pictureOf } from '../../pictures.ts';
+import { printedOf } from '../../printed.ts';
 import { follow, newCourse, type Happening, type Used } from '../events.ts';
 import { environmentFor, programOf } from '../find.ts';
 import { modeNamed } from '../models.ts';
@@ -494,6 +495,10 @@ export async function openShared(profile: Profile, start: StartInput, tell: (eve
       alive();
       if (!course.background.some((item) => item.id === id && item.canStop)) throw trouble('background-gone', `Nothing that can be stopped runs as ${id}`);
       await server.call('DELETE', `/api/shell/${id}?${here}`);
+    },
+    async printed(id) {
+      const { file, pid } = fieldsOf(await server.call('GET', `/api/shell/${id}?${here}`));
+      return printedOf({ file: typeof file === 'string' ? file : undefined, pid: typeof pid === 'number' ? pid : undefined });
     },
     async forget(choiceId) { asks.forget(choiceId); },
     close() {

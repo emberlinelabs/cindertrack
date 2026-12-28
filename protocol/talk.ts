@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { AgentOptionsSchema } from './commands.ts';
+import { AgentOptionsSchema, PrintedSchema } from './commands.ts';
 import { ItemSchema } from './items.ts';
 
 /**
@@ -50,6 +50,10 @@ export const WholePieceSchema = z.object({
   next: z.number().int().nullable(),
 });
 export type WholePiece = z.infer<typeof WholePieceSchema>;
+
+/** `GET /api/chats/:id/background/:background`: what a command in the background is, and what it has printed so far. */
+export const BehindSchema = PrintedSchema.extend({ command: z.string() });
+export type Behind = z.infer<typeof BehindSchema>;
 
 /** `GET /api/chats/:id/undo/:message`: what the files of the folder would become if the chat goes back to before this message, files too. */
 const LeftOutSchema = z.array(z.object({ path: z.string(), why: z.enum(['large', 'repository']), size: z.number() }));

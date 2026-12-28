@@ -317,6 +317,10 @@ async function openScripted(script: Script, start: StartInput, pass: (event: Age
       tell({ type: 'background', items: background.filter((one) => one !== item) });
       await arrive('stop-background');
     },
+    async printed(backgroundId) {
+      const item = background.find((one) => one.id === backgroundId);
+      return item ? { text: `${item.title}\n` } : null;
+    },
     async close() {
       if (hanging.has('close')) return never();
       leave('closed');

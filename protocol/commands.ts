@@ -149,12 +149,30 @@ export const RunnerCommandSchema = z.discriminatedUnion('type', [
 ]);
 export type RunnerCommand = z.infer<typeof RunnerCommandSchema>;
 
+/** A command, and since when it runs. */
+const RunSchema = z.object({ command: z.string(), folder: z.string(), since: z.number() });
+export type Run = z.infer<typeof RunSchema>;
+
+/** What a command in the background has printed so far. */
+export const PrintedSchema = z.object({
+  text: z.string(),
+  /** So much came before it and is left out. */
+  cut: z.number().optional(),
+  /** `text` was read in this file, which the command writes into or waits for; its agent sees nothing of it. */
+  file: z.string().optional(),
+  /** The agent tells no more of it until the command has ended. */
+  untold: z.literal(true).optional(),
+});
+export type Printed = z.infer<typeof PrintedSchema>;
+
 /** Core to runner, one JSON a line. */
 export const ToRunnerSchema = z.discriminatedUnion('type', [
   typed('attach', { token: z.string(), after: z.number().int().nonnegative() }),
   typed('do', { id: z.string(), command: RunnerCommandSchema }),
   typed('confirm', { seq: z.number().int().nonnegative() }),
   typed('ping', { id: z.string() }),
+  /** Somebody looks at what this command in the background prints. Nothing of it is written down. A runner from before does not answer. */
+  typed('printed', { id: z.string(), backgroundId: z.string(), run: RunSchema }),
   /** What became of a `call`. Null: this core knows nothing of it, so nobody knows whether the last one did it. */
   typed('called', { id: z.string(), answer: ToolAnswerSchema.nullable() }),
   typed('close', {}),
@@ -167,6 +185,8 @@ export const FromRunnerSchema = z.discriminatedUnion('type', [
   typed('event', { numbered: NumberedEventSchema }),
   typed('done', { id: z.string(), error: z.object({ code: z.string(), text: z.string() }).optional() }),
   typed('pong', { id: z.string() }),
+  /** Null: the agent does not tell. */
+  typed('printed', { id: z.string(), printed: PrintedSchema.nullable() }),
   /** The agent uses a tool of ours. `again`: a core was told of it before, perhaps another one. */
   typed('call', { id: z.string(), name: z.string(), input: z.unknown(), again: z.boolean() }),
   /** The agent no longer waits for the answer. */

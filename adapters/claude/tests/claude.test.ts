@@ -661,14 +661,18 @@ test('what a helper does carries the helper, also when it asks; its report is it
 
 test('a command behind the turn: the turn ends, it goes on, its end wakes Claude', async () => {
   await chat({}, async (one, start) => {
-    await one.say(`${call('Bash', { command: `${untilGo}; echo woke`, description: 'waits', run_in_background: true })}\nsay: begun`);
+    await one.say(`${call('Bash', { command: `echo at work; ${untilGo}; echo woke`, description: 'waits', run_in_background: true })}\nsay: begun`);
     await one.agent.answer((await one.until('a question', () => one.all('ask')[0])).askId, once);
     await one.turns(1);
     assert.deepEqual(one.all('background').at(-1)!.items.map(({ kind, title }) => [kind, title]), [['command', 'waits']]);
+    // It is listed before it has said a word.
+    const printed = () => one.agent.printed!(one.all('background').at(-1)!.items[0]!.id);
+    for (const end = Date.now() + 5_000; !(await printed())?.text && Date.now() < end; ) await pause(20);
+    assert.deepEqual(await printed(), { text: 'at work\n' });
     go(start);
     await one.turns(2);
     assert.equal(one.all('turn-began')[1]!.woken, true);
-    assert.deepEqual(one.acts('ok').at(-1)!.output, { text: 'woke\n', exitCode: 0 });
+    assert.deepEqual(one.acts('ok').at(-1)!.output, { text: 'at work\nwoke\n', exitCode: 0 });
     assert.deepEqual(one.all('background').at(-1)!.items, []);
   });
 });

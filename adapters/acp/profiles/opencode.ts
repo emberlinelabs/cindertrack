@@ -1,4 +1,4 @@
-import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -11,13 +11,14 @@ import { fieldsOf, type Aside, type Profile } from '../profile.ts';
 import { opencodePast } from './opencode-past.ts';
 import { configFor, house, ownOf, plainName } from './opencode-rules.ts';
 
+const dataOf = (environment: NodeJS.ProcessEnv) => path.join(environment.XDG_DATA_HOME || path.join(environment.HOME ?? os.homedir(), '.local/share'), 'opencode');
+
 /** The end of its log, which grows for weeks. */
 const mostLog = 256 * 1024;
 function endOfLog(environment: NodeJS.ProcessEnv): string {
-  const data = environment.XDG_DATA_HOME || path.join(environment.HOME ?? os.homedir(), '.local/share');
   let log: number | undefined;
   try {
-    log = openSync(path.join(data, 'opencode/log/opencode.log'), 'r');
+    log = openSync(path.join(dataOf(environment), 'log/opencode.log'), 'r');
     const { size } = fstatSync(log);
     const bytes = Buffer.alloc(Math.min(size, mostLog));
     return bytes.toString('utf8', 0, readSync(log, bytes, 0, bytes.length, size - bytes.length));
@@ -106,6 +107,12 @@ export const opencode: Profile = {
     if (typeof told.sessionID === 'string') return { id: told.sessionID, kind: 'helper' };
     if (typeof told.shellID !== 'string') return null;
     return { id: told.shellID, kind: 'command', ...(typeof told.pid === 'number' && { pid: told.pid }) };
+  },
+  /** `<data>/shell/<of its folder>/<id>.out` */
+  printsTo(id, environment) {
+    const shells = path.join(dataOf(environment), 'shell');
+    if (!existsSync(shells)) return undefined;
+    return readdirSync(shells).map((name) => path.join(shells, name, `${id}.out`)).find((file) => existsSync(file));
   },
   childOf(meta) {
     const { id } = fieldsOf(meta['opencode/child-session']);

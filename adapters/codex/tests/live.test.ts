@@ -44,7 +44,7 @@ const model = await standIn({
   'fence patch': () => [{ calls: [patch(path.join(beyond, 'fenced/out'))] }, done],
   drip: [{ calls: [command('echo first; sleep 0.6; echo second; sleep 0.6; echo third', { yield_time_ms: 10_000 })] }, done],
   serve: [{ calls: [command('sleep 600', { yield_time_ms: 250 })] }, { words: 'it runs' }],
-  'serve and wait': [{ calls: [command('sleep 601', { yield_time_ms: 250 })] }, { words: 'it runs', calls: [command('sleep 602', { yield_time_ms: 30_000 })] }, done],
+  'serve and wait': [{ calls: [command('(echo tests; sleep 601) > tests.log; true', { yield_time_ms: 250 })] }, { words: 'it runs', calls: [command('sleep 602', { yield_time_ms: 30_000 })] }, done],
   plan: [{ words: '<proposed_plan>\n# Do it\n</proposed_plan>' }],
   'Implement the plan.': [{ calls: [patch('planned.txt')] }, done],
   shorter: [{ words: '<proposed_plan>\n# Less\n</proposed_plan>' }],
@@ -353,18 +353,22 @@ live('going back: to the end of a turn, not into one; the chat from before stays
 });
 
 live('stop ends the command of the turn, but not one left running before', async () => {
-  const chat = await new Chat().open();
+  const chat = await new Chat().open({ options: { ...options, permission: 'edits' } });
   await chat.say('serve and wait');
   await chat.until('both commands', () => chat.of('act').length === 2);
-  assert.deepEqual(chat.of('background').at(-1)?.items.map(({ title }) => title), ['sleep 601']);
+  assert.deepEqual(chat.of('background').at(-1)?.items.map(({ title }) => title), ['(echo tests; sleep 601) > tests.log; true']);
   await chat.agent.stop();
   await chat.until('the end', () => chat.of('turn-over').length === 1);
-  assert.deepEqual(chat.of('background').at(-1)!.items.map(({ title }) => title), ['sleep 601']);
+  assert.deepEqual(chat.of('background').at(-1)!.items.map(({ title }) => title), ['(echo tests; sleep 601) > tests.log; true']);
+  const away = await chat.agent.printed!(chat.of('background').at(-1)!.items[0]!.id);
+  assert.deepEqual([away!.text, path.basename(away!.file!)], ['tests\n', 'tests.log']);
   await chat.agent.stopBackground!(chat.of('background').at(-1)!.items[0]!.id);
   await chat.until('nothing left', () => chat.of('background').at(-1)!.items.length === 0);
   assert.equal(chat.of('act').at(-1)!.state, 'failed');
   await chat.turn('serve');
   assert.deepEqual(chat.of('background').at(-1)!.items.map(({ title }) => title), ['sleep 600']);
+  // Codex tells what such a command prints only as long as a turn runs.
+  assert.deepEqual(await chat.agent.printed!(chat.of('background').at(-1)!.items[0]!.id), { text: '', untold: true });
   await chat.close();
 });
 

@@ -172,6 +172,20 @@ const begun = task('task_started', { ...entry, tool_use_id: 't1', is_backgrounde
 const launched = returns('t1', 'Command running in background with ID: b1', { backgroundTaskId: 'b1' });
 const ended = (status: string, more: object = {}) => task('task_notification', { task_id: 'b1', run_id: '1', tool_use_id: 't1', status, summary: 'x completed (exit code 0)', ...more });
 
+test('where a command behind the turn prints is known: by its own field, or by what Claude is told', () => {
+  const course = newCourse(false);
+  const where = (told: string, result: object) => {
+    for (const heard of [...behind, listed(entry), begun, returns('t1', told, { backgroundTaskId: 'b1', ...result })]) read(course, heard as Heard, 1);
+    return course.background.prints.get('b1');
+  };
+  assert.equal(where('x', { backgroundOutputPath: '/run/a b/tasks/b1.output' }), '/run/a b/tasks/b1.output');
+  course.acts.set('t1', { name: 'Bash', input: {}, act: { kind: 'run', command: 'x' }, settled: false });
+  course.background.prints.clear();
+  assert.equal(where('Command running in background with ID: b1. Output is being written to: /run/a b/tasks/b1.output. You will be notified', {}), '/run/a b/tasks/b1.output');
+  read(course, { type: 'gone', closed: true, error: null }, 1);
+  assert.equal(course.background.prints.size, 0);
+});
+
 test('work behind a turn stays open over its end, and ends with its own news', () => {
   const events = play(...behind, listed(entry), begun, launched, over(['a']), ended('completed', { output: 'woke\n\n[exited with code 0]\n' }), listed());
   assert.deepEqual(short(events), ['[a', 'person: a', 't1 running', 't1 running', 'done]', 't1 ok']);

@@ -113,6 +113,8 @@ for (const [profile, kind] of [[opencode, 'opencode'], [dsh, 'dsh']] as const) {
     await chat.turn('shell');
     const [item] = chat.of('background').at(-1)!.items;
     assert.equal(item!.title, 'npm start');
+    const printed = await chat.agent.printed!(item!.id);
+    assert.deepEqual([printed!.text, path.basename(printed!.file!)], ['begun\n', 'go.log']);
     go();
     await chat.until(() => chat.of('background').at(-1)!.items.length === 0);
     assert.deepEqual(await chat.end(), []);

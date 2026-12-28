@@ -71,6 +71,11 @@ function returned(course: Course, out: AgentEvent[], id: string, block: Block, r
   if (running.act.kind === 'helper' && model) running.act = { ...running.act, model };
 
   const begun = isFields(result) && (Boolean(result.backgroundTaskId) || result.status === 'async_launched' || result.status === 'remote_launched');
+  if (isFields(result) && typeof result.backgroundTaskId === 'string') {
+    // The SDK has no word for the field, so what Claude itself is told stands in for it.
+    const file = result.backgroundOutputPath ?? /Output is being written to: (.+?\.output)\b/.exec(outputOf('', block, undefined)?.text ?? '')?.[1];
+    if (typeof file === 'string') course.background.prints.set(result.backgroundTaskId, file);
+  }
   if (!block.is_error && (begun || livesBehind(course.background, id))) {
     running.settled = true;
     // That a helper was sent off is said to Claude alone. For a command it names the file with the output.

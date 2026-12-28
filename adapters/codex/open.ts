@@ -3,13 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 
-import type { AgentOptions, Outgoing, Permission, StartInput } from '../../protocol/commands.ts';
+import type { AgentOptions, Outgoing, Permission, Printed, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent, Answer } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { bringsOf, foldersFrom, mayLoad } from '../brings.ts';
 import type { Beside, LiveAgent, ModelChoice } from '../contract.ts';
 import { inFence } from '../fence.ts';
 import { pictureOf } from '../pictures.ts';
+import { printedOf, shellOf } from '../printed.ts';
 import { readAsk, type OpenAsk } from './asks.ts';
 import { turnEndingWith } from './cut.ts';
 import { errorOf, forget, fresh, gone, ourName, planOver, read, signIn, type Awaited, type News, type State } from './events.ts';
@@ -51,6 +52,7 @@ export async function open(start: StartInput, tell: (event: AgentEvent) => void,
     cap: (tokens) => chat.cap(tokens),
     takeBack: (messageId) => chat.takeBack(messageId),
     stopBackground: (id) => chat.stopBackground(id),
+    printed: (id) => chat.printed(id),
     close: () => chat.close(),
   };
 }
@@ -291,6 +293,19 @@ class Chat {
       this.#tell({ type: 'identity', agentSession: thread, model: now.model });
     }
     return true;
+  }
+
+  async printed(id: string): Promise<Printed | null> {
+    const open = this.#state.acts[id];
+    if (open?.act.kind !== 'run') return null;
+    // Codex has a field for the number of its shell, and leaves it empty.
+    const pid = this.#server.pid === undefined ? undefined : shellOf(this.#server.pid, open.act.command);
+    const { text = '', cut } = open.output ?? {};
+    const printed = await printedOf({ text, pid });
+    if (!printed || printed.file) return printed;
+    // Between two turns Codex sends nothing of it, and with its end all of it.
+    const isTold = open.thread === this.#state.thread ? this.#state.turn : this.#state.helpers[open.thread]?.turnId;
+    return { ...printed, ...(cut && { cut }), ...(!isTold && { untold: true }) };
   }
 
   /** What Codex still runs at the end of a turn. Stopping a turn leaves its command running: it is ended here, but not what ran on before. */

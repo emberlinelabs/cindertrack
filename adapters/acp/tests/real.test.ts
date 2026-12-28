@@ -194,7 +194,7 @@ if (isHere('opencode')) {
     'fence tool-out': [{ call: { name: 'write', input: { path: path.join(fencedIn, '../out'), content: 'x\n' } } }, { say: 'd' }],
     'fence tool-key': [{ call: { name: 'read', input: { path: path.join(fencedIn, '../key') } } }, { say: 'd' }],
     general: [{ call: { name: 'subagent', input: { description: 'look', prompt: 'run', agent: 'general' } } }, { say: 'd' }],
-    later: [shell('shell', 'sleep 0.3', { background: true }), { say: 'It runs' }, { say: 'It has ended' }],
+    later: [shell('shell', 'echo at work; sleep 1', { background: true }), { say: 'It runs' }, { say: 'It has ended' }],
     fruit: [{ call: { name: 'skill', input: { id: 'fruit' } } }, { say: 'd' }],
     herb: [{ call: { name: 'skill', input: { id: 'herb' } } }, { say: 'd' }],
     secret: [shell('shell', 'secret now'), { say: 'd' }],
@@ -351,6 +351,7 @@ if (isHere('opencode')) {
     const chat = await Chat.open(adapter, start('free'));
     await chat.turn('later');
     assert.equal(chat.of('background').at(-1)!.items.length, 1);
+    assert.deepEqual(await chat.agent.printed!(chat.of('background').at(-1)!.items[0]!.id), { text: 'at work\n' });
     await chat.until(() => chat.of('turn-over').length === 2);
     assert.match(wordsIn(chat.events), /It runsIt has ended$/);
     assert.deepEqual(await chat.end(), []);

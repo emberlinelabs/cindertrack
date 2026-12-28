@@ -28,6 +28,7 @@ export function codexIn(environment: NodeJS.ProcessEnv): string | null {
 
 export interface Server {
   rpc: Rpc;
+  pid: number | undefined;
   /** Ends the process with everything it started. */
   end(): Promise<void>;
 }
@@ -73,7 +74,7 @@ export async function startServer(
     await endWithAllBelow(child);
     for (const pid of below) signal(pid, 'SIGKILL');
   };
-  const server: Server = { rpc, end: () => (ending ??= end()) };
+  const server: Server = { rpc, pid: child.pid, end: () => (ending ??= end()) };
   try {
     await rpc.request('initialize', {
       clientInfo: { name: 'cindertrack', title: 'CinderTrack', version: '2' },
