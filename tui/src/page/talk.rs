@@ -747,9 +747,14 @@ impl App {
             Kind::Sent(one) => {
                 let mut rows = band(&clean::text(&one.message.text), columns, 8);
                 rows.extend(one.message.files.iter().map(went_with));
-                let agent = self.agent_name(&chat);
+                let is_up = self.store.chats.get(&chat).is_some_and(|line| line.is_up);
+                let way = match (self.store.is_on, one.is_taken && !is_up) {
+                    (false, _) => t!("tui.sentLater"),
+                    (_, true) => t!("chat.onItsWay", agent = self.agent_name(&chat)),
+                    _ => t!("chat.sending"),
+                };
                 let (chat_id, message) = (chat.clone(), one.message.id.clone());
-                rows.push(Line::new(vec![span(if self.store.is_on { t!("chat.onItsWay", agent = agent) } else { t!("tui.sentLater") }, FAINT), span(format!("  {}", t!("box.takeBack")), SOFT)]).indent(2).press(on(move |app| app.take_back(&chat_id, &message))));
+                rows.push(Line::new(vec![span(way, FAINT), span(format!("  {}", t!("box.takeBack")), SOFT)]).indent(2).press(on(move |app| app.take_back(&chat_id, &message))));
                 rows
             }
             Kind::Words { item, on_way, .. } => {

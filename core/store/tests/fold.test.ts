@@ -381,7 +381,9 @@ test('a page hears whether the process of the agent is there: once it has said s
   assert.equal(isUp(), true);
   store.chats.change('c', { runStale: true });
   assert.equal(isUp(), undefined);
-  store.chats.change('c', { runStale: false });
+  store.chats.change('c', { background: [{ id: 'b', kind: 'command', title: 'ls', since: 1, canStop: true }] });
+  assert.equal(isUp(), true, 'something still hangs on it, so it stays for the next message');
+  store.chats.change('c', { runStale: false, background: [] });
   let isTold = false;
   store.onChange(({ chats }) => { isTold ||= chats?.includes('c') ?? false; });
   store.endRun('c');

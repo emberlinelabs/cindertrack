@@ -181,7 +181,9 @@ export function chatsOf(base: Base) {
       ...(Boolean(row.is_muted) && { muted: true as const }),
       ...(Boolean(row.in_terminal) && { inTerminal: true as const }),
       ...(ownGoal && { ownGoal }),
-      ...(!runOver && !runStale && runnerSeq > 0 && { isUp: true as const }),
+      // A stale one goes before the next message, unless something behind the turn still hangs on it.
+      // shortcut: what an adapter says before its program is there counts too, such as that Claude's library is being fetched; the talk says that then.
+      ...(!runOver && runnerSeq > 0 && (!runStale || shown.background.length > 0) && { isUp: true as const }),
     };
   }
 

@@ -267,6 +267,22 @@ fn a_message_is_read_at_once_by_a_key_of_its_own_and_no_other_key_changes() {
 }
 
 #[test]
+fn an_agent_is_said_to_be_starting_only_when_its_process_has_to_start() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let line = |is_up: bool| {
+        let mut more = json!({ "queue": [{ "id": "a", "text": "Go on", "files": [] }] });
+        if is_up { more["isUp"] = json!(true); }
+        more
+    };
+    let mut app = with_line(line(false));
+    let starts = t!("chat.onItsWay", agent = app.agent_name("rest"));
+    let says = |app: &mut App| { let screen = screen(app); (screen.contains(&starts), screen.contains(&t!("chat.sending"))) };
+    assert_eq!(says(&mut app), (true, false));
+    lists(&mut app, vec![chat("rest", "Mend the tests", line(true))]);
+    assert_eq!(says(&mut app), (false, true));
+}
+
+#[test]
 fn what_the_agent_was_given_can_be_hurried_and_taken_back_but_not_moved() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let message = |id: &str, text: &str| json!({ "id": id, "text": text, "files": [] });
