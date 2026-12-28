@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { after, afterEach, test } from 'node:test';
 
@@ -80,7 +80,14 @@ test('a server from the saved commands goes on, is not begun twice, and nothing 
   assert.match((await ours.read(chat(), {})).text, /"Server"[^]*Saved commands: Server/);
 });
 
-test('an agent types into no terminal but its own, ends no other, and reads those of the person only when they allow it', async () => {
+test('whoever has read a terminal knows what runs in it by then, also what began without a word', async () => {
+  const { id } = await shells.open({ projectId: 'p', byAgent: true, line: `read -t 1; "${process.execPath}" -e "fs.writeFileSync('begun', ''); setInterval(() => {}, 1e6)"` });
+  await until(() => existsSync(path.join(work, 'begun')));
+  await shells.textForAgent(id, true);
+  assert.equal((await shells.list())[0]!.program, path.basename(process.execPath));
+});
+
+test('an agent types into no terminal but its own,ends no other, and reads those of the person only when they allow it', async () => {
   const theirs = await shells.open({ projectId: 'p', line: 'echo private-$((1+1))' });
   assert.match((await ours.read(chat(), { terminal: theirs.id })).text, /There is no terminal/);
   mayReadAll = true;

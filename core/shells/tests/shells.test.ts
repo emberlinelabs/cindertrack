@@ -205,7 +205,13 @@ test('the list tells what runs, what nobody has seen, the name and the title, at
   lists.close();
 });
 
-test('the size is that of the window in use, and a full-screen program draws anew for who comes back', async () => {
+test('a program that begins long after the last output, without a word of its own, is told too', async () => {
+  // `read` belongs to the shell itself: for a second nothing is printed and nothing else runs.
+  const { id } = await open({ line: 'read -t 1; sleep 1000' });
+  await untilLine(id, (line) => line.program === 'sleep');
+});
+
+test('the size is that of the window in use,and a full-screen program draws anew for who comes back', async () => {
   writeFileSync(path.join(home, 'one/long'), Array.from({ length: 200 }, (_, n) => `row ${n} of the file`).join('\n'));
   const { id } = await open();
   const desk = window(id, null, { cols: 100, rows: 30 });

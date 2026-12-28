@@ -23,6 +23,7 @@ What a person can do with each release. The newest stands first.
 - Choose who commits when you land a goal: CinderTrack as one commit, or the agent in its own words, before CinderTrack merges and pushes. The arrow at the button changes it for the project, and the sentence over the button always says which it is.
 - Let an API key pay for Claude with a switch on its page in the settings. It is off at first, as before, and a key in your shell that is left out is named there.
 - A chat says that its agent is starting only when it is. While the agent is still there, what you send stands as “Sending…” until it is taken up.
+- A terminal shows what runs in it, also when that began late and prints nothing. It was said to wait for a command, and an agent could start a saved server a second time.
 
 ## 0.1.1 (2026-12-28)
 

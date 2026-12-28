@@ -19,6 +19,8 @@ const pieceOf = 64 * 1024;
 const firstOutputWithin = 5_000;
 const writeEvery = 1_000;
 const drawAnewWithin = 100;
+/** A program can begin or end without a word, and then nothing else says so. */
+const lookEvery = 1_000;
 /** Whoever holds the keys back may be gone by then. */
 const keysHeldFor = 10_000;
 
@@ -63,6 +65,7 @@ export class Shell {
   #isKeeping = false;
   #keeping: NodeJS.Timeout | undefined;
   #looking: NodeJS.Timeout | undefined;
+  #watching: NodeJS.Timeout | undefined;
   /** Up to where a window has shown it. */
   #seen = 0;
   #onEnd = new Set<() => void>();
@@ -106,6 +109,7 @@ export class Shell {
     });
     this.#early = line === undefined ? [] : [Buffer.from(`${line}\r`)];
     this.#ready = setTimeout(() => this.#isReady(), firstOutputWithin);
+    this.#watching = setInterval(() => this.#compare(), lookEvery);
     this.line.title = '';
     this.#setState('running', null);
   }
@@ -146,7 +150,9 @@ export class Shell {
     await ended;
   }
 
+  /** Whoever reads it goes by the list for what runs, so that is looked at first. */
   text(most: number): string {
+    this.#compare();
     return this.#past.since(Math.max(this.#past.start, this.#past.end - most)).toString();
   }
 
@@ -298,6 +304,7 @@ export class Shell {
     [this.#isKeeping, this.#kept] = [false, []];
     clearTimeout(this.#looking);
     this.#looking = undefined;
+    clearInterval(this.#watching);
     this.#isHeld = false;
     clearTimeout(this.#stalled);
     this.#setState('ended', exitCode);
@@ -316,9 +323,13 @@ export class Shell {
   #look(): void {
     this.#looking ??= setTimeout(() => {
       this.#looking = undefined;
-      const before = this.#program;
-      if (this.program() !== before) this.#changed();
+      this.#compare();
     }, 200);
+  }
+
+  #compare(): void {
+    const before = this.#program;
+    if (this.program() !== before) this.#changed();
   }
 
   /** Holds the program back while a window has too much left to draw. */
