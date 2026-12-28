@@ -34,7 +34,8 @@
     "decidedGone": "Isso já foi respondido nesse meio-tempo, então nada foi alterado.",
     "chatBusy": "O chat desta tarefa está trabalhando em outra tarefa agora. Diga isso lá quando ela terminar.",
     "climbed": { "red": "Os testes falharam duas vezes, então daqui em diante continua com mais esforço: {effort}", "not-ready": "A tarefa não ficou pronta após várias tentativas, então daqui em diante continua com mais esforço: {effort}", "stopped": "O agente parou antes de a tarefa ficar pronta, então daqui em diante continua com mais esforço: {effort}", "faults": "Sobraram falhas duas vezes após a revisão, então daqui em diante continua com mais esforço: {effort}", "sent-back": "Você devolveu a tarefa, então daqui em diante continua com mais esforço: {effort}" },
-    "efforts": { "low": "Baixo", "medium": "Médio", "high": "Alto", "xhigh": "Muito alto", "max": "Máximo" }
+    "efforts": { "low": "Baixo", "medium": "Médio", "high": "Alto", "xhigh": "Muito alto", "max": "Máximo" },
+    "agreedEnd": "A tarefa terminou: você concordou aqui, e tudo já foi mesclado."
   },
   "landing": {
     "commit": "Faz commit das mudanças desta tarefa em {branch}.",

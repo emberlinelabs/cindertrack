@@ -33,7 +33,8 @@
     "decidedGone": "Câu này đã được trả lời trong lúc đó, nên không có gì thay đổi.",
     "chatBusy": "Chat của việc này đang làm một việc khác. Hãy nói ở đó khi việc kia xong.",
     "climbed": { "red": "Test hỏng hai lần, nên từ đây làm tiếp với mức suy nghĩ cao hơn: {effort}", "not-ready": "Thử mấy lần mà việc chưa xong, nên từ đây làm tiếp với mức suy nghĩ cao hơn: {effort}", "stopped": "Agent dừng khi việc chưa xong, nên từ đây làm tiếp với mức suy nghĩ cao hơn: {effort}", "faults": "Hai lần đọc lại vẫn còn lỗi, nên từ đây làm tiếp với mức suy nghĩ cao hơn: {effort}", "sent-back": "Bạn đã yêu cầu sửa, nên từ đây làm tiếp với mức suy nghĩ cao hơn: {effort}" },
-    "efforts": { "low": "Thấp", "medium": "Vừa", "high": "Cao", "xhigh": "Rất cao", "max": "Tối đa" }
+    "efforts": { "low": "Thấp", "medium": "Vừa", "high": "Cao", "xhigh": "Rất cao", "max": "Tối đa" },
+    "agreedEnd": "Việc đã kết thúc: bạn đã đồng ý ở đây, và mọi thứ đã được merge."
   },
   "landing": {
     "commit": "Commit các thay đổi của việc này trên {branch}.",

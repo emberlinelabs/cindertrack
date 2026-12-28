@@ -34,7 +34,8 @@
     "decidedGone": "Nel frattempo è già stata data una risposta, quindi non è cambiato nulla.",
     "chatBusy": "La chat di questa attività lavora ora a un’altra attività. Scrivilo lì quando sarà finita.",
     "climbed": { "red": "I test sono falliti due volte, quindi da qui si continua con più ragionamento: {effort}", "not-ready": "L’attività non era pronta dopo vari tentativi, quindi da qui si continua con più ragionamento: {effort}", "stopped": "L’agente si è fermato prima che l’attività fosse pronta, quindi da qui si continua con più ragionamento: {effort}", "faults": "Dopo la revisione sono rimasti errori due volte, quindi da qui si continua con più ragionamento: {effort}", "sent-back": "Hai rimandato indietro l’attività, quindi da qui si continua con più ragionamento: {effort}" },
-    "efforts": { "low": "Basso", "medium": "Medio", "high": "Alto", "xhigh": "Molto alto", "max": "Massimo" }
+    "efforts": { "low": "Basso", "medium": "Medio", "high": "Alto", "xhigh": "Molto alto", "max": "Massimo" },
+    "agreedEnd": "L'attività è conclusa: hai dato l'ok qui e tutto è stato unito."
   },
   "landing": {
     "commit": "Fa il commit delle modifiche di questa attività su {branch}.",

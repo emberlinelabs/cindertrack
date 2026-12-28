@@ -26,11 +26,15 @@ import { backIn, placeIn } from './line-up.ts';
 import { broughtBy } from './landed.ts';
 import { allowedOnce, proofsOn, type Claim } from './proofs.ts';
 import { move, Refused } from './states.ts';
+import { type Out, stillOut } from './still-out.ts';
 import { refuse } from '../chats/refuse.ts';
 import { groundOfGoal, type Sight, sightOf } from './sight.ts';
 import { branchOf, headOf, look, marksOf, topOf } from './tree.ts';
 
 const asFile = ({ path, added, removed }: Goal['files'][number]) => ({ path, added, removed });
+/** What another chat did in the same folder is not this goal's change. Null: without Git nobody can tell. */
+const leftIn = ({ own, apart, isBlind }: Sight): Goal['files'] | null =>
+  (isBlind ? null : [...own, ...apart.filter(({ mine, by, committed }) => mine || (by.length === 0 && !committed))].map(asFile));
 
 export type Goals = ReturnType<typeof createGoals>;
 
@@ -39,6 +43,9 @@ interface Reminded { round: number; isSent: boolean }
 
 /** So many times an agent may say "ready" without having shown anything new. */
 const patience = 3;
+
+/** Why a goal whose person is content does not end: nobody has said so since all was shown, or nobody can tell what is merged, or not all of it holds or is merged. */
+export type End = { ok: true } | { ok: false; why: 'word' | 'blind' } | { ok: false; why: 'missing'; missing: ProofKind[] } | { ok: false; why: 'out'; out: Out[] };
 
 /** What a goal is opened with. What is left out comes from the settings of the project. */
 export interface Opening {
@@ -372,6 +379,16 @@ export function createGoals(ports: Ports) {
     });
   }
 
+  /** A round without anything to land is over without a landing. `files`: what it changed, where that is merged already. */
+  function nothing(goalId: string, files: Goal['files'] = []): void {
+    store.inOne(() => {
+      if (book.get(goalId).state === 'working') book.go(goalId, 'ready');
+      store.settings.set(goalId, 'files', files);
+      book.go(goalId, 'landing');
+      book.go(goalId, 'done');
+    });
+  }
+
   return {
     /** `along`: what changes with it, all or nothing. */
     async open({ id = newId(), chatId, title, wish, target, byKey = null, cap, how }: Opening, along?: () => void): ReturnType<typeof page> {
@@ -513,19 +530,34 @@ export function createGoals(ports: Ports) {
 
     again,
     /** The files of an open goal that are different now; null: nobody can tell. */
-    async filesChanged(goalId: string): Promise<Goal['files'] | null> {
-      const { own, apart, isBlind } = await sightOf(store, book.get(goalId));
-      // What another chat did in the same folder is not this goal's change.
-      return isBlind ? null : [...own, ...apart.filter(({ mine, by, committed }) => mine || (by.length === 0 && !committed))].map(asFile);
-    },
-    /** A round that changed nothing has nothing to look at and nothing to land. */
-    nothing(goalId: string): void {
+    filesChanged: async (goalId: string): Promise<Goal['files'] | null> => leftIn(await sightOf(store, book.get(goalId))),
+    nothing,
+    /**
+     * Its agent says that the person is content. Ends it without a landing, or says what speaks against that: whether the words mean yes is for the
+     * agent to judge, all else is looked at here.
+     */
+    async end(goalId: string, fromChat: string): Promise<End> {
+      const { round, changedAt } = book.ofMaker(goalId, fromChat);
+      // One that is done could land again, but it cannot end again.
+      const insist = () => { if (book.get(goalId).state !== 'ready') throw new Refused('goal-state', 'The goal has moved on meanwhile, so this cannot be done any more.'); };
+      insist();
+      const shownAt = store.proofs.ofGoal(goalId).filter((proof) => proof.round === round).at(-1)?.at ?? changedAt;
+      if (!store.personSince(fromChat, shownAt)) return { ok: false, why: 'word' };
+      const sight = await proofs.see(goalId);
+      const left = leftIn(sight);
+      if (left === null) return { ok: false, why: 'blind' };
+      const missing = proofs.missing(goalId, sight);
+      if (missing.length > 0) return { ok: false, why: 'missing', missing };
+      const out = await stillOut(store, book.get(goalId), left);
+      if (out.length > 0) return { ok: false, why: 'out', out };
       store.inOne(() => {
-        if (book.get(goalId).state === 'working') book.go(goalId, 'ready');
-        store.settings.set(goalId, 'files', []);
-        book.go(goalId, 'landing');
-        book.go(goalId, 'done');
+        // The person may have pressed while the files were looked at.
+        book.stillIn(goalId, round);
+        insist();
+        nothing(goalId, left);
+        ports.say(fromChat, 'info', book.say()('goal.agreedEnd'));
       });
+      return { ok: true };
     },
     /** What these chats used since then. */
     spentBy(chatIds: Set<string>, since: number): { share: number | null; tokens: number } {
