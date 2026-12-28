@@ -28,8 +28,8 @@ const rowOf = (store: Store, chatId: string, itemId: string | null) => (itemId =
  * Whether the model has answered in a turn that began among these rows: then what was told with its first message stands in the session. A turn that has
  * ended says nothing by itself: a command of an extension is one, and one that was stopped at once. Where it is not certain, as after an error of the
  * provider, it is told twice rather than never.
- * shortcut: a command of an extension of Pi, or a goal of Codex's own, that sets the model to work goes out without what was to be told, and counts all the
- * same; an adapter would have to say so of its turn, once somebody misses it.
+ * A command that sets the model to work goes out without what was to be told, and counts all the same: Hermes, Pi and OMP keep that until it is told.
+ * shortcut: a goal of Codex's own is such a command, and Codex keeps nothing; its adapter would have to do as they do, once somebody misses it.
  */
 function hasAnswered(rows: Item[]): boolean {
   const turns = new Set(rows.filter(({ kind }) => kind === 'turn').map(({ itemId }) => itemId));

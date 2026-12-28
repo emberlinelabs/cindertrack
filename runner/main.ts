@@ -10,6 +10,7 @@ import { withoutTokens } from '../protocol/identity.ts';
 import { processesBelow, signal } from '../adapters/processes.ts';
 import { commandFor, createHold } from './awake.ts';
 import { besideOver } from './beside.ts';
+import { inTime } from './calls.ts';
 import { live, troubleOf, type Ended, type Life, type StateFile } from './life.ts';
 import { openLog } from './log.ts';
 import { inShell, openDoor } from './mcp.ts';
@@ -64,7 +65,7 @@ const life: Life = live({
     keepWholeIn(input.outputs ?? null, (text) => withoutTokens(text, input.environment));
     const { ownAgent, ownCard } = input;
     const adapter = await adapterOf(input.adapter, ownAgent && [ownAgent], ownCard && [ownCard]);
-    const tools = offers ? { ...(await openDoor({ offers, call: line.call })), names: offers.map(({ name }) => name) } : input.tools;
+    const tools = offers ? { ...(await openDoor({ offers, call: inTime(line.call, adapter.longestCall) })), names: offers.map(({ name }) => name) } : input.tools;
     const environment = { ...input.environment, ...(tools && adapter.abilities.tools === 'command' && inShell(tools)) };
     return adapter.open({ ...input, tools, environment, scratch: at('agent') }, unsaid(input.environment, tell), input.inTerminal && besideOver(line.call));
   },

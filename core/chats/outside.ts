@@ -508,7 +508,7 @@ function withPictures(one: OutsideEvent, keep: KeepPicture): OutsideEvent {
 }
 
 /** Rows are made of events in one place only, `store/fold.ts`. So a chat that is not ours is folded there too, in a store that is gone afterwards. */
-function folding<T>(work: (scratch: Store, fold: (events: OutsideEvent[]) => void) => T): T {
+export function folding<T>(work: (scratch: Store, fold: (events: OutsideEvent[]) => void) => T): T {
   const scratch = openStore('');
   let seq = 0;
   const close = () => scratch.close();

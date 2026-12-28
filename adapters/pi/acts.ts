@@ -89,7 +89,7 @@ export function diffOf(before: string, after: string): Pick<FileChange, 'diff' |
   return { diff: cutDiff(`${lines.join('\n')}\n`), added: come.length, removed: gone.length };
 }
 
-const cutDiff = (diff: string) => (diff.length > most ? diff.slice(0, diff.lastIndexOf('\n', most) + 1) : diff);
+export const cutDiff = (diff: string) => (diff.length > most ? diff.slice(0, diff.lastIndexOf('\n', most) + 1) : diff);
 
 /** The act once Pi has done it: an edit comes back as the patch that was really made. */
 export function actDone(act: Act, result: unknown): Act {

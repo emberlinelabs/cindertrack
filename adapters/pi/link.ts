@@ -9,14 +9,14 @@ import { endWithAllBelow, processesBelow, signal } from '../processes.ts';
 import { checkKeys } from './own.ts';
 import { readRecords, writeRecord, type JsonRecord } from './wire.ts';
 
-/** One running `pi --mode rpc`: requests with their answers, everything else as it comes, and its end. */
+/** One running `pi --mode rpc`, or one of its kin: requests with their answers, everything else as it comes, and its end. */
 
 export const trouble = (code: string, text: string) => Object.assign(new Error(text), { code });
 
 export interface Link {
   /**
    * The `data` of Pi's answer. Rejects with Pi's own words, or with the code `no-answer` when none came in time. `atOnce` gets it before the
-   * next record is read, which may lie in the same piece of the stream.
+   * next record is read, which may lie in the same piece of the stream. A command may bring its own `id`.
    */
   ask(command: JsonRecord, limitMs?: number, atOnce?: (data: any) => void): Promise<any>;
   /** What wants no answer. */
@@ -40,10 +40,21 @@ export interface LinkStart {
   fence?: Fence;
   hear?: (record: JsonRecord) => void;
 }
+/** What one of its kin does otherwise. */
+interface Otherwise {
+  /** Stands between the lines and whoever takes them. */
+  through?: (take: (record: JsonRecord) => void) => (record: JsonRecord) => void;
+  /** Whoever kills it leaves alone what runs below it. */
+  isKilledAlone?: true;
+}
 
-export function startPi({ path, args, folder, environment, fence, hear }: LinkStart): Link {
+export function startPi(start: LinkStart): Link {
+  if (existsSync(start.folder)) checkKeys(start.environment, start.fence !== undefined);
+  return startRpc('Pi', start);
+}
+
+export function startRpc(label: string, { path, args, folder, environment, fence, hear }: LinkStart, { through = (take) => take, isKilledAlone }: Otherwise = {}): Link {
   if (!existsSync(folder)) throw trouble('no-folder', `There is no folder ${folder}`);
-  checkKeys(environment, fence !== undefined);
   const its = { program: path, words: ['--mode', 'rpc', ...args] };
   const { program, words } = fence ? behind(fence, its.program, its.words) : its;
   const child = spawn(program, words, { cwd: folder, env: environment, stdio: 'pipe' });
@@ -56,13 +67,13 @@ export function startPi({ path, args, folder, environment, fence, hear }: LinkSt
   child.stderr.setEncoding('utf8').on('data', (text: string) => (printed = (printed + text).slice(-4000)));
   // A pipe that breaks tells nothing that the end of the process does not tell.
   child.stdin.on('error', () => {});
-  readRecords(child.stdout, (record) => {
+  readRecords(child.stdout, through((record) => {
     if (record.type !== 'response') return hear?.(record);
     const asked = waiting.get(String(record.id));
     waiting.delete(String(record.id));
     if (record.success === true) asked?.resolve(record.data);
     else asked?.reject(trouble('refused', String(record.error)));
-  });
+  }));
 
   const gone = (async () => {
     const closed = once(child, 'close').catch(() => {});
@@ -71,7 +82,7 @@ export function startPi({ path, args, folder, environment, fence, hear }: LinkSt
     await Promise.race([closed, pause(75)]);
     isGone = true;
     for (const pid of commands.flatMap((command) => [...processesBelow(command), command])) signal(pid, 'SIGKILL');
-    for (const { reject } of waiting.values()) reject(trouble('ended', `Pi ended${lastWords(printed)}`));
+    for (const { reject } of waiting.values()) reject(trouble('ended', `${label} ended${lastWords(printed)}`));
     waiting.clear();
   })();
 
@@ -79,13 +90,13 @@ export function startPi({ path, args, folder, environment, fence, hear }: LinkSt
     gone,
     printed: () => printed,
     async ask(command, limitMs, atOnce) {
-      if (isGone) throw trouble('ended', `Pi ended${lastWords(printed)}`);
-      const id = String(++count);
+      if (isGone) throw trouble('ended', `${label} ended${lastWords(printed)}`);
+      const id = String(command.id ?? ++count);
       const answer = Promise.withResolvers<unknown>();
       waiting.set(id, { reject: answer.reject, resolve: (data) => { atOnce?.(data); answer.resolve(data); } });
       const timer = limitMs && setTimeout(() => {
         waiting.delete(id);
-        answer.reject(trouble('no-answer', `Pi did not answer "${command.type}" within ${limitMs / 1000} s`));
+        answer.reject(trouble('no-answer', `${label} did not answer "${command.type}" within ${limitMs / 1000} s`));
       }, limitMs);
       // When the pipe is closed `gone` refuses it.
       writeRecord(child.stdin, { id, ...command }).catch(() => {});
@@ -101,7 +112,8 @@ export function startPi({ path, args, folder, environment, fence, hear }: LinkSt
       if (!inTime) await this.kill();
     },
     async kill() {
-      await endWithAllBelow(child);
+      if (isKilledAlone) child.kill('SIGKILL');
+      else await endWithAllBelow(child);
       await gone;
     },
   };

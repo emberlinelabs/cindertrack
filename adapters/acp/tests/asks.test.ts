@@ -39,7 +39,7 @@ test('a yes to a call holds for our terminal only as it was shown: another folde
   const granted: Act[] = [{ kind: 'run', command: 'true' }];
   const asked: Extract<AgentEvent, { type: 'ask' }>[] = [];
   const asking = openAsking(opencode, [folder], [], [], () => false, {
-    hear() {}, note() {}, changed() {}, isStopped: () => false, permission: () => 'ask', granted: () => granted,
+    hear() {}, note() {}, changed() {}, isStopped: () => false, isOurTurn: () => true, permission: () => 'ask', granted: () => granted,
     course: () => ({ calls: new Map(), children: new Map() }) as never,
     tell(event) { if (event.type === 'ask') { asked.push(event); asking.answer(event.askId, { kind: 'choice', choiceId: 'refuse' }); } },
   });
@@ -101,7 +101,7 @@ test('our own tools are not asked about, but for a command in `auto`; nor does a
     let hasAsked = false;
     const held = { itemId: 'i', act: { kind: 'other', name, input }, call: { name, input, diffs: [] } };
     const asking = openAsking(antigravity, ['/x'], [], [], () => false, {
-      hear() {}, note() {}, changed() {}, isStopped: () => false, permission: () => permission, granted: () => [],
+      hear() {}, note() {}, changed() {}, isStopped: () => false, isOurTurn: () => true, permission: () => permission, granted: () => [],
       course: () => ({ calls: new Map([['a', held]]), children: new Map() }) as never,
       tell(event) { if (event.type === 'ask') { hasAsked = true; asking.answer(event.askId, { kind: 'choice', choiceId: 'no' }); } },
     }, ['goal_prove', 'terminal_run']);

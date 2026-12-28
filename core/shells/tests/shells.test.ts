@@ -211,7 +211,7 @@ test('a program that begins long after the last output, without a word of its ow
   await untilLine(id, (line) => line.program === 'sleep');
 });
 
-test('the size is that of the window in use,and a full-screen program draws anew for who comes back', async () => {
+test('the size is that of the window in use, and a full-screen program draws anew for who comes back', async () => {
   writeFileSync(path.join(home, 'one/long'), Array.from({ length: 200 }, (_, n) => `row ${n} of the file`).join('\n'));
   const { id } = await open();
   const desk = window(id, null, { cols: 100, rows: 30 });

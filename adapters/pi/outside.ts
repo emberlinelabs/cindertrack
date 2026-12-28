@@ -4,11 +4,26 @@ import type { AgentEvent, Attachment } from '../../protocol/events.ts';
 import { changedSince, grownLately, linesAhead, linesBack, namesIn, openBytes, readingOf, unlessGone, type Bytes, type Fields, type Line, type Telling, type Walk } from '../chat-files.ts';
 import type { Adapter, OutsideChat } from '../contract.ts';
 import { inline } from '../pictures.ts';
-import { beginTurn, endTurn, newCourse, read } from './events.ts';
+import { beginTurn, endTurn, itsWays, newCourse, read, type Ways } from './events.ts';
 import { homeOf } from './find.ts';
 import { sessionFolders } from './session.ts';
 
 /** Chats begun in Pi's terminal, read from its files: merely opening one with Pi would already write into it. */
+
+/** How one of its kin keeps them. */
+export interface Keeping {
+  ways: Ways;
+  /** The files lie in these folders themselves or one below them. */
+  foldersOf(environment: NodeJS.ProcessEnv): string[];
+  /** Whether a file is a chat of this agent: by its first line, and by the one that says whose chat it is. */
+  isIts(file: string, first: Fields, head: Fields, environment: NodeJS.ProcessEnv): boolean;
+  nameOf(bytes: Bytes, first: Fields): Promise<string | undefined>;
+  /** A line as Pi would have written it. */
+  asPi(value: Fields): Fields;
+  /** Null: it is not to be had any more. */
+  pictureOf(mime: string, data: string, file: string): Attachment | null;
+}
+type PictureOf = (mime: string, data: string) => Attachment | null;
 
 const timeOf = ({ value }: Line) => Date.parse(value.timestamp) || 0;
 const roleOf = (value: Fields): string | undefined => (value.type === 'message' ? value.message?.role : undefined);
@@ -19,36 +34,32 @@ const blocksOf = ({ message }: Fields): Fields[] => {
 };
 
 /** Pi writes lines of its own about a picture below the words of the person. */
-function wordsOf(value: Fields): { text: string; pictures: Attachment[] } {
+function wordsOf(value: Fields, pictureOf: PictureOf = inline): { text: string; pictures: Attachment[] } {
   const text = blocksOf(value).flatMap((block) => (typeof block.text === 'string' ? [block.text] : [])).join('\n');
-  const pictures = blocksOf(value).flatMap((block) => (block.type === 'image' ? [inline(String(block.mimeType ?? 'image/png'), String(block.data ?? ''))] : []));
+  const pictures = blocksOf(value).flatMap((block) => (block.type === 'image' ? (pictureOf(String(block.mimeType ?? 'image/png'), String(block.data ?? '')) ?? []) : []));
   return { text: pictures.length > 0 ? text.replace(/(?:^|\n\n)(?:\[Image[ :][^\n]*\]\n?)+$/, '') : text, pictures };
 }
 
 // ---- The list
 
-/** The project's own setting of the folder is not known here: it would have to be asked in each project. */
-const foldersOf = (environment: NodeJS.ProcessEnv) => [...new Set(sessionFolders(homeOf(environment), environment))];
-
-async function* filesOf(environment: NodeJS.ProcessEnv, ending: string): AsyncGenerator<string> {
-  for (const root of foldersOf(environment)) {
-    // The files lie in the folder itself or one below it.
+async function* filesIn(folders: string[], ending: string): AsyncGenerator<string> {
+  for (const root of folders) {
     for (const inside of ['', ...(await namesIn(root))]) {
       for (const name of await namesIn(path.join(root, inside))) if (name.endsWith(ending)) yield path.join(root, inside, name);
     }
   }
 }
 
-async function* outsideChats(since: number, environment: NodeJS.ProcessEnv): AsyncGenerator<OutsideChat> {
-  for await (const file of filesOf(environment, '.jsonl')) {
-    const chat = (await changedSince(file, since)) && (await unlessGone(chatIn(file)));
+async function* chatsIn(keeping: Keeping, since: number, environment: NodeJS.ProcessEnv): AsyncGenerator<OutsideChat> {
+  for await (const file of filesIn(keeping.foldersOf(environment), '.jsonl')) {
+    const chat = (await changedSince(file, since)) && (await unlessGone(chatIn(keeping, file, environment)));
     if (chat) yield chat;
   }
 }
 
-async function outsideChat(session: string, environment: NodeJS.ProcessEnv): Promise<OutsideChat | null> {
-  for await (const file of filesOf(environment, `${session}.jsonl`)) {
-    const chat = await unlessGone(chatIn(file, true));
+async function chatOf(keeping: Keeping, session: string, environment: NodeJS.ProcessEnv): Promise<OutsideChat | null> {
+  for await (const file of filesIn(keeping.foldersOf(environment), `${session}.jsonl`)) {
+    const chat = await unlessGone(chatIn(keeping, file, environment, true));
     if (chat?.agentSession === session) return chat;
   }
   return null;
@@ -58,14 +69,21 @@ const mostAhead = 2 * 1024 * 1024;
 const mostBack = 4 * 1024 * 1024;
 
 /** `isAsked`: this very chat is wanted, also when nothing was said in it. */
-async function chatIn(file: string, isAsked = false): Promise<OutsideChat | null> {
+async function chatIn({ isIts, nameOf, asPi }: Keeping, file: string, environment: NodeJS.ProcessEnv, isAsked = false): Promise<OutsideChat | null> {
   const bytes = await openBytes(file);
   try {
+    let title: Fields | undefined;
     let head: Fields | undefined;
     let first: string | undefined;
-    for await (const { value } of linesAhead(bytes, mostAhead)) {
+    for await (const line of linesAhead(bytes, mostAhead)) {
+      const value = asPi(line.value);
       if (!head) {
-        if (value.type !== 'session' || typeof value.id !== 'string' || typeof value.cwd !== 'string') return null;
+        // OMP writes its name above the chat.
+        if (!title && value.type === 'title') {
+          title = value;
+          continue;
+        }
+        if (value.type !== 'session' || typeof value.id !== 'string' || typeof value.cwd !== 'string' || !isIts(file, title ?? value, value, environment)) return null;
         head = value;
       }
       if (roleOf(value) !== 'user') continue;
@@ -73,7 +91,7 @@ async function chatIn(file: string, isAsked = false): Promise<OutsideChat | null
       break;
     }
     if (!head || (!isAsked && first === undefined && bytes.size <= mostAhead)) return null;
-    const name = await nameOf(bytes);
+    const name = await nameOf(bytes, title ?? head);
     return {
       agentSession: head.id, folder: head.cwd, title: name || first || null, named: Boolean(name), file, size: bytes.size,
       createdAt: Date.parse(head.timestamp) || bytes.changedAt, changedAt: bytes.changedAt,
@@ -87,7 +105,7 @@ async function chatIn(file: string, isAsked = false): Promise<OutsideChat | null
 async function nameOf(bytes: Bytes): Promise<string | undefined> {
   const isThere = async (from: number, to: number) => (await bytes.read(from, to)).includes('"session_info"');
   if (!(await isThere(Math.max(0, bytes.size - mostBack), bytes.size)) && !(await isThere(0, Math.min(mostAhead, bytes.size)))) return undefined;
-  const branch = walk(null);
+  const branch = walk(null, (value) => value);
   for await (const line of linesBack(bytes, bytes.size)) {
     if (branch.take(line) && line.value.type === 'session_info') return String(line.value.name ?? '').trim();
   }
@@ -97,7 +115,8 @@ async function nameOf(bytes: Bytes): Promise<string | undefined> {
 // ---- The course
 
 /** The last entry and those above it are the chat; the others were left when somebody went back. */
-function walk(after: Line | null): Walk {
+function walk(after: Line | null, asPi: Keeping['asPi']): Walk {
+  if (after) after.value = asPi(after.value);
   let wanted: string | null | undefined = after ? after.value.parentId : undefined;
   const results = new Map<string, number>();
   /** Behind which entries the person wrote what counts, and what they wrote elsewhere. */
@@ -107,7 +126,7 @@ function walk(after: Line | null): Walk {
     lines: [] as Line[],
     get apart() { return others.filter(({ value }) => asked.has(value.parentId ?? null)); },
     take(line: Line): boolean {
-      const { value } = line;
+      const value = (line.value = asPi(line.value));
       if (typeof value.id !== 'string' || value.type === 'session') return false;
       wanted ??= value.id;
       if (value.id !== wanted) {
@@ -134,14 +153,14 @@ function walk(after: Line | null): Walk {
 /** What a person writes while Pi works comes right behind the result of a tool. */
 const begins = ({ value }: Line, older: Line | null) => roleOf(value) === 'user' && !(older && roleOf(older.value) === 'toolResult');
 
-function tell(chat: OutsideChat): Telling {
+function tell(chat: OutsideChat, { ways, pictureOf }: Keeping): Telling {
   let entry = '';
   let made = 0;
   let tool = '';
   // The same row has the same id each time the file is read.
   const newId = () => `${entry}/${made++}`;
   // What a file held at that time nobody knows any more: only what was written into it is sure.
-  const course = newCourse(newId, { folder: chat.folder, home: homeOf(process.env), textOf: () => (tool === 'write' ? null : undefined) });
+  const course = newCourse(newId, { folder: chat.folder, home: homeOf(process.env), textOf: () => (tool === 'write' ? null : undefined) }, ways);
   let lastRole = '';
 
   /** The file does not say how a turn ended; its last answer does. */
@@ -166,7 +185,7 @@ function tell(chat: OutsideChat): Telling {
       const before = lastRole;
       lastRole = role;
       if (role === 'user') {
-        const { text, pictures } = wordsOf(value);
+        const { text, pictures } = wordsOf(value, (mime, data) => pictureOf(mime, data, chat.file));
         const words = { id: value.id, text, files: pictures };
         if (course.turnId && before === 'toolResult') return [{ type: 'words', itemId: words.id, who: 'person', full: text, ...(pictures.length > 0 && { files: pictures }) }];
         lastRole = before;
@@ -194,10 +213,20 @@ function tell(chat: OutsideChat): Telling {
   };
 }
 
-export const outside: Required<Pick<Adapter, 'outsideChats' | 'outsideChat' | 'outsideFolders' | 'openOutside' | 'readOutside' | 'outsidePage'>> = {
-  outsideChats,
-  outsideChat,
-  outsideFolders: foldersOf,
+export const outsideOf = (keeping: Keeping): Required<Pick<Adapter, 'outsideChats' | 'outsideChat' | 'outsideFolders' | 'openOutside' | 'readOutside' | 'outsidePage'>> => ({
+  outsideChats: (since, environment) => chatsIn(keeping, since, environment),
+  outsideChat: (session, environment) => chatOf(keeping, session, environment),
+  outsideFolders: keeping.foldersOf,
   openOutside: grownLately,
-  ...readingOf({ open: ({ file }) => openBytes(file), walk, begins, timeOf, wordsOf: ({ value }) => wordsOf(value).text, tell }),
-};
+  ...readingOf({ open: ({ file }) => openBytes(file), walk: (after) => walk(after, keeping.asPi), begins, timeOf, wordsOf: ({ value }) => wordsOf(value).text, tell: (chat) => tell(chat, keeping) }),
+});
+
+export const outside = outsideOf({
+  ways: itsWays,
+  /** The project's own setting of the folder is not known here: it would have to be asked in each project. */
+  foldersOf: (environment) => [...new Set(sessionFolders(homeOf(environment), environment))],
+  isIts: (_, first, head) => first === head,
+  nameOf,
+  asPi: (value) => value,
+  pictureOf: inline,
+});

@@ -4,6 +4,8 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- Work with OMP (oh-my-pi) as with any other agent: allow what it wants to change or run, speak into its turn, stop it, compact it, and go on with the chats you began in its terminal. It is new here, so it is started only once you press Try in the settings.
+- Work with Hermes Agent of Nous Research beside the others, with **Ask first**, **Edit files** or **Never ask**, and go on with the chats you made in Hermes itself. Nobody has run it here yet: press Try on its page in the settings first.
 - After an update, everything new in the terminals works at once, also while terminals from before it are still open. Those go on untouched, and you need not close any.
 - Open the agent's own terminal beside a chat with Claude or Codex, on the same conversation: type there or here, answer a question on either side, and close it whenever you like. It takes the place of the copy; other agents still open one.
 - Press an HTML file in a chat and it opens as a page in the browser of the app. In the settings you can choose the browser of your computer instead, and the menu of the browser opens the file there once.
@@ -11,7 +13,7 @@ What a person can do with each release. The newest stands first.
 - In the layout with the line, fold the goals over a chat with the arrow at the end of the line, or with `H`: their names and numbers move onto the line and the chat gets the room. What waits for you stays written out.
 - Let your phone in over the Wi-Fi you are both in, without installing anything: open it for that network under Devices and people and scan the picture. It is off at first, stays closed in every other network, and is not encrypted; Tailscale stays the better way.
 - Open what an agent saved in the folder CinderTrack gave its chat, as a picture in the message, as a file or as a page: it was refused as CinderTrack's own. A file in the folder of another chat of the project, such as a subagent's, opens too. What stays closed says whether it belongs to version control or to CinderTrack, and what you can do.
-- See a goal you gave Claude, Codex or OpenCode with its own `/goal` among your goals, and how it stands: at work, paused, stuck or reached. The same for one DSH sets itself. It goes when you clear it, and once it is reached the app says that it did not check it.
+- See a goal you gave Claude, Codex, OpenCode or OMP with its own `/goal` among your goals, and how it stands: at work, paused, stuck or reached. The same for one DSH sets itself. It goes when you clear it, and once it is reached the app says that it did not check it.
 - Go on with another agent in a long chat, and it still knows what you asked for first, which files went with your messages and which were changed. One that comes back hears of a goal you opened meanwhile.
 - Make a message a goal in a chat with Pi, and it no longer pays for the whole chat again. An update that brings other tools waits with them until the cache of a chat is cold; a goal and subagents you allow come at once.
 - Come back to CinderTrack on your phone and it says that it is reconnecting, over the message box and over the chats, and only when that fails that there is no connection. It no longer waits long for a network that is just waking, and "Connect now" shows that it is trying.
@@ -21,9 +23,11 @@ What a person can do with each release. The newest stands first.
 - Tell the agent in the chat that you are content, and it ends its goal by itself, once all it changed is merged. What is still out it names, and the goal stays open.
 - Something is missing after all? Press **Reopen goal** where the chat says that the goal ended, write what, and the same goal goes on.
 - Choose who commits when you land a goal: CinderTrack as one commit, or the agent in its own words, before CinderTrack merges and pushes. The arrow at the button changes it for the project, and the sentence over the button always says which it is.
+- A terminal shows what runs in it, also when that began late and prints nothing. It was said to wait for a command, and an agent could start a saved server a second time.
+- After Stop, Pi hears no to whatever it still asks, also with **Edit files** and **Never ask**. A command that ends Pi while it runs, or is refused, reads as one failed turn, not as two.
+- Hand a chat to Pi or OMP and begin there with a command: the agent still learns with your next message what was said before, also when the chat rested in between.
 - Let an API key pay for Claude with a switch on its page in the settings. It is off at first, as before, and a key in your shell that is left out is named there.
 - A chat says that its agent is starting only when it is. While the agent is still there, what you send stands as “Sending…” until it is taken up.
-- A terminal shows what runs in it, also when that began late and prints nothing. It was said to wait for a command, and an agent could start a saved server a second time.
 
 ## 0.1.1 (2026-12-28)
 

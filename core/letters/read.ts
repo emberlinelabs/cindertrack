@@ -9,7 +9,7 @@ const cut = (text: string, signs: number) => (text.length > signs ? `${text.slic
 /** As an agent reads times everywhere else here: those of the computer. */
 export const timeOf = (at: number): string => new Date(at).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
 
-function aboutOf(act: Act): string {
+export function aboutOf(act: Act): string {
   switch (act.kind) {
     case 'run': return act.command;
     case 'read': return act.path;

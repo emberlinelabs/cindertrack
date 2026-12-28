@@ -1,0 +1,32 @@
+{"id":"p","type":"response","command":"prompt","success":true}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"Use the bash tool to run exactly: sleep 20 . Then answer done."}],"attribution":"user","timestamp":1798004201553},"messageId":"msg-1"}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"Use the bash tool to run exactly: sleep 20 . Then answer done."}],"attribution":"user","timestamp":1798004201553},"messageId":"msg-1"}
+{"type":"message_start","message":{"role":"assistant","content":[{"type":"thinking","thinking":"The","summary":false}],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0},"stopReason":"stop","timestamp":1798004201965},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_start","contentIndex":0,"block":{"type":"thinking","thinking":"","summary":false}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":"The"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" user asks to run `sleep 20`"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" then answer done. Use bash. Note foreground commands"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" running >60s background; 20s is"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" fine."},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_end","contentIndex":0,"content":"The user asks to run `sleep 20` then answer done. Use bash. Note foreground commands running >60s background; 20s is fine.","block":{"type":"thinking","summary":false}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_start","contentIndex":1,"block":{"type":"toolCall","id":"call_f1aee7d9d6b8475a992e774c","name":"bash","arguments":{}}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":""},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":"{\"command\": \"sleep 20\""},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":", \"timeout\": 60"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":"}"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_end","contentIndex":1,"toolCall":{"type":"toolCall","id":"call_f1aee7d9d6b8475a992e774c","name":"bash","arguments":{"command":"sleep 20","timeout":60}}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"The user asks to run `sleep 20` then answer done. Use bash. Note foreground commands running >60s background; 20s is fine.","summary":false},{"type":"toolCall","id":"call_f1aee7d9d6b8475a992e774c","name":"bash","arguments":{"command":"sleep 20","timeout":60}}],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":14575,"output":89,"cacheRead":256,"cacheWrite":0,"totalTokens":14920,"reasoningTokens":33},"stopReason":"toolUse","timestamp":1798004201965},"messageId":"msg-2"}
+{"type":"tool_execution_start","toolCallId":"call_f1aee7d9d6b8475a992e774c","toolName":"bash","args":{"command":"sleep 20","timeout":60}}
+{"type":"tool_execution_end","toolCallId":"call_f1aee7d9d6b8475a992e774c","toolName":"bash","result":{"content":[{"type":"text","text":"[aborted]"}],"details":{},"isError":true},"isError":true}
+{"type":"message_start","message":{"role":"toolResult","toolCallId":"call_f1aee7d9d6b8475a992e774c","toolName":"bash","content":[{"type":"text","text":"[aborted]"}],"details":{},"isError":true,"timestamp":1798004204686},"messageId":"msg-3"}
+{"type":"message_end","message":{"role":"toolResult","toolCallId":"call_f1aee7d9d6b8475a992e774c","toolName":"bash","content":[{"type":"text","text":"[aborted]"}],"details":{},"isError":true,"timestamp":1798004204686},"messageId":"msg-3"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"assistant","content":[],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0},"stopReason":"aborted","errorMessage":"Interrupted by user","timestamp":1798004204688},"messageId":"msg-4"}
+{"type":"message_end","message":{"role":"assistant","content":[],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0},"stopReason":"aborted","errorMessage":"Interrupted by user","errorId":67112960,"timestamp":1798004204688},"messageId":"msg-4"}
+{"type":"agent_end","isTerminal":true,"yielded":true}
+{"id":"a","type":"response","command":"abort","success":true}
+{"type":"prompt_result","id":"p","agentInvoked":true,"status":"aborted","sessionSettled":true}
+{"type":"session_settled"}
+{"type":"tool_execution_update","toolCallId":"call_f1aee7d9d6b8475a992e774c","toolName":"bash","args":{"command":"sleep 20","timeout":60},"partialResult":{"content":[{"type":"text","text":"[cancelled]\n"}],"details":{"job":"sleep-1"}}}

@@ -4,8 +4,8 @@ import path from 'node:path';
 /** Folders whose files start programs, or say what an agent may do. No mode of a chat lets an agent write there unasked. */
 const guarded = new Set(['.git', '.pi', '.agents']);
 
-/** `below`: a real path as seen from the project, see `realPlace`. */
-export const isGuarded = (below: string): boolean => below.split(path.sep).some((part) => guarded.has(folded(part)));
+/** `below`: a real path as seen from the project, see `realPlace`. `also`: names, in small letters, that mean such a thing to this agent. */
+export const isGuarded = (below: string, also: ReadonlySet<string> = guarded): boolean => below.split(path.sep).map(folded).some((part) => guarded.has(part) || also.has(part));
 
 /** A disk that ignores case also takes other letters for these, and some disks do not see invisible ones. */
 const folded = (name: string) => name.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '').toLowerCase();

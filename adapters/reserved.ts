@@ -30,6 +30,10 @@ const words: Partial<Record<AdapterId, string[]>> = {
     '--mode', '-p', '--print', '-c', '--continue', '-r', '--resume', '--session', '--session-id', '--session-dir', '--fork', '--no-session', '--model', '--thinking', '--append-system-prompt',
     '-a', '--approve', '--export', '--list-models', '-h', '--help', '-v', '--version',
   ],
+  omp: [
+    '--mode', '-p', '--print', '-c', '--continue', '-r', '--resume', '--session', '--session-id', '--session-dir', '--restore', '--fork', '--from-claude', '--from-codex', '--from-agy', '--no-session',
+    '--model', '--thinking', '--append-system-prompt', '--approval-mode', '--auto-approve', '--plan-yolo', '--no-ui', '--cwd', '--profile', '--alias', '--export', '-h', '--help', '-v', '--version',
+  ],
   dsh: ['--profile', '--patch', '--resume', '--help', '--version'],
 };
 /** They stand before `app-server`, where any other word would be taken for something to do. */

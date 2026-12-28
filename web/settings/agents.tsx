@@ -72,7 +72,7 @@ function ToDo({ agent }: { agent: Agent }) {
   );
 }
 
-/** What to know before the first chat; what the maker of its card wrote stands as it was written. */
+/** What to know before the first chat; what the maker of a card wrote stands as it was written, for it is none of our sentences. */
 function Notices({ agent: { label, notices = [], isMet } }: { agent: Agent }) {
   // That nobody has tried it is said at the top until somebody has.
   const shown = notices.filter(({ code }) => code !== 'untried' || isMet !== false);
@@ -80,7 +80,7 @@ function Notices({ agent: { label, notices = [], isMet } }: { agent: Agent }) {
   return (
     <Part name={t('settings.agent.before')}>
       <ul className="leaf-list">
-        {shown.map(({ code, text }) => <li key={code}>{code === 'note' ? <bdi>{text}</bdi> : t(`settings.agent.notice.${code}`, { agent: label })}</li>)}
+        {shown.map(({ code, text }) => <li key={code}>{code === 'note' ? <bdi>{said(text)}</bdi> : t(`settings.agent.notice.${code}`, { agent: label })}</li>)}
       </ul>
     </Part>
   );

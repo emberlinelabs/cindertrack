@@ -13,7 +13,7 @@ Take the first your program can go.
 | 3 | **plain text**, a run for each turn | a card with `"speaks": "text"` | only its answers; what it does is not seen |
 | 4 | **only a screen** | a card with `"speaks": "terminal"` | a chat that holds its terminal; whether it runs, and nothing more |
 
-An own folder (`claude/`, `codex/`, `pi/`) is for what a card cannot say: a process that lives over many turns, questions in a language of its own,
+An own folder (`claude/`, `codex/`, `pi/`, `omp/`) is for what a card cannot say: a process that lives over many turns, questions in a language of its own,
 steering, going back in a chat, limits of a plan. **The line:** a card is words, tables and ways to values. If you wish for a condition, a sum or a pattern in
 it, write an adapter: a folder with an `Adapter` (`contract.ts`) that passes `testkit/suite.ts`, and one line in `index.ts`.
 
@@ -76,7 +76,9 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Agent | Way | Its other ways | Tried | What a person misses |
 |---|---|---|---|---|
 | Claude, Codex, Pi | own folder | | yes | see their `abilities` |
+| OMP | own folder, beside `pi/`: its protocol is Pi's with differences | 1, `omp acp`: it cannot steer | no | see its `abilities`: no way back to an earlier row, no fence, and it reads files unasked |
 | OpenCode, Antigravity, DSH | 1, `acp/profiles/` | | yes | see their `abilities` |
+| Hermes | 1, `hermes acp` | 2 (`hermes chat --query-file - --format stream-json`) | no | no mode that only reads or plans; more [below](#hermes) |
 | Cursor | 1, `cursor-agent acp` | | no | `ask` is not promised: it changes files unasked |
 | Grok | 1, `grok agent stdio` | 2 (`-p --output-format streaming-json`, lines not documented) | no | unknown until it answers |
 | Gemini CLI | 1, `gemini --acp` | 2, `spare/gemini-lines.json` | no | unknown until it answers |
@@ -92,6 +94,24 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Aider | 3, `cards/aider.json` | | no | sees only answers; it remembers nothing; pictures |
 | Continue | 3, `cards/continue.json` | 2 (`--format json`: one answer, no events) | no | sees only answers; it remembers nothing; pictures; long messages (a command line holds 120 KB) |
 
+### Hermes
+
+From the source of version 1.0.8, read on 2026-12-28. `hermes acp` is only a window: a service of Hermes' own (`hermes gateway`) does the work. What one can trip over:
+
+- **The service outlives the chat.** The first chat starts it, and with it the bots that are set up in Hermes. It ends after ten minutes without work. So it is never started to be asked what it can do: its models come from its own files, and there are none until somebody has opened the list of models in Hermes.
+- **`ask` holds for edits.** Of commands Hermes asks only about those it finds dangerous, and not even about all of these: its own setting `approvals.mode` is `smart` as it comes, and then a model of Hermes may allow one, and nobody is asked. We leave that setting alone. What it does ask the adapter answers with yes only in `free`, each time for once, and there is no "always". In the core only a rule for files that the person wrote allows an edit it asks about. In `edits` its own rule lets edits through in the project and in the temporary folder of the system, but asks about files such as `.env`.
+- **`free` gives leave, and nothing else** (`isLeave`). A consent, such as to pay with a saved card or to subscribe to events, comes in the form of a command, under the same name (`perm-check-3`). What tells them apart are the answers Hermes offers: for leave also `allow_session`, for a consent only `allow_once`. The few commands and files it guards most have that form too, and are for the person. So is every kind of request that is not known here.
+- **A request goes to every window of a session**, the first answer counts, and none says whose turn it is about. So `free` says yes only in a turn that was sent from here while no other ran. Any other request gets a card, which goes when it is answered elsewhere.
+- **A chat made in `hermes` itself never asks before an edit.** It goes on only in `edits` and `free`, and without our tools. What `/yolo` was typed into over there does not ask here either.
+- **A turn goes on when our process dies.** The next message is refused until it is done, and its answer then comes into the chat. One that was lost with the service is given up with the `/discard …` that Hermes names.
+- **Time:** Hermes says no by itself to a request nobody answers in five minutes, and gives up on a question after 90 seconds. It ends a call of our tools after 30, so these answer after 25 and go on.
+- **Variables of a project** do not reach it, for the service would keep them for every chat and bot. What a project sets anew has its general value there.
+- **An order such as `/compress`** is one only at the beginning of a message. So what we tell the agent ahead waits for the next message that is none.
+- **A chat belongs to the profile** of Hermes it was made in (`active_profile`).
+- **Efforts** are offered for every model, because Hermes tells only in a session which ones a model has. Where one is missing the chat says so.
+- **The output of a command** is cut by Hermes after 500 letters while it is live, and whole in a chat that is read from its store.
+- **Its tool servers** stand in YAML and are not on our page: `hermes mcp`.
+
 ### Goals of their own
 
 An agent that tells of its own `/goal` says how it stands in one word of `StandsSchema`; its adapter has the map from the agent's words. "Tells us" is what was seen to come, not what its screen shows.
@@ -104,8 +124,8 @@ An agent that tells of its own `/goal` says how it stands in one word of `Stands
 | DSH | tools of its model; `/goal` is only words to it over ACP | yes, by the answers of those tools; that its rounds are used up only with the next of them | run, 0.4.0-rc.1, 2026-12-28 |
 | Antigravity | `/goal` | no: over ACP it carries the goal out in one turn and says nothing of it | run, 1.6.4, 2026-12-28 |
 | Pi | none found | | installed files, 1.11.0, 2026-12-28 |
-| OMP (not taken in yet) | `/goal`, `pause`, `resume`, `drop` | its `goal_updated` would | installed program, 19.8.11, 2026-12-28 |
-| Hermes (not taken in yet) | `/goal`, `pause`, `resume`, `clear` | nothing found on its ACP side but words | source, 1.1.2, 2026-12-28 |
+| OMP | `/goal`, `pause`, `resume`, `drop`, `budget` | yes, also when a chat is opened again, but one that is reached it has forgotten then. It works on by itself only where its setting `goal.continuationModes` names `rpc` | run with a model on the same computer, 19.8.11, 2026-12-28 |
+| Hermes | `/goal`, `pause`, `resume`, `clear` | nothing found on its ACP side but words | source, 1.1.2, 2026-12-28 |
 | Cursor | `/goal`, "rolling out" | not known | documents, 2026-12-28 |
 | Grok | `/goal`, `pause`, `resume` | not known | documents, 2026-12-28 |
 | GitHub Copilot | `/goal`, the same as `/autopilot` | not known | documents, 2026-12-28 |

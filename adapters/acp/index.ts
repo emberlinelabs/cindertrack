@@ -12,6 +12,7 @@ export function acpAdapter(profile: Profile, times: Times = usual): Adapter {
   return {
     ...aboutOf(profile),
     abilities,
+    ...(profile.longestCall !== undefined && { longestCall: profile.longestCall }),
     find: (environment, isBrief) => findAcp(profile, abilities, environment, isBrief, (models) => told.leave(environment, models)),
     models: (environment) => told.take(environment) ?? modelsOf(profile, abilities, environment),
     commands: (environment, folder) => commandsOf(profile, abilities, environment, folder),

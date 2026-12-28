@@ -7,7 +7,14 @@ import { trouble } from './link.ts';
 
 /** Finds the file of a chat. By its id Pi would also take a part of another id, and for a missing file it silently begins a new chat. */
 export function fileOfSession(id: string, folder: string, environment: NodeJS.ProcessEnv): string {
-  for (const root of sessionFolders(folder, environment)) {
+  const file = fileIn(sessionFolders(folder, environment), id);
+  if (!file) throw trouble('session-gone', "Pi's file of this chat is gone, nothing was sent");
+  return file;
+}
+
+/** The files lie in the folders themselves or one below them. */
+export function fileIn(folders: readonly string[], id: string): string | null {
+  for (const root of folders) {
     for (const inside of ['', ...entries(root)]) {
       for (const name of entries(path.join(root, inside))) {
         const file = path.join(root, inside, name);
@@ -15,7 +22,7 @@ export function fileOfSession(id: string, folder: string, environment: NodeJS.Pr
       }
     }
   }
-  throw trouble('session-gone', "Pi's file of this chat is gone, nothing was sent");
+  return null;
 }
 
 const entries = (folder: string): string[] => {
@@ -40,13 +47,16 @@ function settingIn(folder: string): unknown {
   }
 }
 
+/** The first line says whose chat it is; OMP writes its title before that. */
 function headOf(file: string): { id?: string; cwd?: string } | null {
   try {
     const bytes = Buffer.alloc(16_384);
     const from = openSync(file, 'r');
     try {
       const length = readSync(from, bytes);
-      return JSON.parse(bytes.toString('utf8', 0, length).split('\n')[0]!);
+      const [first, second] = bytes.toString('utf8', 0, length).split('\n');
+      const head = JSON.parse(first!);
+      return head.type === 'title' ? JSON.parse(second!) : head;
     } finally {
       closeSync(from);
     }

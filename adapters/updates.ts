@@ -12,6 +12,7 @@ export const sources: Partial<Record<AdapterId, Source>> = {
   claude: { npm: '@anthropic-ai/claude-code', own: ['update'] },
   codex: { npm: '@openai/codex' },
   pi: { npm: '@earendil-works/pi-coding-agent', own: ['update', 'self'] },
+  omp: { npm: '@oh-my-pi/pi-coding-agent', own: ['update'] },
   opencode: { npm: 'opencode-ai', own: ['upgrade'] },
   antigravity: { own: ['update'] },
   dsh: { npm: '@deepseek-ai/dsh' },

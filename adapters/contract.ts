@@ -55,6 +55,11 @@ export interface Abilities {
    * chat holds a terminal and never a runner.
    */
   seen?: 'words' | 'terminal';
+  /**
+   * Its work is done by a service of its own, for every chat of every project. So a turn goes on there when our process is gone, and its end stands only in the
+   * agent's file; and the service must never keep what is set for one project alone.
+   */
+  goesOnAlone?: true;
 }
 
 export interface ModelChoice {
@@ -235,6 +240,8 @@ export interface Credits {
 
 export interface Adapter extends About {
   abilities: Abilities;
+  /** Milliseconds a call of one of our tools may take: a little less than the agent waits for it. Left out: as long as it takes. */
+  longestCall?: number;
   credits?: Credits;
   /** Code of its maker that we may not hand on. Until it is there, `models` and `commands` are not asked; `open` fetches it itself. */
   library?: Library & { by: string; bytes: number };

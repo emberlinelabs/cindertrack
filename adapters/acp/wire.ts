@@ -30,7 +30,8 @@ export interface Hearing {
   told(method: string, params: Fields): void;
 }
 
-export const limits = { initialize: 30_000, session: 60_000 };
+/** `service`: for a session of an agent that may have to start its own service first, and gives that a minute. */
+export const limits = { initialize: 30_000, session: 60_000, service: 90_000 };
 
 export async function within<T>(ms: number, what: string, promise: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined;

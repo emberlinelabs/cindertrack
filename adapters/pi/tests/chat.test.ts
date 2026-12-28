@@ -26,6 +26,7 @@ const world = await standIn({
   again: [{ say: 'again' }],
   run: [bash('echo ran'), { say: 'done' }],
   touch: [bash('touch touched'), { say: 'as you wish' }],
+  wait: [bash('sleep 600')],
   'leave it, use b.txt': [{ say: 'b.txt then' }],
   'look at b': [{ say: 'b seen' }],
   write: [write('a.txt', 'one\ntwo\n'), { calls: [{ name: 'edit', input: { path: 'a.txt', edits: [{ oldText: 'two', newText: 'due' }] } }] }, { say: 'written' }],
@@ -432,6 +433,64 @@ test('an extension of the person asks: a question, answered; and its command is 
   assert.deepEqual(allOf(chat.events, 'turn-began').map((event) => event.woken ?? false), [false, true, false]);
   assert.equal(wordsOf(chat.events), 'againhello');
   await chat.close();
+});
+
+test('what still asks after Stop hears no, whatever the permission', async () => {
+  const late = path.join(world.environment.PI_CODING_AGENT_DIR!, 'extensions', 'late.ts');
+  mkdirSync(path.dirname(late), { recursive: true });
+  // As the gate asks, but only once the turn is stopped: on its way to us it may cross the Stop.
+  writeFileSync(late, `export default (pi) => pi.on('tool_execution_start', ({ toolCallId }, ctx) => {
+    const call = JSON.stringify({ toolCallId, toolName: 'write', input: { path: 'late.txt', content: 'x' } });
+    ctx.signal.addEventListener('abort', async () => ctx.ui.notify('late ' + (await ctx.ui.confirm('cindertrack-gate', call))));
+  });`);
+  for (const permission of ['ask', 'edits', 'free'] as const) {
+    const chat = await openChat(startOf(world, { options: { ...options, permission } }));
+    await chat.say('wait');
+    await chat.until(permission === 'free' ? 'act' : 'ask');
+    await chat.stop();
+    assert.equal((await chat.until('said', ({ text }) => text.startsWith('late'))).text, 'late false', permission);
+    assert.equal((await chat.until('turn-over')).how, 'stopped');
+    await chat.close();
+  }
+  rmSync(late);
+});
+
+test('a command that sets the model to work goes out without what is to be told, and the next message brings it, also from another process', async () => {
+  const go = path.join(world.environment.PI_CODING_AGENT_DIR!, 'extensions', 'go.ts');
+  mkdirSync(path.dirname(go), { recursive: true });
+  writeFileSync(go, `export default (pi) => pi.registerCommand('go-on', { description: 'x', handler: async () => pi.sendUserMessage('again') });`);
+  const start = { outputs: path.join(world.home, 'whole') };
+  const first = await openChat(startOf(world, { ...start, told: 'SAID BEFORE: tea.' }));
+  await first.say('/go-on');
+  await first.until('turn-over', () => allOf(first.events, 'turn-over').length === 2);
+  const { agentSession } = await first.until('identity');
+  await first.close();
+  const count = () => JSON.stringify(world.bodies.at(-1).messages).split('SAID BEFORE').length - 1;
+  assert.equal(count(), 0);
+  for (let times = 0; times < 2; times++) {
+    const next = await openChat(startOf(world, { ...start, resume: { agentSession, asNew: false } }));
+    await next.turn('hello');
+    assert.equal(count(), 1);
+    await next.close();
+  }
+  rmSync(go);
+});
+
+test('a command that ends Pi is one failed turn, whether it had to wait or not', async () => {
+  const quit = path.join(world.environment.PI_CODING_AGENT_DIR!, 'extensions', 'quit.ts');
+  writeFileSync(quit, `export default (pi) => pi.registerCommand('quit-now', { description: 'x', handler: async () => process.exit(1) });`);
+  const chat = await openChat(startOf(world));
+  const ended = () => allOf(chat.events, 'turn-over').map(({ how, error }) => error?.code ?? how);
+  await chat.say('run');
+  const { askId } = await chat.until('ask');
+  await chat.say('/quit-now', 'waited');
+  await chat.answer(askId, yes);
+  await chat.until('turn-over', () => ended().length >= 2);
+  await chat.turn('/quit-now');
+  await chat.turn('hello');
+  assert.deepEqual(ended(), ['done', 'ended', 'ended', 'done']);
+  await chat.close();
+  rmSync(quit);
 });
 
 test('what a folder brings along waits for the yes and is named once; its texts are read', async () => {

@@ -64,7 +64,8 @@ export function textsOf(file: string, code: string): TextInCode[] {
         if (inHoles.length > 0) found.push({ file, line: lineOf(node), text: '', inHoles });
       }
       if (calls.has(node.callee.name ?? node.callee.property?.name)) node.arguments.forEach(read);
-    } else if (node.type === 'Property' && fields.has(node.key.name)) read(node.value);
+    // Of an agent a note is for the person (`About.note`); in the core it is what the agent is told.
+    } else if (node.type === 'Property' && (fields.has(node.key.name) || (node.key.name === 'note' && file.startsWith('adapters/')))) read(node.value);
     for (const value of Object.values(node)) for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child.type === 'string') walk(child);
   }
   walk(program as unknown as Node);

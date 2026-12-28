@@ -23,6 +23,11 @@ pi.svg
   https://pi.dev/logo.svg
   The product's own site; the repository earendil-works/pi is MIT.
 
+omp.svg
+  OMP (oh-my-pi), of Can Bölük and Stencil Labs, Inc.
+  https://omp.sh/favicon.svg (fetched 2026-12-28)
+  The product's own site; the repository can1357/oh-my-pi is MIT.
+
 antigravity.svg
   Antigravity, of Google
   https://antigravity.google/assets/brand/press/Google-Antigravity-Press-Kit.zip (the symbol in full colour)
@@ -42,6 +47,11 @@ grok.svg
   Grok, of xAI
   https://grok.com/images/favicon.svg
   The product's own site; no licence of the file. The brand page of xAI could not be read.
+
+hermes.png, hermes-night.png
+  Hermes Agent, of Nous Research
+  https://github.com/NousResearch/hermes-agent/tree/v1.0.8/assets (icon-master.svg and icon-master-dark.svg, 2026-12-28)
+  MIT.
 
 opencode.svg, opencode-night.svg
   OpenCode, of Anomaly
@@ -128,6 +138,9 @@ MIT License
 
 Copyright (c) 2026 DeepSeek
 Copyright (c) 2026 Earendil Inc.
+Copyright (c) 2025-2026 Can Bölük
+Copyright (c) 2026 Stencil Labs, Inc.
+Copyright (c) 2025 Nous Research
 Copyright (c) 2025 opencode
 Copyright (c) 2026 Kilo Code
 Copyright (c) 2026 GitHub Inc.

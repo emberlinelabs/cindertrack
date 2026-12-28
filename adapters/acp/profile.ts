@@ -1,10 +1,10 @@
-import type { McpServer, ToolKind } from '@agentclientprotocol/sdk';
+import type { InitializeResponse, McpServer, PermissionOption, RequestPermissionRequest, ToolCallUpdate, ToolKind } from '@agentclientprotocol/sdk';
 
 import type { AgentOptions, Permission, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
-import type { Abilities, About, Adapter, OutsideChat, PlanSaid } from '../contract.ts';
+import type { Abilities, About, Adapter, ModelChoice, OutsideChat, PlanSaid } from '../contract.ts';
 import type { OwnData } from '../fence.ts';
-import type { Happening } from './events.ts';
+import type { Happening, Used } from './events.ts';
 
 export type Fields = Record<string, unknown>;
 
@@ -85,7 +85,7 @@ export interface Profile extends Omit<About, 'install'> {
   keepsOther?(session: string, options: AgentOptions, environment: NodeJS.ProcessEnv): Promise<string | null>;
   /** What the agent takes only when it starts: a change needs a new process, which goes on with the session. */
   onlyAtStart?: ReadonlyArray<'model' | 'permission'>;
-  /** It is given the further folders by `start`, not with the session. */
+  /** It is given the further folders by `start`, not with the session, or works in every folder without being told. */
   foldersAtStart?: boolean;
   /** Called first, before any session. */
   authenticate?: string;
@@ -100,7 +100,7 @@ export interface Profile extends Omit<About, 'install'> {
   /** Its store can be read by `session/list`, with names, and going on with a chat from there keeps to our permissions. */
   outside: boolean;
   /** In the place of that: its chats by its own files. No program is started. */
-  files?: Required<Pick<Adapter, 'outsideChats' | 'outsideFolders' | 'openOutside'>>;
+  files?: Required<Pick<Adapter, 'outsideChats' | 'outsideFolders' | 'openOutside'>> & Pick<Adapter, 'outsideChat'>;
   /**
    * A second store of the same program, which opens a chat of it only when it is started with `words`. `chats` reads its list from its files, so also
    * while one of them is open.
@@ -110,9 +110,54 @@ export interface Profile extends Omit<About, 'install'> {
   openNow?(ask: Ask): Promise<Set<string> | null>;
   /**
    * What was said in a session, where the agent does not tell that by `session/load` or tells less: from its own files, or as its program answers
-   * these words. Throws with the code `no-export` where only the protocol is left.
+   * these words. Throws with the code `no-export` where only the protocol is left. `place`: where it stands, as `size` of `files.outsideChat` counts; left
+   * out: its number.
    */
-  past?(session: string, environment: NodeJS.ProcessEnv, ask: Ask): AsyncIterable<{ at: number; happening: Happening }>;
+  past?(session: string, environment: NodeJS.ProcessEnv, ask: Ask): AsyncIterable<{ at: number; place?: number; happening: Happening }>;
+  /**
+   * For an agent whose work is done by a service of its own, which goes on when the process here is gone: a turn that still runs there, or that was lost with
+   * that service. Until a lost one is given up, it takes no message and no change. With such an agent a session is closed after a stop and before its process
+   * goes, or the work would go on; and model, effort and mode are set with a message, when the person can answer what it asks about them.
+   */
+  turnLeft?(session: string, environment: NodeJS.ProcessEnv): 'running' | 'lost' | null;
+  /** The session was begun in the agent's own program, where edits never ask: it takes neither a mode nor tool servers from us. */
+  editsFreely?(session: string, environment: NodeJS.ProcessEnv): boolean;
+  /** Its models by its own files, for one that may not be probed and does not print them. */
+  models?(environment: NodeJS.ProcessEnv): ModelChoice[];
+  /** Whether it has an account, by its answer to `initialize`. */
+  hasAccount?(answer: InitializeResponse): boolean;
+  /** It takes a tool server by its address, although it does not say so. */
+  takesAddresses?: true;
+  /** `Adapter.longestCall`. */
+  longestCall?: number;
+  /** What it says when it has a session no longer. Left out: every refusal to open one means that. */
+  gone?: RegExp;
+  /** What a session has used up to now, for an agent that counts the whole session in each answer. */
+  usedSoFar?(session: string, environment: NodeJS.ProcessEnv): Used | null;
+  /** An update as the protocol would have it, where the agent says it in words; null: it is not for the person. `isFolding`: the person has asked for that. */
+  heard?(update: Fields, isFolding: boolean): Fields | null;
+  /**
+   * For an agent whose requests for leave have a name of their own and whose forms have none: the call that one is about, with what the request says of it. `open`:
+   * the calls that run and about which nothing is asked yet. `options`: the answers a request for leave offers. Null: it is about none of them.
+   */
+  about?(request: Fields, open: readonly Call[], options?: readonly PermissionOption[]): ToolCallUpdate | null;
+  /**
+   * But for `free`, no request of it is answered with yes here: by no rule we keep, and by nothing agreed to beforehand. What may go in `edits` it lets go itself.
+   * The core still goes by the rules the person has written for files, and by those that refuse (`core/permissions/judge.ts`).
+   */
+  onlyPerson?: true;
+  /** With `onlyPerson`: whether a request asks for leave, which `free` gives. Every other is for the person there too, such as one to pay, or of a kind nobody here knows. */
+  isLeave?(request: RequestPermissionRequest): boolean;
+  /** It makes one text of a message and of what we tell ahead of it, and finds an order such as "/compact" only at the beginning. So that waits for the next message that is none. */
+  oneText?: true;
+  /** What it says when a turn runs in the session, or was lost, and it takes no change (`turnLeft`). */
+  busy?: RegExp;
+  /** With `steer: "prompt"`: the word before such a message. It carries no files, and what comes with it the agent takes for the person's will. */
+  steerWord?: string;
+  /** A file that is no picture is named among the words. Of a link the agent would put all that is in the file into the chat. */
+  namesFiles?: true;
+  /** Orders to the agent's own program that are given here in another way. */
+  notPassed?: RegExp;
   /** What a call is called where its own name says nothing of what it does. */
   named?(call: Call): string | undefined;
   /** What its tools are, where it does not say so itself. */

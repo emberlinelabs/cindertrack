@@ -1,0 +1,26 @@
+{"type":"goal_updated","goal":{"id":"160661431a3e3b3d","objective":"win","status":"active","tokensUsed":0,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455671912},"state":{"enabled":true,"mode":"active","goal":{"id":"160661431a3e3b3d","objective":"win","status":"active","tokensUsed":0,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455671912}}}
+{"id":"p0","type":"response","command":"prompt","success":true}
+{"type":"agent_start"}
+{"type":"goal_updated","goal":{"id":"160661431a3e3b3d","objective":"win","status":"active","tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455671980},"state":{"enabled":true,"mode":"active","goal":{"id":"160661431a3e3b3d","objective":"win","status":"active","tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455671980}}}
+{"type":"prompt_result","id":"p0","agentInvoked":true,"status":"completed","sessionSettled":true}
+{"type":"session_settled"}
+{"type":"goal_updated","goal":{"id":"160661431a3e3b3d","objective":"win","status":"budget-limited","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455672417},"state":{"enabled":true,"mode":"active","goal":{"id":"160661431a3e3b3d","objective":"win","status":"budget-limited","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455672417}}}
+{"type":"command_output","text":"Goal budget set to 100."}
+{"id":"p1","type":"response","command":"prompt","success":true,"data":{"agentInvoked":false}}
+{"type":"goal_updated","goal":{"id":"160661431a3e3b3d","objective":"win","status":"paused","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455672819},"state":{"enabled":false,"mode":"active","goal":{"id":"160661431a3e3b3d","objective":"win","status":"paused","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455672819}}}
+{"type":"command_output","text":"Goal paused."}
+{"id":"p2","type":"response","command":"prompt","success":true,"data":{"agentInvoked":false}}
+{"type":"goal_updated","goal":{"id":"160661431a3e3b3d","objective":"win","status":"budget-limited","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455673232},"state":{"enabled":true,"mode":"active","goal":{"id":"160661431a3e3b3d","objective":"win","status":"budget-limited","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455673232}}}
+{"type":"command_output","text":"Goal mode resumed."}
+{"id":"p3","type":"response","command":"prompt","success":true,"data":{"agentInvoked":false}}
+{"type":"goal_updated","goal":{"id":"160661431a3e3b3d","objective":"win","status":"dropped","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455673638},"state":{"enabled":false,"mode":"active","goal":{"id":"160661431a3e3b3d","objective":"win","status":"dropped","tokenBudget":100,"tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455671912,"updatedAt":1798455673638}}}
+{"type":"command_output","text":"Goal dropped."}
+{"id":"p4","type":"response","command":"prompt","success":true,"data":{"agentInvoked":false}}
+{"type":"goal_updated","goal":{"id":"160661452ffe3b40","objective":"finish it","status":"active","tokensUsed":0,"timeUsedSeconds":0,"createdAt":1798455674047,"updatedAt":1798455674047},"state":{"enabled":true,"mode":"active","goal":{"id":"160661452ffe3b40","objective":"finish it","status":"active","tokensUsed":0,"timeUsedSeconds":0,"createdAt":1798455674047,"updatedAt":1798455674047}}}
+{"id":"p5","type":"response","command":"prompt","success":true}
+{"type":"agent_start"}
+{"type":"extension_ui_request","id":"16066145343e3b41","method":"select","title":"Allow tool: goal\nArguments:\n{\n  \"op\": \"complete\"\n}","options":["Approve","Approve goal for this session","Deny"],"approval":true,"toolCallId":"call_1"}
+{"type":"goal_updated","goal":{"id":"160661452ffe3b40","objective":"finish it","status":"active","tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455674047,"updatedAt":1798455674065},"state":{"enabled":true,"mode":"active","goal":{"id":"160661452ffe3b40","objective":"finish it","status":"active","tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455674047,"updatedAt":1798455674065}}}
+{"type":"goal_updated","goal":{"id":"160661452ffe3b40","objective":"finish it","status":"complete","tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455674047,"updatedAt":1798455674065},"state":{"enabled":false,"mode":"exiting","goal":{"id":"160661452ffe3b40","objective":"finish it","status":"complete","tokensUsed":110,"timeUsedSeconds":0,"createdAt":1798455674047,"updatedAt":1798455674065},"reason":"completed"}}
+{"type":"prompt_result","id":"p5","agentInvoked":true,"status":"completed","sessionSettled":true}
+{"type":"session_settled"}

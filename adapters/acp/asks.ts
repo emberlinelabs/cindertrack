@@ -42,7 +42,7 @@ export function permissionOf(
   // An "always" of the agent is a rule of its own, and the protocol has no field in which it would say which one.
   const once = request.options.filter(({ kind }) => !kind.endsWith('_always'));
   const yes = once.find(({ kind }) => allows(kind))?.optionId;
-  const kept = yes === undefined || !known ? null : keptFor(act, input, { folder: where.folders[0]!, extra: wide, reason: profile.reason });
+  const kept = yes === undefined || !known || profile.onlyPerson ? null : keptFor(act, input, { folder: where.folders[0]!, extra: wide, reason: profile.reason });
   return {
     ask: {
       kind: 'permission', act, fields,

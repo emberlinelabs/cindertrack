@@ -118,7 +118,9 @@ async function answerOnce(script: Script, { model, text }: OneQuestion, stop: Ab
 }
 
 export function scriptedEnvironment(file: string, script: Script): Record<string, string> {
-  fs.writeFileSync(file, JSON.stringify(script));
+  // A runner that begins while it is written anew finds the one before or this one, never half of it.
+  fs.writeFileSync(`${file}.new`, JSON.stringify(script));
+  fs.renameSync(`${file}.new`, file);
   return { PATH: process.env.PATH ?? '', CINDERTRACK_TEST_ADAPTERS: '1', CINDERTRACK_TEST_SCRIPT: file };
 }
 

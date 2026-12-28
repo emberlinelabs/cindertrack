@@ -4,6 +4,12 @@ import { newId } from '../protocol/ids.ts';
 const no = (text: string): ToolAnswer => ({ ok: false, text });
 const away = no('CinderTrack is starting anew just now. Nothing was done. Go on with the work and try again in a minute.');
 const unknown = no('CinderTrack started anew in the middle of this, so nobody knows whether it was done. Look first, and do it again only if it was not.');
+const tooLong = no('This takes longer than one call may take here, and it goes on without you. What a helper or the person says comes as a message. For anything else do something in between and look then; do not begin it twice.');
+
+type Make = (name: string, input: unknown, gone: AbortSignal) => Promise<ToolAnswer>;
+/** For an agent that gives up on a call after a while and would not hear its answer any more (`Adapter.longestCall`): it is answered before that. */
+export const inTime = (call: Make, mostMs: number | undefined): Make =>
+  mostMs === undefined ? call : (name, input, gone) => call(name, input, AbortSignal.any([gone, AbortSignal.timeout(mostMs)]));
 
 interface Call {
   name: string;
@@ -51,7 +57,7 @@ export function callsOver({ say, isCoreThere, holdMs = 50_000 }: {
         gone.addEventListener('abort', () => {
           if (!open.has(id)) return;
           if (one.isTold) say({ type: 'hung-up', id });
-          settle(unknown);
+          settle((gone.reason as Error | undefined)?.name !== 'TimeoutError' ? unknown : one.isTold ? tooLong : away);
         });
         tell(id, one);
       }),

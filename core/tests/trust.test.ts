@@ -89,6 +89,10 @@ test('a yes is given by a device of the person, for one project, and reaches the
   const start = startFor(ports as never, house.store.chats.get(`c${count}`)!, { resume: false, tools: 'mcp' } as never);
   assert.deepEqual(start.agreed?.sort(), brought.map((one) => one.id).sort());
   assert.equal(start.layers, 2, 'what the settings say reaches the agent');
+  // What a project lays over the person's own has its general value for a service that works for every project.
+  const environment = ({ project, folder: at }: { project?: string; folder?: string }) => ({ PATH: project ? '/theirs' : '/bin', ...(project && { DATABASE_URL: 'x' }), ...(at && { PORT: '4000' }) });
+  const given = (more: object) => startFor({ ...ports, environment } as never, house.store.chats.get(`c${count}`)!, { resume: false, tools: 'mcp', ...more } as never).environment;
+  assert.deepEqual([given({}), given({ goesOnAlone: true })], [{ PATH: '/theirs', DATABASE_URL: 'x', PORT: '4000' }, { PATH: '/bin' }]);
   await git(folder, ['status']);
 });
 

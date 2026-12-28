@@ -4,6 +4,7 @@ import type { ContentBlock, PromptResponse } from '@agentclientprotocol/sdk';
 
 import type { Outgoing } from '../../protocol/commands.ts';
 import { pictureOf } from '../pictures.ts';
+import type { Used } from './events.ts';
 import { fieldsOf, type Fields } from './profile.ts';
 
 /** What goes into a prompt, and what its answer says. */
@@ -35,12 +36,24 @@ export function usedBy(answers: PromptResponse[], model: string | undefined) {
   return { ...(model !== undefined && { model }), input: sum('input'), cacheRead: sum('cacheRead'), cacheWritten: sum('cacheWritten'), output: sum('output') };
 }
 
-export function blocksOf(message: Outgoing, images: boolean): ContentBlock[] {
-  const files = message.files.map((file): ContentBlock => {
+/** `namesFiles`: `Profile.namesFiles`. */
+export function blocksOf(message: Outgoing, images: boolean, namesFiles = false): ContentBlock[] {
+  const named: string[] = [];
+  const files = message.files.flatMap((file): ContentBlock[] => {
     const picture = images ? pictureOf(file) : null;
-    return picture
-      ? { type: 'image', mimeType: picture.mime, data: picture.bytes.toString('base64') }
-      : { type: 'resource_link', name: file.name, uri: pathToFileURL(file.path).href, mimeType: file.mime, size: file.bytes };
+    if (picture) return [{ type: 'image', mimeType: picture.mime, data: picture.bytes.toString('base64') }];
+    if (!namesFiles) return [{ type: 'resource_link', name: file.name, uri: pathToFileURL(file.path).href, mimeType: file.mime, size: file.bytes }];
+    named.push(`- ${file.path}`);
+    return [];
   });
+  if (named.length) files.unshift({ type: 'text', text: ['Files that go with this message:', ...named].join('\n') });
   return [...(message.text || !files.length ? [{ type: 'text' as const, text: message.text }] : []), ...files];
+}
+
+/** What came to what a session had used before; null: neither is known, or nothing came. */
+export function usedSince(before: Used | null, after: Used | null, model: string | undefined): Used | null {
+  if (!before || !after) return null;
+  const more = (name: 'input' | 'cacheRead' | 'cacheWritten' | 'output') => Math.max(0, after[name] - before[name]);
+  const used = { input: more('input'), cacheRead: more('cacheRead'), cacheWritten: more('cacheWritten'), output: more('output') };
+  return used.input + used.cacheRead + used.cacheWritten + used.output > 0 ? { ...(model !== undefined && { model }), ...used } : null;
 }

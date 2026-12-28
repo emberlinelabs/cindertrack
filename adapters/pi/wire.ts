@@ -6,7 +6,7 @@ export type JsonRecord = { [key: string]: unknown };
 
 const LF = 10;
 
-function parse(line: Buffer): JsonRecord | null {
+export function parse(line: Buffer): JsonRecord | null {
   try {
     const value: unknown = JSON.parse(line.toString('utf8'));
     return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as JsonRecord) : null;

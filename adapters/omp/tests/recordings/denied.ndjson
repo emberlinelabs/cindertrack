@@ -1,0 +1,37 @@
+{"id":"p","type":"response","command":"prompt","success":true}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"Use the write tool to create b.txt with the text hi. If it is refused, stop and say refused."}],"attribution":"user","timestamp":1798004201598},"messageId":"msg-1"}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"Use the write tool to create b.txt with the text hi. If it is refused, stop and say refused."}],"attribution":"user","timestamp":1798004201598},"messageId":"msg-1"}
+{"type":"message_start","message":{"role":"assistant","content":[{"type":"thinking","thinking":"The","summary":false}],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0},"stopReason":"stop","timestamp":1798004202085},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_start","contentIndex":0,"block":{"type":"thinking","thinking":"","summary":false}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":"The"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" user wants me to write a file b"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":".txt with text \"hi\". Let me just"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" do it."},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_end","contentIndex":0,"content":"The user wants me to write a file b.txt with text \"hi\". Let me just do it.","block":{"type":"thinking","summary":false}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_start","contentIndex":1,"block":{"type":"toolCall","id":"call_99caf05b83024a1099fa0281","name":"write","arguments":{}}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":""},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":"{\"content\": \"hi\""},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":", \"path\": \"b.txt"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":1,"delta":"\"}"},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_end","contentIndex":1,"toolCall":{"type":"toolCall","id":"call_99caf05b83024a1099fa0281","name":"write","arguments":{"content":"hi","path":"b.txt"}}},"message":{"role":"assistant"},"messageId":"msg-2"}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"The user wants me to write a file b.txt with text \"hi\". Let me just do it.","summary":false},{"type":"toolCall","id":"call_99caf05b83024a1099fa0281","name":"write","arguments":{"content":"hi","path":"b.txt"}}],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":14582,"output":76,"cacheRead":256,"cacheWrite":0,"totalTokens":14914,"reasoningTokens":22},"stopReason":"toolUse","timestamp":1798004202085},"messageId":"msg-2"}
+{"type":"tool_execution_start","toolCallId":"call_99caf05b83024a1099fa0281","toolName":"write","args":{"content":"hi","path":"b.txt"}}
+{"type":"extension_ui_request","id":"15ffa70ccdc4163c","method":"select","title":"Allow tool: write\nPath: b.txt\nContent:\nhi","options":["Approve","Approve write for this session","Deny"],"approval":true,"toolCallId":"call_99caf05b83024a1099fa0281"}
+{"type":"tool_execution_end","toolCallId":"call_99caf05b83024a1099fa0281","toolName":"write","result":{"content":[{"type":"text","text":"Tool call denied by user: write"}],"details":{},"isError":true},"isError":true}
+{"type":"message_start","message":{"role":"toolResult","toolCallId":"call_99caf05b83024a1099fa0281","toolName":"write","content":[{"type":"text","text":"Tool call denied by user: write"}],"details":{},"isError":true,"timestamp":1798004204343},"messageId":"msg-3"}
+{"type":"message_end","message":{"role":"toolResult","toolCallId":"call_99caf05b83024a1099fa0281","toolName":"write","content":[{"type":"text","text":"Tool call denied by user: write"}],"details":{},"isError":true,"timestamp":1798004204343},"messageId":"msg-3"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"assistant","content":[{"type":"text","text":"Refused — "}],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0},"stopReason":"stop","timestamp":1798004204346},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_start","contentIndex":0,"block":{"type":"text","text":""}},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"Refused — "},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"`"},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"write"},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"`"},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":" was denied by the user."},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_update","assistantMessageEvent":{"type":"text_end","contentIndex":0,"content":"Refused — `write` was denied by the user.","block":{"type":"text"}},"message":{"role":"assistant"},"messageId":"msg-4"}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Refused — `write` was denied by the user."}],"provider":"opencode-go","model":"deepseek-v4.1-flash","usage":{"input":340,"output":14,"cacheRead":14592,"cacheWrite":0,"totalTokens":14946,"reasoningTokens":1},"stopReason":"stop","timestamp":1798004204346},"messageId":"msg-4"}
+{"type":"agent_end","isTerminal":true,"yielded":true}
+{"type":"prompt_result","id":"p","agentInvoked":true,"status":"completed","sessionSettled":true}
+{"type":"session_settled"}

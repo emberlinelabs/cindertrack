@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -14,14 +14,14 @@ import type { Abilities, LiveAgent } from '../contract.ts';
 import { fenceWith, inFence } from '../fence.ts';
 import { processesBelow, signal } from '../processes.ts';
 import { openAsking } from './asking.ts';
-import { follow, isWorking, newCourse, type Happening } from './events.ts';
+import { follow, isWorking, newCourse, type Happening, type Used } from './events.ts';
 import { environmentFor, programOf, storeWords } from './find.ts';
 import { openHands } from './hands.ts';
 import { modeFor, modeNamed, planOf, settingsOf, settle, type Settings } from './models.ts';
 import { fieldsOf, trouble, type Fields, type Profile } from './profile.ts';
-import { blocksOf, early, usedBy } from './prompts.ts';
-import { learn, meaningOf, openSession, serversFor, setterFor, signIn } from './session.ts';
-import { limits, openWire, type Wire } from './wire.ts';
+import { blocksOf, early, usedBy, usedSince } from './prompts.ts';
+import { learn, meaningOf, openSession, serversFor, setterFor, signIn, type Opened } from './session.ts';
+import { atMost, limits, openWire, type Wire } from './wire.ts';
 
 export interface Times {
   /** After this an agent that does not answer a stop is ended. */
@@ -43,6 +43,12 @@ interface Turn {
   plan: { itemId: string; text: string; file?: string } | null;
   /** The person is asked whether to do it: the turn is over once they have answered. */
   planAsk?: string;
+  /** What the session had used before (`Profile.usedSoFar`). */
+  before?: Used | null;
+  /** It is an order, and what is told ahead did not go with it (`Profile.oneText`). */
+  waits?: boolean;
+  /** Another turn ran in the session when this one was sent, such as one of a window of the agent itself, and it waits behind that. */
+  isBehind?: boolean;
 }
 interface Waiting { message: Outgoing; /** The person's words with a refusal: they stand with the answer already. */ isNote?: boolean }
 
@@ -61,6 +67,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   if (!statSync(start.folder, { throwIfNoEntry: false })?.isDirectory()) throw trouble('no-folder', `There is no folder ${start.folder}`);
   if (start.resume?.upTo !== undefined) throw trouble('cannot-cut', `${profile.label} cannot go back to an earlier point of a chat.`);
 
+  /** Its work goes on without its process (`Profile.turnLeft`). */
+  const isService = profile.turnLeft !== undefined;
   const base = environmentFor(start.environment);
   const folders = [start.folder, ...start.moreFolders].flatMap((folder) => [folder, statSync(folder, { throwIfNoEntry: false }) ? realpathSync(folder) : folder]);
   const run = newId();
@@ -73,7 +81,14 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   let sessionId = '';
   /** Nothing was said in this session yet: there is nothing to go on with. */
   let isFresh = !start.resume;
-  let preface = [(start.prefaceTold ?? start.resume !== null) ? null : start.preface, start.told].filter(Boolean).join('\n\n') || null;
+  /** What is told ahead lies there while it waits (`Profile.oneText`): the chat may rest before a message comes that it can go with, and then the core takes it for told. */
+  const waitingAt = (session: string) => (profile.oneText && start.outputs ? path.join(start.outputs, `ahead-${session.replace(/[^\w-]/g, '_')}.txt`) : null);
+  const waitedAt = start.resume && !start.resume.asNew ? waitingAt(start.resume.agentSession) : null;
+  const waited = waitedAt && existsSync(waitedAt) ? readFileSync(waitedAt, 'utf8') : '';
+  // The core tells it again after a turn that came to nothing, such as an order that failed.
+  let preface = [
+    waited, ...[(start.prefaceTold ?? start.resume !== null) ? null : start.preface, start.told].filter((text) => text && !waited.includes(text)),
+  ].filter(Boolean).join('\n\n') || null;
   let needsNew = false;
   let isOpening = false;
   /** What a session said of its settings while it was being opened. */
@@ -91,6 +106,36 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   let scratch: string | null = null;
   let isTalking = false;
   const watched = new Map<string, number[]>();
+  /** A turn of this session was lost there: until it is given up, every message is only answered with the way to do that. */
+  let isLocked = false;
+  /** `Profile.editsFreely`, of this session or the one it was branched from. */
+  let isFree = false;
+  /** The effort this model does not have, once it was said. */
+  let lacking = '';
+
+  /** Before anything is started: a permission it does not have, or one that would promise to ask where it never does. */
+  const insistOn = (permission: Permission, session: string | undefined) => {
+    if (!abilities.permissions.includes(permission)) throw trouble('no-permission', `${profile.label} has nothing for the chosen permission.`);
+    if (permission === 'ask' && session && (isFree || profile.editsFreely?.(session, base))) {
+      throw trouble('no-permission', `This chat was made in ${profile.label} itself, where edits never ask. Choose "Edit files", or begin a new chat.`);
+    }
+  };
+  if (isService) insistOn(options.permission, start.resume?.agentSession);
+  const insistOnWords = ({ text }: Outgoing) => {
+    const word = profile.notPassed?.exec(text)?.[0].trim();
+    if (word) throw trouble('cannot', `"${word}" was not sent to ${profile.label}. Begin a new chat, or choose the permission, in CinderTrack itself.`);
+  };
+  /** Without them a turn has no count, and that is all. */
+  const usedNow = (): Used | null => {
+    try { return profile.usedSoFar?.(sessionId, base) ?? null; } catch { return null; }
+  };
+  /**
+   * shortcut: a turn that has waited behind another counts as such to its end, for nobody says when its own work begins; and one that begins over there between
+   * this look and the sending, some milliseconds, is not seen. Once the agent says whose turn a request is about, ask that.
+   */
+  const isAtWork = (): boolean => {
+    try { return profile.turnLeft?.(sessionId, base) === 'running'; } catch { return true; }
+  };
 
   const hear = (happening: Happening) => {
     if (closing) return;
@@ -140,6 +185,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   const { closed = [] } = start;
   const asking = openAsking(profile, folders, start.skills.map((skill) => skill.folder), start.agreed ?? [], (act) => wantsClosed(closed, act, { folder: start.folder, home: start.environment.HOME ?? os.homedir(), permission: options.permission }), {
     hear, tell, isStopped,
+    isOurTurn: () => turn !== null && turn.open > 0 && !turn.isBehind,
     course: () => course,
     permission: () => options.permission,
     granted: () => turn?.granted ?? [],
@@ -152,6 +198,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   const isFenced = start.options.permission === 'fenced';
 
   const asked = async (method: string, params: Fields): Promise<unknown> => {
+    // It belongs to a turn before this process. An error answers nothing there, where a "cancelled" would.
+    if (isService && isOpening) throw new RequestError(-32000, 'Nobody is here to answer');
     if (method === 'session/request_permission') return asking.permission(params as unknown as RequestPermissionRequest);
     if (method === 'elicitation/create') return asking.question(params);
     const served = profile.hands && !isFenced ? hands.serve(method, params) : null;
@@ -196,14 +244,18 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       const update = fieldsOf(params.update);
       if (update.sessionUpdate === 'config_option_update') saidEarly = { session: params.sessionId, settings: settingsOf(update) };
     }
-    if (closing || isOpening) return;
+    // While it closes its session, before a new process, it still tells of it.
+    if (closing || isOpening || (isService && !live)) return;
     if (method === 'elicitation/complete') return asking.complete(params.elicitationId);
     if (method !== 'session/update') {
       for (const aside of profile.childNote?.(method, params) ?? []) hear({ type: 'aside', aside, at: Date.now() });
       return;
     }
-    const update = fieldsOf(params.update) as unknown as SessionUpdate;
-    if (params.sessionId !== sessionId || typeof update.sessionUpdate !== 'string') return;
+    if (params.sessionId !== sessionId) return;
+    const heard = profile.heard ? profile.heard(fieldsOf(params.update), course.folding) : fieldsOf(params.update);
+    const its = heard && asking.hear(heard);
+    if (typeof its?.sessionUpdate !== 'string') return;
+    const update = its as unknown as SessionUpdate;
     if (update.sessionUpdate === 'config_option_update') return changed(settingsOf(update, live?.settings));
     if (update.sessionUpdate === 'current_mode_update') {
       const mode = live?.settings.mode;
@@ -236,18 +288,31 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     settingsCame = () => {};
   };
 
+  /** Where nothing is ours to set, no mode stands for a permission. */
+  const withModes = () => (isFree ? { ...profile, modes: {} } : profile);
   const apply = async () => {
+    if (isLocked) return;
     const now = live!;
     const before = now.settings.model?.now;
-    const set = setterFor(now.wire, sessionId, () => now.settings);
-    await settle(now.settings, options, first, profile, async (setting, value) => (now.settings = await set(setting, value)));
+    const set = setterFor(now.wire, sessionId, () => now.settings, isService);
+    await settle(now.settings, options, first, withModes(), async (setting, value) => (now.settings = await set(setting, value)));
     if (now.settings.model?.now !== before && !closing) tell({ type: 'identity', agentSession: sessionId, model: now.settings.model!.now });
+    // Its files do not say which model has which effort, so one was offered that may not be there.
+    const { model, effort } = now.settings;
+    const isLacking = profile.models && options.effort && effort && effort.now !== options.effort ? `${model?.now} ${options.effort}` : '';
+    if (isLacking && isLacking !== lacking) say('effort', 'warning', `${profile.label} does not offer the effort "${options.effort}" for this model and goes on with "${effort!.now}".`);
+    lacking = isLacking;
   };
 
   const write = (name: string, text: string) => {
     const folder = start.scratch ?? (scratch ??= mkdtempSync(path.join(os.tmpdir(), 'cindertrack-')));
     writeFileSync(path.join(folder, name), text, { mode: 0o600 });
     return path.join(folder, name);
+  };
+
+  /** Where the work is done elsewhere, only this ends it: to end the process would only close a window of it. */
+  const letGo = async (wire: Wire, session = sessionId) => {
+    if (isService && session) await atMost(times.leaveMs, wire.request('session/close', { sessionId: session }).catch(() => { /* It is closed already, or its process is gone. */ }));
   };
 
   const begin = async (resume: StartInput['resume']): Promise<Live> => {
@@ -261,7 +326,9 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     if (kept) throw trouble('no-permission', `${profile.label} keeps the permission this chat was begun with in its own program (${kept}), and that is another than the chosen one. Choose the one that is meant by it, or begin a new chat.`);
     const context = { start, options, environment: base, isBare, write };
     const extra = profile.start?.(context) ?? {};
-    const own = profile.ownServers?.(context) ?? { servers: [], leftOut: [] };
+    isFree ||= resume !== null && (profile.editsFreely?.(resume.agentSession, base) ?? false);
+    const own = (!isFree && profile.ownServers?.(context)) || { servers: [], leftOut: [] };
+    const leftNow = () => (resume && !resume.asNew ? (profile.turnLeft?.(resume.agentSession, base) ?? null) : null);
     const fence = isFenced ? fenceWith(start, profile.ownData!({ home: base.HOME ?? os.homedir(), environment: base })) : undefined;
     const environment = environmentFor(fence ? inFence(fence, base) : base, extra.environment);
     isOpening = true;
@@ -269,14 +336,25 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     try {
       learn(abilities, wire.answer, profile);
       await signIn(wire, profile);
-      const servers = serversFor(start.tools, wire.answer);
-      const open = (more: typeof own.servers) => openSession(wire, { folder: start.folder, moreFolders: start.moreFolders, servers: [...(servers ?? []), ...more], resume }, profile);
-      // One server that does not start can cost the whole session. Then it goes without the person's own.
-      const opened = await open(own.servers).catch((error) => {
-        if (!own.servers.length || !(error instanceof RequestError || error?.code === 'session-gone')) throw error;
+      const servers = isFree ? (start.tools ? null : []) : serversFor(start.tools, wire.answer, profile);
+      const open = (more: typeof own.servers, ours = servers ?? []) => openSession(wire, { folder: start.folder, moreFolders: start.moreFolders, servers: [...ours, ...more], resume }, profile);
+      /** With nothing named, nothing is changed over there. And a service that had died is started by it, and only then says what it lost. Null: no turn is left any more. */
+      const openAsItIs = async (): Promise<Opened | null> => {
+        const its = await open([], []);
+        const left = leftNow();
+        if (left === 'running') throw trouble('busy', `${profile.label} is still at work on the last turn of this chat. Its answer comes here when it is done.`);
+        isLocked = left === 'lost';
+        return isLocked ? its : null;
+      };
+      isLocked = false;
+      const opened = (leftNow() && (await openAsItIs())) || (await open(own.servers).catch(async (error) => {
+        // A turn began there a moment ago: no server is to blame.
+        if (profile.busy?.test(meaningOf(error, profile).message)) return (await openAsItIs()) ?? open(own.servers);
+        // One server that does not start can cost the whole session. Then it goes without the person's own. Those we name to a service are ours.
+        if (isService || !own.servers.length || !(error instanceof RequestError || error?.code === 'session-gone')) throw error;
         own.leftOut.push(...own.servers.map((server) => server.name));
         return open([]);
-      });
+      }));
       isOpening = false;
       const isSame = opened.sessionId === sessionId;
       sessionId = opened.sessionId;
@@ -284,7 +362,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       live = { wire, settings: opened.settings, atRest: new Set(processesBelow(wire.child.pid!)) };
       if (!isSame) tell({ type: 'identity', agentSession: sessionId, ...(opened.settings.model && { model: opened.settings.model.now }) });
       await untilOffered(live);
-      await apply();
+      // Until this comes back nobody can answer a question about a setting.
+      if (!isService) await apply();
       if (planOf(opened.settings.mode) && !abilities.permissions.includes('plan')) {
         abilities.permissions = [...abilities.permissions, 'plan'];
         abilities.asks = [...abilities.asks, 'plan'];
@@ -292,6 +371,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       if (!isSame) {
         if (own.leftOut.length) say('servers', 'warning', `Without these tool servers, which do not start: ${own.leftOut.join(', ')}`);
         if (isBare) say('bare', 'info', leftOut(profile.label, brought.map(({ file }) => file)));
+        if (isFree) say('edits', 'warning', `In this chat ${profile.label} edits files without asking, also outside the project.`);
         if (servers === null) say('tools', 'warning', `${profile.label} cannot reach the tools of CinderTrack.`);
         if (start.moreFolders.length && !profile.foldersAtStart && !wire.answer.agentCapabilities?.sessionCapabilities?.additionalDirectories) {
           say('folders', 'warning', `${profile.label} works only in ${start.folder}.`);
@@ -305,6 +385,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       return live;
     } catch (error) {
       live = null;
+      await letGo(wire, sessionId || resume?.agentSession);
       await wire.close(0);
       throw meaningOf(error, profile);
     } finally {
@@ -315,12 +396,15 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
   const leave = async (patienceMs: number) => {
     const wire = live?.wire;
     live = null;
+    if (wire) await letGo(wire);
     await Promise.all([wire?.close(patienceMs), hands.endAll()]);
   };
 
   /** The agent, with a new process if it has none or needs one, going on with the same session. */
   const ready = async (): Promise<Live> => {
     while (coming) await coming;
+    // The lost turn was given up: only now can the session be told what is ours.
+    if (isLocked && profile.turnLeft!(sessionId, base) !== 'lost') needsNew = true;
     if (live && !needsNew) return live;
     coming = renew().finally(() => (coming = null));
     return coming;
@@ -362,7 +446,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     asking.withdraw();
     if (over.planAsk) tell({ type: 'ask-over', askId: over.planAsk, answer: null });
     void hands.endAll(new Set(course.background.map((item) => item.id)));
-    const used = usedBy(over.answers, live?.settings.model?.now);
+    const model = live?.settings.model?.now;
+    const used = profile.usedSoFar ? usedSince(over.before ?? null, usedNow(), model) : usedBy(over.answers, model);
     hear({ type: 'over', how, ...(error && how === 'failed' && { error }), ...(used && { used }) });
     turn = null;
     next();
@@ -406,20 +491,41 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     // When the process is gone, `crashed` ends the turn.
     if (turn !== mine || (error as { code?: unknown } | undefined)?.code === 'agent-gone') return;
     mine.open -= 1;
-    if (answer) {
-      mine.answers.push(answer);
-      // After an error, such as signed out, nobody knows whether the agent kept it: it is told again.
-      preface = null;
-    } else mine.error ??= error;
+    if (answer) mine.answers.push(answer);
+    else mine.error ??= error;
     // Of an agent that takes a second prompt into the turn, the first can be answered while the work goes on.
     if (mine.open) return;
     if (profile.tailMs && !mine.error && !mine.stopping) waitForTail(mine);
     else conclude(mine);
   };
-  const prompt = (mine: Turn, { wire }: Live, blocks: ContentBlock[]) => {
+  const keepWaiting = () => {
+    const file = waitingAt(sessionId);
+    if (!file) return;
+    mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    writeFileSync(file, preface!, { mode: 0o600 });
+  };
+  const wasTold = () => {
+    if (preface === null) return;
+    preface = null;
+    const file = waitingAt(sessionId);
+    if (file) rmSync(file, { force: true });
+  };
+  /** `isOrder`: it went as an order to steer, which has an answer of its own. */
+  const prompt = (mine: Turn, { wire }: Live, blocks: ContentBlock[], isOrder = false) => {
     mine.open += 1;
     isFresh = false;
-    wire.request<PromptResponse>('session/prompt', { sessionId, prompt: blocks }).then((answer) => answered(mine, answer), (error) => answered(mine, null, error));
+    wire.request<PromptResponse>('session/prompt', { sessionId, prompt: blocks }).then((answer) => {
+      // After an error, such as signed out, nobody knows whether the agent kept it: it is told again.
+      if (turn === mine && !isOrder && !mine.waits) wasTold();
+      // What is still open is an order that came too late: over there it is a turn of its own, and one of another window may stand before it.
+      if (!isOrder && mine.open > 1) mine.isBehind = true;
+      answered(mine, answer);
+    }, (error) => {
+      if (!isOrder || error?.code === 'agent-gone') return answered(mine, null, error);
+      // The turn itself goes on without it.
+      if (turn === mine && !mine.stopping) say('steer', 'warning', `${profile.label} did not take what was said into this turn: ${meaningOf(error, profile).message}`);
+      answered(mine, null);
+    });
   };
   const beginTurn = async ({ message, isNote }: Waiting, folding = false) => {
     if (course.turn) hear({ type: 'over', how: 'done' });
@@ -431,13 +537,19 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     turn = mine;
     hear({ type: 'begin', folding, ...(!isNote && !folding && { person: message }) });
     try {
+      // Words that come with a refusal go this way alone.
+      insistOnWords(message);
       const now = await ready();
       if (turn !== mine) return;
       await apply();
       if (turn !== mine) return;
-      const blocks = blocksOf(message, abilities.images);
+      mine.before = usedNow();
+      const blocks = blocksOf(message, abilities.images, profile.namesFiles);
+      mine.waits = preface !== null && profile.oneText === true && /^\s*\/[^\s/]+(?:\s|$)/.test(message.text);
+      if (mine.waits) keepWaiting();
       // Marked as the model's alone: OpenCode names a chat after all else in its first prompt, and finds a command only where that begins with one.
-      if (preface !== null) blocks.unshift({ type: 'text', text: preface, annotations: { audience: ['assistant'] } });
+      else if (preface !== null) blocks.unshift({ type: 'text', text: preface, annotations: { audience: ['assistant'] } });
+      mine.isBehind = isAtWork();
       prompt(mine, now, blocks);
     } catch (error) {
       if (turn !== mine) return;
@@ -459,8 +571,9 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
 
   const send = async (message: Outgoing) => {
     alive();
+    insistOnWords(message);
     // Before a turn begins: where it stays at another model the message is not the agent's, and waits with whoever sent it.
-    if (!turn && !course.turn && !needsNew && hasOtherModel()) await apply().catch((error) => { throw meaningOf(error, profile); });
+    if (!isService && !turn && !course.turn && !needsNew && hasOtherModel()) await apply().catch((error) => { throw meaningOf(error, profile); });
     if (turn || course.turn) {
       queue.push({ message });
       watch();
@@ -477,8 +590,11 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       if (turn) turn.stopping = true;
       asking.withdraw();
       void hands.endAll();
+      // Its session is closed then, and a setting that waited for an answer goes with its process.
+      needsNew ||= isService;
       if (turn && !turn.open) return finish('stopped');
       live?.wire.notify('session/cancel', { sessionId });
+      if (live) void letGo(live.wire);
       if (!turn) return endWoken('stopped');
       clearTimeout(turn.timer);
       turn.timer = setTimeout(() => void live?.wire.close(0), times.stopMs);
@@ -494,13 +610,14 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       // Not by what it was: while the agent plans, it stands behind its fence too.
       if (part.permission !== undefined && (part.permission === 'fenced') !== isFenced) throw trouble('no-permission', 'A fence stands around a process from its beginning to its end.');
       const isLate = profile.onlyAtStart?.some((name) => wanted[name] !== before[name]) ?? false;
-      if (!isLate) modeFor(wanted.permission, live?.settings.mode, profile, first.mode?.now);
+      if (isService) insistOn(wanted.permission, sessionId);
+      if (!isLate) modeFor(wanted.permission, live?.settings.mode, withModes(), first.mode?.now);
       else if (!abilities.permissions.includes(wanted.permission)) throw trouble('no-permission', `${profile.label} has nothing for the chosen permission.`);
       options = wanted;
       if (options.permission !== 'plan') beforePlan = options.permission;
       needsNew ||= isLate;
       // An agent that says "done" to a change in the middle of a turn goes on as before: it holds from the next one.
-      if (turn || course.turn) return;
+      if (turn || course.turn || isService) return;
       try {
         await ready();
         await apply();
@@ -526,10 +643,14 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
         alive();
         const mine = turn;
         if (!mine?.open || mine.stopping || !live) return send(message);
-        const blocks = blocksOf(message, abilities.images);
+        // The agent takes what comes behind the word for the will of the person, and only words.
+        const word = profile.steerWord ?? '';
+        if (word && (message.from === 'app' || message.files.length)) return send(message);
+        insistOnWords(message);
+        const blocks = blocksOf({ ...message, text: word + message.text }, abilities.images, profile.namesFiles);
         if (profile.steer === 'prompt') {
           hear({ type: 'person', message });
-          return prompt(mine, live, blocks);
+          return prompt(mine, live, blocks, word !== '');
         }
         const answer = fieldsOf(await live.wire.request('_session/steering', { sessionId, prompt: blocks }, 60_000));
         // The turn ended meanwhile, or nobody knows any more whether it has.

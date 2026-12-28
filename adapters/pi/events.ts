@@ -7,9 +7,21 @@ import type { JsonRecord } from './wire.ts';
 
 /** Turns what Pi says into what a chat shows. Everything it has to remember between two records is in `Course`. */
 
+/** In what Pi and its kin differ. */
+export interface Ways {
+  label: string;
+  /** Its commands for signing in, and for fetching the list of models anew. */
+  signIn: string;
+  renewModels: string;
+  actOf: typeof actOf;
+  actDone: typeof actDone;
+}
+export const itsWays: Ways = { label: 'Pi', signIn: 'pi auth login <provider>', renewModels: 'pi update --models', actOf, actDone };
+
 export interface Course {
   newId(): string;
   desk: Desk;
+  ways: Ways;
   turnId: string | null;
   stopping: boolean;
   /** Pi has said the person's message back; the next one it says is a steered one. */
@@ -28,11 +40,11 @@ export interface Course {
   cacheLife: number | null;
 }
 
-interface Call { callId: string; itemId: string; act: Act; parent?: string; asked: boolean; refused: boolean }
+interface Call { callId: string; itemId: string; act: Act; input: unknown; parent?: string; asked: boolean; refused: boolean }
 
-export function newCourse(newId: () => string, desk: Desk): Course {
+export function newCourse(newId: () => string, desk: Desk, ways = itsWays): Course {
   return {
-    newId, desk, turnId: null, stopping: false, heard: false, steered: [], blocks: new Map(), calls: [], asks: new Set(),
+    newId, desk, ways, turnId: null, stopping: false, heard: false, steered: [], blocks: new Map(), calls: [], asks: new Set(),
     last: { reason: '', error: '' }, contextSize: 0, cacheLife: null,
   };
 }
@@ -71,6 +83,7 @@ const actEvent = ({ itemId, act, parent }: Call, state: 'running' | 'ok' | 'fail
 export function read(course: Course, record: JsonRecord): AgentEvent[] {
   const said = (level: 'info' | 'warning', text: string): AgentEvent[] => [{ type: 'said', itemId: course.newId(), level, text }];
   const pi = record as Record<string, any>;
+  const { label } = course.ways;
 
   if (pi.type === 'compaction_start') return [{ type: 'folding', on: true }];
   if (pi.type === 'compaction_end') {
@@ -80,7 +93,7 @@ export function read(course: Course, record: JsonRecord): AgentEvent[] {
     if (!pi.result) return [over];
     return [{ type: 'folded', itemId: course.newId(), reason: pi.reason === 'manual' ? 'person' : 'full', ...(pi.result.summary && { summary: String(pi.result.summary) }) }, ...usedBy(pi.result.usage)];
   }
-  if (pi.type === 'extension_error') return said('warning', `An extension of Pi failed (${pi.extensionPath}): ${pi.error}`);
+  if (pi.type === 'extension_error') return said('warning', `An extension of ${label} failed (${pi.extensionPath}): ${pi.error}`);
   // Work that an extension began by itself.
   if (pi.type === 'agent_start') return course.turnId ? [] : beginTurn(course, null);
   if (!course.turnId) return [];
@@ -99,7 +112,7 @@ export function read(course: Course, record: JsonRecord): AgentEvent[] {
     case 'message_end': return messageOver(course, pi.message ?? {});
     case 'tool_execution_start': {
       const parent = course.calls.find((call) => call.callId === pi.parentToolCallId)?.itemId;
-      const call: Call = { callId: pi.toolCallId, itemId: course.newId(), act: actOf(String(pi.toolName), pi.args, course.desk), asked: false, refused: false, ...(parent && { parent }) };
+      const call: Call = { callId: pi.toolCallId, itemId: course.newId(), act: course.ways.actOf(String(pi.toolName), pi.args, course.desk), input: pi.args, asked: false, refused: false, ...(parent && { parent }) };
       course.calls.push(call);
       return [actEvent(call, 'running')];
     }
@@ -110,11 +123,11 @@ export function read(course: Course, record: JsonRecord): AgentEvent[] {
     }
     case 'tool_execution_end': return callOver(course, pi);
     case 'auto_retry_start':
-      return said('info', `Pi tries again in ${Math.round(Number(pi.delayMs) / 1000)} s (${pi.attempt} of ${pi.maxAttempts}): ${sentenceOf(String(pi.errorMessage))}`);
+      return said('info', `${label} tries again in ${Math.round(Number(pi.delayMs) / 1000)} s (${pi.attempt} of ${pi.maxAttempts}): ${sentenceOf(String(pi.errorMessage))}`);
     case 'agent_settled': {
       const { reason, error } = course.last;
       if (course.stopping || pi.aborted === true || reason === 'aborted') return endTurn(course, 'stopped');
-      if (reason === 'error') return endTurn(course, 'failed', explain(error));
+      if (reason === 'error') return endTurn(course, 'failed', explain(error, course.ways));
       return [...(reason === 'length' ? said('warning', 'The answer was cut because it became too long. Ask to go on.') : []), ...endTurn(course, 'done')];
     }
     default: return [];
@@ -181,7 +194,7 @@ function callOver(course: Course, pi: Record<string, any>): AgentEvent[] {
   course.calls.splice(course.calls.indexOf(call), 1);
   if (call.refused) return [actEvent(call, 'refused')];
   const state = pi.isError ? 'failed' : 'ok';
-  return [actEvent({ ...call, act: pi.isError ? call.act : actDone(call.act, pi.result) }, state, outputOf(call.act, pi.result, false))];
+  return [actEvent({ ...call, act: pi.isError ? call.act : course.ways.actDone(call.act, pi.result) }, state, outputOf(call.act, pi.result, false))];
 }
 
 /** `410: {"message":"…"}` is how Pi hands on what a provider said. */
@@ -198,15 +211,15 @@ function sentenceOf(said: string): string {
 }
 
 /** Names an error of a provider, so that the right way out can be offered. Its own sentence stays as it is. */
-export function explain(said: string): { code: string; text: string } {
-  const text = sentenceOf(said) || 'Pi gave no reason';
+export function explain(said: string, { label, signIn, renewModels }: Ways = itsWays): { code: string; text: string } {
+  const text = sentenceOf(said) || `${label} gave no reason`;
   const is = (form: RegExp) => form.test(said);
   if (is(/\b410\b|has been deprecated|no longer available|model[^.]{0,80}(not found|does not exist)/i)) {
-    return { code: 'model-gone', text: `${text}\nChoose another model, or run \`pi update --models\`.` };
+    return { code: 'model-gone', text: `${text}\nChoose another model, or run \`${renewModels}\`.` };
   }
   if (is(/\b403\b[^]*(model|access)[^]*disabled/i)) return { code: 'model-off', text: `${text}\nChoose another model.` };
   if (isKeyOver(text)) return { code: 'provider', text };
-  if (is(/\b401\b|invalid_grant|unauthori[sz]ed|(invalid|incorrect|no) api key/i)) return { code: 'signed-out', text: `${text}\nSign in again with \`pi auth login <provider>\`.` };
+  if (is(/\b401\b|invalid_grant|unauthori[sz]ed|(invalid|incorrect|no) api key/i)) return { code: 'signed-out', text: `${text}\nSign in again with \`${signIn}\`.` };
   if (is(/usage limit|quota|limit reached/i)) return { code: 'limit', text };
   if (is(/context[ _](length|window|limit)|prompt is too long|too many tokens/i)) return { code: 'context-full', text: `${text}\nCompact the chat or begin a new one.` };
   if (is(/\b(429|5\d\d)\b|rate.?limit|overloaded|timed? ?out|connection|network|fetch failed/i)) return { code: 'busy', text };

@@ -25,6 +25,11 @@ export interface Asking {
   answer(askId: string, answer: Answer): void;
   /** The person has done at the address what was wanted there. */
   complete(elicitationId: unknown): void;
+  /**
+   * An update, with the name its act has here; null: it is only about the card of a request, and no act. Where a call has ended, what was asked about it is
+   * gone, also when the agent gave it up by itself.
+   */
+  hear(update: Fields): Fields | null;
   /** Asks again for what this choice allowed. */
   forget(choiceId: string): void;
   withdraw(): void;
@@ -39,18 +44,25 @@ export interface Chat {
   /** What was allowed in this turn. */
   granted(): Act[];
   isStopped(): boolean;
+  /** What is at work was begun from here, for certain: the session may be open in a window of the agent as well. */
+  isOurTurn(): boolean;
   /** The person's words with a refusal. The protocol has no room for them. */
   note(text: string): void;
   /** A question was put or is over. */
   changed(): void;
 }
 
-interface Open { callId?: string; elicitation?: string; finish(answer: Answer | null): void }
+interface Open { callId?: string; /** The name of the request itself, where it is another. */ card?: string; elicitation?: string; finish(answer: Answer | null): void }
 
 /** `skills`: the folders of those the agent was told to read. `agreed`: rules of this project that we keep ourselves. `isForUs`: no agent has any business there. `tools`: the names of our own. */
 export function openAsking(profile: Profile, folders: readonly string[], skills: readonly string[], agreed: readonly string[], isForUs: (act: Act) => boolean, chat: Chat, tools: readonly string[] = []): Asking {
   const kept = new Set(agreed);
   const open = new Map<string, Open>();
+  /** Requests that have a name of their own, each with the act it is here; null: it is about a call. The agent may use a name again, so ours is another one. */
+  const cards = new Map<string, string | null>();
+  /** Calls that have had their card and may still run: one more with the same words is about another call. */
+  const carded = new Set<string>();
+  const unasked = () => [...chat.course().calls.values()].flatMap(({ call, state }) => (call && state !== 'over' && !carded.has(call.id) && ![...open.values()].some(({ callId }) => callId === call.id) ? [call] : []));
 
   const put = <Reply>({ ask, reply }: Question<Reply>, about: Omit<Open, 'finish'> & { itemId?: string } = {}) =>
     new Promise<Reply>((resolve) => {
@@ -89,8 +101,16 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
   };
 
   return {
-    async permission(request) {
-      const callId = request.toolCall.toolCallId;
+    async permission(given) {
+      const card = given.toolCall.toolCallId;
+      const about = profile.about?.(fieldsOf(given.toolCall), unasked(), given.options);
+      const isAlone = about?.toolCallId === card;
+      const callId = isAlone ? `${card}-${newId()}` : (about?.toolCallId ?? card);
+      const request = { ...given, toolCall: { ...(about ?? given.toolCall), toolCallId: callId } };
+      if (about) {
+        cards.set(card, isAlone && !chat.isStopped() ? callId : null);
+        carded.add(callId);
+      }
       if (chat.isStopped()) return { outcome: { outcome: 'cancelled' } };
       const child = profile.childOf?.(fieldsOf(request.toolCall._meta)) ?? null;
       chat.hear({ type: 'named', call: request.toolCall, at: Date.now() });
@@ -113,7 +133,8 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
       // While an agent may only read or plan, a rule for doing something has no say.
       const isKept = question.kept !== undefined && kept.has(question.kept) && !['read', 'plan'].includes(chat.permission());
       const goes = isKept || asksNothing(chat.permission()) || (isKnown && isOurs(held.call!)) || (isKnown && isOfSkills(held.act)) || (chat.permission() === 'edits' && isKnown && isPlainEdit(held.act, held.call!.input));
-      if (goes && question.yes !== undefined) {
+      const isForPerson = profile.onlyPerson && !(asksNothing(chat.permission()) && profile.isLeave?.(given) && chat.isOurTurn());
+      if (goes && !isForPerson && question.yes !== undefined) {
         grant();
         return question.reply({ kind: 'choice', choiceId: question.yes });
       }
@@ -132,17 +153,19 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
           }
           return reply;
         },
-      }, { callId, ...(held && { itemId: held.itemId }) });
+      }, { callId, card, ...(held && { itemId: held.itemId }) });
     },
 
     async question(params) {
-      const held = typeof params.toolCallId === 'string' ? chat.course().calls.get(params.toolCallId) : undefined;
+      const about = profile.about?.(params, unasked())?.toolCallId;
+      const callId = about ?? (typeof params.toolCallId === 'string' ? params.toolCallId : undefined);
+      const held = callId === undefined ? undefined : chat.course().calls.get(callId);
       const mayBeEmpty = profile.questionTool !== undefined && held?.call?.name === profile.questionTool;
       const question = questionOf(params as unknown as CreateElicitationRequest, profile.label, mayBeEmpty);
       if (!question) throw RequestError.invalidParams(undefined, `mode ${String(params.mode)} is not known here`);
       if (chat.isStopped()) return question.reply(null);
       const itemId = held?.itemId;
-      return put(question, { ...(itemId && { itemId }), ...(typeof params.elicitationId === 'string' && { elicitation: params.elicitationId }) });
+      return put(question, { ...(about !== undefined && { callId: about }), ...(itemId && { itemId }), ...(typeof params.elicitationId === 'string' && { elicitation: params.elicitationId }) });
     },
 
     async may(act, { guarded = false, env = {} } = {}) {
@@ -175,6 +198,16 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
     complete(elicitationId) {
       const done: Answer = { kind: 'form', sent: true };
       for (const ask of [...open.values()]) if (ask.elicitation !== undefined && ask.elicitation === elicitationId) ask.finish(done);
+    },
+    hear(update) {
+      const { sessionUpdate, toolCallId, status } = update;
+      // A model may use an id again in a later turn, and of a call that was stopped nobody may have told the end.
+      if (sessionUpdate === 'tool_call') carded.delete(String(toolCallId));
+      if (!profile.about || sessionUpdate !== 'tool_call_update') return update;
+      if (status === 'completed' || status === 'failed') for (const ask of [...open.values()]) if (ask.callId === toolCallId || ask.card === toolCallId) ask.finish(null);
+      const act = cards.get(String(toolCallId));
+      if (act === undefined) return update;
+      return act === null ? null : { ...update, toolCallId: act };
     },
     forget: (choiceId) => void kept.delete(choiceId),
     withdraw() { for (const ask of [...open.values()]) ask.finish(null); },

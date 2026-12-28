@@ -420,6 +420,17 @@ test('an untried agent is started only when the person says so, and what to know
   expect(screen.getByRole('heading', { name: 'New chats begin with' })).toBeTruthy();
 });
 
+test('what one of our agents has to say before the first chat is in the language of the person, and what a card says as it was written', async () => {
+  await setLanguage('vi');
+  const note = (text: string) => [{ code: 'note' as const, text }];
+  const ours = 'Hermes asks before edits. Commands run without asking, but for those it finds dangerous. Even one of these a model of Hermes may allow by itself, and then nobody asks you: that is its own setting "approvals.mode", as it comes. A chat starts its own service, and with it the bots you have set up there.';
+  const [hermes, lantern] = [agent('hermes', 'Hermes', { notices: note(ours) }), agent('own:lantern', 'Lantern', { notices: note('Its threads lie elsewhere.') })];
+  open('agent-hermes', { '/api/agents': agentsOf(hermes, lantern) });
+  expect(await screen.findByText(/^Hermes hỏi trước khi sửa file\..*"approvals\.mode"/)).toBeTruthy();
+  inReact(() => go({ view: 'settings', page: 'agent-own:lantern' }));
+  expect(await screen.findByText('Its threads lie elsewhere.')).toBeTruthy();
+});
+
 test('an agent by its card: only whole JSON is sent, what is wrong is said, and it can be taken away again', async () => {
   const added = agent('own:lantern', 'Lantern', { own: { name: 'lantern', command: 'lantern --json', isCard: true } });
   const told = { id: 'own:lantern', label: 'Lantern', program: '/bin/lantern', notes: [], said: '', kept: false };

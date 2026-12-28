@@ -40,15 +40,18 @@ export function meaningOf(error: unknown, profile: Profile, why?: () => string |
 }
 
 export async function signIn(wire: Wire, profile: Profile): Promise<void> {
+  if (profile.hasAccount?.(wire.answer) === false) {
+    throw trouble('signed-out', `${profile.label} is not signed in. Run \`${profile.signIn}\`. It says: ${(wire.answer.authMethods ?? []).map(({ name }) => name).join(', ')}`);
+  }
   if (profile.authenticate) await wire.request('authenticate', { methodId: profile.authenticate }, limits.session);
 }
 
 export interface Opened { sessionId: string; settings: Settings; isNew: boolean }
 
 /** What our tools are to the agent; null when it cannot reach them. */
-export function serversFor(tools: StartInput['tools'], answer: Wire['answer']): McpServer[] | null {
+export function serversFor(tools: StartInput['tools'], answer: Wire['answer'], { takesAddresses }: Pick<Profile, 'takesAddresses'>): McpServer[] | null {
   if (!tools) return [];
-  if (!answer.agentCapabilities?.mcpCapabilities?.http) return null;
+  if (!answer.agentCapabilities?.mcpCapabilities?.http && !takesAddresses) return null;
   return [{ type: 'http', name: 'cindertrack', url: tools.address, headers: [{ name: 'Authorization', value: `Bearer ${tools.token}` }] }];
 }
 
@@ -65,8 +68,9 @@ export async function openSession(
     ...(meta && { _meta: meta }),
   };
   const { resume } = wanted;
+  const limitMs = profile.turnLeft ? limits.service : limits.session;
   if (!resume) {
-    const answer = await wire.request<NewSessionResponse>('session/new', common, limits.session);
+    const answer = await wire.request<NewSessionResponse>('session/new', common, limitMs);
     return { sessionId: answer.sessionId, settings: settingsOf(answer), isNew: true };
   }
   const sessionId = resume.agentSession;
@@ -74,24 +78,27 @@ export async function openSession(
   const method = resume.asNew ? 'session/fork' : session?.resume ? 'session/resume' : loadSession ? 'session/load' : null;
   if (!method) throw trouble('session-gone', `${profile.label} cannot go on with a chat once its process is gone.`);
   try {
-    const answer = fieldsOf(await wire.request(method, { ...common, sessionId }, limits.session)) as Partial<NewSessionResponse>;
+    const answer = fieldsOf(await wire.request(method, { ...common, sessionId }, limitMs)) as Partial<NewSessionResponse>;
     return { sessionId: answer.sessionId ?? sessionId, settings: settingsOf(answer), isNew: false };
   } catch (error) {
     // Never an empty chat in its place: the person has to know that the agent has forgotten this one.
     if (error instanceof RequestError && error.code !== -32000 && error.code !== -32003) {
-      throw trouble('session-gone', `${profile.label} cannot open this chat any more: ${meaningOf(error, profile).message}`);
+      const { message } = meaningOf(error, profile);
+      if (!profile.gone || profile.gone.test(message)) throw trouble('session-gone', `${profile.label} cannot open this chat any more: ${message}`);
     }
     throw error;
   }
 }
 
-export const setterFor = (wire: Wire, sessionId: string, settings: () => Settings): Setter => async (setting, value) => {
+/** `asksPerson`: the agent may ask about a value before it takes it, and a person takes as long as they like. */
+export const setterFor = (wire: Wire, sessionId: string, settings: () => Settings, asksPerson = false): Setter => async (setting, value) => {
   const now = settings();
+  const limitMs = asksPerson ? undefined : limits.session;
   if (setting.configId === null) {
-    await wire.request('session/set_mode', { sessionId, modeId: value }, limits.session);
+    await wire.request('session/set_mode', { sessionId, modeId: value }, limitMs);
     return now.mode ? { ...now, mode: { ...now.mode, now: value } } : now;
   }
-  const answer = await wire.request<SetSessionConfigOptionResponse | null>('session/set_config_option', { sessionId, configId: setting.configId, value }, limits.session);
+  const answer = await wire.request<SetSessionConfigOptionResponse | null>('session/set_config_option', { sessionId, configId: setting.configId, value }, limitMs);
   if (answer?.configOptions) return settingsOf(answer, now);
   return Object.fromEntries(Object.entries(now).map(([what, one]) => [what, one.configId === setting.configId ? { ...one, now: value } : one]));
 };

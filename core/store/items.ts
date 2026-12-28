@@ -85,6 +85,10 @@ export function itemsOf(base: Base) {
         return row ? [toItem(row)] : [];
       });
     },
+    /** All rows of one turn but its own. */
+    rowsIn(chatId: string, turnId: string): Item[] {
+      return sql("SELECT * FROM items WHERE chat_id = ? AND epoch = ? AND turn_id = ? AND kind != 'turn' ORDER BY first_seq").all(chatId, cursorOf(base, chatId).epoch, turnId).map(toItem);
+    },
     /** The message of a person that began the last turn of a chat, null when nobody wrote it. */
     openerOf(chatId: string): string | null {
       const row = sql(`

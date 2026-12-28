@@ -64,11 +64,11 @@ export async function fetchCatalogue(file: string, environment: NodeJS.ProcessEn
 /** Pi knows whoever serves a model only by an id. */
 const makers: Record<string, string> = { 'opencode-go': 'OpenCode Go', opencode: 'OpenCode API', openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', xai: 'xAI', groq: 'Groq', deepseek: 'DeepSeek', mistral: 'Mistral' };
 
-export function choicesOf(models: PiModel[], standard: string | null = null): ModelChoice[] {
+export function choicesOf<T extends PiModel>(models: T[], standard: string | null = null, efforts: (model: T) => string[] = effortsOf): ModelChoice[] {
   const price = ({ cost }: PiModel) => (cost?.input ?? 0) + (cost?.output ?? 0);
   const byPrice = models.toSorted((a, b) => price(a) - price(b));
   return models.map((model) => ({
-    id: nameOf(model), label: model.name || model.id, note: makers[model.provider] ?? model.provider, maker: makers[model.provider] ?? model.provider, ...(nameOf(model) === standard && { isStandard: true }), efforts: effortsOf(model), defaultEffort: null, fast: false,
+    id: nameOf(model), label: model.name || model.id, note: makers[model.provider] ?? model.provider, maker: makers[model.provider] ?? model.provider, ...(nameOf(model) === standard && { isStandard: true }), efforts: efforts(model), defaultEffort: null, fast: false,
     context: model.contextWindow || null, rank: byPrice.indexOf(model),
   }));
 }

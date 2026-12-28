@@ -6,6 +6,7 @@ import { antigravity } from './acp/profiles/antigravity.ts';
 import { cursor } from './acp/profiles/cursor.ts';
 import { dsh } from './acp/profiles/dsh.ts';
 import { grok } from './acp/profiles/grok.ts';
+import { hermes } from './acp/profiles/hermes.ts';
 import { opencode } from './acp/profiles/opencode.ts';
 import { others } from './acp/profiles/others.ts';
 import { ownProfile, type OwnAgent } from './acp/profiles/own.ts';
@@ -15,6 +16,7 @@ import type { About, Adapter } from './contract.ts';
 import { aboutOf as aboutCard } from './lines/about.ts';
 import { profileOf } from './lines/acp.ts';
 import { readCard, type Card } from './lines/card.ts';
+import { about as omp } from './omp/about.ts';
 import { about as pi } from './pi/about.ts';
 
 /** An agent whose code is loaded only when it is asked for: a runner carries one of them, not all. */
@@ -37,7 +39,8 @@ const written: readonly Listed[] = [
   { about: claude, load: async () => (await import('./claude/index.ts')).claude },
   { about: codex, load: async () => (await import('./codex/index.ts')).codex },
   { about: pi, load: async () => (await import('./pi/index.ts')).pi },
-  ...[opencode, antigravity, dsh, cursor, grok, ...others].map(acp),
+  { about: omp, load: async () => (await import('./omp/index.ts')).omp },
+  ...[opencode, antigravity, dsh, hermes, cursor, grok, ...others].map(acp),
 ];
 const cards = path.join(import.meta.dirname, 'lines/cards');
 let known: ReadonlyMap<string, Listed> | null = null;

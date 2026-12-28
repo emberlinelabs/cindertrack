@@ -19,13 +19,12 @@ export const newFolder = () => mkdtempSync(path.join(root, 'f-'));
 const quick: Times = { stopMs: 10_000, quietMs: 300, leaveMs: 3_000, watchMs: 20, askMs: 200 };
 
 /** The profile with the stand-in in the place of the agent's program. */
-export function standIn(profile: Profile, kind: string, times: Partial<Times> = {}) {
+export function standIn(profile: Profile, kind: string, times: Partial<Times> = {}, script = path.join(import.meta.dirname, 'stand-in-agent.ts')) {
   const home = newFolder();
-  const script = path.join(import.meta.dirname, 'stand-in-agent.ts');
   // A program of its own, because `find` calls it with other words.
   const program = path.join(home, 'program');
   writeFileSync(program, `#!/bin/sh\nexec "${process.execPath}" "${script}" ${kind} "$@"\n`, { mode: 0o755 });
-  const environment = { STAND_IN_HOME: home, HOME: home, DSH_HOME: path.join(home, 'dsh') };
+  const environment = { STAND_IN_HOME: home, HOME: home, DSH_HOME: path.join(home, 'dsh'), HERMES_HOME: path.join(home, '.hermes') };
   const adapter = acpAdapter({ ...profile, commands: [[program]] }, { ...quick, ...times });
   const start = (change: Partial<StartInput> = {}): StartInput => ({
     chatId: 'c1', adapter: profile.id, folder: newFolder(), options: { model: null, effort: null, permission: 'ask', fast: false },

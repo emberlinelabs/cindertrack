@@ -25,7 +25,7 @@ export interface StartPorts {
   files: Files;
   grounds: Grounds;
   /** The person's shell environment, with what was set for the agent and the project. */
-  environment(of: { agent: string; project: string; folder: string }): NodeJS.ProcessEnv;
+  environment(of: { agent: string; project?: string; folder?: string }): NodeJS.ProcessEnv;
   /** What the person adds to the command line of the agent. */
   argsOf?(adapter: string): string[];
   /** The command line of an agent the person has named. */
@@ -111,7 +111,8 @@ export function startFor({ store, now: time, files, grounds, environment, starts
   const isNew = fence !== undefined && (resume === null || (heard !== 'new' && heard !== resume.agentSession));
   if (fence) store.settings.set(id, 'fence-told', resume?.agentSession ?? 'new');
   const told = [toldOf(store, id, resume), isNew && fenceWords(fence)].filter(Boolean).join('\n\n');
-  const given = environment({ agent: adapter, project: chat.projectId, folder });
+  // A service that works for every project would keep the variables of the first for all others.
+  const given = environment({ agent: adapter, ...(!abilities.goesOnAlone && { project: chat.projectId, folder }) });
   const withCommand = abilities.tools === 'command' && { PATH: [commands, given.PATH].filter(Boolean).join(path.delimiter) };
   const known = Object.entries({ ...given, ...withCommand }).filter((entry): entry is [string, string] => entry[1] !== undefined);
   return {

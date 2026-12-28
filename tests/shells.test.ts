@@ -26,7 +26,8 @@ after(() => {
   endShells(house.folder);
   house.close();
   web.close();
-  rmSync(home, { recursive: true, force: true });
+  // A shell that is just ending may still write its history there.
+  rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 type Place = HTMLElement & { terminal: OpenTerminal };

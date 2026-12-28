@@ -1,4 +1,4 @@
-import type { Item } from '../../protocol/items.ts';
+import type { Item, ItemOf } from '../../protocol/items.ts';
 import { chatTable, type Chat, type NewChat } from './chats.ts';
 import { settleWords } from './items.ts';
 import type { Base } from './open.ts';
@@ -94,10 +94,10 @@ export function outsideOf(base: Base) {
   }
   const waitsFor = (chatId: string): string | null => partsOf(chatId).at(-1)?.agentSession ?? null;
 
-  /** The turns of a chat that were not over at this moment, with what the person wrote in each. */
-  function turnsSince(chatId: string, at: number): { itemId: string; from: number; to: number | null; words: string[] }[] {
+  /** The turns of a chat that were not over at this moment, with the agent and with what the person wrote in each. */
+  function turnsSince(chatId: string, at: number): { itemId: string; adapter: string; from: number; to: number | null; how: ItemOf<'turn'>['body']['how']; words: string[] }[] {
     return sql(`
-      SELECT turn.item_id AS itemId, turn.at AS "from", turn.body ->> '$.endedAt' AS "to",
+      SELECT turn.item_id AS itemId, coalesce(turn.body ->> '$.adapter', chats.adapter) AS adapter, turn.at AS "from", turn.body ->> '$.endedAt' AS "to", turn.body ->> '$.how' AS how,
         (SELECT json_group_array(said.body ->> '$.text') FROM items AS said WHERE said.chat_id = turn.chat_id AND said.epoch = turn.epoch AND said.turn_id = turn.item_id AND said.kind = 'words' AND said.body ->> '$.who' = 'person') AS words
       FROM items AS turn JOIN chats ON chats.id = turn.chat_id AND chats.epoch = turn.epoch
       WHERE turn.chat_id = ? AND turn.kind = 'turn' AND coalesce(turn.body ->> '$.endedAt', ?2) >= ?2

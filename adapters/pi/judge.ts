@@ -24,6 +24,8 @@ const writers = new Set(['write', 'edit']);
 /** `cindertrack goal` with plain or quoted words behind it: no chain, pipe, redirect or substitution can stand there. */
 const goalCommand = /^cindertrack goal(?:[ \t]+(?:[\p{L}\p{N}_@%+=:,./-]|'[^']*'|"[^"$`\\!]*")+)*\s*$/u;
 
+export const isGoalCommand = (command: unknown): boolean => typeof command === 'string' && goalCommand.test(command);
+
 export function mayGo(permission: Permission, tool: string, input: unknown, where: Where): boolean {
   if (permission === 'free' || permission === 'fenced' || bundles.has(tool)) return true;
   const given = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
@@ -36,7 +38,7 @@ export function mayGo(permission: Permission, tool: string, input: unknown, wher
     const inside = permission === 'edits' ? insideOf(given.path, where) : null;
     return inside !== null && !isGuarded(inside);
   }
-  return tool === 'bash' && where.goalTools && typeof given.command === 'string' && goalCommand.test(given.command);
+  return tool === 'bash' && where.goalTools && isGoalCommand(given.command);
 }
 
 /** The path as Pi will read it, or null when that is not certain. */
@@ -57,7 +59,7 @@ export function placeOf(given: unknown, folder: string, home: string): string | 
 }
 
 /** The rest of the path below the project, or one of `also`, links followed; null: outside. */
-function insideOf(given: unknown, where: Where, also: readonly string[] = []): string | null {
+export function insideOf(given: unknown, where: Pick<Where, 'folder' | 'moreFolders' | 'home'>, also: readonly string[] = []): string | null {
   const place = placeOf(given, where.folder, where.home);
   const real = place && realPlace(place);
   if (!real) return null;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { FromRunner } from '../../protocol/commands.ts';
-import { callsOver } from '../calls.ts';
+import { callsOver, inTime } from '../calls.ts';
 
 /** A core that comes and goes, and what it is told. */
 function world(holdMs?: number) {
@@ -65,6 +65,20 @@ test('without a core for too long it says so, and what may have been done is not
   const told = calls.call('goal_ready', {}, never);
   goes();
   assert.match((await told).text, /nobody knows/);
+});
+
+test('an agent that gives up on a long call is answered before that, and what it began goes on', async () => {
+  const { told, calls, comes } = world();
+  const soon = inTime(calls.call, 1);
+  assert.match((await soon('helper_wait', {}, never)).text, /Nothing was done/, 'no core was told of it');
+  comes();
+  const { ok, text } = await soon('helper_wait', {}, never);
+  assert.deepEqual([ok, /goes on/.test(text)], [false, true]);
+  assert.deepEqual(told.map(({ type }) => type), ['call', 'hung-up'], 'so its end comes as a message');
+  const quick = inTime(calls.call, 60_000)('goal_ready', {}, never);
+  calls.answered(told.at(-1)!.id, yes);
+  assert.deepEqual(await quick, yes);
+  assert.equal(inTime(calls.call, undefined), calls.call, 'one that waits as long as it takes');
 });
 
 test('when the agent hangs up the core hears it, unless it never knew of the call', async () => {

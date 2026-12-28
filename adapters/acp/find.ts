@@ -117,6 +117,7 @@ async function probe<T>(profile: Profile, abilities: Abilities, given: NodeJS.Pr
 
 /** `learned`: it runs, and has said what it can do. */
 export async function modelsOf(profile: Profile, abilities: Abilities, environment: NodeJS.ProcessEnv, learned = () => {}): Promise<ModelChoice[]> {
+  if (profile.models) return profile.models(environmentFor(environment));
   if (!profile.mayProbe) {
     const all = environmentFor(environment);
     const { code, said } = await hearFrom(programOf(profile, all)[0], profile.modelWords ?? [], all);
@@ -224,30 +225,32 @@ const enoughEvents = 200;
 export async function pageOf(profile: Profile, abilities: Abilities, chat: OutsideChat, before: number | null): Promise<{ events: OutsideEvent[]; from: number }> {
   const events: OutsideEvent[] = [];
   for await (const event of readAcp(profile, abilities, chat)) events.push(event);
-  // The place of an event is its number.
-  const end = Math.min(before ?? events.length, events.length);
+  const end = before === null ? events.length : events.findLastIndex(({ place }) => place < before) + 1;
   let from = Math.max(0, end - enoughEvents);
   while (from > 0 && events[from]!.event.type !== 'turn-began') from -= 1;
-  return { events: events.slice(from, end), from };
+  return { events: events.slice(from, end), from: from && events[from]!.place };
 }
 
 /** The past of a session, by the agent's own files or as `session/load` tells it. */
 export async function* readAcp(profile: Profile, abilities: Abilities, chat: OutsideChat, quietly = false): AsyncIterable<OutsideEvent> {
   // The same rows get the same ids each time the past is read.
   let course = newCourse(chat.agentSession);
-  let place = 0;
+  let count = 0;
   let last = chat.changedAt;
-  const tell = function* (happening: Happening, at: number) {
+  let from: number | undefined;
+  const tell = function* (happening: Happening, at: number, place?: number) {
+    // Where something before it can be undone, a row has its name from its own place and not from how many stand before.
+    if (place !== from) course = { ...course, run: `${chat.agentSession}-${(from = place)}`, count: 0 };
     const [next, events] = follow(course, happening, profile);
     course = next;
-    for (const event of events) yield { at, place: place++, event };
+    for (const event of events) yield { at, place: place ?? count++, event };
   };
-  for await (const { at, happening } of pastOf(profile, abilities, chat, quietly)) yield* tell(happening, (last = at));
-  // One that breaks off in the middle of a turn was ended from outside.
-  yield* tell({ type: 'over', how: 'stopped' }, last);
+  for await (const { at, place, happening } of pastOf(profile, abilities, chat, quietly)) yield* tell(happening, (last = at), place);
+  // One that breaks off in the middle of a turn was ended from outside. Where the work goes on without us, its past ends each turn itself.
+  if (!profile.turnLeft) yield* tell({ type: 'over', how: 'stopped' }, last);
 }
 
-async function* pastOf(profile: Profile, abilities: Abilities, chat: OutsideChat, quietly: boolean): AsyncGenerator<{ at: number; happening: Happening }> {
+async function* pastOf(profile: Profile, abilities: Abilities, chat: OutsideChat, quietly: boolean): AsyncGenerator<{ at: number; place?: number; happening: Happening }> {
   const environment = environmentFor();
   const folder = mkdtempSync(path.join(os.tmpdir(), besideAll));
   try {

@@ -3,11 +3,14 @@ import claude from './claude.svg?no-inline';
 import codex from './codex.svg?no-inline';
 import codexNight from './codex-night.svg?no-inline';
 import pi from './pi.svg?no-inline';
+import omp from './omp.svg?no-inline';
 import antigravity from './antigravity.svg?no-inline';
 import cursor from './cursor.svg?no-inline';
 import cursorNight from './cursor-night.svg?no-inline';
 import dsh from './dsh.svg?no-inline';
 import grok from './grok.svg?no-inline';
+import hermes from './hermes.png?no-inline';
+import hermesNight from './hermes-night.png?no-inline';
 import opencode from './opencode.svg?no-inline';
 import opencodeNight from './opencode-night.svg?no-inline';
 import gemini from './gemini.png?no-inline';
@@ -39,10 +42,12 @@ export const logos: Record<string, Mark> = {
   claude: { name: 'Claude', day: claude, fit: 94 },
   codex: { name: 'Codex', day: codex, night: codexNight, fit: 188 },
   pi: { name: 'Pi', day: pi, fit: 145 },
+  omp: { name: 'OMP', day: omp, fit: 94 },
   antigravity: { name: 'Antigravity', day: antigravity, fit: 112 },
   cursor: { name: 'Cursor', day: cursor, night: cursorNight, fit: 100 },
   dsh: { name: 'DeepSeek', day: dsh, fit: 138 },
   grok: { name: 'Grok', day: grok, fit: 94 },
+  hermes: { name: 'Hermes', day: hermes, night: hermesNight, fit: 94 },
   opencode: { name: 'OpenCode', day: opencode, night: opencodeNight, fit: 96 },
   gemini: { name: 'Gemini CLI', day: gemini, fit: 94 },
   qwen: { name: 'Qwen Code', day: qwen, fit: 96 },
