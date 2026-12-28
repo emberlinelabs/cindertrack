@@ -42,6 +42,8 @@ export function sayOn({ store, now, language }: Voice) {
 const isCommand = ({ text }: Outgoing) => text.startsWith('/');
 
 export interface Hearers {
+  /** What has to go along with a message that is given now, within that transaction (`answered.ts`). Not there: nothing has. */
+  fill?(chatId: string, message: Outgoing): Outgoing;
   /**
    * What the person wrote goes to the agent now, within the transaction that gives it. It may have waited for its own time, or behind a Stop. Not there:
    * nobody waits for that.
@@ -56,7 +58,7 @@ export type Queue = ReturnType<typeof queueOn>;
  * What a person writes to an agent, on its way there. Everything here is written down before anybody acts on it, and what is done with it
  * follows from what is written down alone, so that a core may end at any moment.
  */
-export function queueOn(voice: Voice & Pick<Hearers, 'onGiven' | 'onTakenBack'>) {
+export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTakenBack'>) {
   const { store, now, language } = voice;
   const { outbox, chats } = store;
   const say = sayOn(voice);
@@ -71,6 +73,8 @@ export function queueOn(voice: Voice & Pick<Hearers, 'onGiven' | 'onTakenBack'>)
   }
 
   function give(chatId: string, id: string, how?: 'steer'): boolean {
+    // Only now is it known what the agent still has: the context may have been compacted while the message waited.
+    if (voice.fill) outbox.fill(chatId, id, (message) => voice.fill!(chatId, message));
     const isGiven = outbox.give(chatId, id, how);
     const at = isGiven ? outbox.writtenAt(chatId, id) : null;
     if (at !== null) voice.onGiven?.(chatId, at);

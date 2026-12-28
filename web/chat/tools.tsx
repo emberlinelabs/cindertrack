@@ -1,4 +1,4 @@
-import { Ellipsis, GitFork } from 'lucide-react';
+import { Ellipsis, GitFork, Reply } from 'lucide-react';
 import { memo } from 'react';
 import { useWidth } from '../frame/width.ts';
 import { ModelName } from '../goals/names.ts';
@@ -10,9 +10,10 @@ import { useBackHere } from './back-here.tsx';
 import { useChatPlace } from './chat-place.tsx';
 import { CopyButton } from './copy.tsx';
 import type { Entry } from './entries.ts';
+import { reply } from './reply.tsx';
 import './tools.css';
 
-/** Under an answer: copy it, branch from here, go back to here. Quiet, always there, and reached by the keyboard like any button. */
+/** Under an answer: copy it, reply to it, branch from here, go back to here. Quiet, always there, and reached by the keyboard like any button. */
 export const Tools = memo(function Tools({ entry, later }: { entry: Extract<Entry, { kind: 'tools' }>; /** So many turns stand below. */ later: number }) {
   const { chatId, isPart } = useChatPlace();
   const chat = useChat(chatId);
@@ -24,9 +25,11 @@ export const Tools = memo(function Tools({ entry, later }: { entry: Extract<Entr
   const isBelow = useWidth() === 'phone' && isNextAsked;
   const isBusy = chat?.state === 'working' || chat?.state === 'asking';
   const { branch, folderItems, backItems, asks } = useBackHere(chatId, next, later);
+  const text = () => answer.map(({ body }) => body.text.trim()).join('\n\n');
   return (
     <div className="tools">
-      <CopyButton label={t('chat.copyAnswer')} text={() => answer.map(({ body }) => body.text.trim()).join('\n\n')} />
+      <CopyButton label={t('chat.copyAnswer')} text={text} />
+      {chat && !isPart && <Button icon={Reply} hint={t('chat.reply')} onPress={() => reply(chatId, answer[0]!.itemId, 'agent', text())} />}
       {chatId && !isPart && <Button icon={GitFork} hint={t('chat.branch')} off={isBusy} onPress={branch} />}
       {chatId && !isPart && next !== null && !isBelow && <Menu button={<Button icon={Ellipsis} hint={t('chat.moreTools')} off={isBusy} />} items={[...folderItems, ...backItems]} />}
       <span className="by" title={isPart ? undefined : t('chat.used', { input: used.input, cached: used.cacheRead, written: used.cacheWritten, output: used.output })}>

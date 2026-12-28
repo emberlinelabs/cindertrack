@@ -775,3 +775,20 @@ test('who quotes marked words writes on behind them at once', { timeout: 60_000 
     await page.context().close();
   }
 });
+
+test('a reply is written at once, and once sent it stands in the column with what it answers over it', { timeout: 60_000 }, async () => {
+  for (const [browser, options, layout] of [[chrome, desk, 'inline'], [chrome, desk, 'beside'], [safari, phone, 'beside']] as const) {
+    const page = await open(browser, '/chat/smooth', options, layout);
+    const button = page.locator('.tools').last().getByRole('button', { name: 'Reply' });
+    await (options === phone ? button.tap() : button.click());
+    await page.keyboard.type('And why?');
+    expect(await page.locator('.composer textarea').inputValue(), layout).toBe('And why?');
+    await page.locator('.composer .as-reply').waitFor();
+    await page.locator('.composer .send').click();
+    const [its, box] = await Promise.all([page.locator('.transcript .head-words h2').last(), page.locator('.talk-foot > .composer')].map((one) => one.boundingBox()));
+    // On a phone what was asked is a band across the sheet.
+    expect(its!.x + its!.width, layout).toBeLessThanOrEqual(options === phone ? 390 : box!.x + box!.width + 1);
+    expect(await page.locator('.transcript .head-words h2').last().innerText(), layout).toMatch(/^There are two main causes[^\n]*…\s+And why\?$/);
+    await page.context().close();
+  }
+});

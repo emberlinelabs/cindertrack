@@ -175,6 +175,14 @@ export function outboxOf({ sql, inOne, tell }: Base) {
           UPDATE outbox SET state = 'going', how = ?, not_before = NULL, message = json_remove(message, '$.later', '$.changing'), given_seq = (SELECT seq FROM chats WHERE id = chat_id) WHERE chat_id = ? AND id = ? AND ${isWaiting}
         `).run(how, chatId, id).changes === 1n);
     },
+    /** Puts what `fill` makes of a message that waits in its place, which is as old. */
+    fill(chatId: string, id: string, fill: (message: Outgoing) => Outgoing): void {
+      write(chatId, () => {
+        const [message] = messages(sql(`SELECT message FROM outbox WHERE chat_id = ? AND id = ? AND ${isWaiting}`).all(chatId, id));
+        const filled = message && fill(message);
+        return filled !== message && sql('UPDATE outbox SET message = ? WHERE chat_id = ? AND id = ?').run(JSON.stringify(filled), chatId, id).changes === 1n;
+      });
+    },
     /** When a person wrote this message; null: it is of the app or of a schedule, or there is none. */
     writtenAt: (chatId: string, id: string): number | null =>
       (sql(`SELECT at FROM outbox WHERE chat_id = ? AND id = ? AND ${isMessage} AND message ->> '$.from' = 'person'`).get(chatId, id)?.at as number | undefined) ?? null,

@@ -9,6 +9,7 @@ mod look;
 mod markdown;
 mod page;
 mod pictures;
+mod reply;
 mod screen;
 mod shapes;
 mod socket;

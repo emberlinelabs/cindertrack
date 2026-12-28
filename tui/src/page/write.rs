@@ -5,6 +5,7 @@ use crate::{
     clean, door,
     keys::{Code, Key},
     look::{FAINT, FIRE, INK, MINUS, Paint, SOFT, Style},
+    reply::{Reply, reply_in, reworded, words_of},
     screen::{Canvas, Rect, width},
     shapes::*,
     t,
@@ -33,6 +34,8 @@ pub enum Goes {
 pub struct Draft {
     pub field: Field,
     pub files: Vec<Attachment>,
+    /// What the words answer. To the core it goes as a part of them.
+    pub answers: Option<Reply>,
     /// Files on their way: their names.
     going: Vec<(u32, String)>,
     /// The core has not been told of this yet; since when.
@@ -60,6 +63,21 @@ pub struct Changing {
 impl Draft {
     pub fn is_empty(&self) -> bool {
         self.field.is_empty() && self.files.is_empty()
+    }
+    /// The words as they are sent, or kept by the core. A command would be none behind another word.
+    fn whole(&self) -> String {
+        match &self.answers {
+            Some(answers) if !self.is_empty() && !self.field.text.starts_with('/') => answers.with(&self.field.text),
+            _ => self.field.text.clone(),
+        }
+    }
+    /// Words that come from the core, or back from it.
+    fn set_whole(&mut self, text: &str) {
+        let (answers, words) = reply_in(text).map_or((None, text), |(answers, words)| (Some(answers), words));
+        self.answers = answers;
+        if self.field.text != words {
+            self.field.set(words.to_string());
+        }
     }
 }
 
@@ -186,6 +204,8 @@ impl App {
     pub fn put_ahead(&mut self, name: &str, text: &str, files: Vec<Attachment>) {
         self.take_core_draft(name);
         let draft = self.boxes.entry(name.into()).or_default();
+        let (answers, text) = reply_in(text).map_or((None, text), |(answers, words)| (Some(answers), words));
+        draft.answers = answers.or(draft.answers.take());
         let all = [text, draft.field.text.as_str()].into_iter().filter(|one| !one.is_empty()).collect::<Vec<_>>().join("\n\n");
         draft.field.set(all);
         draft.files.splice(0..0, files);
@@ -218,8 +238,9 @@ impl App {
         }
         draft.told = at;
         let (text, files) = line.draft.as_ref().map(|draft| (draft.text.clone(), draft.files.clone())).unwrap_or_default();
-        if draft.field.text != text {
-            draft.field.set(text);
+        // Without words the core knows nothing of what they are to answer.
+        if line.draft.is_some() || !draft.is_empty() {
+            draft.set_whole(&text);
         }
         draft.files = files;
     }
@@ -233,7 +254,7 @@ impl App {
             if !all && now - since < PAUSE {
                 next = Some(PAUSE - (now - since));
             } else if self.store.is_on {
-                due.push(json!({ "type": "draft", "chatId": name, "text": draft.field.text, "files": draft.files, "by": draft.by.as_ref().unwrap_or(&self.own_id), "over": draft.over, "age": (now - since).max(0) }));
+                due.push(json!({ "type": "draft", "chatId": name, "text": draft.whole(), "files": draft.files, "by": draft.by.as_ref().unwrap_or(&self.own_id), "over": draft.over, "age": (now - since).max(0) }));
                 (draft.ahead, draft.told) = (None, self.store.chats.get(name).and_then(|chat| chat.draft.as_ref()).map(|draft| draft.at));
             }
         }
@@ -265,12 +286,12 @@ impl App {
     /// What the core has not been told, to be kept here.
     pub fn unsaid(&self) -> serde_json::Value {
         let all = self.boxes.iter().filter(|(name, draft)| (draft.ahead.is_some() || name.starts_with("new:") || self.store.is_draft_on_its_way(name)) && !draft.is_empty() && draft.changing.is_none());
-        all.map(|(name, draft)| (name.clone(), json!({ "text": draft.field.text, "files": draft.files, "by": draft.by.as_ref().unwrap_or(&self.own_id), "over": draft.over, "at": draft.ahead }))).collect::<serde_json::Map<_, _>>().into()
+        all.map(|(name, draft)| (name.clone(), json!({ "text": draft.whole(), "files": draft.files, "by": draft.by.as_ref().unwrap_or(&self.own_id), "over": draft.over, "at": draft.ahead }))).collect::<serde_json::Map<_, _>>().into()
     }
     pub fn take_unsaid(&mut self, kept: &serde_json::Value) {
         for (name, one) in kept.as_object().into_iter().flatten() {
             let draft = self.boxes.entry(name.clone()).or_default();
-            draft.field = Field::new(one["text"].as_str().unwrap_or_default());
+            draft.set_whole(one["text"].as_str().unwrap_or_default());
             draft.files = serde_json::from_value(one["files"].clone()).unwrap_or_default();
             (draft.over, draft.by) = (one["over"].as_f64(), one["by"].as_str().map(Into::into));
             draft.ahead = Some(one["at"].as_i64().unwrap_or(self.now).min(self.now - PAUSE));
@@ -349,7 +370,9 @@ impl App {
         let name = self.box_name();
         self.is_ahead(&name);
         let draft = self.draft();
-        let text = draft.field.take().trim_end().to_string();
+        let text = draft.whole().trim_end().to_string();
+        draft.field.take();
+        draft.answers = None;
         let files = std::mem::take(&mut draft.files);
         (draft.recalled, draft.trouble) = (None, None);
         draft.offers = Offers::default();
@@ -427,7 +450,7 @@ impl App {
     fn change_on(&mut self, chat: &str, changing: &Changing, message: &Outgoing) {
         let draft = self.boxes.entry(chat.into()).or_default();
         if draft.is_empty() && draft.changing.is_none() {
-            draft.field.set(message.text.clone());
+            draft.set_whole(&message.text);
             draft.files = message.files.clone();
             draft.changing = Some(changing.clone());
             return;
@@ -440,10 +463,16 @@ impl App {
         let Body::Words(words) = &item.body else { return };
         let (text, files) = (words.text.clone(), words.files.clone());
         let draft = self.draft();
-        let before = draft.changing.take().map_or_else(|| (draft.field.text.clone(), draft.files.clone()), |old| old.before);
+        let before = draft.changing.take().map_or_else(|| (draft.whole(), draft.files.clone()), |old| old.before);
         draft.changing = Some(Changing { item: item.id.clone(), at: item.at, before, with_files: false });
-        draft.field.set(text);
+        draft.set_whole(&text);
         draft.files = files;
+        self.focus = Focus::Box;
+    }
+    /// The next message of this chat answers this one.
+    pub fn reply_to(&mut self, answers: Reply) {
+        self.draft().answers = Some(answers);
+        self.written();
         self.focus = Focus::Box;
     }
 
@@ -457,7 +486,7 @@ impl App {
     fn recall(&mut self, by: isize) -> bool {
         let Some(view) = self.chat.as_ref().and_then(|chat| self.store.view(chat)) else { return false };
         let mut sent: Vec<String> = view.rows.values().rev().filter_map(|item| match &item.body {
-            Body::Words(words) if words.who == Who::Person && words.from.is_none() && !words.text.trim().is_empty() => Some(words.text.clone()),
+            Body::Words(words) if words.who == Who::Person && words.from.is_none() && !words_of(&words.text).trim().is_empty() => Some(words_of(&words.text).to_string()),
             _ => None,
         }).collect();
         sent.dedup();
@@ -510,7 +539,7 @@ impl App {
                 if self.draft().changing.is_some() {
                     let draft = self.draft();
                     let before = draft.changing.take().unwrap().before;
-                    draft.field.set(before.0);
+                    draft.set_whole(&before.0);
                     draft.files = before.1;
                 } else if is_working && self.now - self.escaped_at > 500 {
                     self.stop();
@@ -528,6 +557,10 @@ impl App {
             Code::Down if !key.shift && self.draft().recalled.is_some() && self.draft().field.caret == self.draft().field.text.len() => return self.recall(-1),
             Code::Backspace if self.draft().field.text.is_empty() && !self.draft().files.is_empty() => {
                 self.draft().files.pop();
+                self.written();
+            }
+            Code::Backspace if self.draft().field.text.is_empty() && self.draft().answers.is_some() => {
+                self.draft().answers = None;
                 self.written();
             }
             _ => {
@@ -824,23 +857,25 @@ impl App {
             if items.is_empty() {
                 return self.say(t!("box.readsNext"), false);
             }
-            return self.open_menu(Menu::new(cut(&clean::line(&message.text), 60), items));
+            return self.open_menu(Menu::new(cut(&clean::line(words_of(&message.text)), 60), items));
         }
         let (of, text) = (id.clone(), message.text.clone());
         let chat_id = chat.clone();
         items.push(item(t!("box.edit"), move |app| {
             let (chat, id) = (chat_id.clone(), of.clone());
             app.holds = Some((chat.clone(), id.clone(), 0));
-            app.open_menu(Menu::prompt(t!("box.edit"), text.clone(), "", move |app, text| {
+            let was = text.clone();
+            app.open_menu(Menu::prompt(t!("box.edit"), words_of(&text), "", move |app, text| {
                 // Changing it lets go of it as well.
                 app.holds = None;
-                app.act(json!({ "type": "queue-change", "chatId": chat, "messageId": id, "text": text }));
+                app.act(json!({ "type": "queue-change", "chatId": chat, "messageId": id, "text": reworded(&was, text) }));
             }).named("rewrite"));
         }));
         let (chat_id, of) = (chat.clone(), id.clone());
         items.push(item(t!("box.takeBack"), move |app| app.take_back(&chat_id, &of)));
-        let is_command = |message: &Outgoing| message.text.starts_with('/');
-        if at > 0 && !is_command(&message) && !is_command(&queue[at - 1]) {
+        // A command or a reply goes as a message of its own.
+        let is_alone = |message: &Outgoing| message.text.starts_with('/') || reply_in(&message.text).is_some();
+        if at > 0 && !is_alone(&message) && !is_alone(&queue[at - 1]) {
             items.push(item(t!("box.join"), does(json!({ "type": "queue-join", "chatId": chat, "messageId": id }))));
         }
         // By its place in the whole queue, in which the one that is just going counts too.
@@ -852,7 +887,7 @@ impl App {
             items.push(item(t!("box.down"), does(json!({ "type": "queue-move", "chatId": chat, "messageId": id, "to": place + 1 }))));
         }
         items.push(item(t!("box.later"), move |app| app.open_later(Some((chat.clone(), id.clone())))));
-        self.open_menu(Menu::new(cut(&clean::line(&message.text), 60), items));
+        self.open_menu(Menu::new(cut(&clean::line(words_of(&message.text)), 60), items));
     }
     /// While a waiting message is being changed here it does not go: the core is told so again and again, and once when it is over.
     pub fn hold_message(&mut self) {
@@ -1057,7 +1092,7 @@ impl App {
         if let Some(chat) = &chat {
             for one in self.store.waiting(chat).iter().filter(|one| one.error.is_some()).cloned().collect::<Vec<_>>() {
                 let (chat_id, id) = (chat.clone(), one.message.id.clone());
-                above.push(Row::new(vec![span(cut(&clean::line(&one.message.text), columns / 2), INK), span(format!("  {}: {}", t!("chat.notSent"), words::said(&one.error.unwrap().text)), MINUS), span(format!("  {}", t!("box.takeBack")), SOFT)]).press(on(move |app| {
+                above.push(Row::new(vec![span(cut(&clean::line(words_of(&one.message.text)), columns / 2), INK), span(format!("  {}: {}", t!("chat.notSent"), words::said(&one.error.unwrap().text)), MINUS), span(format!("  {}", t!("box.takeBack")), SOFT)]).press(on(move |app| {
                     if let Some(back) = app.store.drop_waiting(&chat_id, &id) {
                         app.put_ahead(&chat_id, &back.text, back.files);
                     }
@@ -1069,6 +1104,17 @@ impl App {
             let (at, with_files) = (changing.at, changing.with_files);
             above.extend(lines(&t!("chat.change.loses", time = words::moment(at as i64, self.now)), FIRE, columns));
             above.push(Row::new(vec![span(if with_files { "✓ " } else { "◌ " }, FAINT), span(t!("chat.change.files"), SOFT)]).press(on(move |app| if let Some(changing) = &mut app.draft().changing { changing.with_files = !with_files })));
+        }
+        if let Some(answers) = self.draft().answers.clone() {
+            let is_command = self.draft().field.text.starts_with('/');
+            let words = t!("box.replyTo", words = answers.line());
+            above.push(Row::new(vec![span(format!("↰ {}", cut(&words, columns.saturating_sub(6))), SOFT), span("  ✕", FAINT)]).press(on(|app| {
+                app.draft().answers = None;
+                app.written();
+            })));
+            if is_command {
+                above.extend(lines(&t!("box.replyNoCommand"), SOFT, columns));
+            }
         }
         if let Some(trouble) = self.draft().trouble.clone() {
             above.extend(lines(&trouble, MINUS, columns));
@@ -1232,7 +1278,7 @@ impl App {
         for (index, message) in queue.iter().enumerate().skip(skip) {
             let told = message.from.as_deref().filter(|from| *from == "app").and_then(|_| super::talk::told_as(&message.text));
             let is_told = told.is_some();
-            let text = if let Some((line, _)) = told { line } else if message.text.is_empty() { words::facts(message.files.iter().map(|file| &file.name)) } else { clean::line(&message.text) };
+            let text = if let Some((line, _)) = told { line } else if words_of(&message.text).is_empty() { words::facts(message.files.iter().map(|file| &file.name)) } else { clean::line(words_of(&message.text)) };
             let when = if line.given.contains(&message.id) { Some(t!("box.readsNext")) } else if message.changing.as_ref().is_some_and(|by| *by != own_name()) { Some(t!("box.beingChanged")) } else { None }.or_else(|| message.later.as_ref().map(|later| if later.at <= self.now as f64 { t!("box.ripe") } else { words::clock_of(later.at as i64, self.now) }));
             let mut end = Vec::new();
             end.extend(when.map(|when| span(when, SOFT)));
@@ -1315,7 +1361,7 @@ impl App {
                 all.push(item(t!("box.goOn"), move |app| _ = app.act(json!({ "type": "queue-go-on", "chatId": chat }))));
             }
             all.push(item(t!("box.waiting"), |app| {
-                let items = app.queue().into_iter().map(|message| item(cut(&clean::line(&message.text), 60), move |app| app.open_queue(&message.id))).collect();
+                let items = app.queue().into_iter().map(|message| item(cut(&clean::line(words_of(&message.text)), 60), move |app| app.open_queue(&message.id))).collect();
                 app.open_menu(Menu::new(t!("box.waiting"), items));
             }));
         }

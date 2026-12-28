@@ -88,7 +88,7 @@ fn as_markdown(title: &str, agent: &str, rows: &[Item], thoughts: bool, now: i64
                 }
                 let head = if body.who == Who::Person { format!("## {}, {}", t!("chat.takeOut.you"), words::moment(row.at as i64, now)) } else { format!("### {agent}") };
                 let files = body.files.iter().map(|file| format!("- {}", file.name)).collect::<Vec<_>>().join("\n");
-                out.push([head, body.text.clone(), files].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join("\n\n"));
+                out.push([head, crate::reply::words_of(&body.text).to_string(), files].into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join("\n\n"));
             }
             Body::Thought(body) if thoughts && !body.text.trim().is_empty() => out.push(format!("<details><summary>{}</summary>\n\n{}\n\n</details>", t!("chat.thought"), body.text)),
             Body::Act(body) => {

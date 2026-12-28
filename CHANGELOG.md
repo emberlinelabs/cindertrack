@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- **Reply** under an answer, or in the menu of your own message, answers that very message without sending it again: its agent gets one line that names it, however long it is. Only where the agent no longer has it, because its context was compacted or another agent came, does all of it go along, a long one as a file. Over your message stands what it answers, and leads there. In `ct` it stands in the menu of a message.
 - After **Quote in the message** you write on at once, behind the quote, without pressing the message box first; in a new chat too the caret stands behind the quote and no longer before it.
 - **Close the agent's terminal** takes it from the panel at once, also while the agent works: the turn goes on in the chat, and what stood in the panel before comes back.
 - Each chat keeps its own panel: go to another chat and back, and the terminal, the file or the page you had open stands there as you left it, without being loaded again. What you open beside one chat changes nothing beside another.

@@ -6,6 +6,7 @@ use crate::{
     look::{FAINT, FIRE, INK, MINUS, PLUS, Paint, SOFT, STRONG, Style},
     markdown,
     page::list::{kind_key, name_of},
+    reply::{Reply, reply_in, words_of},
     screen::{Canvas, Rect},
     shapes::*,
     store::Older,
@@ -745,7 +746,8 @@ impl App {
                 self.lay_asked(words, item.at, is_open, columns, folds(&id))
             }
             Kind::Sent(one) => {
-                let mut rows = band(&clean::text(&one.message.text), columns, 8);
+                let mut rows: Vec<Line> = reply_in(&one.message.text).into_iter().map(|(answers, _)| answers_line(answers, columns)).collect();
+                rows.extend(band(&clean::text(words_of(&one.message.text)), columns, 8));
                 rows.extend(one.message.files.iter().map(went_with));
                 let is_up = self.store.chats.get(&chat).is_some_and(|line| line.is_up);
                 let way = match (self.store.is_on, one.is_taken && !is_up) {
@@ -949,13 +951,16 @@ impl App {
     }
 
     fn lay_asked(&mut self, words: &WordsBody, at: f64, is_open: bool, columns: usize, press: Press) -> Vec<Line> {
-        let text = clean::text(words.text.trim_end());
+        let text = clean::text(words_of(&words.text).trim_end());
         let mut rows = band(&text, columns, if is_open { usize::MAX } else { 6 });
         if rows.len() == 7 && !is_open {
             rows.last_mut().unwrap().press = Some(press.clone());
         }
         if let Some(first) = rows.first_mut() {
             first.end = vec![span(words::moment(at as i64, self.now), FAINT)];
+        }
+        if let Some((answers, _)) = reply_in(&words.text) {
+            rows.insert(0, answers_line(answers, columns));
         }
         rows.extend(words.files.iter().map(went_with));
         rows
@@ -1254,6 +1259,12 @@ fn went_with(file: &Attachment) -> Line {
     let (path, name) = (file.path.clone(), file.name.clone());
     let is_picture = file.mime.starts_with("image/");
     Line { ground: Paint::Raised, ..Line::new(vec![span("  + ", FAINT), span(clean::line(&file.name), SOFT)]) }.press(on(move |app| app.open_attached(&path, &name, is_picture)))
+}
+
+/// Over a message: what it answers, and the way there.
+fn answers_line(answers: Reply, columns: usize) -> Line {
+    let text = cut(&answers.line(), columns.saturating_sub(16).min(markdown::MEASURE));
+    Line { ground: Paint::Raised, ..Line::new(vec![span("  ↰ ", FAINT), span(text, SOFT)]) }.press(on(move |app| app.show_row(&answers.item)))
 }
 
 /// What the person said: a band across the talk.

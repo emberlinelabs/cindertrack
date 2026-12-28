@@ -457,3 +457,53 @@ fn the_foot_of_the_list_shows_the_plans_one_wants_there() {
     set(&mut app, json!([]));
     assert!(shown(&app).is_empty());
 }
+
+#[test]
+fn a_reply_names_the_answer_in_one_line_and_every_place_shows_its_own_words_alone() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    let answer = format!("All **49 tests** pass now. {}Shall I push it?", "Every kite is drawn once. ".repeat(40));
+    let mut rows = talk_rows();
+    rows.pop();
+    rows.push(row(5, "words", json!({ "who": "agent", "text": answer, "files": [] })));
+    open(&mut app, "rest", rows.clone());
+    screen(&mut app);
+    let reply = |app: &mut App| {
+        app.talks.get_mut("rest").unwrap().chosen = Some("r5".into());
+        app.open_entry_menu("rest");
+        choose(app, &t!("chat.reply"));
+    };
+    reply(&mut app);
+    let says = screen(&mut app);
+    assert!(says.contains("↰ Replying to “All 49 tests pass now.") && says.contains("✕"), "{says}");
+    // An empty box lets go of it by the key that empties it.
+    press(&mut app, Code::Backspace);
+    assert!(app.draft().answers.is_none());
+    reply(&mut app);
+    "Yes".chars().for_each(|sign| press(&mut app, Code::Char(sign)));
+    app.tell_drafts(true);
+    let its = crate::reply::Reply::to("r5", true, &answer);
+    assert_eq!(told(&app, "draft").last().unwrap()["text"], json!(its.with("Yes")));
+    press(&mut app, Code::Enter);
+    let sent = told(&app, "send").last().unwrap()["message"].clone();
+    assert_eq!(sent["text"], json!(its.with("Yes")));
+    assert!(sent["text"].as_str().unwrap().len() < 250 && app.draft().answers.is_none());
+    // Sent, waiting and back in the box.
+    let is_bare = |says: &str| says.contains("Yes") && !says.contains("Replying to your");
+    let says = screen(&mut app);
+    assert!(is_bare(&says) && says.contains("↰ All 49 tests pass now."), "{says}");
+    lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "state": "working", "since": now(), "queue": [{ "id": "q", "text": its.with("Yes, now"), "files": [] }] }))]);
+    let says = screen(&mut app);
+    assert!(is_bare(&says), "{says}");
+    app.put_ahead("rest", &its.with("Yes, now"), vec![]);
+    assert_eq!((app.draft().field.text.clone(), app.draft().answers.clone()), ("Yes, now".to_string(), Some(its)));
+}
+
+#[test]
+fn what_another_device_wrote_comes_with_what_it_answers() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let its = crate::reply::Reply::to("r5", true, "All pass.");
+    let mut app = with_line(json!({}));
+    lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "draft": { "text": its.with("Half a"), "files": [], "at": 5 } }))]);
+    assert_eq!((app.draft().field.text.clone(), app.draft().answers.clone()), ("Half a".to_string(), Some(its)));
+}

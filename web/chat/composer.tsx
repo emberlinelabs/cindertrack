@@ -5,6 +5,7 @@ import type { AgentOptions, Outgoing } from '../../protocol/commands.ts';
 import { AttachmentSchema } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { idBeside } from '../../protocol/machines.ts';
+import { wordsOf } from '../../protocol/reply.ts';
 import type { Agent, Preset } from '../../protocol/services.ts';
 import type { Action, ChatLine, ProjectLine } from '../../protocol/wire.ts';
 import { useKept } from '../frame/kept.ts';
@@ -38,7 +39,7 @@ import { Attachments, useDrop } from './attachments.tsx';
 import { Blocked, blockOf, waits, type Block } from './blocked.tsx';
 import { nextWaiting } from '../frame/goal-steps.ts';
 import { deedOf, isSendNext } from './box-keys.ts';
-import { draftOf, isEmpty, putAhead, putBehind, useChoice, useCoreDraft, useDraft, useLevel, writeDraft, type Draft } from './draft.ts';
+import { draftOf, isEmpty, putAhead, putBehind, useChoice, useCoreDraft, useDraft, useLevel, toldFor, writeDraft, type Draft } from './draft.ts';
 import { ContextWord, foldChat } from './context-word.tsx';
 import { CreditsWord, useCreditsOf } from './credits-word.tsx';
 import { ChangingNote, useChanging } from './changing.tsx';
@@ -507,7 +508,8 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   /** Without another word it goes into the turn that runs, where the agent can take it: what one writes to somebody at work is mostly about that work. */
   function send(how: How = isWorking && canSteer ? 'steer' : 'send', later?: Later): void {
     if (!canSend) return;
-    const { text, files: attached } = draftOf(name);
+    const now = draftOf(name);
+    const { text, files: attached } = now;
     const as = later ? undefined : again ? { again } : isGoal && { goal: isGoal };
     if (isEmpty({ text, files: attached })) return;
     if (!change) writeDraft(name, () => ({ text: '', files: [] }));
@@ -516,7 +518,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
     setUnseen(null);
     onTrouble(null);
     // A command is a turn of its own: in the middle of one the agent would read it as words.
-    onSend({ id: newId(), text, files: attached, ...(later && { later }) }, text.startsWith('/') || later || as ? 'send' : how, as);
+    onSend({ id: newId(), text: toldFor(now), files: attached, ...(later && { later }) }, text.startsWith('/') || later || as ? 'send' : how, as);
   }
   /** With nothing written: what is on its way already is read at once, else the first that waits. */
   function hurry(): void {
@@ -530,7 +532,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
    * loaded and by no count, so that what comes up can also be seen above; `ct` does the same.
    */
   function recall(step: 1 | -1): boolean {
-    const sent = here().store.view(chatId).rows.flatMap((row) => (row.kind === 'words' && row.body.who === 'person' && row.body.from !== 'app' && row.body.text.trim() ? [row.body.text] : []));
+    const sent = here().store.view(chatId).rows.flatMap((row) => (row.kind === 'words' && row.body.who === 'person' && row.body.from !== 'app' && wordsOf(row.body.text).trim() ? [wordsOf(row.body.text)] : []));
     const texts = sent.filter((text, at) => text !== sent[at + 1]).reverse();
     const at = (recalled.current ?? -1) + step;
     if (at >= texts.length || at < -1) return false;
@@ -669,6 +671,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
       )}
       {chat && <Piece is="Queued" chatId={chat.id} canSteer={canSteer} canNow={canNow} takesBack={agent?.abilities.takesBack === true} listRef={(list) => void (queue.current = list)} onLeave={() => field.current?.focus()} onTrouble={onTrouble} />}
       {(isGoal || again) && <Suspense><AsGoal key={again?.goalId} name={name} chatId={chat && chatId} projectId={projectId} again={again} onBack={() => field.current?.focus()} /></Suspense>}
+      {chat && draft.reply && <Piece is="AsReply" name={name} draft={{ ...draft, reply: draft.reply }} onBack={() => field.current?.focus()} />}
       <Attachments name={name} chatId={chatId} canSee={agent?.abilities.images ?? true} agent={label} />
       {/* The room round the words is the field too, for a finger that misses its one line. */}
       <div className="top" onClick={(event) => { if (event.target === event.currentTarget) field.current?.focus(); }}>

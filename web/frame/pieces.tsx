@@ -4,8 +4,10 @@ import { ChatList } from '../list/chat-list.tsx';
 import { Finder } from '../list/finder.tsx';
 import { Usage } from '../list/usage.tsx';
 import { t } from '../words/words.ts';
+import type { Reply } from '../../protocol/reply.ts';
 import type { Look } from '../../protocol/services.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
+import type { Draft } from '../chat/draft.ts';
 import type { QueuedProps } from '../chat/queue.tsx';
 import type { ChatMenuProps } from '../list/chat-menu.tsx';
 import type { HitsProps } from '../list/finder-hits.tsx';
@@ -26,6 +28,7 @@ interface Pieces {
   Asks: { chatId: string };
   Queued: QueuedProps;
   QuotesHere: { box: string; text: string };
+  AsReply: { name: string; draft: Draft & { reply: Reply }; onBack(): void };
   TrustCard: { of: FilesOf; isReviewing?: boolean; onDone?: () => void };
   ChatGoals: { chatId: string };
   GoalMention: { goalId: string };
@@ -76,7 +79,7 @@ const press = () => late(() => import('./press-pieces.ts'), 1);
 const track = () => late(() => import('../layouts/track.tsx'), 1);
 /** Each comes when it is first wanted. */
 const later: Record<Exclude<Name, keyof typeof atOnce>, () => Promise<Module>> = {
-  Transcript: talk, Asks: talk, Queued: talk, QuotesHere: talk, ChatGoals: talk, GoalMention: talk, GoalBody: talk, GoalMenu: talk, LandBar: talk, AllGoals: talk,
+  Transcript: talk, Asks: talk, Queued: talk, QuotesHere: talk, AsReply: talk, ChatGoals: talk, GoalMention: talk, GoalBody: talk, GoalMenu: talk, LandBar: talk, AllGoals: talk,
   ChatMenu: press, ChatMenuOf: press, HelperRunsOn: press, Hits: press, UsagePanel: press, BeginIn: press, ProjectMenu: press, MarkedBar: press, TrustCard: press,
   Track: track, GoalOnTrack: track,
   Settings: () => late(() => import('../settings/settings.tsx')),
@@ -113,7 +116,7 @@ function find(name: Name): ComponentType<never> {
 }
 
 /** Most of the time there is nothing of them to see, so nobody misses them. */
-const seldomThere: ReadonlySet<Name> = new Set(['Asks', 'Queued', 'QuotesHere', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track']);
+const seldomThere: ReadonlySet<Name> = new Set(['Asks', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track']);
 
 /** Before anybody presses a button or opens a chat, so that what comes of it then stands there at once. */
 export async function fetchAhead(): Promise<void> {

@@ -27,19 +27,21 @@ export function quoteInto(box: string, { text, chatId, itemId }: From): void {
   if (itemId) keep(keyOf(box), [...keptNow(keyOf(box), none), { text: words.trim(), chatId, itemId }]);
 }
 
+/** Leads to where something was said. */
+export function showRow(chatId: string, itemId: string): void {
+  // The same address twice leads nowhere.
+  go({ view: 'chat', chatId }, { replace: true });
+  requestAnimationFrame(() => go({ view: 'chat', chatId, itemId }));
+}
+
 /** In the box: the ways back to where its quotes stand, as long as they are in it. shortcut: kept by the page, so that a reload forgets them; with the draft once somebody misses it. */
 export function QuotesHere({ box, text }: { box: string; text: string }) {
   const [all] = useKept<From[]>(keyOf(box), none);
   const here = all.filter((one) => text.includes(one.text));
   if (here.length === 0) return null;
-  const show = ({ chatId, itemId }: From) => {
-    // The same address twice leads nowhere.
-    go({ view: 'chat', chatId }, { replace: true });
-    requestAnimationFrame(() => go({ view: 'chat', chatId, itemId }));
-  };
   return (
     <div className="blocked quotes-here">
-      {here.map((one) => <Button key={`${one.itemId} ${one.text}`} kind="bare" icon={CornerLeftUp} label={briefly(one.text)} hint={t('chat.quoteBack')} onPress={() => show(one)} />)}
+      {here.map((one) => <Button key={`${one.itemId} ${one.text}`} kind="bare" icon={CornerLeftUp} label={briefly(one.text)} hint={t('chat.quoteBack')} onPress={() => showRow(one.chatId, one.itemId)} />)}
     </div>
   );
 }

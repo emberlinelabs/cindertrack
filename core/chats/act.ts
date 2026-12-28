@@ -3,6 +3,7 @@ import type { AgentOptions, Outgoing } from '../../protocol/commands.ts';
 import type { Answer } from '../../protocol/events.ts';
 import { looseProject, newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
+import { wordsOf } from '../../protocol/reply.ts';
 import type { Action, ProjectLine } from '../../protocol/wire.ts';
 import { plain } from '../plain.ts';
 import type { Settings } from '../settings.ts';
@@ -52,7 +53,7 @@ export interface BesideChats {
 
 /** The goal a message asks for. */
 export function goalIn({ text, files }: Pick<Outgoing, 'text' | 'files'>): { title: string; wish: string } {
-  const wish = text.trim() || files.map(({ name }) => name).join(', ');
+  const wish = wordsOf(text).trim() || files.map(({ name }) => name).join(', ');
   return { title: plain(wish, 80), wish };
 }
 

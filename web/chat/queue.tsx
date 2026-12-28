@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type R
 
 import type { Outgoing } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
+import { replyIn, reworded, wordsOf } from '../../protocol/reply.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { useClock } from '../list/clock.ts';
 import { clockOf } from '../list/times.ts';
@@ -49,8 +50,8 @@ function Queue({ chat, canSteer, canNow, takesBack, listRef, onLeave, onTrouble 
   const sendWith = useSendWith();
   const { queue, id: chatId } = chat;
   const { goals } = useLists();
-  /** A command or a goal is joined with nothing. */
-  const isAlone = ({ id, text }: Outgoing) => text.startsWith('/') || goals.some((goal) => goal.id === id);
+  /** A command, a goal or a reply is joined with nothing. */
+  const isAlone = ({ id, text }: Outgoing) => text.startsWith('/') || replyIn(text) !== null || goals.some((goal) => goal.id === id);
   const moments = useMoments(chat.adapter, chatId);
   const now = useClock((at) => Math.floor(at / minute)) * minute;
   const isWorking = chat.state === 'working' || chat.state === 'asking';
@@ -171,9 +172,9 @@ function Queue({ chat, canSteer, canNow, takesBack, listRef, onLeave, onTrouble 
           <li key={message.id} tabIndex={at === queue.length - 1 ? 0 : -1} onKeyDown={(event) => onKeyDown(event, message, at)} data-whole={whole === message.id || undefined} data-over={over === message.id || undefined} {...dragOf(message, at)}>
             {isOpen && rewrite.id === message.id ? (
               <Edit
-                text={rewrite.text} isEmptied={!rewrite.text.trim() && message.text !== ''}
-                onWrite={(text) => writeRewrite(chatId, text)}
-                onSplit={(texts) => void run(saveRewrite(chatId, { type: 'queue-split', chatId, messageId: message.id, texts, newId: newId() }))}
+                text={wordsOf(rewrite.text)} isEmptied={!wordsOf(rewrite.text).trim() && wordsOf(message.text) !== ''}
+                onWrite={(text) => writeRewrite(chatId, reworded(rewrite.text, text))}
+                onSplit={([first, second]) => void run(saveRewrite(chatId, { type: 'queue-split', chatId, messageId: message.id, texts: [reworded(rewrite.text, first), second], newId: newId() }))}
                 onSave={() => {
                   const { text } = rewrite;
                   if (text !== message.text) void run(saveRewrite(chatId, { type: 'queue-change', chatId, messageId: message.id, text }));
@@ -184,7 +185,7 @@ function Queue({ chat, canSteer, canNow, takesBack, listRef, onLeave, onTrouble 
             ) : (
               <>
                 <span className="what">
-                  <span className="text" onClick={() => setWhole(whole === message.id ? null : message.id)}><bdi><WithCommand text={newsOf(message) || (rewrite?.isSaving && rewrite.id === message.id && rewrite.text) || message.text || facts(...message.files.map(({ name }) => name))} /></bdi></span>
+                  <span className="text" onClick={() => setWhole(whole === message.id ? null : message.id)}><bdi><WithCommand text={newsOf(message) || wordsOf((rewrite?.isSaving && rewrite.id === message.id && rewrite.text) || message.text) || facts(...message.files.map(({ name }) => name))} /></bdi></span>
                   {isWorking && !message.later && <small>{t(isGiven(message) ? 'box.readsNext' : 'box.notNow.turn')}</small>}
                 </span>
                 {isElsewhere(message) && <small>{t('box.beingChanged')}</small>}
@@ -300,7 +301,7 @@ function OnTheirWay({ chat: { id: chatId, queue } }: { chat: ChatLine }): ReactN
     <ul className="queue kept" role="status">
       {shown.map(({ action: { message } }) => (
         <li key={message.id}>
-          <span className="text"><bdi><WithCommand text={message.text || facts(...message.files.map(({ name }) => name))} /></bdi></span>
+          <span className="text"><bdi><WithCommand text={wordsOf(message.text) || facts(...message.files.map(({ name }) => name))} /></bdi></span>
           <small>{t('box.onceBack')}</small>
           <span className="queue-tools open"><Button kind="bare" icon={Undo2} hint={t('box.takeBack')} onPress={() => takeBack(chatId, message)} /></span>
         </li>
@@ -317,7 +318,7 @@ function Refusals({ chatId }: { chatId: string }): ReactNode {
     <ul className="refusals" role="alert">
       {refused.map(({ action, error }) => (
         <li key={action.message.id}>
-          <span className="text"><bdi><WithCommand text={action.message.text || facts(...action.message.files.map(({ name }) => name))} /></bdi></span>
+          <span className="text"><bdi><WithCommand text={wordsOf(action.message.text) || facts(...action.message.files.map(({ name }) => name))} /></bdi></span>
           <small>{t('chat.notSent')}{error && <>: <bdi>{said(error.text)}</bdi></>}</small>
           <span className="queue-tools open">
             <Button onPress={() => { putAhead(chatId, asDraft(chatId, action.message)); dropWaiting(chatId, action.message.id); }} label={t('box.takeBack')} />

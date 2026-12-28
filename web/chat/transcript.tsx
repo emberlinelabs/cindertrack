@@ -11,6 +11,7 @@ import { ChatGoalsHere, useGoalsStandHere } from '../layouts/goal-place.tsx';
 import { useWithMade } from './being-made.ts';
 import { useLineTo } from '../live/machines.ts';
 import type { ChatView } from '../live/store.ts';
+import { wordsOf } from '../../protocol/reply.ts';
 import { useChat, useChatRows, useIsBehind, useLists, useWaiting } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Mark } from '../parts/mark.tsx';
@@ -236,7 +237,7 @@ function overview(entries: Entry[]) {
     if (entry.kind !== 'head') return;
     span.head = index;
     const { text, files } = entry.item.body;
-    asked.push({ id: entry.id, turnId, at: entry.item.at, text: text.trim().split('\n', 1)[0] || facts(...files.map(({ name }) => name)) });
+    asked.push({ id: entry.id, turnId, at: entry.item.at, text: wordsOf(text).trim().split('\n', 1)[0] || facts(...files.map(({ name }) => name)) });
   });
   const turns = [...new Set(entries.filter(({ turn }) => !isNote(turn)).map(({ turn }) => turn.id))];
   return { spans, asked, laterOf: new Map(turns.map((id, index) => [id, turns.length - 1 - index])) };

@@ -4,6 +4,7 @@ import type { AgentOptions } from '../../protocol/commands.ts';
 import type { Attachment } from '../../protocol/events.ts';
 import type { Level } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
+import { replyIn, withReply, type Reply } from '../../protocol/reply.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { tell } from '../list/way-back.ts';
 import { act } from '../live/act.ts';
@@ -22,6 +23,8 @@ export interface Draft {
   goal?: true | undefined;
   /** Sent, it begins the next round of this goal, which is done. It stays here too, and never stands beside `goal`. */
   again?: { goalId: string; round: number } | undefined;
+  /** What it answers. To the core it goes as a part of the words, so it comes to every device with them. */
+  reply?: Reply | undefined;
 }
 interface Kept extends Draft {
   /** The core has not said that it has this. Until then it stands in this browser too, and the core's own copy does not count. */
@@ -49,7 +52,7 @@ export const isEmpty = ({ text, files }: Draft): boolean => text.trim() === '' &
 function keep(name: string, next: Kept): void {
   drafts.set(name, next);
   try {
-    if ((next.isAhead || next.goal || next.again) && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, goal: next.goal, again: next.again, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
+    if ((next.isAhead || isMore(next)) && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, goal: next.goal, again: next.again, reply: next.reply, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
     else localStorage.removeItem(storedAs + name);
   } catch {
     // Full or forbidden: then it lives as long as the page, and in the core a moment later.
@@ -74,10 +77,19 @@ function kept(name: string): Kept {
 }
 export const draftOf = (name: string): Draft => kept(name);
 
-/** What the words of this draft become. */
-export const goalOf = ({ goal, again }: Draft): Pick<Draft, 'goal' | 'again'> => ({ goal, again });
+/** What the words of this draft become, and what they answer. */
+export const goalOf = ({ goal, again, reply }: Draft): Pick<Draft, 'goal' | 'again' | 'reply'> => ({ goal, again, reply });
+/** Whether there is such a thing. */
+export const isMore = ({ goal, again, reply }: Draft): boolean => goal !== undefined || again !== undefined || reply !== undefined;
+/** Words that come from the core, or back from it, with what they answer apart. */
+const apart = <D extends Pick<Draft, 'text' | 'files'>>(told: D): D & Pick<Draft, 'reply'> => {
+  const its = replyIn(told.text);
+  return its ? { ...told, text: its.words, reply: its.reply } : told;
+};
+/** A draft as it is sent, or kept by the core. A command would be none behind another word. */
+export const toldFor = (draft: Draft): string => (draft.reply && !isEmpty(draft) && !draft.text.startsWith('/') ? withReply(draft.reply, draft.text) : draft.text);
 /** The core's copy in the place of ours. What the words become is known to this browser alone: it holds until they were sent or taken away elsewhere. */
-const overMine = (told: ChatLine['draft'], mine: Kept): Kept => ({ text: told?.text ?? '', files: told?.files ?? [], ...((told || isEmpty(mine)) && goalOf(mine)), isAhead: false });
+const overMine = (told: ChatLine['draft'], mine: Kept): Kept => ({ ...((told || isEmpty(mine)) && goalOf(mine)), ...(told ? { reply: undefined, ...apart({ text: told.text, files: told.files }) } : { text: '', files: [] }), isAhead: false });
 
 /** What a change begins from: the core's copy, where it is the newer one and no box was open to take it. */
 function newest(name: string): Kept {
@@ -91,15 +103,17 @@ function newest(name: string): Kept {
 /** Every change goes through here, wherever the person is by now: an upload that ends late still finds its own chat. */
 export function writeDraft(name: string, change: (now: Draft) => Draft): void {
   const before = newest(name);
-  const { text, files, choice, level, goal, again } = change(before);
-  keep(name, { text, files, choice, level, goal, again, isAhead: true, over: before.over ?? null, by: before.by ?? thisPage, at: Date.now() });
+  const { text, files, choice, level, goal, again, reply } = change(before);
+  keep(name, { text, files, choice, level, goal, again, reply, isAhead: true, over: before.over ?? null, by: before.by ?? thisPage, at: Date.now() });
   if (isLocal(name)) return;
   clearTimeout(timers.get(name));
   timers.set(name, setTimeout(() => void tellCore(name), pause));
 }
 /** Before what is there: a message that comes back is older than what was typed since. */
-export const putAhead = (name: string, back: Draft): void =>
-  writeDraft(name, (now) => ({ ...now, ...goalOf(back.goal || back.again ? back : now), text: [back.text, now.text].filter(Boolean).join('\n\n'), files: [...back.files, ...now.files] }));
+export function putAhead(name: string, told: Draft): void {
+  const back = apart(told);
+  writeDraft(name, (now) => ({ ...now, ...goalOf(back.goal || back.again ? back : now), reply: back.reply ?? now.reply, text: [back.text, now.text].filter(Boolean).join('\n\n'), files: [...back.files, ...now.files] }));
+}
 export const putBehind = (name: string, text: string): void =>
   writeDraft(name, (now) => ({ ...now, text: [now.text, text].filter(Boolean).join('\n\n') }));
 
@@ -110,13 +124,13 @@ async function tellCore(name: string): Promise<void> {
   // Without a line it waits here, once, and not as one action for each pause in the typing.
   if (!mine.isAhead || here().store.line().is !== 'on') return;
   try {
-    const { text, files, over, by, at } = mine;
-    await act({ type: 'draft', chatId: name, text, files, ...(by && { by, over: over ?? null, age: Math.max(0, Date.now() - (at ?? 0)) }) });
+    const { files, over, by, at } = mine;
+    await act({ type: 'draft', chatId: name, text: toldFor(mine), files, ...(by && { by, over: over ?? null, age: Math.max(0, Date.now() - (at ?? 0)) }) });
   } catch (error) {
     // Not taken: it stays in this browser, but where another device wrote since. Then the core has put it aside.
     if (!(error instanceof Refused && error.code === 'older-draft') || drafts.get(name) !== mine) return;
     const told = here().store.chat(name)?.draft;
-    keep(name, told ? { text: told.text, files: told.files, isAhead: false } : empty);
+    keep(name, told ? { ...apart({ text: told.text, files: told.files }), isAhead: false } : empty);
     if (!isEmpty(mine)) tell(() => error.message);
     return;
   }

@@ -51,6 +51,6 @@ export function outlineOfGoal({ title, wish, state, round, question, proofs, mis
   return `${cut(parts.join('\n\n'), longestAll)}\n`;
 }
 
-/** Goes with a message as a file: the agent reads it when it needs it, and the person sees that it goes. */
-export const keepOutline = (files: Files, forChat: string, title: string, text: string): Attachment =>
-  files.keep(forChat, { name: `${title.replace(/[\\/:*?"<>|\p{C}\s]+/gu, ' ').trim().slice(0, 60) || 'chat'}.md`, mime: 'text/markdown' }, Buffer.from(text));
+/** Goes with a message as a file: the agent reads it when it needs it, and the person sees that it goes. `isCopy`: the same words are the same file. */
+export const keepOutline = (files: Pick<Files, 'keep'>, forChat: string, title: string, text: string, isCopy = false): Attachment =>
+  files.keep(forChat, { name: `${title.replace(/[\\/:*?"<>|\p{C}\s]+/gu, ' ').trim().slice(0, 60) || 'chat'}.md`, mime: 'text/markdown' }, Buffer.from(text), isCopy);

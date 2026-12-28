@@ -386,7 +386,8 @@ impl App {
         match &entry.kind {
             Kind::Asked(item) | Kind::Words { item, .. } | Kind::Thought(item) | Kind::Line(item) => match &item.body {
                 Body::Folded(body) => body.summary.clone(),
-                Body::Words(WordsBody { text, .. }) | Body::Thought(ThoughtBody { text }) | Body::Said(SaidBody { text, .. }) => Some(text.clone()),
+                Body::Words(WordsBody { text, .. }) => Some(crate::reply::words_of(text).to_string()),
+                Body::Thought(ThoughtBody { text }) | Body::Said(SaidBody { text, .. }) => Some(text.clone()),
                 _ => None,
             },
             Kind::Act { item, .. } | Kind::Steps(item) | Kind::Helper(item) => act(item),
@@ -409,6 +410,10 @@ impl App {
         if let Some(text) = self.words_of(&entry) {
             let copied = text.clone();
             items.push(item(t!("tui.keys.copy"), move |app| app.copy(&copied)).fact("c"));
+            if let Kind::Asked(row) | Kind::Words { item: row, .. } = &entry.kind && let Body::Words(body) = &row.body && body.from.is_none() && !text.is_empty() {
+                let answers = crate::reply::Reply::to(&row.id, body.who == Who::Agent, &text);
+                items.push(item(t!("chat.reply"), move |app| app.reply_to(answers.clone())));
+            }
             if matches!(entry.kind, Kind::Words { .. }) {
                 items.push(item(t!("chat.quote"), move |app| {
                     let quoted: String = clean::text(&text).lines().map(|line| format!("> {line}\n")).collect();

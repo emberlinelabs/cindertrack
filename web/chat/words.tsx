@@ -1,8 +1,9 @@
-import { Brain, ChevronDown, ChevronUp, Copy, Ellipsis, File, Pencil, Undo2 } from 'lucide-react';
+import { Brain, ChevronDown, ChevronUp, Copy, Ellipsis, File, Pencil, Reply, Undo2 } from 'lucide-react';
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Outgoing } from '../../protocol/commands.ts';
 import type { Attachment } from '../../protocol/events.ts';
 import type { ItemOf } from '../../protocol/items.ts';
+import { replyIn, wordsOf } from '../../protocol/reply.ts';
 import { toldAs } from '../crew/told-as.ts';
 import { keyOf, keyWords } from '../frame/keys.ts';
 import { tell } from '../list/way-back.ts';
@@ -18,6 +19,7 @@ import { copy } from './copy.tsx';
 import { addressOfKept, fileAddress } from './links.ts';
 import { Prose } from './markdown.tsx';
 import { takeBack } from './queue.tsx';
+import { Answers, reply } from './reply.tsx';
 import { isPicture } from './uploads.ts';
 import { useWidth } from '../frame/width.ts';
 import { useFoundHere } from './use-find.ts';
@@ -45,9 +47,10 @@ function WithQuotes({ text }: { text: string }) {
   });
 }
 
-/** Plain text of a person, as they wrote it, cut to a few lines until they want all of it. */
+/** Plain text of a person, as they wrote it, cut to a few lines until they want all of it. Over it stands what it answers. */
 function Written({ text, onCut }: { text: string; onCut?(isCut: boolean): void }) {
   const words = useRef<HTMLParagraphElement>(null);
+  const its = replyIn(text);
   const [isPressed, setWhole] = useState(false);
   const isWhole = useFoundHere() || isPressed;
   const [isLong, setLong] = useState(false);
@@ -57,7 +60,8 @@ function Written({ text, onCut }: { text: string; onCut?(isCut: boolean): void }
   }, [text, isWhole]);
   return (
     <>
-      <p ref={words} className="wrote" dir="auto" data-cut={!isWhole || undefined}><WithQuotes text={text} /></p>
+      {its && <Answers to={its.reply} />}
+      <p ref={words} className="wrote" dir="auto" data-cut={!isWhole || undefined}><WithQuotes text={its?.words ?? text} /></p>
       {isLong && (
         <button type="button" className="all" aria-expanded={isWhole} onClick={() => (setWhole(!isWhole), onCut?.(isWhole))}>
           {t(isWhole ? 'chat.less' : 'chat.more')}
@@ -77,8 +81,10 @@ function MessageMenu({ item, heads }: { item: Words; heads?: Heads }) {
   const { begin } = useChanging(chatId);
   const { branchItem, folderItems, backItems, asks } = useBackHere(chatId, item.itemId, heads?.later ?? 0);
   const isBusy = chat?.state === 'working' || chat?.state === 'asking';
+  const text = wordsOf(item.body.text);
   const items = [
-    ...(item.body.text ? [{ label: t('chat.copyMessage'), icon: Copy, onPress: () => void copy(item.body.text).then((well) => tell(() => t(well ? 'chat.copied' : 'chat.notCopied'))) }] : []),
+    ...(chat && !isPart && text ? [{ label: t('chat.reply'), icon: Reply, onPress: () => reply(chatId, item.itemId, 'person', text) }] : []),
+    ...(text ? [{ label: t('chat.copyMessage'), icon: Copy, onPress: () => void copy(text).then((well) => tell(() => t(well ? 'chat.copied' : 'chat.notCopied'))) }] : []),
     ...(chat && !isPart && !chat.archivedAt && !isBusy ? [{ label: t('chat.change.begin'), icon: Pencil, onPress: () => begin(item) }] : []),
     ...(chat && !isPart && heads && !isBusy ? [...(heads.hasBefore ? [branchItem, ...folderItems] : []), ...backItems] : []),
   ];

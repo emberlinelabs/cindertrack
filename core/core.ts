@@ -21,6 +21,7 @@ import { folderOfCopies } from './api/repositories.ts';
 import { mayStayAwake } from './awake.ts';
 import { besideChats } from './beside.ts';
 import { insistOnTurn, actOn, goalIn, type GoalAction } from './chats/act.ts';
+import { answeredOn } from './chats/answered.ts';
 import { askOnceOn } from './chats/ask-once.ts';
 import { changeOptions } from './chats/change.ts';
 import { createChats, type ChatsPorts } from './chats/chats.ts';
@@ -316,7 +317,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const shared = sharedOn({ store, abilitiesOf, labelOf, mayOpen: guest?.terminal !== false, isByKey: credits.payer.isOn, say: (...given) => chats.say(...given) });
   const chats = createChats({
     ...starts, language, now, clock, abilitiesOf, timing, heard, callTool, pictures, judge, turnFiles, isOpenElsewhere: outside.isOpenElsewhere, bring: outside.bring, lookThere: outside.lookThere, ready: (chatId) => newFolders.ready(chatId), staysAwake: () => isReal && mayStayAwake(store.settings),
-    runs: path.join(home, 'run'), credits: credits.payer, terminal: shared, onGiven: (...given) => goals.written(...given),
+    runs: path.join(home, 'run'), credits: credits.payer, terminal: shared, fill: answeredOn({ store, files }), onGiven: (...given) => goals.written(...given),
     // A goal whose words nobody got is none.
     onTakenBack: (messageId) => { if (store.goals.get(messageId)?.endedAt === null) goals.drop(messageId); },
   });

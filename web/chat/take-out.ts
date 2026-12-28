@@ -4,6 +4,7 @@ import { TakenInSchema, TakenOutSchema, type TakenOut } from '../../protocol/tal
 import { PageSchema, type ChatLine } from '../../protocol/wire.ts';
 import { newId } from '../../protocol/ids.ts';
 import { idBeside } from '../../protocol/machines.ts';
+import { wordsOf } from '../../protocol/reply.ts';
 import { AgentsSchema } from '../../protocol/services.ts';
 import { late } from '../frame/late.ts';
 import { ask } from '../live/ask.ts';
@@ -123,7 +124,7 @@ export function asMarkdown(chat: Pick<ChatLine, 'title'>, agent: string, rows: I
       if (item.kind === 'words' && (item.body.text.trim() || item.body.files.length > 0)) {
         const files = item.body.files.map(({ name }) => `- ${name}`).join('\n');
         const isPerson = item.body.who === 'person';
-        const text = withMeantLines(item.body.text);
+        const text = withMeantLines(wordsOf(item.body.text));
         if (item.parent) out.push(text.replaceAll(/^/gm, '> '));
         else out.push([...(isPerson ? [`## ${t('chat.takeOut.you')}, ${when(item.at)}`] : [`### ${agent}`]), text, files].filter(Boolean).join('\n\n'));
       } else if (item.kind === 'thought' && thoughts && item.body.text.trim()) {

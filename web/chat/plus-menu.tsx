@@ -3,6 +3,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react';
 
 import type { AgentOptions } from '../../protocol/commands.ts';
 import { machineOf } from '../../protocol/machines.ts';
+import { wordsOf } from '../../protocol/reply.ts';
 import type { Agent } from '../../protocol/services.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { keyFact, keyOf } from '../frame/keys.ts';
@@ -108,7 +109,7 @@ export function PlusMenu({ name, chatId, projectId, chat, adapter, agent, option
     }] : []),
     ...(projectId ? [{ label: t('box.putAside'), icon: Archive, ...keyFact(keyOf('box.putAside')), off: nothing, onPress: () => putAside(name, projectId).catch(say) }] : []),
     ...asides.map((aside) => ({
-      label: t('box.takeUp', { what: brief(aside.text) || aside.files.map((file) => file.name).join(', ') }), icon: ArchiveRestore, fact: moment(aside.at), onPress: () => takeUp(name, aside).then(onBack, say),
+      label: t('box.takeUp', { what: brief(wordsOf(aside.text)) || aside.files.map((file) => file.name).join(', ') }), icon: ArchiveRestore, fact: moment(aside.at), onPress: () => takeUp(name, aside).then(onBack, say),
     })),
     'line',
     ...(chat?.context && full !== null ? [{ label: t('box.contextIs'), icon: Gauge, fact: facts(share(full), t('compare.tokens', { count: short(chat.context.used) })), onPress: () => setPage('context') }] : []),

@@ -1,4 +1,5 @@
 import type { ItemOf } from '../../protocol/items.ts';
+import { wordsOf } from '../../protocol/reply.ts';
 import type { Asked, FlowAct } from '../../protocol/stats.ts';
 import type { Pause } from '../../protocol/worked.ts';
 import type { Turn, Used } from '../goals/budget.ts';
@@ -256,9 +257,9 @@ export function statsOf(base: Base) {
     written(chatId: string): { seq: number; turnId: string | null; text: string; byApp: number }[] {
       const { epoch } = cursorOf(base, chatId);
       return sql(`
-        SELECT first_seq AS seq, turn_id AS turnId, substr(ltrim(body ->> '$.text', char(9, 10, 13, 32)), 1, iif(body ->> '$.from' = 'app', 20000, 400)) AS text, body ->> '$.from' IS 'app' AS byApp
+        SELECT first_seq AS seq, turn_id AS turnId, substr(ltrim(body ->> '$.text', char(9, 10, 13, 32)), 1, iif(body ->> '$.from' = 'app', 20000, 800)) AS text, body ->> '$.from' IS 'app' AS byApp
         FROM items WHERE chat_id = ? AND epoch = ? AND kind = 'words' AND parent IS NULL AND body ->> '$.who' = 'person' ORDER BY first_seq
-      `).all(chatId, epoch).map((row) => ({ ...row })) as unknown as { seq: number; turnId: string | null; text: string; byApp: number }[];
+      `).all(chatId, epoch).map((row) => ({ ...row, ...(!row.byApp && { text: wordsOf(row.text as string).slice(0, 400) }) })) as unknown as { seq: number; turnId: string | null; text: string; byApp: number }[];
     },
     /**
      * Every question of these times that came before a person: what the core answered itself did not, nor what the agent of a helper's parent did.
