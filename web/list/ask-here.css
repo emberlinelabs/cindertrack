@@ -6,14 +6,13 @@
       font-size: var(--size-small); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
       > code { font-size: inherit; word-spacing: normal; }
     }
-    > p { color: var(--ink); font-size: var(--size-read); line-height: var(--lead-read); overflow-wrap: anywhere; text-wrap: pretty; }
     > .over-of { justify-self: start; }
     > .question { margin-block-start: 0; > .answers { display: grid; grid-template-columns: 2fr 3fr; gap: var(--space-8); margin-block-start: var(--space-12); } }
     > .beginning { color: var(--faint); font-size: var(--size-small); }
     > dl { display: grid; gap: var(--space-4); max-height: 30dvh; overflow: auto; font-size: var(--size-small); line-height: var(--lead-small); > div { display: flex; gap: var(--space-8); } }
     dt { flex: none; color: var(--faint); }
     dd { min-width: 0; color: var(--soft); overflow-wrap: anywhere; }
-    > .answers { display: grid; grid-auto-flow: column; grid-template-columns: 2fr 3fr; gap: var(--space-8); > :only-child { grid-column: 1 / -1; } &[data-stands] { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); } }
+    > .answers { display: grid; grid-auto-flow: column; grid-template-columns: 2fr 3fr; gap: var(--space-8); > :only-child { grid-column: 1 / -1; } }
   }
   .chat-line[data-helper] > .ask-here { padding-inline-start: 56px; }
   /* Beside a mouse the chat itself is as near. */

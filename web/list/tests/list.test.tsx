@@ -299,10 +299,8 @@ test('an answer that is being written stays under the hand while other things go
   });
   const line = (seq: number, since = 1) => chatLine('colour', { title: 'Asks', state: 'asking', since, cursor: { epoch: 0, seq } });
   show([line(5)]);
-  const other = await screen.findByRole('button', { name: 'Another answer…' });
+  const field = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Another answer…' });
   const back = later();
-  await userEvent.click(other);
-  const field = screen.getByRole('textbox', { name: 'Another answer…' });
   await userEvent.type(field, 'Green');
   changed(line(9));
   expect(document.activeElement).toBe(field);
@@ -312,7 +310,7 @@ test('an answer that is being written stays under the hand while other things go
   // Another question is another card.
   askId = 'r';
   changed(line(12, 2));
-  expect(screen.queryByRole('textbox', { name: 'Another answer…' })).toBeNull();
+  await waitFor(() => expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Another answer…' }).value).toBe(''));
   back();
 });
 
@@ -355,9 +353,8 @@ test('a question of a helper is answered in the list, by one press or in own wor
   expect(screen.queryByRole('button', { name: 'Red' })).toBeNull();
   changed(asks('person'));
   expect(within(lineOf('Parent')).getByText('waits for subagents')).toBeTruthy();
-  const other = await screen.findByRole('button', { name: 'Another answer…' });
+  await screen.findByRole('textbox', { name: 'Another answer…' });
   const back = later();
-  await userEvent.click(other);
   await userEvent.type(screen.getByRole('textbox', { name: 'Another answer…' }), 'Green{Enter}');
   expect(asked()).toEqual([{ type: 'answer', chatId: 'fox', askId: 'q', answer: { kind: 'replies', replies: { c: { options: [], text: 'Green' } } } }]);
   answers({ code: 'busy', text: '' });

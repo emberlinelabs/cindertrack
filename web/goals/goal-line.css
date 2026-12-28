@@ -32,9 +32,11 @@
   }
 
   .goal-question {
-    > p { max-inline-size: 62ch; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
-    > p + .code { margin-block-start: var(--space-8); }
-    .goal-answers { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-start: var(--space-8); }
+    /* the words and the answers are one block: both end on the same edge */
+    max-inline-size: 36rem;
+    > .asked-text + .code { margin-block-start: var(--space-8); }
+    > .options { margin-block-start: var(--space-12); }
+    > .button { margin-block-start: var(--space-8); }
     .goal-question-advice { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); margin-block-start: var(--space-6); color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; }
     .goal-question-away { margin-block-start: var(--space-6); color: var(--faint); font-size: var(--size-small); }
   }

@@ -23,7 +23,9 @@
     /* how long it waits goes under the name when that is long, and whose question it is has a line of its own */
     @media (width < 760px) { .who { flex-wrap: wrap; justify-content: space-between; time { margin: 0; } .helper { order: 1; flex: 1 0 100%; } } }
     .word { color: var(--faint); }
+    > .asked-text { margin-block-start: var(--space-8); }
     .asked { margin-block-start: var(--space-8); color: var(--ink); font-size: var(--size-read); line-height: 1.375rem; text-wrap: pretty; overflow-wrap: anywhere; }
+    .options + .attachments { margin-block-start: var(--space-8); }
     pre { font-family: var(--face-code); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
     pre code { font-size: inherit; }
     > .what, .what {
@@ -83,26 +85,9 @@
   .question {
     margin-block-start: var(--space-8); outline: 0;
     .step { color: var(--faint); font-size: var(--size-small); }
-    .asked { margin: 0; color: var(--ink); font-size: var(--size-read); line-height: 1.375rem; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere; }
     .note { margin-block-start: var(--space-6); color: var(--faint); font-size: var(--size-small); }
     .asked-of + .asked-of { margin-block-start: var(--space-16); }
-    .options {
-      margin-block-start: var(--space-8);
-      code { white-space: pre-wrap; }
-      li + li { border-block-start: 1px solid var(--line); }
-      button {
-        display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-10); align-items: start; width: 100%; min-height: var(--tall); padding: var(--space-6) var(--space-8); border-radius: var(--corner); color: var(--ink); text-align: start; overflow-wrap: anywhere;
-        &:active { background: var(--line-strong); }
-        @media (hover: hover) { &:hover { background: var(--lift); } }
-        &:disabled { color: var(--faint); }
-      }
-      small { grid-column: 2; color: var(--faint); font-size: var(--size-small); white-space: pre-wrap; }
-      .tick {
-        width: 14px; height: 14px; margin-block-start: calc((1lh - 14px) / 2); border: 1px solid var(--edge); border-radius: 50%;
-        [role="checkbox"] > & { border-radius: 3px; }
-        [aria-checked="true"] > & { border-color: var(--ink); background: var(--ink); box-shadow: inset 0 0 0 3px var(--over); }
-      }
-    }
+    .options { margin-block-start: var(--space-12); }
   }
   .ask-card .form, .pictures .form {
     margin-block-start: var(--space-8);
@@ -137,6 +122,9 @@
     .answers { position: sticky; inset-block-end: calc(-1 * var(--space-12)); margin-block-end: calc(-1 * var(--space-12)); padding-block: var(--space-6) var(--space-12); background: var(--box); }
     .pictures .answers { background: var(--ground); }
   }
+  /* What leads to a question rolls in itself where it is long, so that the answers are seen with it: they and the head of the card need about 24rem. As long as there is more it fades out. */
+  .ask-card > .question > .asked-text > :is(.why, .asks[data-long]) { max-height: max(7rem, 100dvh - var(--keyboard, 0px) - 24rem); overflow: auto; animation: more-below linear both; animation-timeline: scroll(self); }
+  @keyframes more-below { 0%, 96% { mask-image: linear-gradient(to top, transparent, black 2lh); } 100% { mask-image: none; } }
   @media (width < 760px), (height < 600px) {
     /* a helper asks and the chat goes on: its box is one line until somebody writes in it, so that something of the talk is left */
     .ask-card ~ .composer:not(:focus-within):not(:has(.attachments)):has(textarea:placeholder-shown) { padding-block-end: var(--space-8); > .set { display: none; } }
@@ -147,8 +135,8 @@
       a.helper { display: flex; align-items: center; min-height: var(--tall); margin-block: calc(-1 * var(--space-8)); }
       .answers { > .button { flex: 1 1 auto; } > .instead { flex-basis: calc(100% - 4rem); } > .button[data-kind="main"] { flex-grow: 2; } }
     }
-    /* each answer has a line of its own; what is none stands under them */
-    .question .answers > .button { &:not([data-kind="bare"]) { flex: 1 0 100%; } &[data-kind="bare"] { order: 1; } }
+    /* what one press sends may be long: each has a line of its own */
+    .question .answers[data-stands] > .button { flex: 1 0 100%; }
     .asks-over li { flex-wrap: wrap; }
   }
 }

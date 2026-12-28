@@ -26,10 +26,11 @@
     > .answers-below {
       grid-row: 5; max-height: 45dvh; padding: var(--space-4) var(--space-16) var(--space-16); overflow: auto; border-block-start: 1px solid var(--line);
       > * { max-width: 760px; margin-inline: auto; }
+      > .options { margin-block-start: var(--space-12); }
       .answers { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: var(--space-6); margin-block-start: var(--space-10); }
       .instead { flex: 1 1 14rem; min-width: 0; height: var(--tall); padding-inline: var(--space-10); border: 1px solid transparent; border-radius: var(--corner); background: var(--low); color: var(--ink); }
       /* it is the title already */
-      .asked[data-only] { display: none; }
+      .asked-text[data-only] { display: none; }
       .plan { max-height: 24dvh; overflow: auto; }
     }
   }

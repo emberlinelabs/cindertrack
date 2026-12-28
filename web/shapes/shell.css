@@ -192,11 +192,7 @@
       .answers { background: var(--card); .button { padding-inline: var(--space-12); } }
     }
     /* each answer to choose from is a small block, the chosen one a piece of the panel */
-    .question .options {
-      display: grid; gap: var(--space-4);
-      li + li { border: 0; }
-      button { padding: var(--space-8) var(--space-12); border-radius: var(--corner-tray); background: var(--pit); @media (hover: hover) { &:hover { background: var(--wash); } } &[aria-checked="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--edge); } }
-    }
+    .options { border-color: transparent; background: var(--pit); }
     /* a small panel in its shell */
     .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
     @media (width >= 760px) { .talk-foot > .land-bar { border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); } }

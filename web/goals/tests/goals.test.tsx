@@ -32,6 +32,8 @@ const opened = goal('ready', {
   turns: [turn('c', { took: 42 * 60_000, used: 0.007 })],
 });
 const button = (name: string | RegExp) => screen.queryByRole('button', { name });
+/** Of all the answers this one is the act that is due. */
+const isDue = (name: string | RegExp) => button(name)!.dataset.due !== undefined;
 const press = async (name: string | RegExp) => userEvent.click(button(name)!);
 
 test('the goals of a chat: what needs you first, answered in its place, and no landing in a list', async () => {
@@ -56,7 +58,6 @@ test('an answer in own words; one that was not sent keeps what was written and s
   page.core([]);
   render(<ChatGoals chatId="c" />);
   page.shows([asks]);
-  await press('Another answer…');
   await userEvent.type(screen.getByRole('textbox'), 'Only half a second slower{Enter}');
   expect(page.actions()).toMatchObject([{ type: 'goal-answer', text: 'Only half a second slower' }]);
   await page.answers({ code: 'goal-state', text: 'This goal asks nothing' });
@@ -68,10 +69,9 @@ test('words typed for one question are not sent as the answer to the next', asyn
   page.core([]);
   render(<ChatGoals chatId="c" />);
   page.shows([asks]);
-  await press('Another answer…');
   await userEvent.type(screen.getByRole('textbox'), 'Only half');
   page.tells([{ ...asks, question: { id: 'q2', text: 'Run this command?', options: ['Agree', 'No'] } }]);
-  expect(screen.queryByRole('textbox')).toBe(null);
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('');
   await press('Agree');
   expect(page.actions()).toEqual([{ type: 'goal-answer', goalId: 'asks', questionId: 'q2', text: 'Agree' }]);
 });
@@ -91,14 +91,13 @@ test('a question that goes on by itself says with what and when, its recommendat
   page.core([]);
   render(<ChatGoals chatId="c" />);
   page.shows([{ ...asks, question: { ...question, recommends: 'Keep it as it was', goesOnAt: new Date().setHours(23, 59) } }]);
-  expect(screen.getByText(/recommends “Keep it as it was” and goes on with it at 11:59 PM if you do not answer/)).toBeTruthy();
-  expect(button('Keep it as it was')!.dataset.kind).toBe('main');
-  expect(button('Yes')!.dataset.kind).toBe('plain');
+  expect(screen.getByText(/goes on with the recommended answer at 11:59 PM if you do not answer/)).toBeTruthy();
+  expect([/^Keep it as it was\s*recommended by the agent$/, 'Yes'].map(isDue)).toEqual([true, false]);
   await press('Wait for me');
   expect(page.actions()).toEqual([{ type: 'goal-wait', goalId: 'asks', questionId: 'q1' }]);
   page.tells([{ ...asks, question: { ...question, recommends: 'Keep it as it was' } }]);
   expect(button('Wait for me')).toBe(null);
-  expect(screen.getByText(/recommends “Keep it as it was”$/)).toBeTruthy();
+  expect(isDue(/recommended by the agent/)).toBe(true);
 });
 
 test('what was decided without the person stands with the goal, first in its list, and can be changed', async () => {
@@ -189,12 +188,12 @@ test('a goal opens where it stands, and the answers step back from the one act t
   page.core([opened]);
   render(<ChatGoals chatId="c" />);
   page.shows([asks, ready]);
-  expect(button('Yes')!.dataset.kind).toBe('main');
+  expect(isDue('Yes')).toBe(true);
   await userEvent.click(screen.getByRole('link', { name: /fire ring/ }));
   expect(location.pathname).toBe('/goal/ready');
   await screen.findByText('12,558 tests passed');
   expect(button('Merge into custom and push')!.dataset.kind).toBe('main');
-  expect(button('Yes')!.dataset.kind).toBe('plain');
+  expect(isDue('Yes')).toBe(false);
   await userEvent.click(screen.getByRole('link', { name: /fire ring/ }));
   expect(location.pathname).toBe('/chat/c');
   expect(screen.queryByText('12,558 tests passed')).toBe(null);
@@ -271,7 +270,7 @@ test('a question about a command shows it in the letters of code, and its answer
   expect(screen.getByText(seen).closest('code')).toBeTruthy();
   await press('Copy');
   expect(writeText).toHaveBeenCalledWith(command);
-  expect(['Use npm test for every goal', 'Allow this command', 'Do not run it'].map((name) => button(name)!.dataset.kind)).toEqual(['main', 'plain', 'plain']);
+  expect(['Use npm test for every goal', 'Allow this command', 'Do not run it'].map(isDue)).toEqual([true, false, false]);
 });
 
 test('the difference of a file is read when it is opened', async () => {
@@ -550,14 +549,11 @@ test('what is written under a goal outlives a break of the line and leaving the 
   act(() => here().connection.connect());
   page.shows([one, other]);
   await userEvent.keyboard('{Escape}');
-  await press('Another answer…');
   await userEvent.type(field('Another answer…'), 'Half a second');
   drawn.unmount();
 
   shown();
-  await press('Another answer…');
   expect(field('Another answer…').value).toBe('Half a second');
-  await userEvent.keyboard('{Escape}');
   await press('Request changes…');
   await userEvent.type(field('Request changes…'), '{Enter}');
   expect(page.actions()).toEqual([{ type: 'goal-send-back', goalId: 'breaks', round: 2, text: 'Ten minutes of careful words' }]);

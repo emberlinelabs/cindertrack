@@ -67,6 +67,10 @@ export const asks: Record<string, Ask> = {
     act: { kind: 'change', files: [{ path: 'src/home/sleep.ts', how: 'edit', diff: '@@ -11,3 +11,3 @@\n let last = performance.now()\n-const REST_AFTER = 10_000\n+const REST_AFTER = 60_000', added: 1, removed: 1 }, { path: 'src/home/old.ts', how: 'delete' }] },
   },
   short: { kind: 'question', questions: [{ id: 'q', text: 'Reordering the chats 1 second later saves 40 redraws a minute. Is that all right?', many: false, free: true, options: [{ id: 'y', label: 'All right' }, { id: 'n', label: 'Keep it as it is' }] }] },
+  longWhy: { kind: 'question', questions: [{ id: 'q', text: `${'Three things are done, and an agent tried to break them. '.repeat(30)}What do you want me to do?`, many: false, free: true, suggests: ['a'], options: [{ id: 'a', label: 'Wait for the tests, then merge' }, { id: 'b', label: 'Merge now' }, { id: 'c', label: 'Not yet' }] }] },
+  longAsks: { kind: 'question', questions: [{ id: 'q', text: `Tell me which of these it is to be: ${'the one that keeps what was written, however long that takes, and '.repeat(30)}nothing else`, many: false, free: true, options: [{ id: 'a', label: 'The first' }, { id: 'b', label: 'The second' }] }] },
+  dozen: { kind: 'question', questions: [{ id: 'q', text: 'Three things are done. Which of the twelve comes next?', many: false, free: true, options: Array.from({ length: 12 }, (_, at) => ({ id: `${at}`, label: `Number ${at + 1}, with what belongs to it` })) }] },
+  longForm: { kind: 'form', server: 'linear', text: `Read this first: https://example.com/${'a'.repeat(200)}`, schema: { type: 'object', properties: { title: { type: 'string', title: 'Task name' } } } },
   several: {
     kind: 'question', questions: [
       { id: 'db', label: 'Data', text: 'Where should the numbers be kept?', many: false, free: true, options: [{ id: 'sqlite', label: 'SQLite', note: 'One file, no server needed.' }, { id: 'pg', label: 'Postgres', note: 'Several machines can write to it.' }] },

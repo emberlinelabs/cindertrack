@@ -70,10 +70,10 @@ test('a question that goes on by itself says when and can be made to wait; what 
       await part.waitFor();
       await part.scrollIntoViewIfNeeded();
       await part.locator('button').first().click();
-      await part.locator('.goal-answers button').first().waitFor();
+      await part.locator('.options li button').first().waitFor();
       await fits(ready, '.goal-decided:visible', place.name === 'phone');
       await seen(ready, `decided-${name}`);
-      await part.locator('.goal-answers button').first().click();
+      await part.locator('.options li button').first().click();
       await expect.poll(() => did(ready)).toContainEqual({ type: 'goal-decide-anew', goalId: 'ring', decidedId: 'd1', text: 'After 10 seconds' });
       await ready.context().close();
     }
@@ -112,6 +112,41 @@ test('the card before a goal stands whole in the chat, and one press answers it'
       await expect.poll(async () => { await go.click(); return (await did(page)).filter(({ type }) => type === 'answer').length; }).toBeGreaterThan(0);
       expect((await did(page)).find(({ type }) => type === 'answer')).toMatchObject({ askId: 'app:before:1', answer: { replies: { commands: { options: ['0', '1'] }, q0: { options: ['0'] }, go: { options: ['yes'] } } } });
       await page.context().close();
+    }
+  }
+});
+
+const long = {
+  id: 'long', text: 'Three things are done on the branch and an agent tried to break them. Four of the seven faults it found are mended, the others are small. What do you want me to do?',
+  options: ['Wait until the tests have passed, then merge into main, push to GitHub and clear the worktree away, without a restart', 'Merge into main now, I run the tests myself later', 'Not yet'], recommends: 'Not yet',
+};
+test('the answers to a question are as wide as its words, stand on two edges, and none of them is cut, however long it is', { timeout: 180_000 }, async () => {
+  const less = goals.find(({ id }) => id === 'less')!;
+  for (const place of places) {
+    for (const [layout, language] of [['inline', 'en'], ['beside', 'he'], ['track', 'en'], ['track', 'he']] as const) {
+      for (const at of ['/goal/less', place.name === 'phone' ? '/chat/smooth/goals' : '/chat/smooth']) {
+        const page = await open(place, at, layout, language);
+        const asked = page.locator('.goal-question:visible').first();
+        await asked.waitFor();
+        // An open goal is read from the core, which has only the short question here.
+        const isOpen = at === '/goal/less';
+        if (!isOpen) {
+          await says(page, { type: 'lists', whole: false, projects: [], chats: [], goals: [{ ...less, question: long }], gone: [] });
+          await asked.getByText('Merge into main now').waitFor();
+        }
+        await fits(page, '.goal-question:visible', place.name === 'phone');
+        const seenAs = await asked.evaluate((root) => {
+          const edges = (what: string) => [...root.querySelectorAll(what)].map((one) => one.getBoundingClientRect()).map(({ left, right }) => `${Math.round(left)} ${Math.round(right)}`);
+          return {
+            blocks: new Set(edges(':scope > .asked-text, :scope > .options')).size, words: new Set(edges('li .said')).size, arrows: new Set(edges('li .go')).size,
+            cut: [...root.querySelectorAll<HTMLElement>('.said, .said *, .asks')].filter((one) => one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0 || getComputedStyle(one).textOverflow === 'ellipsis').length,
+            due: [...root.querySelectorAll('[data-due]')].map((one) => one.querySelector('bdi')!.textContent),
+          };
+        });
+        expect(seenAs, `${place.name} ${layout} ${language} ${at}`).toEqual({ blocks: 1, words: 1, arrows: 1, cut: 0, due: [isOpen ? 'That is fine' : 'Not yet'] });
+        await seen(page, `long-${place.name}-${layout}-${language}${at.replaceAll('/', '-')}`);
+        await page.context().close();
+      }
     }
   }
 });

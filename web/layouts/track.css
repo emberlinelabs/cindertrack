@@ -66,6 +66,8 @@
       &[data-state="working"] { background: var(--glow); }
       & + .goal-row { margin-block-start: var(--space-2); }
       > .goal-question { padding-block-end: var(--space-4); }
+      /* the answers are in sight; its name over it leads to all that was said */
+      .asked-text { font-size: var(--size-app); line-height: var(--lead-app); > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } > .asks { -webkit-line-clamp: 5; } }
     }
     .track-spent { grid-column: 2; padding-block-start: var(--space-8); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
   }

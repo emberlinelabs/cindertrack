@@ -129,7 +129,7 @@
       .answers .button { padding-inline: var(--space-12); }
       .instead { padding-inline: var(--space-12); border-color: var(--edge); border-radius: var(--corner-pill); background: none; }
     }
-    .question .options { overflow: clip; border: 1px solid var(--line); border-radius: var(--corner); button { padding: var(--space-8) var(--space-12); border-radius: 0; outline-offset: -2px; } }
+    .options { border-color: var(--line); border-radius: var(--corner); }
 
     /* what an agent ran lies on a grey spot, and what opens from it on one grey panel without a line */
     [data-row]:not([data-in-run]) > .act-row > .act-line {

@@ -2,6 +2,7 @@ import type { ItemOf } from '../../protocol/items.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { Clock } from '../chat/clock.tsx';
 import { WhatIsAsked } from '../chat/permission.tsx';
+import { AskedText } from '../parts/asked-text.tsx';
 import { Button } from '../parts/button.tsx';
 import { Mark } from '../parts/mark.tsx';
 import { t } from '../words/words.ts';
@@ -16,7 +17,7 @@ export function AsksParent({ row, chat, agent, onTake }: { row: ItemOf<'ask'>; c
         <h2>{t('crew.asking', { name: chat.title })}</h2>
         <Clock since={row.at} />
       </header>
-      {ask.kind === 'question' && ask.questions.map(({ id, text }) => <p key={id} className="asked"><bdi>{text}</bdi></p>)}
+      {ask.kind === 'question' && ask.questions.map(({ id, text }) => <AskedText key={id} text={text} />)}
       {ask.kind === 'permission' && <WhatIsAsked ask={ask} agent={agent} />}
       <div className="answers"><Button label={t('crew.take')} onPress={onTake} /></div>
     </section>

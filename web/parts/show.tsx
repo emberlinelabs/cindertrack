@@ -6,6 +6,7 @@ import { faces, familyOf, wear, type Layout, type Look, type Palette } from '../
 import type { Shape } from '../frame/shape.ts';
 import { setLanguage, wantWords } from '../words/words.ts';
 import { AskMore } from './ask-more.tsx';
+import { AskedText } from './asked-text.tsx';
 import { Button } from './button.tsx';
 import { Choice } from './choice.tsx';
 import { Code } from './code.tsx';
@@ -19,6 +20,8 @@ import { Mark, type MarkState } from './mark.tsx';
 import { Menu, type MenuItem } from './menu.tsx';
 import { Split } from './split.tsx';
 import { Notice } from './notice.tsx';
+import { Options } from './options.tsx';
+import { KeptWords, OwnWords } from './own-words.tsx';
 import { PageTabs } from './page-tabs.tsx';
 import { Row } from './row.tsx';
 import { Switch } from './switch.tsx';
@@ -50,6 +53,7 @@ const acts: (MenuItem | 'line')[] = [
   { label: 'Delete chat', icon: Trash2, danger: true, onPress: () => {} },
 ];
 
+const answers = [{ id: 'a', label: 'Wait for the tests, then merge into main, push to GitHub and clear the worktree away' }, { id: 'b', label: 'Merge now', note: 'You run the tests yourself.' }, { id: 'c', label: 'Not yet' }];
 const Part = ({ name, low, children }: { name: string; low?: boolean; children: ReactNode }) => <section data-low={low || undefined}><h2>{name}</h2>{children}</section>;
 const Line = ({ children }: { children: ReactNode }) => <div className="line">{children}</div>;
 
@@ -130,6 +134,13 @@ function Show() {
         <Notice level="trouble" icon={WifiOff} name="No connection to this computer since 8:16 PM" answers={<Button label="Reconnect now" />}>You are looking at an old copy. The app reconnects by itself, next in 8 seconds. The agents on the computer go on.</Notice>
         <Notice level="trouble">Could not save: the disk is full (ENOSPC). What you wrote is still here.</Notice>
       </div></Part>
+      <Part name="AskedText"><AskedText text="Three things are done on the branch, and the tests pass. What do you want me to do next?" /><AskedText text="Which colour?" /></Part>
+      <Part name="Options">
+        <Options about="What next?" options={answers} due="a" advised={['a']} off={false} onPick={later}><KeptWords about="Another answer…" keptAs="show 3" off={false} onSend={later} /></Options>
+        <Options about="Which one?" options={answers} chosen={['b']} off={false} onPick={() => {}} />
+        <Options about="Which of them?" options={answers} chosen={['a', 'b']} many off={false} onPick={() => {}} />
+        <Options about="Not now" options={answers} due="a" off onPick={later}><OwnWords label="Another answer…" value="Merge two of them" off canSend wrong="Connection lost, nothing was sent." onChange={() => {}} onSend={() => {}} /></Options>
+      </Part>
       <Part name="AskMore"><Line><AskMore about="Other answer…" keptAs="show 1" onSend={later} /><AskMore kind="plain" about="Ask for changes…" keptAs="show 2" onSend={async () => { throw new Error('Connection lost, your words are still here'); }} /></Line></Part>
       <Part name="Dialog"><Button label="Drop this goal…" onPress={() => setOpen(true)} />
         <Dialog name="Drop “The fire ring runs evenly, without stutter”?" open={open} onClose={() => setOpen(false)} answers={<><Button label="Keep it" onPress={() => setOpen(false)} /><Button label="Drop and delete the worktree" onPress={() => setOpen(false)} /></>}>

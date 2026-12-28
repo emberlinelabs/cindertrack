@@ -70,12 +70,12 @@
   }
 
   .goal-decided {
-    li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-12); padding: var(--space-6) var(--inset); overflow-wrap: anywhere; & + li { border-block-start: 1px solid var(--line); } }
-    p { grid-column: 1; color: var(--soft); text-wrap: pretty; }
-    .taken { color: var(--ink); font-weight: 500; }
-    li > .button { grid-area: 1 / 2 / span 2; }
-    li > :is(.goal-answers, .notice) { grid-column: 1 / -1; }
-    .goal-answers { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-block-start: var(--space-8); }
+    > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-12); padding: var(--space-6) var(--inset); overflow-wrap: anywhere; & + li { border-block-start: 1px solid var(--line); } }
+    > ul > li > p { grid-column: 1; color: var(--soft); text-wrap: pretty; }
+    > ul > li > .taken { color: var(--ink); font-weight: 500; }
+    > ul > li > .button { grid-area: 1 / 2 / span 2; }
+    > ul > li > :is(.options, .notice) { grid-column: 1 / -1; }
+    .options { margin-block-start: var(--space-8); }
   }
 
   /* who did it, in one line that wraps */

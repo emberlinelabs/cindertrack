@@ -5,10 +5,12 @@ import { Missing, Pictures, useSeeFirst } from '../chat/pictures.tsx';
 import { useKept } from '../frame/kept.ts';
 import { act } from '../live/act.ts';
 import { useLineTo } from '../live/machines.ts';
-import { AskMore } from '../parts/ask-more.tsx';
+import { AskedText } from '../parts/asked-text.tsx';
 import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
 import { Notice } from '../parts/notice.tsx';
+import { Options } from '../parts/options.tsx';
+import { KeptWords } from '../parts/own-words.tsx';
 import { moment, t } from '../words/words.ts';
 import { InWay } from './in-way.tsx';
 import { useNames } from './names.ts';
@@ -41,33 +43,29 @@ function Asked({ goalId, round, question, agent, leads }: { goalId: string; roun
     setTrouble(null);
     await send(text).catch((error: Error) => setTrouble(error.message));
   }
-  const { recommends, goesOnAt } = question;
+  const { text, command, recommends, goesOnAt } = question;
   const due = recommends ?? question.options[0];
   const answers = (
     <>
-      <div className="goal-answers">
-        {question.options.map((option) => (
-          <Button key={option} kind={leads && option === due ? 'main' : 'plain'} label={option} off={isAway} onPress={() => press(option)} />
-        ))}
-        <InWay goalId={goalId} />
-        <AskMore about={t('ask.otherAnswer')} keptAs={`answer ${goalId}/${question.id}`} onSend={send} />
-      </div>
-      {recommends !== undefined && (
+      <Options about={text} options={question.options.map((option) => ({ id: option, label: option }))} due={leads ? due : undefined} advised={recommends === undefined ? [] : [recommends]} off={isAway} onPick={press}>
+        <KeptWords about={t('ask.otherAnswer')} keptAs={`answer ${goalId}/${question.id}`} off={isAway} onSend={send} />
+      </Options>
+      <InWay goalId={goalId} />
+      {recommends !== undefined && goesOnAt !== undefined && (
         <p className="goal-question-advice">
-          {goesOnAt === undefined ? t('goal.recommends', { agent, choice: recommends }) : t('goal.goesOn', { agent, choice: recommends, time: moment(goesOnAt) })}
-          {goesOnAt !== undefined && <Button kind="bare" label={t('goal.waitForMe')} off={isAway} onPress={() => act({ type: 'goal-wait', goalId, questionId: question.id })} />}
+          {t('goal.goesOnAlone', { agent, time: moment(goesOnAt) })}
+          <Button kind="bare" label={t('goal.waitForMe')} off={isAway} onPress={() => act({ type: 'goal-wait', goalId, questionId: question.id })} />
         </p>
       )}
       {isAway && <p className="goal-question-away">{t('ask.away')}</p>}
       {trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{t('goal.notAnswered', { why: trouble })}</Notice>}
     </>
   );
-  const { text, command } = question;
   // The words of a question about a command end with it: here it is drawn as what it is.
   const isOfCommand = command !== undefined && text.endsWith(command);
   return (
     <div className="goal-question">
-      <p><bdi>{visible(isOfCommand ? text.slice(0, -command.length).trimEnd() : text)}</bdi></p>
+      <AskedText text={isOfCommand ? text.slice(0, -command.length).trimEnd() : text} />
       {isOfCommand && <Code text={command} wraps />}
       {count > 0 && <Button kind="bare" label={t('ask.seePictures', { count })} onPress={seeing.open} />}
       {!seeing.isOpen && <><Missing pictures={seeing.missing} />{answers}</>}

@@ -469,15 +469,16 @@ test('on a phone a long request of a tool is allowed with one press, and what la
   }
 });
 
+/** It stands at the foot of the talk, as in `frame/shell.tsx`. */
+const atTheFoot = (page: Page, height: number) => page.evaluate((high) => {
+  const talk = document.querySelector('main')!;
+  Object.assign(talk, { className: 'talk', style: `display: flex; flex-direction: column; height: ${high}px` });
+  Object.assign(talk.firstElementChild!, { className: 'talk-foot', style: 'display: flex; flex-direction: column' });
+}, height);
 test('a request that is higher than the screen rolls, and its answers stay in reach', { timeout: 60_000 }, async () => {
   for (const layout of ['inline', 'beside']) {
     const page = await open(safari, 'run', { ...iphone, viewport: { width: 375, height: 260 } }, `&layout=${layout}`);
-    // It stands at the foot of the talk, as in `frame/shell.tsx`.
-    await page.evaluate(() => {
-      const talk = document.querySelector('main')!;
-      Object.assign(talk, { className: 'talk', style: 'display: flex; flex-direction: column; height: 260px' });
-      Object.assign(talk.firstElementChild!, { className: 'talk-foot', style: 'display: flex; flex-direction: column' });
-    });
+    await atTheFoot(page, 260);
     const [bottom, rolls] = await page.locator('.ask-card').evaluate((card) => [Math.max(...[...card.querySelectorAll('.answers .button')].map((one) => one.getBoundingClientRect().bottom)), card.scrollHeight > card.clientHeight]);
     expect([bottom! <= 260, rolls], layout).toEqual([true, true]);
     await page.close();
@@ -501,7 +502,7 @@ test('pictures stand side by side where each has 600 px, move together, and Esca
   expect(after[0]).not.toBe(before[0]);
   expect(after[0]).toBe(after[1]);
   // The answers are on the screen all the time.
-  expect((await page.locator('dialog').getByRole('button', { name: 'Newspaper' }).boundingBox())!.y).toBeLessThan(900);
+  expect((await page.locator('dialog').getByRole('radio', { name: 'Newspaper' }).boundingBox())!.y).toBeLessThan(900);
   await page.keyboard.press('Escape');
   await expect.poll(() => page.locator('dialog').count()).toBe(0);
   expect(await page.locator('.ask-card').isVisible()).toBe(true);
@@ -614,7 +615,8 @@ test('a goal that is done is reopened from the line that says so: with the keybo
         const [words, chip] = [box(line.querySelector('p')!), box(line.querySelector('.button')!)];
         const cross = box(mark.querySelector('.small')!);
         return {
-          isTouched: chip.height >= 44 && box(mark).height >= 44, isFree: chip.top >= words.bottom - 1 || chip.left >= words.right || chip.right <= words.left,
+          // A button that was just pressed is still a little smaller.
+          isTouched: [line.querySelector<HTMLElement>('.button')!, mark as HTMLElement].every((one) => one.offsetHeight >= 44), isFree: chip.top >= words.bottom - 1 || chip.left >= words.right || chip.right <= words.left,
           fits: document.documentElement.scrollWidth <= innerWidth && [chip, box(mark), cross].every(({ left, right }) => left >= 0 && right <= innerWidth), hasCaret: document.activeElement === field,
         };
       }, at);
@@ -622,4 +624,51 @@ test('a goal that is done is reopened from the line that says so: with the keybo
     }
     await phone.close();
   }
+});
+
+test('a question higher than the screen: what leads to it rolls, its answers stay in reach, and a tap into own words does not zoom the page', { timeout: 60_000 }, async () => {
+  for (const [browser, options] of [[safari, iphone], [chrome, { viewport: { width: 900, height: 500 } }]] as const) {
+    const page = await open(browser, 'longWhy', options);
+    await page.waitForSelector('.options');
+    await atTheFoot(page, options.viewport.height);
+    const { ends, rolls, size } = await page.locator('.ask-card').evaluate((card) => {
+      const why = card.querySelector('.why')!;
+      return { ends: Math.round(card.querySelector('.options')!.getBoundingClientRect().bottom), rolls: why.scrollHeight > why.clientHeight, size: parseFloat(getComputedStyle(card.querySelector('.own-words textarea')!).fontSize) };
+    });
+    expect(ends).toBeLessThanOrEqual(options.viewport.height);
+    expect(rolls).toBe(true);
+    if (browser === safari) expect(size).toBeGreaterThanOrEqual(16);
+    await page.focus('.why');
+    await page.keyboard.press('PageDown');
+    await expect.poll(() => page.locator('.why').evaluate((one) => one.scrollTop)).toBeGreaterThan(0);
+    await page.close();
+  }
+});
+
+test('in a card nothing lies over another thing and there is no hole, however long the question is and however many its answers are', { timeout: 60_000 }, async () => {
+  for (const [browser, options] of [[safari, iphone], [chrome, { viewport: { width: 1440, height: 500 } }]] as const) {
+    for (const scene of ['short', 'several', 'longWhy', 'longAsks', 'dozen']) {
+      const page = await open(browser, scene, options);
+      await page.waitForSelector('.options');
+      await atTheFoot(page, options.viewport.height);
+      const found = await page.locator('.ask-card').evaluate((card) => {
+        const parts = [...card.querySelectorAll('.why, .asks, .options, .question > .answers')].filter((one) => one.checkVisibility() && getComputedStyle(one).position !== 'sticky');
+        const gaps = parts.slice(1).map((one, at) => Math.round(one.getBoundingClientRect().top - parts[at]!.getBoundingClientRect().bottom));
+        card.scrollTop = card.scrollHeight;
+        const last = parts.at(-1)!.getBoundingClientRect().bottom;
+        // What is taller than its box shows itself only where that rolls.
+        const spills = parts.filter((one) => one.scrollHeight > one.clientHeight + 2 && getComputedStyle(one).overflowY === 'visible').length;
+        return { overlaps: gaps.filter((gap) => gap < 0), holes: gaps.filter((gap) => gap > 24), spills, isReached: last <= card.getBoundingClientRect().bottom };
+      });
+      expect(found, `${scene} ${options.viewport.width}`).toEqual({ overlaps: [], holes: [], spills: 0, isReached: true });
+      await page.close();
+    }
+  }
+});
+
+test('the words of a form break where they have to', { timeout: 60_000 }, async () => {
+  const page = await open(safari, 'longForm', iphone);
+  await page.waitForSelector('.ask-card .asked');
+  expect(await page.locator('.ask-card').evaluate((card) => card.scrollWidth - card.clientWidth), 'its rim is a line wide').toBeLessThanOrEqual(1);
+  await page.close();
 });

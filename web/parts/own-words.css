@@ -1,0 +1,24 @@
+@layer parts {
+  .own-words {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); min-height: max(2.75rem, 44px); padding-inline-end: var(--space-8);
+    /* the whole line is where one writes */
+    &:has(> :is(textarea, input):focus-visible) { outline: 2px solid var(--fire-text); outline-offset: -2px; border-end-start-radius: inherit; border-end-end-radius: inherit; }
+    > :is(textarea, input) {
+      flex: 1 1 8rem; min-width: 0; min-height: max(2.75rem, 44px); padding-block: calc((max(2.75rem, 44px) - 1lh) / 2); padding-inline: var(--space-12) var(--space-4); border: 0; background: none; color: var(--ink);
+      line-height: var(--lead-app); field-sizing: content; max-height: 8lh; resize: none; overflow-y: auto; outline: 0;
+      &::placeholder { color: var(--faint); opacity: 1; }
+      /* under a finger the size of `base.css` holds: with a smaller one a phone zooms the page when it is tapped */
+      @media (width >= 760px) and (pointer: fine) { font-size: var(--size-app); }
+    }
+    /* what is written has the whole width there, and what one does with it stands under it */
+    @media (width < 760px) { &:has(> .go) { justify-content: end; > :is(textarea, input) { flex-basis: 100%; padding-inline-end: var(--space-12); } } }
+    > .go {
+      position: relative; flex: none; margin-inline-start: var(--space-4); background: var(--fire); color: var(--on-fire);
+      &::after { content: ""; position: absolute; inset: -8px; }
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--fire-hover); } }
+      &:active:not([aria-disabled]) { background: var(--fire-press); scale: 0.97; }
+      &[aria-disabled] { background: none; color: var(--faint); }
+    }
+    > p { flex-basis: 100%; padding-block-end: var(--space-8); padding-inline: var(--space-12) var(--space-4); color: var(--minus); font-size: var(--size-small); overflow-wrap: anywhere; }
+  }
+}

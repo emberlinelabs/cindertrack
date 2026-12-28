@@ -124,11 +124,7 @@
       &:focus { box-shadow: 0 0 0 2px var(--fire-text), var(--box-shadow); }
       > header { font-size: var(--size-app); font-weight: 500; }
     }
-    .question .options {
-      display: grid; gap: var(--space-6);
-      li + li { border: 0; }
-      button { padding: var(--space-8) var(--space-12); box-shadow: inset var(--hair); &[aria-checked="true"] { background: var(--wash); box-shadow: none; } }
-    }
+    .options { border-color: transparent; background: var(--plain); box-shadow: var(--hair); [aria-checked="true"] { background: var(--wash); } }
 
     /* whatever is a thing is a card */
     .turn-files, .background, .goal-body > .goal-files, .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {

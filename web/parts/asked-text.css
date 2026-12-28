@@ -1,0 +1,8 @@
+@layer parts {
+  .asked-text {
+    display: grid; gap: var(--space-8); color: var(--ink); font-size: var(--size-read); line-height: 1.375rem; text-wrap: pretty; white-space: pre-line; overflow-wrap: anywhere;
+    .why { color: var(--soft); }
+    /* a whole page of it in bold would be no question any more */
+    .asks:not([data-long]) { font-weight: 500; }
+  }
+}

@@ -3,9 +3,10 @@ import type { Goal } from '../../protocol/goals.ts';
 import { visible } from '../../protocol/visible.ts';
 import { act } from '../live/act.ts';
 import { useLineTo } from '../live/machines.ts';
-import { AskMore } from '../parts/ask-more.tsx';
 import { Button } from '../parts/button.tsx';
 import { Notice } from '../parts/notice.tsx';
+import { Options } from '../parts/options.tsx';
+import { KeptWords } from '../parts/own-words.tsx';
 import { t } from '../words/words.ts';
 
 type One = NonNullable<Goal['decided']>[number];
@@ -37,10 +38,9 @@ function Line({ goalId, one: { id, question, answer, options }, canChange }: { g
       <p className="taken"><bdi>{visible(answer)}</bdi></p>
       {canChange && <Button kind="bare" label={t('goal.change')} on={isOpen} onPress={() => setOpen(!isOpen)} />}
       {isOpen && canChange && (
-        <div className="goal-answers">
-          {options.filter((option) => option !== answer).map((option) => <Button key={option} label={visible(option)} off={isAway} onPress={() => press(option)} />)}
-          <AskMore about={t('ask.otherAnswer')} keptAs={`decided ${goalId}/${id}`} onSend={send} />
-        </div>
+        <Options about={question} options={options.filter((option) => option !== answer).map((option) => ({ id: option, label: option }))} off={isAway} onPick={press}>
+          <KeptWords about={t('ask.otherAnswer')} keptAs={`decided ${goalId}/${id}`} off={isAway} onSend={send} />
+        </Options>
       )}
       {trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{t('goal.notAnswered', { why: trouble })}</Notice>}
     </li>

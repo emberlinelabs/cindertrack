@@ -150,9 +150,9 @@
       > header { font-size: var(--size-app); font-weight: 500; }
       .what { padding: var(--space-10) var(--space-12); border-radius: var(--corner); background: var(--wash); }
       .instead { border-radius: var(--corner-pill); padding-inline: var(--space-12); }
-      .options li + li { border: 0; }
       .answers .button:not([data-kind="main"]) { background: none; @media (hover: hover) { &:hover { background: var(--wash); } } }
     }
+    .options { border-color: transparent; background: var(--wash); }
     /* rounder, and it would be the mark of a single choice */
     .options [role="checkbox"] > .tick { border-radius: calc(var(--corner-small) / 2); }
 

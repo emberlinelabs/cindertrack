@@ -6,10 +6,12 @@ import { visible } from '../../protocol/visible.ts';
 import { partOf } from '../chat/ask-fields.ts';
 import { repliesTo } from '../chat/asks.ts';
 import { OnePress } from '../chat/one-press.tsx';
-import { isLight, isOnePress, letsRun, useBeginning } from '../chat/suggested.ts';
+import { isLight, isOnePress, letsRun, suggestedIn, useBeginning } from '../chat/suggested.ts';
 import { act } from '../live/act.ts';
-import { AskMore } from '../parts/ask-more.tsx';
+import { AskedText } from '../parts/asked-text.tsx';
 import { Button } from '../parts/button.tsx';
+import { Options } from '../parts/options.tsx';
+import { KeptWords } from '../parts/own-words.tsx';
 import { useWhole } from '../parts/whole.ts';
 import { facts, t } from '../words/words.ts';
 import type { Asked } from './asked.ts';
@@ -79,20 +81,22 @@ function AllAtOnce({ chatId, title, askId, ask, isDue, whole: { mayAgree, more }
 
 /** One of its answers, or words of one's own. */
 function Choose({ chatId, title, askId, ask, isDue }: Here<'question'>) {
-  const { id, text, options, free } = ask.questions[0]!;
+  const question = ask.questions[0]!;
+  const { id, text, options, free } = question;
+  const advised = suggestedIn(question);
   const send = (reply: { options: string[]; text?: string }, what: string) => {
     const answer: Answer = { kind: 'replies', replies: { [id]: reply } };
     return act({ type: 'answer', chatId, askId, answer }).then(() => tell(() => t('list.did.answered', { title, what })));
   };
   return (
     <>
-      <p><bdi>{text}</bdi></p>
-      <div className="answers" data-stands={options.length > 2 || options.some(({ label }) => label.length > 14) || undefined}>
-        {options.map(({ id: optionId, label }, index) => (
-          <Button key={optionId} kind={isDue && index === 0 ? 'main' : 'plain'} label={label} onPress={() => send({ options: [optionId] }, label).catch((error) => tell(() => failed(error)))} />
-        ))}
-      </div>
-      {(free || options.length === 0) && <AskMore about={t('ask.otherAnswer')} keptAs={`answer ${chatId}/${askId}`} onSend={(words) => send({ options: [], text: words }, words)} />}
+      <AskedText text={text} />
+      <Options
+        about={text} options={options} isCode={question.commands} due={isDue ? advised[0] ?? options[0]?.id : undefined} advised={advised} off={false}
+        onPick={(optionId) => send({ options: [optionId] }, options.find((one) => one.id === optionId)!.label).catch((error) => tell(() => failed(error)))}
+      >
+        {(free || options.length === 0) && <KeptWords about={t('ask.otherAnswer')} keptAs={`answer ${chatId}/${askId}`} off={false} onSend={(words) => send({ options: [], text: words }, words)} />}
+      </Options>
     </>
   );
 }

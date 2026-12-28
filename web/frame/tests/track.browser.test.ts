@@ -217,7 +217,8 @@ test('under a finger the button that folds lies over no name, and each name lead
       expect(await free()).toBeGreaterThanOrEqual(44);
       await page.locator('.track-fold .button').tap();
       await page.waitForSelector('.track[data-folded]');
-      expect(await free()).toBeGreaterThanOrEqual(44);
+      // Just pressed, it is still a little smaller.
+      await expect.poll(free).toBeGreaterThanOrEqual(44);
       expect(await others()).toBe(0);
       await page.locator('.track-fold .button').tap();
       await page.waitForSelector('.track:not([data-folded])');

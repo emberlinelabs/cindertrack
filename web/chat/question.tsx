@@ -1,16 +1,18 @@
 import { useRef, type ReactNode } from 'react';
 
 import type { Ask } from '../../protocol/events.ts';
+import { AskedText } from '../parts/asked-text.tsx';
 import { Button } from '../parts/button.tsx';
+import { Options } from '../parts/options.tsx';
+import { OwnWords } from '../parts/own-words.tsx';
 import { t } from '../words/words.ts';
 import type { AnswerProps } from './ask-card.tsx';
 import { useUnsent } from './asks.ts';
 import { AddFiles, Attachments } from './attachments.tsx';
 import { useDraft } from './draft.ts';
-import { OnePress, Options } from './one-press.tsx';
+import { OnePress } from './one-press.tsx';
 import { isOnePress, suggestedIn } from './suggested.ts';
 import { addFiles } from './uploads.ts';
-import { WordsInstead } from './words-instead.tsx';
 
 type Questions = Extract<Ask, { kind: 'question' }>;
 interface Half {
@@ -21,7 +23,7 @@ interface Half {
   words: string;
 }
 
-/** One question after the other; the only one is answered by the press on a button where its choices are no more than a word each. */
+/** One question after the other. The only one is answered by the press on an answer, unless several may be chosen or there is something to see first. */
 export function QuestionAnswers({ ask, name, busy, along, agent, secrets, onSecrets, onAnswer, onLook }: AnswerProps<Questions> & { secrets: Record<string, string>; onSecrets(secrets: Record<string, string>): void }): ReactNode {
   const [half, setHalf] = useUnsent<Half>(name, { step: 0, options: {}, texts: {}, words: '' });
   const hasFiles = useDraft(along.name).files.length > 0;
@@ -37,10 +39,9 @@ export function QuestionAnswers({ ask, name, busy, along, agent, secrets, onSecr
   const { id, options, many, free, secret } = question;
   const isOnly = questions.length === 1;
   const isLast = step === questions.length - 1;
-  /** Buttons in place of a list. */
-  const isPlain = isOnly && !many && options.every(({ note, label }) => !note && label.length <= 40);
+  /** A press on an answer sends it. */
+  const isDirect = isOnly && !many && !question.commands && options.every(({ picture }) => !picture);
   const chosen = half.options[id] ?? suggestedIn(question);
-  /** The one that is due among the buttons. */
   const due = suggestedIn(question)[0] ?? options[0]?.id;
   const typed = (secret ? secrets[id] : half.texts[id]) ?? '';
   const hasText = free || options.length === 0;
@@ -65,8 +66,7 @@ export function QuestionAnswers({ ask, name, busy, along, agent, secrets, onSecr
     // One choice takes the place of own words: both together would say two things.
     const next = { ...half, options: { ...half.options, [id]: picked }, ...(!many && { texts: { ...half.texts, [id]: '' } }) };
     if (picked.includes(optionId)) onLook?.(id, optionId);
-    // A button sends, a round choice only chooses: a slip can still be taken back.
-    if (isPlain) send(next);
+    if (isDirect) onAnswer({ kind: 'replies', replies: { [id]: { options: picked } } }, half.words);
     else setHalf(next);
   }
   function write(text: string): void {
@@ -74,31 +74,37 @@ export function QuestionAnswers({ ask, name, busy, along, agent, secrets, onSecr
     const texts = { ...half.texts, [id]: text };
     setHalf({ ...half, texts, words: Object.values(texts).filter(Boolean).join('\n'), ...(!many && text && { options: { ...half.options, [id]: [] } }) });
   }
-  const isAnswered = chosen.length > 0 || typed.trim() !== '' || hasFiles;
+  /** Own words, or files alone: what is recommended goes only where it is pressed. */
+  const sendOwn = () => onAnswer({ kind: 'replies', replies: { [id]: { options: [], ...(typed.trim() && { text: typed.trim() }) } } });
+  const isOwn = typed.trim() !== '' || hasFiles;
+  const isAnswered = chosen.length > 0 || isOwn;
+  const files = from !== 'app' && <AddFiles {...along} />;
+  const skip = from !== 'app' && <Button kind="bare" off={busy} onPress={() => onAnswer({ kind: 'replies', replies: {} }, half.words)} label={t('ask.skip')} />;
 
   return (
     <div className="question" key={id} tabIndex={-1} ref={(element) => { if (element && isTurned.current) { isTurned.current = false; element.focus(); } }}>
       {!isOnly && <p className="step">{t('ask.step', { step: step + 1, count: questions.length })}{question.label && <> <bdi>{question.label}</bdi></>}</p>}
-      <p className="asked" data-only={isOnly || undefined}><bdi>{question.text}</bdi></p>
-      {options.length > 0 && !isPlain && (
-        <Options question={question} chosen={chosen} off={busy} onPick={pick} />
-      )}
+      <AskedText text={question.text} isOnly={isOnly} rolls />
       {secret && <p className="note">{t('ask.secretNote')}</p>}
+      {(options.length > 0 || hasText) && (
+        <Options about={question.text} options={options} chosen={isDirect ? undefined : chosen} many={many} isCode={question.commands} due={due} advised={many ? [] : suggestedIn(question)} off={busy} onPick={pick}>
+          {hasText && (
+            <OwnWords label={options.length ? t('ask.otherAnswer') : question.text} hint={t(options.length ? 'ask.otherAnswer' : 'ask.yourAnswer')} value={typed} secret={secret} off={busy} canSend={isDirect && isOwn} onFiles={(files) => addFiles(along.name, along.chatId, files)} onChange={write} onSend={() => (isDirect ? sendOwn() : go(half))}>
+              {files}
+              {isDirect && skip}
+            </OwnWords>
+          )}
+        </Options>
+      )}
       <Attachments {...along} canSee agent={agent} />
-      <div className="answers">
-        {from !== 'app' && <AddFiles {...along} />}
-        {hasText && (
-          <WordsInstead label={options.length ? t('ask.otherAnswer') : question.text} hint={options.length ? t('ask.otherAnswer') : ''} value={typed} secret={secret} off={busy} onFiles={(files) => addFiles(along.name, along.chatId, files)} onChange={write} onSend={() => go(half)} />
-        )}
-        {from !== 'app' && <Button kind="bare" off={busy} onPress={() => onAnswer({ kind: 'replies', replies: {} }, half.words)} label={t('ask.skip')} />}
-        {step > 0 && <Button off={busy} onPress={() => turnTo(half, step - 1)} label={t('ask.before')} />}
-        {isPlain && options.toReversed().map((option) => (
-          <Button key={option.id} kind={option.id === due && !typed && !hasFiles ? 'main' : 'plain'} off={busy} onPress={() => pick(option.id)} label={option.label} />
-        ))}
-        {(!isPlain || typed.trim() !== '' || hasFiles || options.length === 0) && (
-          <Button kind="main" off={busy || (!isAnswered && isLast && isOnly)} onPress={() => go(half)} label={t(isLast ? 'ask.send' : 'ask.next')} />
-        )}
-      </div>
+      {!(isDirect && hasText) && (
+        <div className="answers">
+          {!hasText && files}
+          {skip}
+          {step > 0 && <Button off={busy} onPress={() => turnTo(half, step - 1)} label={t('ask.before')} />}
+          {!isDirect && <Button kind="main" off={busy || (!isAnswered && isLast && isOnly)} onPress={() => go(half)} label={t(isLast ? 'ask.send' : 'ask.next')} />}
+        </div>
+      )}
     </div>
   );
 }

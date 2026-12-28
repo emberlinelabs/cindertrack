@@ -1696,7 +1696,9 @@ test('pictures open by themselves with the choices in reach; back to the questio
   expect(dialog()).toBeNull();
   await user.click(screen.getByRole('button', { name: 'See 2 pictures' }));
   expect(dialog()).toBeTruthy();
-  await user.click(within(dialog()!).getByRole('button', { name: 'Newspaper' }));
+  await user.click(within(dialog()!).getByRole('radio', { name: 'Newspaper' }));
+  expect(of('answer'), 'its picture is looked at first').toEqual([]);
+  await user.click(within(dialog()!).getByRole('button', { name: 'Send the answer' }));
   expect(of('answer')[0]!.answer).toEqual({ kind: 'replies', replies: { q: { options: ['b'] } } });
 
   anew();
@@ -2068,22 +2070,40 @@ test('while a turn runs no other agent is offered, and it says from when on; a h
   expect(screen.queryByRole('tab', { name: 'Codex' })).toBeNull();
 });
 
-test('a round choice only chooses, and the button sends; plain choices of the only question are buttons that send at once', async () => {
+test('a tick only chooses, and the button sends; an answer to the only question, however long, goes at once', async () => {
   const user = userEvent.setup();
-  const [first] = (asksOf.several as Extract<Ask, { kind: 'question' }>).questions;
-  await open({ state: 'asking' }, askRow('several', undefined, undefined, { kind: 'question', questions: [first!] }));
+  const [first, systems] = (asksOf.several as Extract<Ask, { kind: 'question' }>).questions;
+  await open({ state: 'asking' }, askRow('several', undefined, undefined, { kind: 'question', questions: [first!, systems!] }));
   await user.click(screen.getByRole('radio', { name: /SQLite/ }));
   expect(of('answer')).toEqual([]);
   await user.click(screen.getByRole('radio', { name: /Postgres/ }));
   expect(screen.getByRole('radio', { name: /SQLite/ }).getAttribute('aria-checked')).toBe('false');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  for (const name of ['macOS', 'Linux']) await user.click(screen.getByRole('checkbox', { name }));
   await user.click(screen.getByRole('button', { name: 'Send the answer' }));
-  expect(of('answer').map(({ answer }) => answer)).toEqual([{ kind: 'replies', replies: { db: { options: ['pg'] } } }]);
+  expect(of('answer').map(({ answer }) => answer)).toEqual([{ kind: 'replies', replies: { db: { options: ['pg'] }, os: { options: ['mac', 'linux'] } } }]);
 
   anotherTab();
-  await open({ state: 'asking' }, askRow('short'));
-  expect(screen.queryByRole('radio')).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'All right' }));
-  expect(of('answer')).toHaveLength(1);
+  await open({ state: 'asking' }, askRow('several', undefined, undefined, { kind: 'question', questions: [first!] }));
+  expect([screen.queryByRole('radio'), screen.queryByRole('button', { name: 'Send the answer' })]).toEqual([null, null]);
+  await user.click(screen.getByRole('button', { name: /^Postgres\s*Several machines/ }));
+  expect(of('answer').map(({ answer }) => answer)).toEqual([{ kind: 'replies', replies: { db: { options: ['pg'] } } }]);
+});
+
+test('own words stand in the last line of the answers; what the agent recommends does not go with them', async () => {
+  const user = userEvent.setup();
+  const ask: Ask = { kind: 'question', questions: [{ id: 'q', text: 'Three things are done. What next?', many: false, free: true, suggests: ['a'], options: [{ id: 'a', label: 'Merge them' }, { id: 'b', label: 'Wait' }] }] };
+  await open({ state: 'asking' }, askRow('own', undefined, undefined, ask));
+  expect(screen.getByRole('button', { name: /^Merge them/ }).dataset.due).toBeDefined();
+  expect(screen.queryByRole('button', { name: 'Send the answer' })).toBeNull();
+  await user.type(screen.getByRole('textbox', { name: 'Another answer…' }), 'Merge two of them');
+  // Held down, Enter is not a row of empty lines.
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Another answer…' }), { key: 'Enter', repeat: true });
+  expect(fireEvent.keyDown(screen.getByRole('textbox', { name: 'Another answer…' }), { key: 'Enter', repeat: true }), 'the field does not get it').toBe(false);
+  expect(of('answer')).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Skip' }), 'one may still pass it over').toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Send the answer' }));
+  expect(of('answer').map(({ answer }) => answer)).toEqual([{ kind: 'replies', replies: { q: { options: [], text: 'Merge two of them' } } }]);
 });
 
 test('a long chat whose cache went cold is folded first when the person says so, and never by itself', async () => {
