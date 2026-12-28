@@ -1,11 +1,11 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
-import type { ServerFrame } from '../../protocol/wire.ts';
+import type { ClientFrame, ServerFrame } from '../../protocol/wire.ts';
 import { App } from '../app.tsx';
 import { answers, socketOf } from '../frame/show-world.ts';
 import { closeLive, openLive } from '../live/here.ts';
 
-const world = () => (window as unknown as { world: { cut(): void; say(frame: ServerFrame): void } }).world;
+const world = () => (window as unknown as { world: { did: ClientFrame[]; cut(): void; say(frame: ServerFrame): void } }).world;
 function open(name: string): void {
   const scene = { layout: 'inline', look: 'night', name };
   const answer = answers(scene);
@@ -82,6 +82,8 @@ test('what an agent opened in the panel gives its place back, whoever takes it a
   history.replaceState(null, '', '/chat/smooth');
   open('');
   const panel = await screen.findByRole('complementary', { name: 'Panel' });
+  // The core shows something only to a page that has said that it is at this chat.
+  await waitFor(() => expect(world().did).toContainEqual(expect.objectContaining({ type: 'visible', chatId: 'smooth' })));
   const standing = () => panel.querySelector('[aria-current=page]')?.textContent;
   const show = (closed?: true) => act(async () => world().say({ type: 'show', id: 's', chatId: 'smooth', what: { view: 'files' }, ...(closed && { closed }) }));
   expect(standing()).toBe('Changes');
