@@ -239,3 +239,25 @@ test('Stop ends the commit and nothing lands; a word to the agent meanwhile is h
   assert.notEqual(other.state(other.goalId).state, 'done');
   assert.equal(log(other.folder)[0], first);
 });
+
+test('an agent may put its own commits together anew; dropped meanwhile, nothing lands', async (t) => {
+  const g = await goalOf(t, whenAsked(commitsAs('git add -A', 'git commit -q --amend -m "fix: all in one"')));
+  // It had committed some of it before, on its own branch.
+  sh(g.worktree, 'add', 'a.txt');
+  sh(g.worktree, 'commit', '-qm', 'wip');
+  await g.press(g.goalId);
+  assert.equal((await g.looked()).state, 'done');
+  assert.deepEqual(log(g.folder).slice(0, 2), ['fix: all in one', 'first']);
+
+  const go = path.join(newFolder('go'), 'go');
+  const other = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo.slice(2)]));
+  await other.press(other.goalId);
+  await until('its turn', () => (other.asked().length > 0 ? true : null));
+  // Called off and pressed again while it is still at it: it is not asked twice.
+  await other.w.act({ type: 'goal-not-yet', goalId: other.goalId });
+  await assert.rejects(other.press(other.goalId), { code: 'busy' });
+  await other.w.act({ type: 'goal-drop', goalId: other.goalId });
+  fs.writeFileSync(go, '');
+  await other.w.turns(other.chatId, 2);
+  assert.deepEqual([other.state(other.goalId).state, log(other.folder)[0], other.asked().length], ['dropped', 'first', 1]);
+});

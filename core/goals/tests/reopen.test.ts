@@ -66,3 +66,18 @@ test('a core that goes down right after it goes on with the round and the messag
   await w.turns(chatId, 2);
   assert.deepEqual([w.core.goals.lines([id])[0]!.round, w.said(chatId).filter((one) => one === '> still broken').length], [2, 1]);
 });
+
+test('two different words sent for it at once from two pages begin one round, also in a chat that was put away', async (t) => {
+  const r = await row(t, { one: 'echo 1 > one.txt' });
+  await r.press('one');
+  await r.settled('one');
+  const chatId = r.chats.one!;
+  await r.w.act({ type: 'archive', chatId, archived: true });
+  const again = { goalId: r.goals.one!, round: 1 };
+  const ends = await Promise.allSettled(['here', 'there'].map((text) => r.w.act({ type: 'send', chatId, message: message(text), again })));
+  assert.deepEqual(ends.map(({ status }) => status).toSorted(), ['fulfilled', 'rejected']);
+  assert.ok(['busy', 'goal-state'].includes((ends.find(({ status }) => status === 'rejected') as PromiseRejectedResult).reason.code));
+  const { state, round } = r.line('one');
+  assert.deepEqual([state, round, r.w.line(chatId).archivedAt], ['working', 2, null]);
+  assert.equal(sh(r.folder, 'worktree', 'list').trim().split('\n').length, 2, 'and one folder for it');
+});
