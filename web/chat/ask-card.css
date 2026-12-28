@@ -32,8 +32,8 @@
       display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-16); margin-block: var(--space-10) var(--space-8); padding: var(--space-8) var(--space-12); border-radius: var(--corner-tray); background: var(--low); color: var(--ink);
       > pre { flex: 1 1 auto; min-width: 0; max-width: 100%; max-height: 40dvh; overflow: auto; }
       > .copy { order: 1; margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-6)); margin-inline: auto calc(-1 * var(--space-6)); }
-      /* a finger's button stands beside the first line of the command, neither under it nor higher than it */
-      @media (width < 760px), (pointer: coarse) { > pre { flex: 1 1 calc(100% - var(--tool) - var(--space-16)); } > .copy { align-self: flex-start; margin-block: calc((1lh - var(--tool)) / 2); } }
+      /* a finger's button stands beside the first line of the command, neither under it nor higher than it, and before the folder, or it goes down with that */
+      @media (width < 760px), (pointer: coarse) { > pre { flex: 1 1 calc(100% - var(--tool) - var(--space-16)); } > .copy { order: 0; align-self: flex-start; margin-block: calc((1lh - var(--tool)) / 2); } }
       > .folder { flex: 0 1 auto; min-width: 0; color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; code { font-size: inherit; } > .word { display: none; } }
     }
     .changes {

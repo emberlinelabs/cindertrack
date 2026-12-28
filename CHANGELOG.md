@@ -48,6 +48,7 @@ What a person can do with each release. The newest stands first.
 - An agent can put a live terminal, page, file or the changes into a screen of its own, such as a server beside the page it serves.
 - Ask an agent for another look of the app: it suggests colours, a style, a layout or sizes, and you try them before you take them.
 - The note at the foot stays where it is while you press it.
+- On a phone, the button that copies a command an agent wants to run stands beside the command, and no longer over its edge.
 
 ## 0.1.1 (2026-12-28)
 
