@@ -171,7 +171,7 @@ export function socketOf({ name }: Scene): () => WebSocket {
     const mine = { readyState: 0, onopen: null, onmessage: null, onclose: null, close() {}, send: (text: string) => hear(JSON.parse(text)), say: (frame: ServerFrame) => mine.onmessage?.(new MessageEvent('message', { data: JSON.stringify(frame) })) } as unknown as WebSocket & { say(frame: ServerFrame): void };
     const hear = (frame: ClientFrame) => {
       did.push(frame);
-      if (frame.type === 'hello') mine.say(name === 'signed-out' ? { type: 'bye', error: { code: 'signed-out', text: '' } } : { type: 'lists', whole: true, projects, chats: isFirst ? [] : name === 'quiet' ? quiet : chats, goals: isFirst ? [] : name === 'plain' ? goals.filter((one) => one.leadChatId !== 'smooth') : goals, gone: [] });
+      if (frame.type === 'hello') mine.say(name === 'signed-out' ? { type: 'bye', error: { code: 'signed-out', text: '' } } : { type: 'lists', whole: true, projects, chats: isFirst ? [] : name === 'quiet' ? quiet : name === 'busy' ? chats.map((one) => (one.id === 'smooth' ? { ...one, state: 'working' as const } : one)) : chats, goals: isFirst ? [] : name === 'plain' ? goals.filter((one) => one.leadChatId !== 'smooth') : goals, gone: [] });
       if (frame.type === 'watch') mine.say({ type: 'rows', chatId: frame.chatId, cursor: { epoch: 0, seq: 40 }, reset: true, items: rowsOf[frame.chatId] ?? rows });
       if (frame.type === 'do') mine.say({ type: 'did', id: frame.id });
     };

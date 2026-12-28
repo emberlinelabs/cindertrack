@@ -98,6 +98,35 @@ test('the line is there for one chat alone, and leaves room to read', { timeout:
   await page.context().close();
 });
 
+test('the light that runs down the line goes on round the box, by one clock', { timeout: 60_000 }, async () => {
+  for (const [browser, more] of [[chrome, ''], [chrome, '&dir=rtl'], [safari, '']] as const) {
+    const page = await open(browser, '/chat/e2e', desk, more);
+    const clock = () => page.evaluate(() => document.getAnimations().map((one) => one as CSSAnimation).filter(({ animationName }) => /-the-box$/.test(animationName)).map(({ animationName, startTime }) => [animationName, startTime]).toSorted());
+    await expect.poll(clock).toEqual([['along-the-box', 0], ['to-the-box', 0], ['up-the-box', 0]]);
+    // The line ends where the box begins.
+    const [line, box] = await Promise.all(['.app > .fuse', '.talk-foot .composer'].map((what) => page.locator(what).evaluate((it) => { const { left, right, bottom } = it.getBoundingClientRect(); return { left, right, bottom }; })));
+    expect(Math.abs(more ? line!.left - box!.right : line!.right - box!.left)).toBeLessThanOrEqual(1);
+    expect(box!.bottom - line!.bottom).toBe(32);
+    await page.context().close();
+  }
+});
+
+test('beside an open goal the light passes behind the marks, turns only where there is something to press, and stands still for less motion', { timeout: 60_000 }, async () => {
+  for (const [goal, turns, shape] of [['ring', true, 'cinder'], ['measure', false, 'cinder'], ['measure', false, 'kokonut']] as const) {
+    const page = await open(chrome, `/goal/${goal}`, { ...desk, reducedMotion: 'reduce' }, `&scene=busy&shape=${shape}`);
+    await page.waitForSelector('.goal-on-track .goal-body > header > .mark');
+    const light = page.locator('.app > .fuse');
+    await expect.poll(() => light.evaluate((it) => it.getBoundingClientRect().width > 2)).toBe(turns);
+    expect(await light.evaluate((it) => Number(getComputedStyle(it).zIndex))).toBeLessThanOrEqual(await page.locator('.goal-body > header > .mark').evaluate((it) => Number(getComputedStyle(it).zIndex)));
+    expect(await page.evaluate(() => document.getAnimations().filter((one) => (one.effect as KeyframeEffect).target?.closest('.fuse')).length)).toBe(0);
+    await page.context().close();
+  }
+  const page = await open(chrome, '/chat/e2e', { ...desk, reducedMotion: 'reduce' });
+  await page.waitForSelector('.composer > .fuse[data-working]', { state: 'attached' });
+  expect(await page.evaluate(() => document.getAnimations().filter((one) => (one.effect as KeyframeEffect).target?.closest('.fuse')).length)).toBe(0);
+  await page.context().close();
+});
+
 test('the width of the talk that a person chose holds here too', { timeout: 60_000 }, async () => {
   const page = await open(chrome, '/chat/smooth', { viewport: { width: 1900, height: 900 } });
   await page.locator('.panel-here .button').click();

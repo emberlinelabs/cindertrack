@@ -26,6 +26,8 @@
       mask: linear-gradient(var(--ink) 4px, transparent 32px) intersect, linear-gradient(var(--ink) 0 0) content-box exclude, linear-gradient(var(--ink) 0 0);
       background: linear-gradient(90deg, var(--cord), var(--fire) calc(var(--left) * 100% - 24px), var(--tip) calc(var(--left) * 100%), transparent calc(var(--left) * 100% + 1px));
       &::before, &::after { content: none; }
+      /* a layout may let a second light come up its side */
+      &::before { animation: none var(--burn) linear infinite; }
       &[data-cold] { display: none; }
       &[data-working] { background: var(--cord); }
       > i {
@@ -42,10 +44,10 @@
       }
     }
     /* drawn from the left, and turned over as a whole */
-    &:dir(rtl) { scale: -1 1; &::before, &::after { direction: ltr; } }
+    &:dir(rtl) { scale: -1 1; &::before, &::after, > i { direction: ltr; } }
   }
   @keyframes burn { from { transform: translateX(0); } to { transform: translateX(calc(100cqw + 64px)); } }
   @keyframes burn-down { from { transform: translateY(0); } to { transform: translateY(calc(100cqh + 120px)); } }
   @keyframes runs { from { transform: translateX(0); } to { transform: translateX(calc(100cqw + 220px)); } }
-  @media (prefers-reduced-motion: reduce) { .fuse[data-working]::after, .fuse > i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .fuse[data-working]::after, .fuse[data-rim] > i { animation: none; } }
 }

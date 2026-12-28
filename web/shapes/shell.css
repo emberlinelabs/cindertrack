@@ -170,6 +170,9 @@
       border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline);
       > .fuse[data-rim] { inset: 0; border-radius: calc(var(--corner-box) - var(--space-4)); }
     }
+    /* the light of `track` crosses the shell to the rim within */
+    .app[data-track]:not(:has(> .talk > .talk-foot:empty)) > .fuse { width: calc(var(--side) - var(--rail) + 2px + var(--space-4)); }
+    .app[data-track]:has(> .fuse[data-down]) > .talk .composer > .fuse[data-rim][data-working] { margin-block-end: 28px; border-end-start-radius: 0; border-end-end-radius: 0; }
     .composer {
       > .top { margin-block-start: -3px; }
       @media (width >= 760px) { > .set { margin-block-end: -3px; } }
