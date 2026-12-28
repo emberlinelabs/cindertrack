@@ -736,6 +736,7 @@
     "hooksOff": "Claude ayarlarınız tüm hook'ları kapatıyor (\"disableAllHooks\"). Onlar olmadan sohbet, terminalinde olanları duyamaz.",
     "endedEarly": "Claude, hazır olmadan terminalinde sonlandı.",
     "tooOld": "Bu Claude, terminalini bir sohbetle paylaşmak için çok eski. Güncelleyin.",
+    "programTooOld": "Bu {label}, terminalini bir sohbetle paylaşmak için çok eski. Güncelleyin.",
     "didNotStop": "Claude terminalinde durmadı. Orada durdurun ya da terminali kapatın.",
     "atWorkThere": "Claude terminalinde çalışıyor",
     "stopThere": "Terminalde durdurun: /tasks orada gösterir.",

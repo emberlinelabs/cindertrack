@@ -6,6 +6,8 @@ export interface Reply {
   say?: string;
   think?: string;
   call?: { name: string; input: unknown };
+  /** Several at once. */
+  calls?: { name: string; input: unknown }[];
   /** Begins to answer and never ends. */
   hang?: boolean;
 }
@@ -46,9 +48,9 @@ export async function modelServer(replies: Record<string, Reply[]>): Promise<Mod
     if (reply.think) piece({ reasoning_content: reply.think });
     for (const letter of reply.say ?? '') piece({ content: letter });
     if (reply.hang) return;
-    const { call } = reply;
-    if (call) piece({ tool_calls: [{ index: 0, id: `call_${asked.length}`, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.input) } }] });
-    piece({}, call ? 'tool_calls' : 'stop');
+    const { call, calls = call ? [call] : [] } = reply;
+    if (calls.length) piece({ tool_calls: calls.map(({ name, input }, index) => ({ index, id: `call_${asked.length}${index || ''}`, type: 'function', function: { name, arguments: JSON.stringify(input) } })) });
+    piece({}, calls.length ? 'tool_calls' : 'stop');
     response.end(`data: ${JSON.stringify({ id: 'a', object: 'chat.completion.chunk', created: 0, model: body.model, choices: [], usage: { prompt_tokens: 120, prompt_tokens_details: { cached_tokens: 100 }, completion_tokens: 8, completion_tokens_details: { reasoning_tokens: 3 }, total_tokens: 128 } })}\n\ndata: [DONE]\n\n`);
   });
   server.on('connect', (request, socket) => {

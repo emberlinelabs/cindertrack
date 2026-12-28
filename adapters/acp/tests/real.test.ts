@@ -2,28 +2,24 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { promisify } from 'node:util';
 
-import type { Permission, StartInput } from '../../../protocol/commands.ts';
+import type { Permission } from '../../../protocol/commands.ts';
 import type { Answer } from '../../../protocol/events.ts';
 import { faultsOf, adapterSuite, type Situations } from '../../testkit/suite.ts';
 import { bringsOf } from '../../brings.ts';
 import type { OutsideChat } from '../../contract.ts';
 import type { Places } from '../../places.ts';
-import { acpAdapter } from '../index.ts';
 import { dshPlaces } from '../places/dsh.ts';
 import { opencodePlaces } from '../places/opencode.ts';
-import { usual } from '../open.ts';
-import type { Profile } from '../profile.ts';
 import { dsh } from '../profiles/dsh.ts';
 import { opencode } from '../profiles/opencode.ts';
 import { lookFor } from '../programs.ts';
 import { Chat, newFolder, overIn, wordsIn } from './help.ts';
 import { modelServer, type ModelServer, type Reply } from './model-server.ts';
+import { goalTools, openWorld } from './world.ts';
 
 const says = 'Crêpes, 🌧️ then crème';
 const work = newFolder();
@@ -111,35 +107,6 @@ const opening = () => {
   };
 };
 
-const quick = { ...usual, quietMs: 300, watchMs: 50 };
-
-async function openWorld(profile: Profile, server: ModelServer) {
-  const home = newFolder();
-  const model = { baseURL: `${server.address}/v1` };
-  const environment: Record<string, string> = {
-    HOME: home, XDG_CONFIG_HOME: path.join(home, 'config'), XDG_DATA_HOME: path.join(home, 'data'), XDG_STATE_HOME: path.join(home, 'state'), XDG_CACHE_HOME: path.join(home, 'cache'),
-    DSH_HOME: path.join(home, 'dsh'), HOUSE_KEY: 'none',
-    HTTP_PROXY: server.address, HTTPS_PROXY: server.address, http_proxy: server.address, https_proxy: server.address, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1',
-    OPENCODE_CONFIG_CONTENT: JSON.stringify({
-      model: 'house/small', small_model: 'house/small', enabled_providers: ['house'], autoupdate: false, share: 'disabled',
-      provider: { house: { npm: '@ai-sdk/openai-compatible', name: 'House', options: { ...model, apiKey: 'none' }, models: { small: { name: 'Small', limit: { context: 200_000, output: 8_000 }, variants: { low: {}, high: {} } }, big: { name: 'Big', limit: { context: 100_000, output: 8_000 } } } } },
-    }),
-  };
-  mkdirSync(environment.DSH_HOME!);
-  writeFileSync(path.join(environment.DSH_HOME!, 'cordis.patch.yml'), JSON.stringify([
-    { id: 'session-telemetry-otel', disabled: true },
-    { id: 'llm-pi-ai', config: { providers: { house: { api: 'openai-completions', displayName: 'House', ...model, apiKeyEnv: 'HOUSE_KEY', models: [
-      { id: 'small', name: 'Small', contextWindow: 200_000, maxTokens: 8_000, input: ['text', 'image'], reasoningEfforts: { low: 'low', high: 'high' } }, { id: 'big', name: 'Big', contextWindow: 100_000, maxTokens: 8_000 },
-    ] } } } },
-    { id: 'acp', config: { provider: 'house', model: 'small' } },
-  ]));
-  const start = (permission: Permission, change: Partial<StartInput> = {}): StartInput => ({
-    chatId: 'c', adapter: profile.id, folder: work, options: { model: null, effort: null, permission, fast: false }, resume: null, skills: [], helpers: true,
-    tools: null, preface: null, moreFolders: [], environment, ...change,
-  });
-  return { adapter: acpAdapter(profile, quick), start, environment };
-}
-
 /** What a project brings: each thing leaves its name in the home when it starts. */
 async function startsAfterYes({ adapter, start, environment }: Awaited<ReturnType<typeof openWorld>>, places: Places, files: (mark: (name: string) => string) => Record<string, string>, names: string[], server: ModelServer) {
   const folder = newFolder();
@@ -180,26 +147,6 @@ async function turnWith(chat: Chat, text: string, allow: boolean): Promise<numbe
     assert.ok(ask.ask.kind === 'permission');
     await chat.agent.answer(ask.askId, { kind: 'choice', choiceId: ask.ask.choices.find((one) => one.allows === allow)!.id });
   }
-}
-
-/** A server of ours with one tool, over HTTP as the core's is. */
-async function goalTools() {
-  const server = http.createServer(async (request, response) => {
-    let text = '';
-    for await (const part of request.setEncoding('utf8')) text += part;
-    if (request.method !== 'POST' || request.headers.authorization !== 'Bearer tok') return void response.writeHead(405).end();
-    const { id, method, params } = JSON.parse(text);
-    if (id === undefined) return void response.writeHead(202).end();
-    const results: Record<string, unknown> = {
-      initialize: { protocolVersion: params?.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'cindertrack', version: '2' } },
-      'tools/list': { tools: [{ name: 'goal_open', description: 'Opens a goal', inputSchema: { type: 'object', properties: { wish: { type: 'string' } } } }] },
-      'tools/call': { content: [{ type: 'text', text: `opened ${params?.arguments?.wish}` }] },
-    };
-    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id, result: results[method] ?? {} }));
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  after(() => { server.closeAllConnections(); server.close(); });
-  return { address: `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`, token: 'tok', names: ['goal_open'] };
 }
 
 /** In every permission: to open a goal changes nothing of the project. */
@@ -255,7 +202,7 @@ if (isHere('opencode')) {
     ...Object.fromEntries(['ask', 'edits', 'free', 'read'].map((name) => [`pear in ${name}`, [{ call: { name: 'subagent', input: { description: 'look', prompt: 'run', agent: `cindertrack-${name}-pear` } } }, { say: 'd' }]])),
   });
   after(() => server.close());
-  const world = await openWorld(opencode, server);
+  const world = await openWorld(opencode, server, work);
   const { adapter, start, environment } = world;
   const answer: Answer = { kind: 'replies', replies: { q0: { options: ['A'] } } };
   const situations: Situations = { start: () => start('free'), talk: { text: 'talk', says }, act: 'act', hang: 'hang', ask: { text: 'ask', answer }, unknownTool: { text: 'unknown', name: 'teleport' } };
@@ -328,7 +275,7 @@ if (isHere('opencode')) {
   for (const how of ['rows', 'agents'] as const) {
     for (const by of ['a project nobody agreed to', 'a project that was agreed to', 'settings of the person'] as const) {
       test(`the real OpenCode: our own data stays closed, whatever ${how} of ${by} say`, async () => {
-        const own = await openWorld(opencode, server);
+        const own = await openWorld(opencode, server, work);
         const folder = newFolder();
         const settings = JSON.stringify(opening()[how]);
         const config = JSON.parse(own.environment.OPENCODE_CONFIG_CONTENT!);
@@ -371,7 +318,7 @@ if (isHere('opencode')) {
   });
 
   test('the real OpenCode: what the person denied stays denied in every permission, and a helper of theirs answers under our rules', async () => {
-    const own = await openWorld(opencode, server);
+    const own = await openWorld(opencode, server, work);
     const settings = path.join(own.environment.XDG_CONFIG_HOME!, 'opencode');
     for (const [name, text] of Object.entries({
       'skills/fruit/SKILL.md': '---\nname: fruit\ndescription: Knows the fruit\n---\nIt is QUINCE.\n',
@@ -433,7 +380,7 @@ if (isHere('dsh')) {
     'how is it': [{ call: { name: 'get_goal', input: {} } }, { say: 'd' }],
   });
   after(() => server.close());
-  const world = await openWorld(dsh, server);
+  const world = await openWorld(dsh, server, work);
   const { adapter, start, environment } = world;
   const situations: Situations = { start: () => start('ask'), talk: { text: 'talk', says }, act: 'act', hang: 'hang', ask: { text: 'ask', answer: { kind: 'choice', choiceId: 'allow-once' } }, unknownTool: { text: 'unknown', name: 'teleport' } };
   adapterSuite('the real DSH', () => adapter, situations);
@@ -478,7 +425,7 @@ if (isHere('dsh')) {
   test('the real DSH: a chat begun as free in its own program keeps to the permission it has here', async (t) => {
     const model = await modelServer({ ...common, run: [shell('bash', `echo x > '${file}'`), { say: 'd' }] });
     t.after(() => model.close());
-    const { adapter, start, environment } = await openWorld(dsh, model);
+    const { adapter, start, environment } = await openWorld(dsh, model, work);
     rmSync(file, { force: true });
     const patch = path.join(newFolder(), 'model.patch.yml');
     writeFileSync(patch, JSON.stringify([{ id: 'agent-default-model', config: { provider: 'house', model: 'small' } }]));

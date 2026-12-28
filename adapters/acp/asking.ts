@@ -32,7 +32,8 @@ export interface Asking {
   hear(update: Fields): Fields | null;
   /** Asks again for what this choice allowed. */
   forget(choiceId: string): void;
-  withdraw(): void;
+  /** `about`: only the one about this call, or with this id of the form. */
+  withdraw(about?: string): void;
   readonly isOpen: boolean;
 }
 
@@ -210,7 +211,7 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
       return act === null ? null : { ...update, toolCallId: act };
     },
     forget: (choiceId) => void kept.delete(choiceId),
-    withdraw() { for (const ask of [...open.values()]) ask.finish(null); },
+    withdraw(about) { for (const ask of [...open.values()]) if (about === undefined || ask.callId === about || ask.elicitation === about) ask.finish(null); },
     get isOpen() { return open.size > 0; },
   };
 }

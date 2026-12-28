@@ -736,6 +736,7 @@
     "hooksOff": "Cài đặt Claude của bạn tắt mọi hook (\"disableAllHooks\"). Không có chúng, chat không biết điều gì xảy ra trong terminal.",
     "endedEarly": "Claude đã kết thúc trong terminal trước khi sẵn sàng.",
     "tooOld": "Bản Claude này quá cũ để dùng chung terminal với chat. Hãy cập nhật.",
+    "programTooOld": "Bản {label} này quá cũ để dùng chung terminal với chat. Hãy cập nhật.",
     "didNotStop": "Claude không dừng trong terminal của nó. Hãy dừng ở đó hoặc đóng terminal.",
     "atWorkThere": "Claude đang làm việc trong terminal của nó",
     "stopThere": "Hãy dừng trong terminal: /tasks hiện nó ở đó.",

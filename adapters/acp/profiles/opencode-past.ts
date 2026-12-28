@@ -1,7 +1,8 @@
 import path from 'node:path';
 
-import type { SessionUpdate } from '@agentclientprotocol/sdk';
+import type { SessionUpdate, ToolCallContent, ToolKind } from '@agentclientprotocol/sdk';
 
+import type { Outgoing } from '../../../protocol/commands.ts';
 import { inline } from '../../pictures.ts';
 import type { Happening, Used } from '../events.ts';
 import { fieldsOf, trouble, type Ask, type Fields } from '../profile.ts';
@@ -11,13 +12,13 @@ import { fieldsOf, trouble, type Ask, type Fields } from '../profile.ts';
  * all once the folder of the chat is gone.
  */
 
-const kinds: Record<string, string> = {
+export const kinds: Record<string, ToolKind> = {
   write: 'edit', edit: 'edit', patch: 'edit', read: 'read', grep: 'search', glob: 'search', websearch: 'search', shell: 'execute', webfetch: 'fetch', subagent: 'think',
 };
 /** Notes of the program to the model, or of what the person set. */
 const silent = new Set(['agent-switched', 'model-switched', 'location-switched', 'synthetic', 'system', 'skill']);
 
-const listOf = (value: unknown): Fields[] => (Array.isArray(value) ? value.map(fieldsOf) : []);
+export const listOf = (value: unknown): Fields[] => (Array.isArray(value) ? value.map(fieldsOf) : []);
 
 /** What stood there before and after, as far as the difference shows it. */
 function sidesOf(patch: string): { oldText: string; newText: string } {
@@ -26,7 +27,13 @@ function sidesOf(patch: string): { oldText: string; newText: string } {
   return { oldText: side('-'), newText: side('+') };
 }
 
-function* callOf(part: Fields, folder: string): Generator<object> {
+export function diffsIn(metadata: unknown, folder: string): ToolCallContent[] {
+  return listOf(fieldsOf(metadata).files).flatMap((file) =>
+    typeof file.patch === 'string' && file.patch.includes('\n@@') ? [{ type: 'diff' as const, path: path.resolve(folder, String(file.file)), ...sidesOf(file.patch) }] : []);
+}
+
+/** The call, and how it ended if it has. */
+export function* callOf(part: Fields, folder: string): Generator<object> {
   const state = fieldsOf(part.state);
   const input = fieldsOf(state.input);
   const place = typeof input.path === 'string' ? [{ path: path.resolve(folder, input.path) }] : [];
@@ -34,16 +41,14 @@ function* callOf(part: Fields, folder: string): Generator<object> {
   yield { sessionUpdate: 'tool_call', toolCallId, name, title: name, kind: kinds[String(name)] ?? 'other', status: 'in_progress', locations: place, rawInput: input };
   if (state.status !== 'completed' && state.status !== 'error') return;
   const said = state.status === 'error' ? [{ type: 'text', text: String(fieldsOf(state.error).message ?? '') }] : listOf(state.content);
-  const diffs = listOf(fieldsOf(state.metadata).files).flatMap((file) =>
-    typeof file.patch === 'string' && file.patch.includes('\n@@') ? [{ type: 'diff', path: path.resolve(folder, String(file.file)), ...sidesOf(file.patch) }] : []);
   yield {
     sessionUpdate: 'tool_call_update', toolCallId, status: state.status === 'error' ? 'failed' : 'completed',
-    content: [...said.map((content) => ({ type: 'content', content })), ...diffs], rawOutput: { metadata: state.metadata },
+    content: [...said.map((content) => ({ type: 'content', content })), ...diffsIn(state.metadata, folder)], rawOutput: { metadata: state.metadata },
   };
 }
 
 /** It counts the cache beside the input, and what was thought beside the output. */
-function plus(before: Used | null, { tokens, model }: Fields): Used | null {
+export function plus(before: Used | null, { tokens, model }: Fields): Used | null {
   const [its, { id, providerID }] = [fieldsOf(tokens), fieldsOf(model)];
   if (!tokens) return before;
   const cache = fieldsOf(its.cache);
@@ -52,6 +57,12 @@ function plus(before: Used | null, { tokens, model }: Fields): Used | null {
     ...(id !== undefined && { model: [providerID, id].filter(Boolean).join('/') }), input: count(its.input, before?.input), output: count(its.output, before?.output) + count(its.reasoning),
     cacheRead: count(cache.read, before?.cacheRead), cacheWritten: count(cache.write, before?.cacheWritten),
   };
+}
+
+/** What a person has sent. A file that is no picture is named among the words. */
+export function personIn(id: string, { text, files }: Fields): Outgoing {
+  const sent = listOf(files).map(({ name, mime, data }) => (typeof data === 'string' && String(mime).startsWith('image/') ? inline(String(mime), data) : `[${name ?? mime ?? 'file'}]`));
+  return { id, text: [text, ...sent.filter((one) => typeof one === 'string')].filter(Boolean).join('\n'), files: sent.filter((one) => typeof one !== 'string') };
 }
 
 export async function* opencodePast(session: string, _environment: NodeJS.ProcessEnv, ask: Ask): AsyncGenerator<{ at: number; happening: Happening }> {
@@ -71,10 +82,7 @@ export async function* opencodePast(session: string, _environment: NodeJS.Proces
     const update = (one: object) => ({ at, happening: { type: 'update', update: one as SessionUpdate, at } as const });
     switch (message.type) {
       case 'user': {
-        // A file that is no picture is named among the words.
-        const sent = listOf(message.files).map(({ name, mime, data }) => (typeof data === 'string' && String(mime).startsWith('image/') ? inline(String(mime), data) : `[${name ?? mime ?? 'file'}]`));
-        const words = [message.text, ...sent.filter((one) => typeof one === 'string')].filter(Boolean);
-        const person = { id, text: words.join('\n'), files: sent.filter((one) => typeof one !== 'string') };
+        const person = personIn(id, message);
         yield { at, happening: isOpen ? { type: 'person', message: person } : { type: 'begin', person } };
         break;
       }

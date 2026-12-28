@@ -16,7 +16,7 @@ export function acpAdapter(profile: Profile, times: Times = usual): Adapter {
     find: (environment, isBrief) => findAcp(profile, abilities, environment, isBrief, (models) => told.leave(environment, models)),
     models: (environment) => told.take(environment) ?? modelsOf(profile, abilities, environment),
     commands: (environment, folder) => commandsOf(profile, abilities, environment, folder),
-    open: (start, tell) => openAcp(profile, abilities, start, tell, times),
+    open: (start, tell, beside) => (beside && profile.openShared ? profile.openShared(profile, start, tell, beside) : openAcp(profile, abilities, start, tell, times)),
     ...(profile.files ?? (profile.outside && {
       outsideChats: (since: number, environment: NodeJS.ProcessEnv) => outsideOf(profile, abilities, since, environment),
       openOutside: openOf(profile),

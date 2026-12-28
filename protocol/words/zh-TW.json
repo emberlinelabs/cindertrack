@@ -736,6 +736,7 @@
     "hooksOff": "你的 Claude 設定關閉了所有 hook（「disableAllHooks」）。沒有它們，對話無法得知終端機中發生了什麼。",
     "endedEarly": "Claude 在準備好之前就在終端機中結束了。",
     "tooOld": "這個 Claude 版本太舊，無法與對話共用終端機。請更新它。",
+    "programTooOld": "這個 {label} 版本太舊，無法與對話共用終端機。請更新它。",
     "didNotStop": "Claude 沒有在終端機中停止。請在那裡停止它，或關閉終端機。",
     "atWorkThere": "Claude 正在它的終端機中工作",
     "stopThere": "請在終端機中停止它：/tasks 會在那裡顯示它。",

@@ -45,15 +45,16 @@ The computer has to stay on. CinderTrack keeps it awake while agents work, but a
 
 ## The agent's own terminal beside its chat
 
-Claude Code and Codex can run in a terminal beside their chat, on the same conversation. In the menu of the chat, choose **More…** and **Open the agent's terminal**. What you type there stands in the chat, and what you send in the chat stands there. A question can be answered on either side, and closes on the other. Close the terminal whenever you like: the chat goes on.
+Claude Code, Codex and OpenCode can run in a terminal beside their chat, on the same conversation. In the menu of the chat, choose **More…** and **Open the agent's terminal**. What you type there stands in the chat, and what you send in the chat stands there. A question can be answered on either side, and closes on the other. Close the terminal whenever you like: the chat goes on.
 
 - It opens, and closes, once the turn that runs is over. It stays when you close the browser, and when CinderTrack starts anew.
 - Model, effort and permission hold on both sides. For Claude, another model, effort or permission chosen in the chat begins its program anew, with what stands in its box.
 - What Claude's program shows only itself, such as `/config` or a sign-in, you answer there; the chat says so.
 - What a subagent of Claude asks stands in the chat alone. Work that Claude does behind its turn is stopped in the terminal, with `/tasks`.
 - If you go back to an earlier message in Claude's terminal, the chat still shows what stood after it.
+- Model, effort or mode chosen in OpenCode's terminal reach the chat with the next message you write there.
 - With `/resume` or `/new` the terminal goes to another conversation. The chat says so and does not follow. After `/clear` in Claude it does.
-- Not for a subagent, a chat behind a fence, a chat paid for by key, and not on Windows. OpenCode and Pi open a copy of the chat instead.
+- Not for a subagent, a chat behind a fence, a chat paid for by key, and not on Windows. Pi and OMP open a copy of the chat instead, other agents nothing.
 
 ## What a project brings along
 

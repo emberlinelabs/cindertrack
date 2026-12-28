@@ -736,6 +736,7 @@
     "hooksOff": "你的 Claude 设置关闭了所有钩子（“disableAllHooks”）。没有钩子，对话无法得知终端中发生了什么。",
     "endedEarly": "Claude 在准备好之前就在终端中结束了。",
     "tooOld": "此 Claude 版本太旧，无法与对话共用终端。请更新它。",
+    "programTooOld": "此 {label} 版本太旧，无法与对话共用终端。请更新它。",
     "didNotStop": "Claude 没有在终端中停止。请在那里停止它，或关闭终端。",
     "atWorkThere": "Claude 正在它的终端中工作",
     "stopThere": "请在终端中停止它：/tasks 会在那里显示它。",

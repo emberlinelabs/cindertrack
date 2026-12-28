@@ -2,7 +2,7 @@ import type { InitializeResponse, McpServer, PermissionOption, RequestPermission
 
 import type { AgentOptions, Permission, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
-import type { Abilities, About, Adapter, ModelChoice, OutsideChat, PlanSaid } from '../contract.ts';
+import type { Abilities, About, Adapter, Beside, LiveAgent, ModelChoice, OutsideChat, PlanSaid } from '../contract.ts';
 import type { OwnData } from '../fence.ts';
 import type { Happening, Used } from './events.ts';
 
@@ -73,6 +73,8 @@ export interface Profile extends Omit<About, 'install'> {
   modesComeLate?: true;
   /** Tool servers of the person that the agent does not load by itself here. `leftOut`: those that cannot start. */
   ownServers?(context: StartContext): { servers: McpServer[]; leftOut: string[] };
+  /** With `abilities.sharesTerminal`: opens the chat with the agent's own program beside it, where the protocol has no way for that. */
+  openShared?(profile: Profile, start: StartInput, tell: (event: AgentEvent) => void, beside: Beside): Promise<LiveAgent>;
   start?(context: StartContext): { words?: string[]; environment?: Record<string, string | undefined> };
   /** `start` and `ownServers` heed `isBare`. Left out: this agent takes all that a folder brings, and is not started where nobody has agreed to that. */
   canBeBare?: true;

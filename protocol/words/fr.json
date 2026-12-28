@@ -736,6 +736,7 @@
     "hooksOff": "Vos réglages de Claude désactivent tous les hooks (« disableAllHooks »). Sans eux, la discussion n’entend pas ce qui se passe dans son terminal.",
     "endedEarly": "Claude s’est arrêté dans son terminal avant d’être prêt.",
     "tooOld": "Ce Claude est trop ancien pour partager son terminal avec une discussion. Mettez-le à jour.",
+    "programTooOld": "Ce {label} est trop ancien pour partager son terminal avec une discussion. Mettez-le à jour.",
     "didNotStop": "Claude ne s’est pas arrêté dans son terminal. Arrêtez-le là-bas ou fermez le terminal.",
     "atWorkThere": "Claude travaille dans son terminal",
     "stopThere": "Arrêtez-le dans le terminal : /tasks l’y affiche.",

@@ -736,6 +736,7 @@
     "hooksOff": "Your settings of Claude switch all hooks off (\"disableAllHooks\"). Without them the chat cannot hear what happens in its terminal.",
     "endedEarly": "Claude ended in its terminal before it was ready.",
     "tooOld": "This Claude is too old to share its terminal with a chat. Update it.",
+    "programTooOld": "This {label} is too old to share its terminal with a chat. Update it.",
     "didNotStop": "Claude did not stop in its terminal. Stop it there, or close the terminal.",
     "atWorkThere": "Claude is at work in its terminal",
     "stopThere": "Stop it in the terminal: /tasks shows it there.",

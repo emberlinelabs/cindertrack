@@ -736,6 +736,7 @@
     "hooksOff": "Pengaturan Claude milikmu mematikan semua hook (\"disableAllHooks\"). Tanpa itu chat tidak bisa mendengar yang terjadi di terminalnya.",
     "endedEarly": "Claude berakhir di terminalnya sebelum siap.",
     "tooOld": "Claude ini terlalu lama untuk berbagi terminal dengan chat. Perbarui dulu.",
+    "programTooOld": "{label} ini terlalu lama untuk berbagi terminal dengan chat. Perbarui dulu.",
     "didNotStop": "Claude tidak berhenti di terminalnya. Hentikan di sana atau tutup terminalnya.",
     "atWorkThere": "Claude sedang bekerja di terminalnya",
     "stopThere": "Hentikan di terminal: /tasks menampilkannya di sana.",

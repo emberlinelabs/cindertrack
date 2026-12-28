@@ -736,6 +736,7 @@
     "hooksOff": "Vaše nastavení Claude vypíná všechny hooky („disableAllHooks“). Bez nich chat neslyší, co se v jeho terminálu děje.",
     "endedEarly": "Claude ve svém terminálu skončil dřív, než byl připravený.",
     "tooOld": "Tento Claude je příliš starý na to, aby sdílel terminál s chatem. Aktualizujte ho.",
+    "programTooOld": "Tento {label} je příliš starý na to, aby sdílel terminál s chatem. Aktualizujte ho.",
     "didNotStop": "Claude se ve svém terminálu nezastavil. Zastavte ho tam, nebo terminál zavřete.",
     "atWorkThere": "Claude pracuje ve svém terminálu",
     "stopThere": "Zastavte to v terminálu: ukáže to tam /tasks.",

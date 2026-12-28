@@ -51,6 +51,7 @@ export const opencode: Profile = {
   abilities: {
     steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: true,
     permissions: ['ask', 'edits', 'free', 'read', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'can-switch-off', skills: 'as-text', tools: 'mcp', fence: 'ours', beginsAs: true, copyInTerminal: 'opencode --session {session} --fork',
+    ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },
   signIn: 'opencode auth login',
   // Without `--standalone` this would start a service of its own that stays.
@@ -80,6 +81,7 @@ export const opencode: Profile = {
     const config = configFor(environment.OPENCODE_CONFIG_CONTENT, start, texts, own);
     return { environment: { OPENCODE_CONFIG_CONTENT: config, ...(isBare && { OPENCODE_DISABLE_PROJECT_CONFIG: '1' }) } };
   },
+  openShared: async (...given) => (await import('./opencode-shared.ts')).openShared(...given),
   capabilities: { _meta: { 'opencode/child-session-updates': true } },
   steer: 'request',
   fold: '/compact',

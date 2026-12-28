@@ -736,6 +736,7 @@
     "hooksOff": "Le tue impostazioni di Claude disattivano tutti gli hook (\"disableAllHooks\"). Senza, la chat non sente ciò che accade nel suo terminale.",
     "endedEarly": "Claude si è chiuso nel suo terminale prima di essere pronto.",
     "tooOld": "Questo Claude è troppo vecchio per condividere il terminale con una chat. Aggiornalo.",
+    "programTooOld": "Questo {label} è troppo vecchio per condividere il terminale con una chat. Aggiornalo.",
     "didNotStop": "Claude non si è fermato nel suo terminale. Fermalo lì o chiudi il terminale.",
     "atWorkThere": "Claude lavora nel suo terminale",
     "stopThere": "Fermalo nel terminale: /tasks lo mostra lì.",
