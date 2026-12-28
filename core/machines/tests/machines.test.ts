@@ -216,6 +216,24 @@ test('two pages look at one chat over there, and a question is answered from her
   for (const page of [one, two]) page.socket.close();
 });
 
+test('the terminal of an agent over there stands beside its chat here', { skip }, async () => {
+  const { WebSocket } = await import('ws');
+  const chatId = farId(machine, newId());
+  const page = ours.page(chatId);
+  await page.do({ type: 'chat-begin', chatId, projectId: project, adapter: 'scripted', options, message: message('hello'), ownFolder: false });
+  await until('its turn', () => page.chats.get(chatId)?.state === 'resting');
+  let listed: { chatId?: string; id: string }[] = [];
+  const list = new WebSocket(`${ours.address.replace('http', 'ws')}/live/shells?machine=${machine}`, { headers: { authorization: `Bearer ${ours.token}` } });
+  list.on('open', () => list.send(JSON.stringify({ type: 'join', after: null })));
+  list.on('message', (data) => { const word = JSON.parse(data.toString()); if (word.type === 'shells') listed = word.shells; });
+  await page.do({ type: 'terminal', chatId, on: true });
+  await until('it is on the list', () => listed.some((shell) => shell.chatId === chatId));
+  assert.ok((await ours.ask(`/api/shells?project=${project}`)).body.some((shell: { chatId?: string }) => shell.chatId === chatId));
+  await page.do({ type: 'terminal', chatId, on: false });
+  await until('it is gone', () => !listed.some((shell) => shell.chatId === chatId));
+  list.close();
+});
+
 test('a shell over there is a shell here', { skip }, async () => {
   const opened = await ours.ask('/api/shells', 'POST', { projectId: project });
   assert.equal(opened.status, 200, JSON.stringify(opened.body));

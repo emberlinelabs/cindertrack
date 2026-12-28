@@ -1,4 +1,4 @@
-import type { Options, Query, SDKMessage, SDKUserMessage, Settings } from '@anthropic-ai/claude-agent-sdk';
+import type { Query, SDKMessage, SDKUserMessage, Settings } from '@anthropic-ai/claude-agent-sdk';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -7,40 +7,29 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
-import type { AgentOptions, Outgoing, Permission, StartInput } from '../../protocol/commands.ts';
+import type { AgentOptions, Outgoing, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { bringsOf, leftOut, mayLoad, rowIds } from '../brings.ts';
-import { closedWords, wantsClosed } from '../closed.ts';
 import type { LiveAgent } from '../contract.ts';
 import { endWithAllBelow } from '../processes.ts';
 import { isOutOfReach } from '../reach.ts';
-import { actOf, isFields } from './acts.ts';
 import { createAsks, trouble } from './asks.ts';
 import { findTask } from './background.ts';
 import { findCut } from './cut.ts';
 import { seenInPieces } from '../../protocol/events.ts';
-import { addressOf, environmentFor, helperFor, paysWithKey, withoutKeys, withoutSignIn } from './environment.ts';
+import { addressOf, environmentFor, helperFor, paysWithKey, withoutSignIn } from './environment.ts';
 import { helperNamed, newCourse, type Heard } from './course.ts';
 import { read } from './events.ts';
-import { fenceWith, inFence, keysOf, mayWrite } from '../fence.ts';
+import { inFence, keysOf } from '../fence.ts';
 import { programOf } from './find.ts';
 import { bringsCommand, endLeftovers, folderOf, house, pluginOf } from './folder.ts';
 import { contentOf, createInbox, type Inbox } from './message.ts';
-import { claudePlaces, settingsOf } from './places.ts';
-import { changesNothing, helperTools } from './reading.ts';
+import { claudePlaces } from './places.ts';
+import { helperTools } from './reading.ts';
 import { library, sdk } from './sdk.ts';
+import { effortOf, fenceOf, gateOf, modes, permissionIn, settingsFor } from './settings.ts';
 import type { Trouble } from './turn.ts';
-
-const modes = {
-  ask: 'default', edits: 'acceptEdits', auto: 'auto', free: 'bypassPermissions', plan: 'plan',
-  // The rest of it is done by a hook, see `beforeTool`.
-  read: 'default',
-  // Its fence is switched on beside it, see `fenceOf`.
-  fenced: 'acceptEdits',
-} as const satisfies Record<Permission, string>;
-const efforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
-type Effort = (typeof efforts)[number];
 
 /** In the SDK, but missing from its type file. */
 type FullQuery = Query & {
@@ -58,35 +47,6 @@ interface Live {
   child: ChildProcess | undefined;
   /** Resolves once the last message of this process has been heard. */
   ended: Promise<void>;
-}
-
-/** What the project's own settings forbid, or want asked about: that holds also where nothing else of them does. */
-function limitsOf(folder: string): { deny: string[]; ask: string[] } {
-  const limits = { deny: [] as string[], ask: [] as string[] };
-  for (const file of settingsOf(folder)) {
-    try {
-      const { permissions } = JSON.parse(fs.readFileSync(file, 'utf8')) as { permissions?: Record<string, unknown> };
-      for (const how of ['deny', 'ask'] as const) if (Array.isArray(permissions?.[how])) limits[how].push(...permissions[how].filter((row) => typeof row === 'string'));
-    } catch {
-      // Not there, or not for Claude to read either.
-    }
-  }
-  return limits;
-}
-
-/** Claude leaves these out also where it searches a folder above, and in the commands for files it knows. It takes no exceptions, so only what is secret is named. */
-const secretsOf = (closed: StartInput['closed'] = []) => closed.flatMap(({ folder, secrets }) => secrets.flatMap((one) => [`Read(/${folder}/${one})`, `Edit(/${folder}/${one})`]));
-
-const outsideWords = 'This lies outside the fence of this chat, or is closed in it. Nothing was written. Do not work around it; what has to be done there, ask for.';
-
-/** Claude's own fence, around its commands: an edit is looked at in `beforeTool`. The network stays open. */
-function fenceOf(fence: StartInput['fence']): Options['sandbox'] {
-  const { write, closed, hidden, shown } = fenceWith({ fence }, { write: [], closed: [] });
-  return {
-    enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false,
-    network: { allowedDomains: ['*'], allowLocalBinding: true },
-    filesystem: { allowWrite: write, denyWrite: [...closed, ...hidden], denyRead: hidden, allowRead: [...shown, ...write] },
-  };
 }
 
 /** What `work` gives, unless Claude stays silent for `ms`. */
@@ -212,7 +172,6 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
     bareSaid ||= isBare;
     const nothing = path.join(folder, 'nothing');
     if (isBare) fs.mkdirSync(nothing, { recursive: true });
-    const limits: Partial<ReturnType<typeof limitsOf>> = isBare ? limitsOf(start.folder) : {};
     isInFence = options.permission === 'fenced';
     const asked = query({
       prompt: inbox,
@@ -248,13 +207,7 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
         plugins,
         settingsDelivery: 'argv',
         settings: {
-          fastMode: options.fast && !credits, autoContinueAtUsageLimit: false, idleCompaction: false, askUserQuestionTimeout: 'never',
-          // Told here, never in the person's own file.
-          ...(start.creditLines === false && { attribution: { commit: '', pr: '', sessionUrl: false } }),
-          ...(start.serversOff?.length && { deniedMcpServers: start.serversOff.map((serverName) => ({ serverName })) }),
-          permissions: { ...limits, deny: [...(limits.deny ?? []), ...secretsOf(isClosedTo)] },
-          // The folder stands here only to be seen in the list of processes, see `endLeftovers`.
-          env: { CLAUDE_CODE_TMPDIR: folder, ...withoutKeys(given), ...layers },
+          ...settingsFor(start, { options, isBare, isClosedTo, folder, given, more: layers }),
           // Here it is stronger than a key in the person's own settings, which would let another account pay.
           ...(credits && { apiKeyHelper: helperFor(credits.keyFile) }),
         },
@@ -373,8 +326,7 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
 
   /** The mode of planning ends with an agreed plan, and a rule of the organization can keep a mode away. */
   function seeMode(mode: string | undefined) {
-    if (!mode || mode === modes[options.permission]) return;
-    const permission = isInFence && mode === modes.fenced ? 'fenced' : Object.entries(modes).find(([, one]) => one === mode)?.[0] as Permission | undefined;
+    const permission = permissionIn(mode, options.permission, isInFence);
     if (!permission) return;
     options.permission = permission;
     pass({ type: 'options', permission });
@@ -417,19 +369,12 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
     if (size) hear({ type: 'window', size });
   }
 
+  const gate = gateOf(start, { options, isInFence: () => isInFence, isClosedTo });
   async function beforeTool(input: HookInput) {
     void seeWindow(input);
     if (input.hook_event_name !== 'PreToolUse') return {};
     const { tool_name, tool_input } = input as HookInput & { tool_name: string; tool_input: unknown };
-    const given = isFields(tool_input) ? tool_input : {};
-    const act = actOf(tool_name, given);
-    if (isInFence && act.kind === 'change' && !act.files.every((file) => mayWrite(fence!, path.resolve(start.folder, file.path)))) {
-      return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason: outsideWords } };
-    }
-    const isForUs = wantsClosed(isClosedTo, act, { folder: start.folder, home: start.environment.HOME ?? os.homedir(), permission: options.permission });
-    if (!isForUs && (options.permission !== 'read' || changesNothing(tool_name, given, start.folder))) return {};
-    const permissionDecisionReason = isForUs ? closedWords : 'This chat may only read. Nothing may be changed, and no command run that could change something.';
-    return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason } };
+    return gate(tool_name, tool_input) ?? {};
   }
 
   /** Claude takes up changed settings while it runs, also those that a pull has just brought. */
@@ -528,12 +473,6 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
   }
 
   // ---- Settings in a chat that is open
-
-  function effortOf(effort: string): Effort {
-    const known = efforts.find((one) => one === effort);
-    if (!known) throw trouble('wrong-option', `There is no effort "${effort}"`);
-    return known;
-  }
 
   /** One after the other, the model first, for it can switch the others. What took is remembered, so that a second try does only the rest. */
   async function change(wanted: Partial<AgentOptions>) {

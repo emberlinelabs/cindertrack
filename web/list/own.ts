@@ -9,7 +9,8 @@ import { here } from '../live/here.ts';
 import { isUnderWay } from '../crew/state.ts';
 import { stopHelpers } from '../crew/helpers.ts';
 import { facts, said, t } from '../words/words.ts';
-import { runQuick } from '../shells/quick.ts';
+import { besideChat, runQuick } from '../shells/quick.ts';
+import { go } from '../frame/place.ts';
 import { clockOf } from './times.ts';
 import { leaveUnseen } from './unseen.ts';
 import { dropOf, failed, tell } from './way-back.ts';
@@ -75,6 +76,11 @@ export async function copyIntoTerminal({ id: chatId, projectId }: ChatLine, line
   } catch (error) {
     tell(() => failed(error));
   }
+}
+
+/** Opens the agent's own program beside the chat, on this very conversation (`Abilities.sharesTerminal`), or closes it: the chat goes on either way. */
+export async function shareTerminal(chatId: string, on: boolean): Promise<void> {
+  if ((await tried({ type: 'terminal', chatId, on })) && on) go({ view: 'terminal', chatId, path: besideChat });
 }
 
 /** The id its agent knows the conversation by, to take it up in the agent's own program. */

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { AgentOptions } from '../../protocol/commands.ts';
+import type { StartInput } from '../../protocol/commands.ts';
 import { readLog } from '../../runner/log.ts';
 import type { Store } from '../store/open.ts';
 import { findRunners, forgetRunner, openRunner } from './runner-door.ts';
@@ -18,7 +18,7 @@ interface Parts {
   store: Store;
   runs: string;
   now(): number;
-  open(chatId: string, folder: string, options: AgentOptions, isOfOtherBuild: boolean): void;
+  open(chatId: string, folder: string, input: StartInput, isOfOtherBuild: boolean): void;
   /** The chat has a runner by the store, but there is no folder of it. */
   vanished(chatId: string, folder: string): void;
 }
@@ -39,7 +39,7 @@ export async function recover({ store, runs, now, open, vanished }: Parts): Prom
       found.push({ folder, what: 'removed' });
     } else if (chat && (isKnown(runner) || chat.runOver)) {
       // Known, or begun by a core that ended before it could write that down: then it was told nothing, and is as good as a new one.
-      open(chat.id, folder, input.options, isOfOtherBuild);
+      open(chat.id, folder, input, isOfOtherBuild);
       found.push({ folder, what: 'taken-up' });
     } else if (chat || store.deleted.has(input.chatId) || (isOld(folder) && isUnused(folder))) {
       await remove(folder);

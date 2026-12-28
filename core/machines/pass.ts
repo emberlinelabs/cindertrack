@@ -8,7 +8,7 @@ import type { FarMachine } from './machine.ts';
 
 /** Puts our ids into an answer that holds some. `any` because it is another computer's word: a shape that does not fit is a refusal. */
 type Mark = (machine: string, body: any) => unknown;
-const shell = (machine: string, one: any) => ({ ...one, id: farId(machine, one.id), projectId: one.projectId && farId(machine, one.projectId) });
+const shell = (machine: string, one: any) => ({ ...one, id: farId(machine, one.id), projectId: one.projectId && farId(machine, one.projectId), ...(one.chatId && { chatId: farId(machine, one.chatId) }) });
 const aside = (machine: string, one: any) => ({ ...one, id: farId(machine, one.id), projectId: farId(machine, one.projectId) });
 const ofChat = (machine: string, one: any) => (one ? { ...one, chatId: one.chatId && farId(machine, one.chatId) } : one);
 

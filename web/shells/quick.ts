@@ -41,6 +41,9 @@ const wanted = new Map<string, { command: SavedCommand; at: number }>();
 const soon = 10_000;
 const told = new EventTarget();
 
+/** In the place of the id of a shell: the one in which the agent of this chat runs too, also before it is there. */
+export const besideChat = 'chat';
+
 /** Opens the terminal of the chat, which runs it there: it knows how to ask first when a command is long. */
 export function runQuick({ chatId }: { projectId: string; chatId: string }, command: SavedCommand): void {
   wanted.set(chatId, { command, at: Date.now() });

@@ -13,7 +13,7 @@ import { useOpenIn } from '../frame/open-in.ts';
 import { addressOf, bothNow, go, openBeside, placeNow } from '../frame/place.ts';
 import { roomForTwo } from '../frame/width.ts';
 import { here } from '../live/here.ts';
-import { AgentsSchema, SettingsSchema } from '../../protocol/services.ts';
+import { AgentsSchema, SettingsSchema, type Agent } from '../../protocol/services.ts';
 import { useAnswer } from '../live/answers.ts';
 import { wayBeside } from '../live/machines.ts';
 import { isLoose } from '../live/loose.ts';
@@ -27,7 +27,7 @@ import { useTalkItems } from '../chat/talk-menu.ts';
 import { runQuick, sayQuick, useQuickCommands } from '../shells/quick.ts';
 import { facts, t } from '../words/words.ts';
 import { ringWhenDone, useWhenDone } from '../rings/when-done.ts';
-import { afresh, archive, branch, copyIntoTerminal, copySession, deleteForGood, foldEarly, helpersAtWork, lostWith, mute, nameAnew, pin, rename, restore, see, tieTo, unsee, sleep, stop } from './own.ts';
+import { afresh, archive, branch, copyIntoTerminal, copySession, deleteForGood, foldEarly, helpersAtWork, lostWith, mute, nameAnew, pin, rename, restore, see, shareTerminal, tieTo, unsee, sleep, stop } from './own.ts';
 import { Beside } from './beside.tsx';
 import { mark } from './marked.ts';
 import { openPage, pagesOf, type MenuPage } from './pages-of.ts';
@@ -164,7 +164,7 @@ function DeleteQuestion({ chat, onClose }: { chat: ChatLine; onClose: () => void
 const stopAll = (chatId: string) => stopHelpers(chatId).then(() => tell(() => t('crew.did.stopAll')), (error) => tell(() => failed(error)));
 
 /** What is done often, and one step further the rest: of a chat at rest nine stand in the first step, More and Delete among them (DESIGN.md). `inList`: the menu of its line, which is a link itself: the browser opens that elsewhere. */
-function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again }: ReturnType<typeof useWhenDone>, inList: boolean, canName: boolean, copies: string | undefined, openIn: MenuItem[]): { often: (MenuItem | 'line')[]; rest: MenuItem[] } {
+function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again }: ReturnType<typeof useWhenDone>, inList: boolean, canName: boolean, { copyInTerminal: copies, sharesTerminal }: Terminals, openIn: MenuItem[]): { often: (MenuItem | 'line')[]; rest: MenuItem[] } {
   const { id } = chat;
   // They hold while the line has the focus (`list.tsx`); under a finger there are none, and no second window either.
   const hasMouse = matchMedia('(hover: hover)').matches;
@@ -186,6 +186,8 @@ function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again 
   const isAsleep = chat.sleepsUntil !== null && chat.sleepsUntil > Date.now();
   const atWork = helpersAtWork(id).length;
   const place = placeNow();
+  // A subagent answers to its chat, and what is typed in a terminal stands behind no fence: of those there is only a copy.
+  const mayShare = sharesTerminal && !chat.helper && chat.options.permission !== 'fenced';
   const isOpen = bothNow()?.includes(id) || ('chatId' in place && place.chatId === id);
   return { often: [
     ...(isUnderWay(chat) || chat.state === 'working' || chat.state === 'asking' ? [{ label: t(chat.helper ? 'crew.stop' : 'keys.does.stop'), icon: Stop, onPress: () => void stop(id) }, 'line' as const] : []),
@@ -223,15 +225,16 @@ function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again 
     ...(chat.issue || isLoose(chat.projectId) ? [] : [{ label: t('change.issues.tie'), icon: CircleDot, onPress: () => onPage('issue') }]),
     ...link,
     { label: t('list.quiet.session'), icon: Fingerprint, onPress: () => copySession(id) },
-    ...(copies ? [{ label: t('list.quiet.terminal'), icon: SquareTerminal, onPress: () => copyIntoTerminal(chat, copies) }] : []),
+    ...(mayShare ? [{ label: t(chat.inTerminal ? 'list.quiet.shareClose' : 'list.quiet.shareOpen'), icon: SquareTerminal, onPress: () => shareTerminal(id, !chat.inTerminal) }] : copies ? [{ label: t('list.quiet.terminal'), icon: SquareTerminal, onPress: () => copyIntoTerminal(chat, copies) }] : []),
     ...(hadOwnFolder(chat, here().store.chat(chat.parentChatId ?? '')) ? [{ label: t('crew.folder.remove'), icon: FolderX, onPress: () => onPage('folder') }] : []),
   ] };
 }
 
 /** Stands last, whatever else there is. One that was put away has it among its few. */
 const lastOf = (chat: ChatLine, onPage: (page: MenuPage) => void): (MenuItem | 'line')[] => (chat.archivedAt === null ? ['line', { label: t('list.menu.delete'), icon: Trash2, danger: true, onPress: () => onPage('delete') }] : []);
-/** The line that opens the agent's own program on a copy of the chat, where it has such a thing. */
-const useCopies = (chat: ChatLine | null): string | undefined => useAnswer(AgentsSchema, chat && wayBeside(chat.id, '/api/agents')).value?.agents.find(({ id }) => id === chat!.adapter)?.abilities.copyInTerminal;
+/** How the agent's own program can go on with the chat in a terminal: with this one, or with a copy. */
+type Terminals = Pick<Agent['abilities'], 'copyInTerminal' | 'sharesTerminal'>;
+const useTerminals = (chat: ChatLine | null): Terminals => useAnswer(AgentsSchema, chat && wayBeside(chat.id, '/api/agents')).value?.agents.find(({ id }) => id === chat!.adapter)?.abilities ?? {};
 
 /** Whether its agent, or the one chosen for that, can give a chat a name. As long as nobody knows, yes: then the core says why not. */
 function useCanName(chat: ChatLine | null): boolean {
@@ -245,7 +248,7 @@ export function ChatMenuOf({ button, chat, page, onPage, first }: ChatMenuProps)
   const close = () => onPage(null);
   const whenDone = useWhenDone(chat.id);
   const openIn = useOpenIn({ projectId: chat.projectId, chatId: chat.id })('');
-  const { often, rest } = itemsOf(chat, onPage, whenDone, !first, useCanName(chat), useCopies(chat), openIn);
+  const { often, rest } = itemsOf(chat, onPage, whenDone, !first, useCanName(chat), useTerminals(chat), openIn);
   const more = [...(first?.rest ?? []), ...rest, ...(first?.last ?? [])];
   return (
     <>
@@ -282,7 +285,7 @@ export function useItemsOf(chatId: string): (MenuItem | 'line')[] {
   const { often: first, rest: near, last } = useTalkItems(chatId);
   const whenDone = useWhenDone(chatId);
   const canName = useCanName(chat);
-  const copies = useCopies(chat);
+  const copies = useTerminals(chat);
   const openIn = useOpenIn({ projectId: chat?.projectId ?? '', chatId })('');
   if (!chat) return [];
   const onPage = (page: MenuPage) => openPage(chatId, page);

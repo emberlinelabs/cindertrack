@@ -124,6 +124,7 @@
     "forgotten": "Agent 無法接續這段對話。它會重新開始，並得知上面說過的內容。",
     "noAnswer": "Agent 沒有接受這個回答。問題重新等待回答。",
     "openElsewhere": "這個對話正在電腦上 Agent 自己的程式中開著。請先在那裡關閉，再回到這裡繼續。",
+    "terminalClosed": "這個對話的終端機已關閉。{why}",
     "filesBack": "已還原到那則訊息之前：{files}。",
     "onlyFilesBack": "只有檔案回到了你的訊息「{text}」之前：{files}。對話保持不變。",
     "filesAgain": "已復原成返回之前的樣子：{files}。",

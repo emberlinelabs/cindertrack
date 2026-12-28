@@ -42,6 +42,12 @@ export interface Terminals {
   send(chatId: string, message: Outgoing): Promise<void>;
   stop(chatId: string): Promise<void>;
 }
+/** The agent's own program beside a chat (`terminals/shared.ts`). */
+export interface BesideChats {
+  /** Refuses where that cannot be. */
+  open(chatId: string): Promise<void>;
+  close(chatId: string): void;
+}
 
 /** The goal a message asks for. */
 export function goalIn({ text, files }: Pick<Outgoing, 'text' | 'files'>): { title: string; wish: string } {
@@ -61,6 +67,7 @@ export interface ActPorts {
   abilitiesOf(adapter: string): Promise<Abilities>;
   labelOf(adapter: string): Promise<string>;
   terminals: Terminals;
+  shared: BesideChats;
   onGoal(action: GoalAction, by: string): Promise<void>;
   /** The person wrote in the chat itself. Called within the transaction that takes the message. */
   onWritten(chatId: string): void;
@@ -105,7 +112,7 @@ const isSurface = (action: Action): action is SurfaceAction => action.type.start
  * Everything a person can do. It comes back once it is on disk, and never waits for an agent, but where only the agent can say if it could be
  * done. The same action a second time, after a line broke, does nothing more and is no error.
  */
-export function actOn({ store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, onGoal, onWritten, onGoals, undoRule, answerOwn, onSurface, makeFolder, findFolder, newFolders, turnFiles, takeOver, bring, remove, news }: ActPorts) {
+export function actOn({ store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten, onGoals, undoRule, answerOwn, onSurface, makeFolder, findFolder, newFolders, turnFiles, takeOver, bring, remove, news }: ActPorts) {
   const { queue, questions } = chats;
   const move = movingOn({ store, chats });
   const wayAgain = wayAgainOn({ store, chats, turnFiles, now });
@@ -483,6 +490,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
           store.settings.set(chatId, muted, action.muted || null);
           store.chats.tellAgain(chatId);
         });
+      case 'terminal':
+        return action.on ? shared.open(chatId) : shared.close(chatId);
       case 'branch':
         return store.deleted.has(action.newChatId) ? undefined : branch(action, chat);
       case 'delete':

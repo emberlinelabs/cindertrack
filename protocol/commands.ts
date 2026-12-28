@@ -114,6 +114,8 @@ export const StartInputSchema = z.object({
    * `budget`: so many US dollars, and the agent ends its turn after the step that reaches them, also while no core is there.
    */
   credits: z.object({ keyFile: z.string(), budget: z.number().positive() }).optional(),
+  /** The agent's own program runs in a terminal beside the chat, on this very conversation (`Abilities.sharesTerminal`). */
+  inTerminal: z.literal(true).optional(),
   /** Tokens a goal may still use, for agents that can hold themselves to it (`LiveAgent.cap`). */
   tokenCap: z.number().int().positive().nullable().optional(),
   /** An agent the person named by a command line; then `adapter` is `acp:<name>`. */

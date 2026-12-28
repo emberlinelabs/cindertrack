@@ -124,6 +124,7 @@
     "forgotten": "Agent không nối tiếp được cuộc trò chuyện này. Agent bắt đầu lại và được kể những gì đã nói ở trên.",
     "noAnswer": "Agent không nhận câu trả lời này. Câu hỏi lại đang mở.",
     "openElsewhere": "chat này đang mở trong chương trình của agent trên máy. Hãy đóng ở đó rồi tiếp tục ở đây.",
+    "terminalClosed": "Terminal của chat này đã đóng. {why}",
     "filesBack": "Đã đưa về như trước tin nhắn đó: {files}.",
     "onlyFilesBack": "Chỉ trả file về như trước tin nhắn “{text}” của bạn: {files}. Cuộc trò chuyện giữ nguyên.",
     "filesAgain": "Đã lấy lại như trước khi quay về: {files}.",

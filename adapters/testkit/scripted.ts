@@ -7,7 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { Outgoing, RunnerCommand, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
-import type { Adapter, LiveAgent, OneQuestion } from '../contract.ts';
+import type { Adapter, Beside, LiveAgent, OneQuestion } from '../contract.ts';
 import { behind, inFence, withFence } from '../fence.ts';
 import { endWithAllBelow } from '../processes.ts';
 
@@ -61,7 +61,7 @@ export function scriptedAdapter(script: Script = {}): Adapter {
     abilities: {
       steer: true, now: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true,
       permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'ours'), fence: 'ours', asks: ['permission', 'question', 'plan'],
-      ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, suggests: true, copyInTerminal: 'echo a copy of {session}',
+      ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, suggests: true, copyInTerminal: 'echo a copy of {session}', sharesTerminal: true,
     },
     find: async () => ({ installed: true, version: '1', path: null, signedIn: true, toDo: null }),
     models: async () => [
@@ -78,16 +78,33 @@ export function scriptedAdapter(script: Script = {}): Adapter {
 export const scripted: Adapter = {
   ...scriptedAdapter(),
   answerOnce: ({ CINDERTRACK_TEST_SCRIPT: file }, question, stop) => answerOnce(file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, question, stop),
-  open: (start, tell) => {
+  open: (start, tell, beside) => {
     const file = start.environment.CINDERTRACK_TEST_SCRIPT;
     // It calls no tool by itself: a test does it in its place, over the way it was given.
     if (file && start.tools && start.scratch) {
       fs.mkdirSync(start.scratch, { recursive: true });
       fs.writeFileSync(path.join(start.scratch, 'tools.json'), JSON.stringify(start.tools), { mode: 0o600 });
     }
-    return openScripted(file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, start, tell);
+    return openScripted(file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, start, tell).then((live) => (beside ? besideCat(live, start, beside) : live));
   },
 };
+
+/** In the terminal its own program is `cat`: what the chat is told stands there too, and ⌃D ends it. */
+function besideCat(live: LiveAgent, start: StartInput, beside: Beside): LiveAgent {
+  void beside.show({ program: '/bin/sh', words: ['-c', 'echo ready; exec cat'], environment: start.environment }).catch(() => {});
+  return {
+    ...live,
+    async send(message) {
+      // It may not have begun yet, or never could.
+      for (let tries = 0; tries < 100 && !(await beside.press(`${message.text}\r`)); tries++) await pause(20);
+      await live.send(message);
+    },
+    async close() {
+      await live.close();
+      await beside.end();
+    },
+  };
+}
 
 /** Under `once` a script has what is answered beside the chats: its words, after a step `go` before them. Without it there is no answer. */
 async function answerOnce(script: Script, { model, text }: OneQuestion, stop: AbortSignal): Promise<string> {

@@ -124,6 +124,7 @@
     "forgotten": "Agen tidak bisa melanjutkan percakapan ini. Ia mulai dari awal dan diberi tahu isi percakapan di atas.",
     "noAnswer": "Agen tidak menerima jawaban ini. Pertanyaannya terbuka lagi.",
     "openElsewhere": "chat ini sedang terbuka di program aslinya di komputer. Tutup dulu di sana, lalu lanjutkan di sini.",
+    "terminalClosed": "Terminal chat ini ditutup. {why}",
     "filesBack": "Dikembalikan ke keadaan sebelum pesan itu: {files}.",
     "onlyFilesBack": "Hanya file yang kembali, ke keadaan sebelum pesan Anda “{text}”: {files}. Percakapan tetap.",
     "filesAgain": "Dipulihkan seperti sebelum kembali: {files}.",

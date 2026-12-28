@@ -51,6 +51,19 @@ function profilesFor(closed: NonNullable<StartInput['closed']>, writable: string
   };
 }
 
+/** What these settings of a thread are called here. They may be those of the person, who has chosen something of their own in Codex's program: then the one that comes nearest. */
+export function permissionIn({ approvalPolicy, approvalsReviewer, sandboxPolicy: { type }, activePermissionProfile: profile, collaborationMode }: {
+  approvalPolicy?: unknown; approvalsReviewer?: string | null; sandboxPolicy: { type: string }; activePermissionProfile?: { id: string } | null; collaborationMode?: { mode: string } | null;
+}): Permission {
+  if (collaborationMode?.mode === 'plan') return 'plan';
+  if (profile?.id === fenced) return 'fenced';
+  if (type === 'dangerFullAccess') return 'free';
+  if (approvalsReviewer === 'auto_review') return 'auto';
+  // By the name first: of a sandbox with one the plain type says little.
+  if (profile?.id === works || (profile?.id !== reads && type === 'workspaceWrite')) return 'edits';
+  return approvalPolicy === 'on-request' ? 'ask' : 'read';
+}
+
 /** For `thread/start`, `thread/resume` and `thread/fork`. */
 export function threadParams({ folder, moreFolders, options, helpers, layers, tools, serversOff = [], closed = [], fence, as }: StartInput, projects?: object) {
   const { sandbox, ...approval } = freedoms[options.permission];

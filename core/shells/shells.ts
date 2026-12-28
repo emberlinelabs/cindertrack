@@ -216,6 +216,19 @@ export function createShells(parts: {
     /** A terminal for the agent of a chat. */
     openAgent: ({ projectId, folder: where, name, run }: { projectId: string | null; folder: string; name: string; run: Run }): Promise<ShellLine> =>
       ask({ do: 'open', projectId, folder: where, byAgent: false, name: plain(name, longestName) || undefined, run }),
+    /** The terminal beside a chat: the one it has had, if that is still there, or a new one. */
+    async openBeside({ chatId, projectId, folder: where, name, run }: { chatId: string; projectId: string; folder: string; name: string; run: Run }): Promise<ShellLine> {
+      const before = (await list()).find((shell) => shell.chatId === chatId)?.id;
+      const opened = await ask<ShellLine>({ do: 'open', projectId, folder: where, byAgent: false, name: plain(name, longestName) || undefined, run, chatId, in: before });
+      if (opened.chatId === chatId) return opened;
+      await ask({ do: 'close', id: opened.id, force: true });
+      throw oldShells();
+    },
+    /** Keys for the program in the terminal beside a chat. */
+    press: (id: string, keys: string): Promise<void> => ask({ do: 'press', id, keys }),
+    holdKeys: (id: string, how: 'back' | 'aside' | 'go'): Promise<void> => ask({ do: 'hold', id, how }),
+    /** Ends it, and leaves its terminal. */
+    end: (id: string): Promise<void> => ask({ do: 'end', id }),
     async name(id: string, name: string): Promise<void> {
       const said = plain(name, longestName);
       if (!said) throw new Refusal(400, 'no-name', 'A shell needs a name.');
@@ -231,7 +244,7 @@ export function createShells(parts: {
       if (!isOneLine(line)) throw badLine();
       const { projectId, folder: where } = (await list()).find((shell) => shell.id === id) ?? refuseShell();
       if (projectId !== null) insistLine?.(projectId, where, line);
-      if ((await ask({ do: 'type', id, line })) !== true) throw new Refusal(409, 'old-shells', 'The process that keeps the shells is of an earlier CinderTrack and cannot do this. Open another shell.');
+      if ((await ask({ do: 'type', id, line })) !== true) throw oldShells();
     },
     /** The last output as plain text, for an agent. Refused while the person has not switched it on, but for one an agent has opened; it is data, not instructions. */
     async textForAgent(id: string, isAgents = false): Promise<string> {
@@ -266,6 +279,7 @@ function refusalOf({ code, text }: Fault): Refusal {
 }
 
 const badLine = () => new Refusal(400, 'bad-line', 'What is typed for you has to be one line, without hidden characters.');
+const oldShells = () => new Refusal(409, 'old-shells', 'The process that keeps the shells is of an earlier CinderTrack and cannot do this. Open another shell.');
 const refuseShell = (): never => { throw noShell(); };
 const noShell = () => refusalOf({ code: 'no-shell', text: 'There is no such shell.' });
 

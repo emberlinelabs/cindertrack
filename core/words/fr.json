@@ -125,6 +125,7 @@
     "forgotten": "L’agent ne peut pas reprendre cette conversation. Il repart de zéro et reçoit un rappel de ce qui a été dit plus haut.",
     "noAnswer": "L’agent n’a pas accepté cette réponse. La question est de nouveau ouverte.",
     "openElsewhere": "cette discussion est ouverte dans son propre programme sur l’ordinateur. Fermez-la là-bas, puis continuez ici.",
+    "terminalClosed": "Le terminal de cette discussion a été fermé. {why}",
     "filesBack": "Remis dans l’état d’avant ce message : {files}.",
     "onlyFilesBack": "Seuls les fichiers sont revenus, à leur état d’avant votre message « {text} » : {files}. La discussion reste.",
     "filesAgain": "Rétablis comme avant le retour en arrière : {files}.",

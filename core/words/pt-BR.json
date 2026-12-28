@@ -125,6 +125,7 @@
     "forgotten": "O agente não consegue retomar esta conversa. Ele começa do zero e recebe o que foi dito acima.",
     "noAnswer": "O agente não aceitou esta resposta. A pergunta está aberta de novo.",
     "openElsewhere": "este chat está aberto no programa do próprio agente no computador. Feche por lá e continue aqui.",
+    "terminalClosed": "O terminal deste chat foi fechado. {why}",
     "filesBack": "Voltaram a ser como antes daquela mensagem: {files}.",
     "onlyFilesBack": "Só os arquivos voltaram, para antes da sua mensagem “{text}”: {files}. A conversa fica.",
     "filesAgain": "Recuperados como estavam antes de voltar: {files}.",

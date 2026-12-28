@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- Open the agent's own terminal beside a chat with Claude or Codex, on the same conversation: type there or here, answer a question on either side, and close it whenever you like. It takes the place of the copy; other agents still open one.
 - Press an HTML file in a chat and it opens as a page in the browser of the app. In the settings you can choose the browser of your computer instead, and the menu of the browser opens the file there once.
 
 ## 0.1.1 (2026-12-28)

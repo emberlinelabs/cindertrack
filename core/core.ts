@@ -102,6 +102,7 @@ import { createStats } from './stats/stats.ts';
 import { leftFolder, type Chat } from './store/chats.ts';
 import { openStore } from './store/open.ts';
 import { createSurfaces } from './surfaces/surfaces.ts';
+import { sharedOn } from './terminals/shared.ts';
 import { terminalsOn } from './terminals/terminals.ts';
 import { trustOn } from './trust.ts';
 import { languageIn, wordsIn, type Say } from './words/words.ts';
@@ -282,6 +283,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   };
   const starts = { store, files, grounds, environment, closed, roleOf, ownAgent: services.agents.ownOf, ownCard: services.agents.cardOf, argsOf: environments.argsOf, agreed: trust.forAgent, startsWith: startsWith({ store, settings, desk, shelf, wantsLook: (folder) => launchesIn(folder).looks }), commands: commandsIn(home), fence };
   const callTool: ChatsPorts['callTool'] = async (chatId, name, input, gone, isAgain) => {
+    if (shared.isFor(name)) return shared.call(chatId, name, input, gone, isAgain);
     const answer = await desk.call(chatId, name, input, gone, isAgain);
     if (!answer && isAgain) return null;
     if (!answer) return { ok: false, text: `This chat has no tool "${name}" any more. Go on without it.` };
@@ -295,9 +297,10 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     return retry(`What the agent of chat ${chatId} told could not be noted for its goal.`, () => goals.heard(chatId, event), (error) => { if (isUnwritten(error)) return true; throw error; }).then(() => {});
   }
   const credits = createCredits({ store, home, adapterOf: services.agents.adapterFor, environment, language, now, news: services.news, chats: () => chats });
+  const shared = sharedOn({ store, abilitiesOf, labelOf, mayOpen: guest?.terminal !== false, isByKey: credits.payer.isOn, say: (...given) => chats.say(...given) });
   const chats = createChats({
     ...starts, language, now, clock, abilitiesOf, timing, heard, callTool, pictures, judge, turnFiles, isOpenElsewhere: outside.isOpenElsewhere, bring: outside.bring, lookThere: outside.lookThere, ready: (chatId) => newFolders.ready(chatId), staysAwake: () => isReal && mayStayAwake(store.settings),
-    runs: path.join(home, 'run'), credits: credits.payer, onGiven: (...given) => goals.written(...given),
+    runs: path.join(home, 'run'), credits: credits.payer, terminal: shared, onGiven: (...given) => goals.written(...given),
     // A goal whose words nobody got is none.
     onTakenBack: (messageId) => { if (store.goals.get(messageId)?.endedAt === null) goals.drop(messageId); },
   });
@@ -434,7 +437,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     return its !== undefined;
   };
   const act = actOn({
-    store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, onGoal, onWritten: goals.written, onGoals: ({ goals: all }) => landings.pressAll(all), undoRule: rules.undo, answerOwn, onSurface: surfaces.act, makeFolder: worktreeFor, findFolder: worktreeAt, newFolders, turnFiles, takeOver: outside.takeOver, bring, remove: deleting.delete, news: services.news,
+    store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten: goals.written, onGoals: ({ goals: all }) => landings.pressAll(all), undoRule: rules.undo, answerOwn, onSurface: surfaces.act, makeFolder: worktreeFor, findFolder: worktreeAt, newFolders, turnFiles, takeOver: outside.takeOver, bring, remove: deleting.delete, news: services.news,
   });
   const rounds = createRounds({
     store, settings, goals, chats, clock, moment, environment, language, mayOpen: grounds.has, isTight: room.isTight, ...roundPorts,
@@ -549,7 +552,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   recovered.catch((error) => console.error('What the last core left could not be taken up:', error)).finally(() => closing ?? (void goals.begin().catch((error) => console.error('What the tests of goals hold could not be looked at:', error)), landings.begin(), surfaces.begin(), rounds.begin(), pulls.begin(), left.begin(), earlyFold.begin(), void tidy.look(), programs.start(), outsideWords.begin(), renewSearch(store, () => closing !== null).catch((error) => console.error('The search could not be renewed:', error))));
 
   return {
-    store, settings, goals, files, rules, trust, asides, desk, askOnce, surfaces, services, environments, rounds, stats, crew, terminals, outside, bring, turnFiles, issues, names, programs, recovered,
+    store, settings, goals, files, rules, trust, asides, desk, askOnce, surfaces, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
     /** What the core itself says in a chat. */
     say: chats.say,
     /** What else the door has to answer. */

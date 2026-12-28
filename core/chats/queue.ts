@@ -315,8 +315,8 @@ export function queueOn(voice: Voice & Pick<Hearers, 'onGiven' | 'onTakenBack'>)
         outbox.giveBack(chatId, [id]);
         // Never reached the agent, or came too late for its turn: it goes as the next one.
         if (error.code === 'stopped' || error.code === 'gone' || (command.type === 'steer' && error.code !== 'unknown')) return;
-        // The agent may be gone while its runner lives. A new one gets it once more.
-        if (tries === 0 && error.code !== 'unknown') return void chats.change(chatId, { runStale: true });
+        // The agent may be gone while its runner lives. A new one gets it once more. One that did not take it, for a reason the person has to see to, is still there.
+        if (tries === 0 && error.code !== 'unknown' && error.code !== 'not-taken') return void chats.change(chatId, { runStale: true });
         outbox.hold(chatId, true);
         say(chatId, 'warning', (say, said) => (error.code === 'unknown' ? say('chat.maybeSent') : say('chat.notSent', { why: said(error.text) })));
       });

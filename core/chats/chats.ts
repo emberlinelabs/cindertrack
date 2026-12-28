@@ -50,6 +50,12 @@ export interface ChatsPorts extends Voice, Hearers, StartPorts {
   ready?(chatId: string): Promise<void>;
   /** Whether a runner keeps the computer awake for its turn while no core is there. Not there: it does not. */
   staysAwake?(): boolean;
+  /** The agent's own program beside a chat (`terminals/shared.ts`). Not there: there is none. */
+  terminal?: {
+    wants(chatId: string): Promise<boolean>;
+    /** The runner has ended, and what it had in the terminal with it. */
+    over(chatId: string, why: Ended['why']): Promise<void>;
+  };
   /** Pays by key where the plan does not. Not there: there is only the plan. */
   credits?: Payer;
   /** For tests. */
@@ -79,6 +85,8 @@ interface Living {
   ended: Ended | null;
   /** So often in a row what it told could not be kept, for another reason than the disk. */
   failures: number;
+  /** Its agent runs in the terminal beside the chat. */
+  inTerminal: boolean;
   /** The turn in which the chat has said that something is missing. */
   missingIn?: string | null;
 }
@@ -280,6 +288,7 @@ export function createChats(ports: ChatsPorts) {
     living.delete(chatId);
     if (ended.why === 'lost') lost.add(chatId);
     forgetRunner(handle.folder);
+    await ports.terminal?.over(chatId, ended.why).catch((error) => console.error(`The terminal beside chat ${chatId} could not be closed:`, error));
     // An order that goes to the next runner has changed nothing one would hear of.
     care(chatId);
   }
@@ -315,6 +324,7 @@ export function createChats(ports: ChatsPorts) {
     const hasEnded = justEnded.has(chatId);
     await closeFiles(chatId);
     if ((hasEnded || store.outbox.next(chatId) !== null) && (await isAtWorkThere(chatId))) return;
+    const inTerminal = (await ports.terminal?.wants(chatId)) ?? false;
     // Only now: while the files were looked at, it may have been changed.
     const chat = store.chats.get(chatId);
     if (!chat) return;
@@ -327,7 +337,9 @@ export function createChats(ports: ChatsPorts) {
     const wantsTurn = store.outbox.next(chatId) !== null || toTell(chatId).some(({ command }) => command.type === 'fold');
     // One paid by key goes as soon as it rests: what is kept for it is wanted by others. And work behind the turn does not keep a chat with who paid before.
     const isOther = Boolean(credits && one && credits.isRunning(chatId) !== credits.isOn(chatId));
-    if (one && !one.ended && ((isIdle && credits?.isRunning(chatId) && !toTell(chatId).length) || (wantsTurn && ((isIdle && chat.runStale) || (isQuiet && isOther))))) {
+    // The agent is the same one in the terminal and without it, but only its next process can go there or come back.
+    const isMisplaced = one !== undefined && one.inTerminal !== inTerminal;
+    if (one && !one.ended && ((isIdle && (isMisplaced || (credits?.isRunning(chatId) && !toTell(chatId).length))) || (wantsTurn && ((isIdle && chat.runStale) || (isQuiet && isOther))))) {
       await end(chatId, one);
       one = living.get(chatId);
     }
@@ -338,15 +350,16 @@ export function createChats(ports: ChatsPorts) {
       pay = answer;
     }
     queue.advance(chatId);
-    if (toTell(chatId).length === 0) return;
+    const isWanted = () => toTell(chatId).length > 0 || (inTerminal && !living.has(chatId));
+    if (!isWanted()) return;
     // Its end is next in line, and then all this comes again.
     if (one?.ended) return;
     if (!one && ports.ready) {
       await ports.ready(chatId);
       // It may have taken minutes: the person has stopped it, or this core closes and the next one goes on.
-      if (isClosed || toTell(chatId).length === 0) return;
+      if (isClosed || !isWanted()) return;
     }
-    one ??= await begin(chatId, pay);
+    one ??= await begin(chatId, pay, inTerminal);
     if (!one) return;
     for (const { id, key, command } of toTell(chatId)) if (command.type === 'send' && !one.told.has(key)) await turnFiles.keep(chat.folder, chatId, id);
     // Asked anew: it may have been taken back meanwhile.
@@ -402,8 +415,8 @@ export function createChats(ports: ChatsPorts) {
     await one.handle.do(key, command);
   }
 
-  async function begin(chatId: string, pay: Pay): Promise<Living | undefined> {
-    const one = { told: new Set<string>(), ended: null, failures: 0 } as unknown as Living;
+  async function begin(chatId: string, pay: Pay, inTerminal: boolean): Promise<Living | undefined> {
+    const one = { told: new Set<string>(), ended: null, failures: 0, inTerminal } as unknown as Living;
     try {
       const chat = store.chats.get(chatId)!;
       const abilities = await abilitiesOf(chat.adapter);
@@ -414,13 +427,14 @@ export function createChats(ports: ChatsPorts) {
       }
       // Where nobody can read them any more, the chat goes on without them.
       await ports.bring?.(chatId).catch((error) => { if (!['cannot', 'gone'].includes(error.code)) throw error; });
-      const input = startFor(ports, chat, abilities, pay ?? undefined);
+      const input = { ...startFor(ports, chat, abilities, pay ?? undefined), ...(inTerminal && { inTerminal }) };
       one.handle = await startRunner(runs, input, hearingOf(chatId, one), { ...timing, awake: ports.staysAwake?.() });
       take(chatId, one, input.options);
       return one;
     } catch (error) {
       console.error(`The runner of chat ${chatId} could not be started:`, error);
       void one.handle?.close();
+      await ports.terminal?.over(chatId, 'could-not-open').catch(() => {});
       store.inOne(() => {
         credits?.over(chatId, true);
         store.outbox.giveBack(chatId);
@@ -458,7 +472,7 @@ export function createChats(ports: ChatsPorts) {
       do: () => Promise.reject(new RunnerError('unknown', 'The folder of the runner is gone')),
       confirm() {}, ping: async () => false, close: async () => {}, letGo() {},
     };
-    const one: Living = { handle, told: new Set(), ended: { why: 'lost', at: now() }, failures: 0 };
+    const one: Living = { handle, told: new Set(), ended: { why: 'lost', at: now() }, failures: 0, inTerminal: false };
     living.set(chatId, one);
     finishFor(chatId, one);
   }
@@ -468,9 +482,9 @@ export function createChats(ports: ChatsPorts) {
     let all: Found[] = [];
     const once = async () => void (all = await recover({
       store, runs, now, vanished,
-      open(chatId, folder, options, isOfOtherBuild) {
+      open(chatId, folder, { options, inTerminal = false }, isOfOtherBuild) {
         const chat = store.chats.get(chatId)!;
-        const one = { told: new Set<string>(), ended: null, failures: 0 } as unknown as Living;
+        const one = { told: new Set<string>(), ended: null, failures: 0, inTerminal } as unknown as Living;
         one.handle = openRunner(folder, chat.runId === path.basename(folder) ? chat.runnerSeq : 0, hearingOf(chatId, one));
         // Before it is written down, so that a try that fails lets go of it too.
         living.set(chatId, one);

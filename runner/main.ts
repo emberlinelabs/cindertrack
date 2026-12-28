@@ -9,6 +9,7 @@ import { keepWholeIn } from '../adapters/whole.ts';
 import { withoutTokens } from '../protocol/identity.ts';
 import { processesBelow, signal } from '../adapters/processes.ts';
 import { commandFor, createHold } from './awake.ts';
+import { besideOver } from './beside.ts';
 import { live, troubleOf, type Ended, type Life, type StateFile } from './life.ts';
 import { openLog } from './log.ts';
 import { inShell, openDoor } from './mcp.ts';
@@ -54,7 +55,8 @@ const line = serve(server, start, log, () => life, (isThere) => {
 const life: Life = live({
   log,
   openMs: 10 * MINUTE,
-  restMs: start.restMs ?? 10 * MINUTE,
+  // Whoever looks at the terminal may go on in it at any time.
+  restMs: start.input.inTerminal ? null : start.restMs ?? 10 * MINUTE,
   graceMs: start.graceMs ?? 5_000,
   async open(tell) {
     fs.mkdirSync(at('agent'), { recursive: true, mode: 0o700 });
@@ -64,7 +66,7 @@ const life: Life = live({
     const adapter = await adapterOf(input.adapter, ownAgent && [ownAgent], ownCard && [ownCard]);
     const tools = offers ? { ...(await openDoor({ offers, call: line.call })), names: offers.map(({ name }) => name) } : input.tools;
     const environment = { ...input.environment, ...(tools && adapter.abilities.tools === 'command' && inShell(tools)) };
-    return adapter.open({ ...input, tools, environment, scratch: at('agent') }, unsaid(input.environment, tell));
+    return adapter.open({ ...input, tools, environment, scratch: at('agent') }, unsaid(input.environment, tell), input.inTerminal && besideOver(line.call));
   },
   say: (id, error) => line.say({ type: 'done', id, ...(error && { error }) }),
   grown: line.pump,

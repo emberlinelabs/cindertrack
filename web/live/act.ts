@@ -21,6 +21,8 @@ const lateness: Record<ActionType, 'waits' | 'again' | 'now'> = {
   'queue-take-back': 'again',
   // For a message in the queue; "send on" for what Stop holds at this moment, and a later Stop must not be undone by it.
   'queue-change': 'now', 'queue-move': 'now', 'queue-go-on': 'now', 'queue-later': 'now', 'queue-join': 'now', 'queue-split': 'now',
+  // The terminal of a chat that runs now.
+  terminal: 'now',
   // Said again by the page itself, as long as it is so.
   'queue-hold': 'now',
   // For the round, the question or the changes that stood there.

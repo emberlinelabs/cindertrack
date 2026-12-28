@@ -285,6 +285,27 @@ test('twenty shells at once keep their output apart; the ninth of a project is r
   assert.deepEqual(await list(), []);
 });
 
+test('while the core presses keys itself, those of the person wait; a question in between gets only the new ones', async () => {
+  const { shells } = house;
+  const { id } = await shells.openBeside({ chatId: 'c', projectId: 'one', folder: path.join(home, 'one'), name: 'Its program', run: { program: '/bin/sh', words: ['-c', 'stty -echo; echo ready; exec cat'], environment: { PATH: process.env.PATH! } } });
+  const seen = window(id);
+  await seen.shows('ready');
+  await shells.holdKeys(id, 'back');
+  seen.type('before\r');
+  // The answer to this comes after the keys have arrived.
+  seen.say({ type: 'size', cols: 81, rows: 24 });
+  await until(() => seen.last('size')?.cols === 81);
+  await shells.press(id, 'ours\r');
+  await seen.shows('ours');
+  await shells.holdKeys(id, 'aside');
+  seen.type('answer\r');
+  await seen.shows('answer');
+  assert.doesNotMatch(seen.text, /before/);
+  await shells.holdKeys(id, 'go');
+  await seen.shows('before');
+  assert.match(seen.text, /ours\s+answer\s+before/);
+});
+
 test('an agent reads nothing until the person switches it on, and then plain text', async () => {
   const { id } = await open({ line: "printf '\\033[31mre\\033[0md\\n'" });
   await window(id).shows('\x1b[0md\r\n');

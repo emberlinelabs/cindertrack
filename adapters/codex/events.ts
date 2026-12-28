@@ -36,6 +36,10 @@ export interface State {
   model: string | null;
   awaits: Awaited | null;
   turn: { id: string; planMode: boolean; folds: boolean; plan: { id: string; text: string } | null; askId: string | null } | null;
+  /** Codex's own program works on this thread too (`shared.ts`): words that did not come from here are the person's. */
+  isShared: boolean;
+  /** Ids of what was said from here and does not stand in the chat, where others say something too. */
+  unsaid: Record<string, true>;
   /** Messages on their way, by the id their echo carries. */
   sent: Record<string, Outgoing>;
   acts: Record<string, OpenAct>;
@@ -56,9 +60,9 @@ export interface State {
   warned: Record<string, true>;
 }
 
-export function fresh(thread: string, model: string | null): State {
+export function fresh(thread: string, model: string | null, isShared = false): State {
   return {
-    thread, model, awaits: null, turn: null, sent: {}, acts: {}, closed: {}, helpers: {}, names: {}, early: {}, answers: {}, totals: {},
+    thread, model, isShared, unsaid: {}, awaits: null, turn: null, sent: {}, acts: {}, closed: {}, helpers: {}, names: {}, early: {}, answers: {}, totals: {},
     verdicts: {}, limits: {}, goal: null, goalActive: false, goalUsed: 0, goalCap: null, warned: {},
   };
 }
@@ -68,6 +72,8 @@ export interface Help {
   /** The commands of this thread that Codex still lists as running. Asked for only at the end of a turn. */
   alive: ReadonlySet<string>;
   keepPicture: KeepPicture;
+  /** The chat only plans now, also in a turn that was begun elsewhere. */
+  plans?: boolean;
 }
 type Step = { state: State; events: AgentEvent[] };
 
@@ -283,11 +289,20 @@ class Reading {
   }
 
   turnBegan(id: string) {
-    const { awaits } = this.state;
+    const { awaits, turn, isShared, goalActive } = this.state;
+    // The plan was answered over there.
+    if (turn?.askId) this.tell({ type: 'ask-over', askId: turn.askId, answer: null }, { type: 'turn-over', turnId: turn.id, how: 'done' });
     this.state.awaits = null;
-    this.state.turn = { id, planMode: awaits?.kind === 'message' && awaits.plan === true, folds: awaits?.kind === 'fold', plan: null, askId: null };
-    this.tell({ type: 'turn-began', turnId: id, ...(!awaits && { woken: true }) });
+    this.state.turn = { id, planMode: awaits ? awaits.kind === 'message' && awaits.plan === true : isShared && this.help.plans === true, folds: awaits?.kind === 'fold', plan: null, askId: null };
+    this.tell({ type: 'turn-began', turnId: id, ...(!awaits && !(isShared && !goalActive) && { woken: true }) });
     if (awaits?.kind === 'message' && awaits.silent) this.person(awaits.silent);
+  }
+  /** Written in Codex's own program. */
+  typed(id: string, { text, pictures }: Extract<Meaning, { kind: 'person' }>) {
+    // What Codex tells the model for a goal goes the same way.
+    if (text.startsWith('<codex_internal_context')) return;
+    const files = pictures.flatMap((one) => this.help.keepPicture(one) ?? []);
+    if (text || files.length > 0) this.person({ id, text, files });
   }
   person({ id, text, files }: Outgoing) {
     this.tell({ type: 'words', itemId: id, who: 'person', full: text, ...(files.length > 0 && { files }) });
@@ -348,7 +363,10 @@ class Reading {
       case 'person': {
         // A helper's first message is its task, which stands in its row.
         const message = meaning.clientId === null ? undefined : this.state.sent[meaning.clientId];
+        if (isOwn && !message && isOver && this.state.isShared && !this.state.unsaid[meaning.clientId ?? ''] && !this.state.closed[id]) this.typed(id, meaning);
         if (!isOwn || !message) return;
+        // Its end comes too, and is then nobody's.
+        this.state.closed[id] = true;
         delete this.state.sent[message.id];
         return this.person(message);
       }

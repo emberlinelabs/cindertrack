@@ -1,5 +1,6 @@
 import type { Adapter, OutsideChat, OutsideEvent } from '../../adapters/contract.ts';
 import type { Item } from '../../protocol/items.ts';
+import { inTerminal } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import { wordsIn } from '../words/words.ts';
 
@@ -60,7 +61,9 @@ export function goesOnIn(parts: {
   const { store, adapters, environment, language, now, rowsOf } = parts;
   const looking = new Map<string, Promise<AtWork | null>>();
   /** A turn runs, or a message of ours is on its way: what is new in the file may be that. */
-  const isBusy = (chatId: string) => (store.chats.get(chatId)?.turnId ?? null) !== null || store.outbox.awaitsTurn(chatId) || store.outbox.hasGiven(chatId);
+  /** Its agent's own program runs beside it, and our own process tells what is done there. */
+  const isInTerminal = (chatId: string) => store.settings.get(chatId, inTerminal) === true && store.chats.get(chatId)?.runOver === false;
+  const isBusy = (chatId: string) => isInTerminal(chatId) || (store.chats.get(chatId)?.turnId ?? null) !== null || store.outbox.awaitsTurn(chatId) || store.outbox.hasGiven(chatId);
 
   /** Whether a turn of the file is the work of this chat itself. */
   function isOurs(chatId: string, { id, at, words }: Pick<Turn, 'at' | 'words'> & { id?: string }): boolean {

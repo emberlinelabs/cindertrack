@@ -10,6 +10,7 @@ import { forget } from './rules.ts';
 import { openClaude } from './open.ts';
 import { outside } from './outside.ts';
 import { library } from './sdk.ts';
+import { openInTerminal } from './terminal.ts';
 
 export const claude: Adapter = {
   ...about,
@@ -30,6 +31,8 @@ export const claude: Adapter = {
     tools: 'mcp',
     beginsAs: true,
     copyInTerminal: 'claude --resume {session} --fork-session',
+    // The way into its box is a script of a shell.
+    ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
     suggests: true,
     layers: true,
   },
@@ -40,7 +43,7 @@ export const claude: Adapter = {
   commands,
   readLimits,
   answerOnce,
-  open: openClaude,
+  open: (start, tell, beside) => (beside ? openInTerminal(start, tell, beside) : openClaude(start, tell)),
   forget,
   library,
   ...outside,

@@ -141,6 +141,7 @@ function build(options: Pick<CoreOptions, 'address' | 'guest' | 'mark' | 'person
   const ports = portsOf(core.store, { act: (action, by, id) => core.act(action, by.name, id), bring: core.bring, goalLines: core.goals.lines, onNews: core.services.onNews, surfaces: core.surfaces, stuck: core.stuck });
   const shells = createShells({ home, folderOf: folderOf(core.store), mayOpen: options.grounds.has, insistLine: core.trust.insistLine, environmentOf: core.environments.ofProject, agentsMayRead: () => core.store.settings.get('all', 'agents-read-shells') === true });
   core.terminals.use(shells);
+  core.shared.use(shells);
   core.agentShells.use(shells);
   core.devServers.use(shells);
   const webhooks = createWebhooks({ ports, seal: core.store.seal, clock: systemClock, isGuest: Boolean(options.guest) });

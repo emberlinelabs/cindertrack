@@ -19,10 +19,12 @@ const pieceOf = 64 * 1024;
 const firstOutputWithin = 5_000;
 const writeEvery = 1_000;
 const drawAnewWithin = 100;
+/** Whoever holds the keys back may be gone by then. */
+const keysHeldFor = 10_000;
 
 const mended = '\x1b[!p\x1b[?1000l\x1b[?1004l\x1b[?1006l\x1b[?25h\x1b[0m\x1b[0 q';
 
-type Kept = Pick<ShellLine, 'id' | 'projectId' | 'name' | 'folder' | 'byAgent' | 'isAgent' | 'state' | 'exitCode' | 'title' | 'cols' | 'rows' | 'createdAt'>;
+type Kept = Pick<ShellLine, 'id' | 'projectId' | 'name' | 'folder' | 'byAgent' | 'isAgent' | 'chatId' | 'state' | 'exitCode' | 'title' | 'cols' | 'rows' | 'createdAt'>;
 
 interface Window {
   pipe: Pipe;
@@ -56,6 +58,10 @@ export class Shell {
   /** Keys that wait for the shell to be there. */
   #early: Buffer[] | null = null;
   #ready: NodeJS.Timeout | undefined;
+  /** Keys of the windows from the time in which the core pressed some itself. */
+  #kept: Buffer[] = [];
+  #isKeeping = false;
+  #keeping: NodeJS.Timeout | undefined;
   #looking: NodeJS.Timeout | undefined;
   /** Up to where a window has shown it. */
   #seen = 0;
@@ -120,17 +126,33 @@ export class Shell {
     this.#type(Buffer.from(`\x15${line}\r`));
   }
 
+  /** Keys of the core, for the program of a chat. */
+  press(keys: string): void {
+    this.#type(Buffer.from(keys));
+  }
+
+  holdKeys(how: 'back' | 'aside' | 'go'): void {
+    clearTimeout(this.#keeping);
+    this.#isKeeping = how === 'back';
+    if (this.#isKeeping) this.#keeping = setTimeout(() => this.holdKeys('go'), keysHeldFor);
+    if (how === 'go') for (const bytes of this.#kept.splice(0)) this.#type(bytes);
+  }
+
+  /** Ends what runs; the shell stays, with all it has printed. */
+  async end(): Promise<void> {
+    if (!this.#pty) return;
+    const ended = new Promise<void>((resolve) => this.#onEnd.add(resolve));
+    this.#pty.end();
+    await ended;
+  }
+
   text(most: number): string {
     return this.#past.since(Math.max(this.#past.start, this.#past.end - most)).toString();
   }
 
   /** Ends what runs and forgets everything. */
   async close(): Promise<void> {
-    if (this.#pty) {
-      const ended = new Promise<void>((resolve) => this.#onEnd.add(resolve));
-      this.#pty.end();
-      await ended;
-    }
+    await this.end();
     clearTimeout(this.#writing);
     for (const { pipe } of this.#windows) {
       pipe.tell({ type: 'bye', error: { code: 'closed', text: 'This shell was closed.' } } satisfies ShellTell);
@@ -154,7 +176,8 @@ export class Shell {
     pipe.take = (bytes) => {
       // A window that loses the focus says so to the program; that is no use of it.
       if (bytes.toString('latin1') !== '\x1b[O') this.#use(window);
-      this.#type(Buffer.from(bytes));
+      if (this.#isKeeping) this.#kept.push(Buffer.from(bytes));
+      else this.#type(Buffer.from(bytes));
     };
     pipe.gone = () => this.#leave(window);
 
@@ -271,12 +294,15 @@ export class Shell {
     this.#early = null;
     this.#program = null;
     clearTimeout(this.#ready);
+    clearTimeout(this.#keeping);
+    [this.#isKeeping, this.#kept] = [false, []];
     clearTimeout(this.#looking);
     this.#looking = undefined;
     this.#isHeld = false;
     clearTimeout(this.#stalled);
     this.#setState('ended', exitCode);
     for (const tell of this.#onEnd) tell();
+    this.#onEnd.clear();
   }
 
   #setState(state: ShellLine['state'], exitCode: number | null): void {

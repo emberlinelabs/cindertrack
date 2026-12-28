@@ -48,6 +48,8 @@ export interface Abilities {
   layers?: true;
   /** The line for a terminal that opens the agent's own program on a copy of a conversation; `{session}` is its id there. Left out: it can open only the same one, in which two would write. */
   copyInTerminal?: string;
+  /** The agent's own program can run in a terminal on the very same conversation while the chat goes on (`StartInput.inTerminal`). */
+  sharesTerminal?: true;
   /**
    * What of its work can be seen here. Left out: words and acts. `words`: only what it answers. `terminal`: it has no mode for programs, so its
    * chat holds a terminal and never a runner.
@@ -109,6 +111,21 @@ export interface LiveAgent {
   forget?(choiceId: string): Promise<void>;
   /** The agent holds itself to this many more tokens; null takes the cap away. */
   cap?(tokens: number | null): Promise<void>;
+}
+
+/** The terminal beside a chat, for the agent's own program (`StartInput.inTerminal`). */
+export interface Beside {
+  /** Runs it there, in the place of what ran there before. Resolves when it has ended, and rejects when it could not be started. */
+  show(run: Pick<Screen, 'program' | 'words' | 'environment'>): Promise<void>;
+  /** Presses keys in it. False: nobody knows whether they have arrived. */
+  press(keys: string): Promise<boolean>;
+  /**
+   * For a moment in which what is pressed from here must not be mixed with what is typed there by hand. `back`: that is kept back. `aside`: what was kept
+   * stays so, and new keys go through, for a question that has opened in between. `go`: all of it goes there, in its order.
+   */
+  hold(how: 'back' | 'aside' | 'go'): Promise<void>;
+  /** Ends what runs there, and waits until it has. */
+  end(): Promise<void>;
 }
 
 /** Something asked once, beside all chats. */
@@ -241,7 +258,7 @@ export interface Adapter extends About {
    * its turn is over, unless it is in `background`; ids of items, turns and questions never come twice in a chat, also not in a later run (use
    * the agent's own, or `newId`); the words of a person carry the id of the message; `close` in a turn ends it as `stopped`; an unknown tool is an act of kind `other`.
    */
-  open(start: StartInput, tell: (event: AgentEvent) => void): Promise<LiveAgent>;
+  open(start: StartInput, tell: (event: AgentEvent) => void, /** Only with `StartInput.inTerminal`, and always with it. */ beside?: Beside): Promise<LiveAgent>;
   /**
    * One answer in a run of its own, that keeps no chat behind, has no tools and reads nothing of a project. Not there: the agent cannot be run
    * like that. It takes the lowest effort of the model.

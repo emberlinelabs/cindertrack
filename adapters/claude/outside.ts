@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { promisify } from 'node:util';
+import { promisify, stripVTControlCharacters } from 'node:util';
 
+import type { Outgoing } from '../../protocol/commands.ts';
 import type { AgentEvent, Attachment } from '../../protocol/events.ts';
 import { changedSince, grownLately, linesAhead, linesBack, namesIn, openBytes, readingOf, unlessGone, type Bytes, type Fields, type Line, type Telling, type Walk } from '../chat-files.ts';
 import type { Adapter, OutsideChat } from '../contract.ts';
@@ -16,17 +17,17 @@ import { tokensOf } from './tokens.ts';
 
 /** Chats begun in Claude's own programs, read from the files in which Claude keeps them. */
 
-const homeOf = (environment: NodeJS.ProcessEnv) => environment.CLAUDE_CONFIG_DIR || path.join(environment.HOME ?? environment.USERPROFILE ?? '', '.claude');
+export const homeOf = (environment: NodeJS.ProcessEnv) => environment.CLAUDE_CONFIG_DIR || path.join(environment.HOME ?? environment.USERPROFILE ?? '', '.claude');
 const projectsOf = (environment: NodeJS.ProcessEnv) => path.join(homeOf(environment), 'projects');
 
 // ---- What a line is
 
-const blocksOf = ({ message }: Fields): Fields[] => {
+export const blocksOf = ({ message }: Fields): Fields[] => {
   const content = isFields(message) ? message.content : undefined;
   if (typeof content === 'string') return [{ type: 'text', text: content }];
   return Array.isArray(content) ? content.filter(isFields) : [];
 };
-const resultsOf = (value: Fields): string[] =>
+export const resultsOf = (value: Fields): string[] =>
   value.type === 'user' ? blocksOf(value).flatMap((block) => (block.type === 'tool_result' ? [String(block.tool_use_id)] : [])) : [];
 
 const pictureIn = ({ type, source }: Fields): Attachment | null =>
@@ -313,6 +314,9 @@ function walk(after: Line | null): Walk {
   return found;
 }
 
+/** The place in an answer of what grows before its line has come. */
+const grown = 100;
+
 const begins = ({ value }: Line): boolean => ['words', 'command', 'woken'].includes(saidIn(value)?.kind ?? '');
 
 /** Turn by turn: a line belongs to the turn it hangs on. In the file those of two programs that wrote at once stand mixed. */
@@ -330,7 +334,23 @@ function inOrder(lines: Line[]): Line[] {
   return placed.sort((a, b) => a.turn - b.turn || a.line.place - b.line.place).map(({ line }) => line);
 }
 
-function tell(chat: OutsideChat): Telling {
+/** Of a chat that is being written while it is told (`terminal-course.ts`). */
+export interface Live extends Telling {
+  /** Something that no line says. */
+  hear(heard: Heard): AgentEvent[];
+  /** A piece of an answer whose line has not come. `id` is its own, and no line has it. */
+  grows(id: string, add: string): AgentEvent[];
+  /** The person has stopped the turn, whether a line says so or not. */
+  stop(): void;
+  /** Nothing more of the turn comes: it was stopped, or was a command that has printed its answer. */
+  readonly isOver: boolean;
+  readonly turn: string | null;
+  /** What Claude said last. */
+  readonly lastText: string;
+}
+
+/** `own`: the message of the chat that a line of the person is. Null: one of the app, which stands nowhere. Undefined: it was written over there. */
+export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) => Outgoing | null | undefined = () => undefined): Live {
   const course = newCourse(false);
   let now = 0;
   /** A command that is a message only if Claude answers it. */
@@ -339,6 +359,15 @@ function tell(chat: OutsideChat): Telling {
   let reply: { id: string; usage: Fields } | null = null;
   let isStopped = false;
   let isAnswered = false;
+  let hasPrinted = false;
+  /** The turn that a command of the chat began. */
+  let ofCommand = '';
+  /** The answer that grows, and those whose line was faster than its pieces. */
+  let growing: string | null = null;
+  const whole = new Set<string>();
+  let lastText = '';
+  /** The answer has had nothing but thoughts so far. */
+  let isThinking = false;
 
   const hear = (heard: object) => read(course, heard as Heard, now);
   const settle = (): AgentEvent[] => {
@@ -358,10 +387,29 @@ function tell(chat: OutsideChat): Telling {
       else if (goesOn || isAnswered) events.push(...hear({ type: 'result', subtype: 'success', is_error: false, modelUsage: {} }));
       else events.push(...hear({ type: 'gone', closed: false, error: null }));
     }
-    isStopped = isAnswered = false;
+    isStopped = isAnswered = hasPrinted = false;
     return events;
   };
   const hand = (uuid: string, text: string, files: Attachment[] = []) => hear({ type: 'handed', uuid, message: { id: uuid, text, files } });
+
+  const printed = (uuid: string, words: string): AgentEvent[] => {
+    const text = stripVTControlCharacters(/<local-command-std(?:out|err)>([\s\S]*?)<\/local-command-std(?:out|err)>/.exec(words)?.[1] ?? '').trim();
+    return text ? hear({ type: 'system', subtype: 'local_command_output', uuid, content: text }) : [];
+  };
+  /** A command that Claude's own program answers itself, such as `/context`. Only one that was sent from the chat is a turn of it. */
+  function ofProgram({ uuid, content }: Fields): AgentEvent[] {
+    const said = saidIn({ type: 'user', message: { content } });
+    if (said?.kind === 'command') {
+      const message = course.turn ? undefined : own(said.text);
+      if (message === undefined) return [];
+      ofCommand = uuid;
+      return hear({ type: 'handed', uuid, message });
+    }
+    // One of an earlier command may come late, as when its menu is closed.
+    if (said?.kind !== 'printed' || !course.turn || course.turn.id !== ofCommand || course.turn.spoke) return [];
+    hasPrinted = true;
+    return printed(uuid, String(content));
+  }
 
   function user(value: Fields): AgentEvent[] {
     if (resultsOf(value).length > 0) {
@@ -372,9 +420,25 @@ function tell(chat: OutsideChat): Telling {
     }
     const said = saidIn(value);
     if (said?.kind === 'stopped') isStopped = true;
-    if (said?.kind === 'printed') command = null;
+    if (said?.kind === 'printed') {
+      command = null;
+      if (!course.turn || course.turn.id !== ofCommand || course.turn.spoke) return [];
+      hasPrinted = true;
+      return printed(value.uuid, wordsOf(value));
+    }
     if (said?.kind !== 'words' && said?.kind !== 'command' && said?.kind !== 'woken') return [];
+    const message = 'text' in said ? own(said.text) : undefined;
+    // Read in the turn that runs, or at its end: for the person that is one turn, and the core would hand the words over again after its end.
+    if (message && course.turn) {
+      // Stopped only to read this.
+      isStopped = false;
+      return [...hear({ type: 'handed', uuid: value.uuid, message }), ...hear({ type: 'user', uuid: value.uuid, isReplay: true, parent_tool_use_id: null, message: { content: [] } })];
+    }
     const events = over();
+    if (message !== undefined) {
+      if (said.kind === 'command') ofCommand = value.uuid;
+      return [...events, ...hear({ type: 'handed', uuid: value.uuid, message })];
+    }
     command = said.kind === 'command' ? { uuid: value.uuid, text: said.text } : null;
     if (said.kind === 'words') events.push(...hand(value.uuid, wordsOf(value, true), picturesOf(value)));
     return events;
@@ -389,7 +453,12 @@ function tell(chat: OutsideChat): Telling {
       command = null;
     }
     const usage = isFields(message.usage) ? message.usage : {};
-    if (isAnswer(value) && reply?.id !== message.id) {
+    if (isAnswer(value) && growing !== null && reply?.id === growing) {
+      // Its pieces came first, under a name of their own: they are this one.
+      if (course.reply) course.reply.model = String(message.model);
+      reply.id = String(message.id);
+      growing = null;
+    } else if (isAnswer(value) && reply?.id !== message.id) {
       events.push(...settle(), ...hear({ type: 'stream_event', uuid, parent_tool_use_id: null, event: { type: 'message_start', message: { id: message.id, model: message.model, usage: {} } } }));
     }
     if (isAnswer(value)) {
@@ -401,7 +470,27 @@ function tell(chat: OutsideChat): Telling {
     events.push(...hear({ type: 'assistant', uuid, parent_tool_use_id: null, error, message: { ...message, content: blocksOf(value) } }));
     const last = blocksOf(value).at(-1)?.type;
     if (last) isAnswered = last === 'text';
+    lastText = String(blocksOf(value).findLast((block) => block.type === 'text')?.text ?? lastText);
+    isThinking = last === 'thinking';
+    if (last === 'text') growing = null;
     return events;
+  }
+
+  function grows(id: string, add: string): AgentEvent[] {
+    if (whole.has(id) || !course.turn) return [];
+    const events: AgentEvent[] = [];
+    if (growing !== id) {
+      // Its line may stand there already.
+      if (lastText.includes(add.trim())) return whole.add(id), [];
+      growing = id;
+      if (!isThinking || !course.reply) {
+        events.push(...settle(), ...hear({ type: 'stream_event', uuid: id, parent_tool_use_id: null, event: { type: 'message_start', message: { id, model: course.model ?? '', usage: {} } } }));
+        reply = { id, usage: {} };
+      }
+      // No line counts its blocks, so it takes a number that none of them has.
+      events.push(...hear({ type: 'stream_event', uuid: id, parent_tool_use_id: null, event: { type: 'content_block_start', index: grown, content_block: { type: 'text', text: '' } } }));
+    }
+    return [...events, ...hear({ type: 'stream_event', uuid: id, parent_tool_use_id: null, event: { type: 'content_block_delta', index: grown, delta: { type: 'text_delta', text: add } } })];
   }
 
   // ---- Helpers. Each has a file of its own beside that of the chat, in one folder with those of its own helpers.
@@ -465,6 +554,11 @@ function tell(chat: OutsideChat): Telling {
   }
 
   return {
+    hear, grows,
+    stop() { isStopped = true; },
+    get isOver() { return course.turn !== null && (isStopped || hasPrinted); },
+    get turn() { return course.turn?.id ?? null; },
+    get lastText() { return lastText; },
     beside: below,
     take(line) {
       now = timeOf(line) || now;
@@ -476,6 +570,7 @@ function tell(chat: OutsideChat): Telling {
       if (value.type === 'system') {
         const { trigger, postTokens } = isFields(value.compactMetadata) ? value.compactMetadata : {};
         if (value.subtype === 'compact_boundary') return hear({ type: 'system', subtype: value.subtype, uuid, compact_metadata: { trigger, post_tokens: postTokens } });
+        if (value.subtype === 'local_command') return ofProgram(value);
         if (value.subtype === 'informational') return hear({ type: 'system', subtype: value.subtype, uuid, level: value.level, content: value.content });
       }
       const queued: Fields = value.type === 'attachment' && isFields(value.attachment) ? value.attachment : {};
@@ -483,6 +578,8 @@ function tell(chat: OutsideChat): Telling {
       if (queued.type === 'queued_command' && queued.commandMode === 'prompt' && (queued.origin?.kind ?? 'human') === 'human') {
         const said = { message: { content: queued.prompt } };
         const [text, files] = [wordsOf(said, true), picturesOf(said)];
+        const message = own(wordsOf(said));
+        if (message !== undefined) return message ? [{ type: 'words', itemId: message.id, who: 'person', full: message.text, ...(message.files.length > 0 && { files: message.files }) }] : [];
         return text || files.length > 0 ? [{ type: 'words', itemId: queued.source_uuid ?? uuid, who: 'person', full: text, ...(files.length > 0 && { files }) }] : [];
       }
       return [];
@@ -503,6 +600,6 @@ export const outside: Required<Pick<Adapter, 'outsideChats' | 'outsideChat' | 'o
     inOrder,
     timeOf,
     wordsOf: ({ value }) => ownWords(value) ?? '',
-    tell,
+    tell: (chat) => telling(chat),
   }),
 };

@@ -64,7 +64,7 @@ function marked(text: string, machine: string): string | null {
   try {
     const word = JSON.parse(text) as ShellTell;
     if (word.type !== 'shells') return text;
-    const mark = (one: ShellLine): ShellLine => ({ ...one, id: farId(machine, one.id), projectId: one.projectId === null ? null : farId(machine, one.projectId) });
+    const mark = (one: ShellLine): ShellLine => ({ ...one, id: farId(machine, one.id), projectId: one.projectId === null ? null : farId(machine, one.projectId), ...(one.chatId && { chatId: farId(machine, one.chatId) }) });
     return JSON.stringify({ ...word, shells: word.shells.map(mark) } satisfies ShellTell);
   } catch {
     return null;

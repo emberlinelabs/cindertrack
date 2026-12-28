@@ -34,16 +34,21 @@ export interface Server {
 
 /** Starts `codex app-server` and greets it. `ended` is called once if the process goes away by itself. */
 export async function startServer(
-  { environment, folder, args = [] }: { environment: NodeJS.ProcessEnv; folder: string; args?: string[] },
+  { environment, folder, args = [], socket }: { environment: NodeJS.ProcessEnv; folder: string; args?: string[]; /** It listens there, for others too. */ socket?: string },
   hear: { asked(request: Request): void; news(method: string, params: unknown): void; ended(why: Error): void },
 ): Promise<Server> {
   const file = codexIn(environment);
   if (!file) throw trouble('not-installed', `Codex is not installed. Install it with: ${install}`);
   // `codex` is a small program that starts the real one. In a group of their own both can be ended when the first is gone.
-  const child = spawn(file, [...args, 'app-server'], { cwd: folder, env: environment, stdio: 'pipe', detached: true });
+  // One that listens does not go with its input, so it stays in the group of its runner, with which it is ended also when that was killed.
+  const child = spawn(file, [...args, 'app-server', ...(socket ? ['--listen', `unix://${socket}`] : [])], { cwd: folder, env: environment, stdio: 'pipe', detached: !socket });
   let words = '';
   child.stderr.setEncoding('utf8').on('data', (more: string) => (words = (words + more).slice(-4_000)));
-  const rpc = openRpc({ input: child.stdin, output: child.stdout }, hear);
+  const way = socket ? await import('./shared.ts').then(({ connectTo }) => connectTo(socket, () => child.pid === undefined || child.exitCode !== null || child.signalCode !== null)).catch(async (error) => {
+    await endWithAllBelow(child);
+    throw words ? trouble('agent-gone', stripVTControlCharacters(words).trim()) : error;
+  }) : { input: child.stdin, output: child.stdout };
+  const rpc = openRpc(way, hear);
 
   let ending: Promise<void> | null = null;
   const lost = (how: string | number | null) => {
@@ -62,7 +67,8 @@ export async function startServer(
     const below = processesBelow(child.pid);
     const gone = once(child, 'exit');
     // Without input it goes away by itself and has everything written down.
-    child.stdin.end();
+    if (socket) signal(child.pid, 'SIGTERM');
+    else child.stdin.end();
     await Promise.race([gone, pause(2_000, undefined, { ref: false })]);
     await endWithAllBelow(child);
     for (const pid of below) signal(pid, 'SIGKILL');

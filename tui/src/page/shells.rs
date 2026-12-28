@@ -11,12 +11,15 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
+use std::{thread, time::Duration};
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Shell {
     id: Id,
     project_id: Option<Id>,
+    /// The chat whose agent runs in it.
+    chat_id: Option<Id>,
     name: String,
     folder: String,
     by_agent: bool,
@@ -53,6 +56,8 @@ pub struct Commands {
 }
 /// So much of a text is seen whole in its line of the menu.
 const SEEN: usize = 40;
+/// So often it is looked whether a terminal is there: ten seconds.
+const OPENS: usize = 50;
 
 impl Shell {
     pub fn named(id: &str) -> Self {
@@ -217,6 +222,35 @@ impl App {
         }
         let text = if wrong.is_empty() { vec![] } else { lines(&wrong, MINUS, 68) };
         self.open_menu(Menu { text, ..Menu::new(t!("list.commands.name"), items) });
+    }
+    /// The agent's own program, on the conversation of this chat: it has the window as soon as it is there.
+    pub fn share_terminal(&mut self, chat: &str) {
+        let Some(line) = self.store.chats.get(chat) else { return };
+        let (on, waits) = (!line.in_terminal, super::list::is_at_work(line));
+        if self.act(json!({ "type": "terminal", "chatId": chat, "on": on })).is_none() || !on {
+            return;
+        }
+        self.say(if waits { t!("shell.opensAfter") } else { t!("shell.opens") }, false);
+        if waits {
+            return;
+        }
+        let (door, of) = (self.door.clone(), chat.to_string());
+        self.later(move || {
+            // Until its program runs; one that has something to ask first runs too.
+            for _ in 0..OPENS {
+                thread::sleep(Duration::from_millis(200));
+                let all = door.ask::<Vec<Shell>>("GET", "/api/shells", None).unwrap_or_default();
+                if let Some(its) = all.into_iter().find(|shell| shell.chat_id.as_ref() == Some(&of) && shell.state == "running") {
+                    return Some((of, its));
+                }
+            }
+            None
+        }, |app, found| if let Some((of, shell)) = found {
+            if app.chat.as_ref() == Some(&of) {
+                app.said = None;
+                app.join_shell(&shell);
+            }
+        });
     }
     pub fn join_shell(&mut self, shell: &Shell) {
         self.join(&shell.id, &clean::line(&shell.name), true);

@@ -206,6 +206,7 @@ export const AgentSchema = z.object({
     suggests: z.literal(true).optional(),
     layers: z.literal(true).optional(),
     copyInTerminal: z.string().optional(),
+    sharesTerminal: z.literal(true).optional(),
     seen: z.enum(['words', 'terminal']).optional(),
   }),
   /** It can give a chat its name. */

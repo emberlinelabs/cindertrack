@@ -25,7 +25,14 @@ export interface Run {
 
 /** What the core asks for. Each is answered under its number, with `value` or `error`. */
 export type Wish =
-  | { do: 'open'; projectId: string | null; folder: string; byAgent: boolean; name?: string; line?: string; run?: Run; /** Of the project: over the person's own, and written down nowhere. */ environment?: Record<string, string> }
+  | { do: 'open'; projectId: string | null; folder: string; byAgent: boolean; name?: string; line?: string; run?: Run; /** Of the project: over the person's own, and written down nowhere. */ environment?: Record<string, string>;
+      /** The chat whose agent it is, and the terminal it has had before: the program then runs in that one. A process of before knows of neither. */ chatId?: string; in?: string }
+  /** Keys for the program of a chat, as they are. */
+  | { do: 'press'; id: string; keys: string }
+  /** Keeps the keys of its windows back, for a few seconds at most, or only those it has kept so far, or lets them go. */
+  | { do: 'hold'; id: string; how: 'back' | 'aside' | 'go' }
+  /** Ends the program of a chat; its terminal stays. */
+  | { do: 'end'; id: string }
   | { do: 'name'; id: string; name: string }
   /** `force`: also when something runs in it. */
   | { do: 'close'; id: string; force: boolean }

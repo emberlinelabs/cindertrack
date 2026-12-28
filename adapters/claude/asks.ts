@@ -166,6 +166,8 @@ export interface Asks {
   answer(askId: string, answer: Answer): void;
   /** Asks again for what this choice allowed. */
   forget(choiceId: string): void;
+  /** The person is asked something now. */
+  isOpen(): boolean;
   /** Nobody waits for an answer any more. */
   drop(): void;
 }
@@ -266,6 +268,7 @@ export function createAsks({ tell, folder, isFenced, takenOut, agreed = [], keep
       asked.answer(answer);
     },
     forget: (choiceId) => void rules.delete(choiceId),
+    isOpen: () => open.size > 0,
     drop() {
       for (const asked of [...open.values()]) asked.drop();
     },

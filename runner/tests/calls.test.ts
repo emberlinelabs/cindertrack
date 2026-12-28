@@ -31,6 +31,20 @@ test('a call without a core waits for the next one, and is told as a new one', a
   assert.equal(told.length, 1, 'it is over');
 });
 
+test('the terminal beside a chat waits for the next core, however long that takes', async () => {
+  const { told, calls, comes, goes } = world(1);
+  comes();
+  let isOver = false;
+  const answer = calls.call('terminal/show', {}, never, true).finally(() => (isOver = true));
+  goes();
+  // One that is not so patient has given up by then.
+  await calls.call('goal_prove', {}, never);
+  assert.equal(isOver, false);
+  comes();
+  calls.answered(told[0]!.id, yes);
+  assert.deepEqual(await answer, yes);
+});
+
 test('a core that goes in the middle: the next one hears that another was told, and its "I do not know" is said in words', async () => {
   const { told, calls, comes, goes } = world();
   comes();

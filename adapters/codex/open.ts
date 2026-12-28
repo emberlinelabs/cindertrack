@@ -7,7 +7,7 @@ import type { AgentOptions, Outgoing, Permission, StartInput } from '../../proto
 import type { AgentEvent, Answer } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { bringsOf, foldersFrom, mayLoad } from '../brings.ts';
-import type { LiveAgent, ModelChoice } from '../contract.ts';
+import type { Beside, LiveAgent, ModelChoice } from '../contract.ts';
 import { inFence } from '../fence.ts';
 import { pictureOf } from '../pictures.ts';
 import { readAsk, type OpenAsk } from './asks.ts';
@@ -19,7 +19,8 @@ import { faultOf, settingsOf, threadParams, turnParams, type Defaults } from './
 import { pictureKeeper } from './pictures.ts';
 import { codexPlaces } from './places.ts';
 import type { Request } from './rpc.ts';
-import { startServer, trouble, type Server } from './server.ts';
+import { codexIn, startServer, trouble, type Server } from './server.ts';
+import { leavesFor, placeFor, programOn, standingIn } from './shared.ts';
 
 /** As much as Codex itself takes. */
 const mostTexts = 32 * 1024;
@@ -36,9 +37,9 @@ type Waiting = { kind: 'message'; message: Outgoing } | { kind: 'goal'; message:
 type Heard = { news: News } | { request: Request };
 type Asked = OpenAsk & { requestId: Request['id']; thread: string | undefined };
 
-export async function open(start: StartInput, tell: (event: AgentEvent) => void): Promise<LiveAgent> {
+export async function open(start: StartInput, tell: (event: AgentEvent) => void, beside?: Beside): Promise<LiveAgent> {
   if (!existsSync(start.folder)) throw trouble('no-folder', `There is no folder ${start.folder}`);
-  const chat = new Chat(start, tell);
+  const chat = new Chat(start, tell, beside);
   await chat.begin();
   return {
     send: (message) => chat.send(message),
@@ -76,6 +77,12 @@ function textsIn(folders: string[]): string {
 class Chat {
   #start: StartInput;
   #pass: (event: AgentEvent) => void;
+  /** The terminal in which Codex's own program goes on with this thread too. */
+  #beside: Beside | undefined;
+  /** Other threads the person has begun over there. */
+  #left = new Set<string>();
+  /** As Codex said last, for a chat that has chosen none. Null: it takes one by itself. */
+  #effortThere: string | null = null;
   #server!: Server;
   #state!: State;
   #options: AgentOptions;
@@ -99,8 +106,9 @@ class Chat {
   #gone: Error | null = null;
   #closing: Promise<void> | null = null;
 
-  constructor(start: StartInput, pass: (event: AgentEvent) => void) {
+  constructor(start: StartInput, pass: (event: AgentEvent) => void, beside: Beside | undefined) {
     this.#start = start;
+    this.#beside = beside;
     this.#pass = pass;
     this.#options = start.options;
     if (start.options.permission !== 'plan') this.#beforePlan = start.options.permission;
@@ -114,7 +122,9 @@ class Chat {
     const environment = options.permission === 'fenced' && fence ? (inFence(fence, this.#start.environment) as Record<string, string>) : this.#start.environment;
     const { projects, texts } = trustIn(this.#start);
     const instructions = [as?.words, texts, preface].filter(Boolean).join('\n\n');
-    this.#server = await startServer({ environment, folder, args: ['-c', `projects={${Object.entries(projects).map(([place, { trust_level }]) => `${JSON.stringify(place)}={trust_level="${trust_level}"}`).join()}}`, ...moreArgs] }, {
+    const args = ['-c', `projects={${Object.entries(projects).map(([place, { trust_level }]) => `${JSON.stringify(place)}={trust_level="${trust_level}"}`).join()}}`, ...moreArgs];
+    const place = this.#beside && placeFor(this.#start.scratch);
+    this.#server = await startServer({ environment, folder, args, socket: place?.socket }, {
       asked: (request) => this.#hear({ request }),
       news: (method, params) => this.#hear({ news: { method, params } }),
       ended: (why) => this.#ended(why),
@@ -133,13 +143,14 @@ class Chat {
       if (!activePermissionProfile) this.#start = { ...this.#start, closed: [] };
       if (options.permission === 'fenced' && !('permissions' in params && activePermissionProfile?.id === params.permissions)) throw trouble('no-fence', 'No fence could be put around the agent, so it was not started.');
       const answered = { model, effort: reasoningEffort ?? null };
+      this.#effortThere = answered.effort;
       // Where something was chosen, now or earlier in this thread, the answer tells that and not what Codex takes by itself.
       this.#defaults = (options.model || options.effort || resume ? await ownDefaults(rpc, folder, as?.settings) : null) ?? answered;
       // Only a choice of the person has to be checked, and only OpenAI's own list says what there is.
       if (account.isOpenai && (options.model || options.effort || options.fast)) await this.#check(options);
       this.#keepPicture = pictureKeeper(environment, thread.id);
       const now = options.model ? model : this.#defaults.model;
-      this.#state = fresh(thread.id, now);
+      this.#state = fresh(thread.id, now, place !== undefined);
       this.#tell({ type: 'identity', agentSession: thread.id, model: now });
       await rpc.request('thread/settings/update', { threadId: thread.id, ...settingsOf(options, this.#start, this.#defaults, this.#models) });
       if (resume) {
@@ -148,11 +159,18 @@ class Chat {
         if (goal && this.#cap !== null) await rpc.request('thread/goal/set', { threadId: thread.id, tokenBudget: goal.tokensUsed + this.#cap });
       }
       void this.#readLine();
+      if (this.#beside && place) this.#show(this.#beside, programOn(codexIn(environment)!, args, place.socket, thread.id, environment), place.clear);
     } catch (error) {
+      place?.clear();
       this.#closing = this.#server.end();
       await this.#closing;
       throw error;
     }
+  }
+
+  /** When it ends, the chat is given back by the core, which begins the next process without it. */
+  #show(beside: Beside, run: Parameters<Beside['show']>[0], clear: () => void) {
+    beside.show(run).catch((error: Error) => this.#tell({ type: 'said', itemId: newId(), level: 'warning', text: error.message })).finally(clear);
   }
 
   /** Going on from an earlier row is a branch too: the old thread keeps what the person took back. */
@@ -226,13 +244,14 @@ class Chat {
     // As it is read: an end that names no thread is that of our own.
     const thread = typeof params.threadId === 'string' ? params.threadId : this.#state.thread;
     if (news.method === 'serverRequest/resolved') return this.#settledElsewhere(params.requestId);
+    if (this.#beside && (this.#left.has(thread) || this.#isAbout(news))) return;
     let alive: ReadonlySet<string> = new Set();
     if (news.method === 'turn/completed') alive = await this.#commandsLeft(thread, params.turn?.status === 'interrupted');
     if (this.#gone || this.#closing) return;
     // The turn a question belongs to is over, and with it the question.
     if (news.method === 'turn/completed') for (const [askId, ask] of [...this.#asks]) if (ask.thread === thread) this.#closeAsk(askId, null);
     const { goal } = this.#state;
-    this.#take(read(this.#state, news, { now: Date.now(), alive, keepPicture: this.#keepPicture }));
+    this.#take(read(this.#state, news, { now: Date.now(), alive, keepPicture: this.#keepPicture, plans: this.#options.permission === 'plan' }));
     if (news.method === 'thread/goal/updated' && this.#state.goal !== goal) this.#capGoal();
     if (news.method === 'turn/started' && this.#stopAsked && this.#state.turn) void this.#interrupt();
     if (!this.#state.turn) {
@@ -241,6 +260,35 @@ class Chat {
     }
     // It throws only when Codex is gone, which is told elsewhere.
     this.#next().catch(() => {});
+  }
+
+  /** What only a thread with two clients tells. */
+  #isAbout(news: News): boolean {
+    const { thread, model } = this.#state;
+    const other = leavesFor(news, thread);
+    if (other !== null) this.#left.add(other);
+    if (other !== null && this.#left.size === 1) {
+      this.#tell({ type: 'said', itemId: newId(), level: 'warning', text: 'The terminal has gone on to another conversation. What is said there does not come into this chat. Close the terminal and open it again to have this one back.' });
+    }
+    const now = standingIn(news, thread);
+    if (!now) return false;
+    const before = this.#options;
+    const own = turnParams(before, this.#start, this.#defaults, this.#models);
+    const effort = own.effort ?? this.#effortThere;
+    this.#effortThere = now.effort;
+    const change: { model?: string; effort?: string; fast?: boolean; permission?: Permission } = {
+      ...(now.model !== own.model && { model: now.model }), ...(now.effort !== null && now.effort !== effort && { effort: now.effort }),
+      ...(now.fast !== before.fast && { fast: now.fast }), ...(now.permission !== before.permission && { permission: now.permission }),
+    };
+    if (Object.keys(change).length === 0) return true;
+    this.#options = { ...before, ...change };
+    if (change.permission && change.permission !== 'plan') this.#beforePlan = change.permission;
+    this.#tell({ type: 'options', ...change });
+    if (now.model !== model) {
+      this.#state = { ...this.#state, model: now.model };
+      this.#tell({ type: 'identity', agentSession: thread, model: now.model });
+    }
+    return true;
   }
 
   /** What Codex still runs at the end of a turn. Stopping a turn leaves its command running: it is ended here, but not what ran on before. */
@@ -266,6 +314,8 @@ class Chat {
       ...(itemId && { act: this.#state.acts[itemId]?.act, verdict: this.#state.verdicts[itemId] }),
       ...(isHelper && { helper: helper?.act.agent ?? helper?.act.title ?? 'helper' }),
     });
+    // Both clients are asked, and whoever answers first has answered: so nothing is refused here that the other can show.
+    if (this.#beside && (!read || 'undrawable' in read)) return this.#tell({ type: 'said', itemId: newId(), level: 'info', text: 'The agent asks something that only its own program can show. Answer it in the terminal.' });
     if (!read) return rpc.refuse(request.id, -32601, 'Not supported');
     if ('undrawable' in read) {
       rpc.answer(request.id, read.result);
@@ -319,6 +369,7 @@ class Chat {
     }
     const message: Outgoing = one.kind === 'message' ? one.message : { id: newId(), text: one.text, files: [] };
     const isOurs = message.from === 'app';
+    if (one.kind === 'own') this.#keepUnsaid(message.id);
     if (one.kind === 'message' && !isOurs) this.#state = { ...this.#state, sent: { ...this.#state.sent, [message.id]: message } };
     const params = turnParams(this.#options, this.#start, this.#defaults, this.#models);
     const ahead = one.kind === 'message' ? this.#told : undefined;
@@ -447,11 +498,15 @@ class Chat {
     // No answer of Codex has room for a note.
     if (note) await this.#sayBeside(note);
   }
+  #keepUnsaid(id: string) {
+    this.#state = { ...this.#state, unsaid: { ...this.#state.unsaid, [id]: true } };
+  }
   async #sayBeside(text: string) {
     const { thread, turn } = this.#state;
     const message = { id: newId(), text, files: [] };
     try {
       if (!turn) throw trouble('no-turn', 'The turn is over');
+      this.#keepUnsaid(message.id);
       await this.#server.rpc.request('turn/steer', { threadId: thread, expectedTurnId: turn.id, clientUserMessageId: message.id, input: inputOf(message) });
     } catch {
       await this.#enqueue({ kind: 'own', text });
@@ -521,7 +576,8 @@ class Chat {
         this.#take(gone(this.#state, 'stopped'));
       }
       this.#tellHeld();
-      this.#closing = this.#server.end();
+      // First its own program, or it would tell the person that Codex is gone.
+      this.#closing = Promise.resolve(this.#beside?.end()).then(() => this.#server.end());
     }
     await this.#closing;
   }

@@ -197,7 +197,7 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
   /** What the person may want to write next. */
   typed('suggested', { text: z.string() }),
   /** How the agent stands now, when it changed without being asked to, such as after a plan was agreed. */
-  typed('options', { model: maybeText, effort: maybeText, permission: z.enum(['ask', 'edits', 'auto', 'free', 'read', 'plan', 'fenced']).optional() }),
+  typed('options', { model: maybeText, effort: maybeText, permission: z.enum(['ask', 'edits', 'auto', 'free', 'read', 'plan', 'fenced']).optional(), fast: z.boolean().optional() }),
   /** The agent begins to fold its context, or gave it up. Nobody has to say that it is over where `folded` or the end of the turn follows. */
   typed('folding', { on: z.boolean() }),
   /** No adapter says `early`: the core had it done, before the cache of the provider went cold; nor `fresh`: a new session goes on from here, nor `cleared`: one that knows nothing of what stands above. */

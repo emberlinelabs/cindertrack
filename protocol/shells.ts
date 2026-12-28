@@ -13,6 +13,8 @@ export const ShellLineSchema = z.object({
   byAgent: z.boolean(),
   /** An agent of a chat runs in it in the place of a shell. It goes on with its chat, never by "again". */
   isAgent: z.boolean().optional(),
+  /** The chat that goes on in it and in the talk at once (`Abilities.sharesTerminal`). */
+  chatId: z.string().optional(),
   /** `lost`: it was running when the computer, or the process that owns the shells, went down. */
   state: z.enum(['running', 'ended', 'lost']),
   exitCode: z.number().nullable(),

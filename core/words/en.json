@@ -124,6 +124,7 @@
     "beginsAnew": "The chat goes on from here. The agent begins anew and is told what was said above.",
     "forgotten": "The agent cannot take this conversation up again. It begins anew and is told what was said above.",
     "noAnswer": "The agent did not take this answer. The question is open again.",
+    "terminalClosed": "The terminal of this chat was closed. {why}",
     "openElsewhere": "this chat is open in its own program on the computer. Close it there, then go on here.",
     "filesBack": "Put back to before that message: {files}.",
     "onlyFilesBack": "Only the files went back, to before your message “{text}”: {files}. The talk stays.",

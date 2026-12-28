@@ -6,7 +6,7 @@ import { withWhole } from '../whole.ts';
 /** What one item of a Codex turn means to a person. `state` null: Codex says only that it began or is over. */
 export type Meaning =
   | { kind: 'words'; text: string }
-  | { kind: 'person'; clientId: string | null; text: string }
+  | { kind: 'person'; clientId: string | null; text: string; pictures: PictureSource[] }
   | { kind: 'thought'; text: string }
   | { kind: 'plan'; text: string }
   | { kind: 'folded' }
@@ -81,7 +81,7 @@ const text = z.string().nullish();
 const id = z.string();
 const ItemSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('agentMessage'), id, text: z.string(), memoryCitation: z.unknown().optional() }),
-  z.object({ type: z.literal('userMessage'), id, clientId: text, content: z.array(z.looseObject({ type: z.string(), text })) }),
+  z.object({ type: z.literal('userMessage'), id, clientId: text, content: z.array(z.looseObject({ type: z.string(), text, path: text, url: text })) }),
   z.object({ type: z.literal('reasoning'), id, summary: z.array(z.string()).nullish(), content: z.array(z.string()).nullish() }),
   z.object({ type: z.literal('plan'), id, text: z.string() }),
   z.object({ type: z.literal('commandExecution'), id, command: z.string(), cwd: text, processId: text, status: z.string(), aggregatedOutput: text, exitCode: z.number().nullish() }),
@@ -125,7 +125,10 @@ export function meaningOf(value: { id: string; type?: unknown } & Record<string,
       // What Codex remembered hangs at the end as a block for programs.
       return { kind: 'words', text: item.memoryCitation ? item.text.replace(/\s*<([\w-]*citation[\w-]*)>[\s\S]*<\/\1>\s*$/, '') : item.text };
     case 'userMessage':
-      return { kind: 'person', clientId: item.clientId ?? null, text: joined(item.content) };
+      return {
+        kind: 'person', clientId: item.clientId ?? null, text: joined(item.content),
+        pictures: item.content.flatMap(({ path, url }, at): PictureSource[] => (path ? [{ id: `${item.id}-${at}`, path }] : url?.startsWith('data:') ? [{ id: `${item.id}-${at}`, base64: url.slice(url.indexOf(',') + 1) }] : [])),
+      };
     case 'reasoning':
       return { kind: 'thought', text: (item.summary?.length ? item.summary : item.content ?? []).join('\n\n') };
     case 'plan':

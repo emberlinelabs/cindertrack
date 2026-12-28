@@ -130,6 +130,19 @@ async function carryOut(wish: Wish): Promise<unknown> {
       isThere(shell.line.folder);
       shell.start(undefined, { environment: wish.environment });
       return shell.shown;
+    case 'press':
+      insistOnChat(shell);
+      if (shell.line.state !== 'running') throw new Refused('ended', 'This shell has ended.');
+      shell.press(wish.keys);
+      return true;
+    case 'hold':
+      insistOnChat(shell);
+      shell.holdKeys(wish.how);
+      return true;
+    case 'end':
+      insistOnChat(shell);
+      await shell.end();
+      return true;
     case 'close': {
       const program = shell.program();
       if (program && !wish.force) throw new Refused('busy', `${program} is still running in this shell.`);
@@ -140,16 +153,30 @@ async function carryOut(wish: Wish): Promise<unknown> {
   }
 }
 
-function open({ projectId, folder: where, byAgent, name, line, run, environment }: Extract<Wish, { do: 'open' }>) {
-  const others = [...shells.values()].map((shell) => shell.line).filter((other) => other.projectId === projectId);
-  if (others.length >= mostInProject) throw new Refused('too-many', `This project has ${mostInProject} shells already. Close one first.`);
+/** All others belong to the person: nobody else types into them. */
+function insistOnChat({ line }: Shell): void {
+  if (line.chatId === undefined) throw noShell();
+}
+
+async function open({ projectId, folder: where, byAgent, name, line, run, environment, chatId, in: before }: Extract<Wish, { do: 'open' }>) {
+  const had = before === undefined ? undefined : shells.get(before);
+  if (had && had.line.chatId === chatId && run) {
+    isThere(where);
+    await had.end();
+    Object.assign(had.line, { folder: where, ...(name && { name }) });
+    had.start(undefined, { run });
+    return had.shown;
+  }
+  // Those of a chat go with it, and take no room from the person's own.
+  const others = [...shells.values()].map((shell) => shell.line).filter((other) => other.projectId === projectId && other.chatId === undefined);
+  if (chatId === undefined && others.length >= mostInProject) throw new Refused('too-many', `This project has ${mostInProject} shells already. Close one first.`);
   isThere(where);
   const names = new Set(others.map((other) => other.name));
   const free = Array.from({ length: mostInProject }, (_, index) => (index === 0 ? 'Shell' : `Shell ${index + 1}`)).find((one) => !names.has(one))!;
   const id = newId();
   const shell = new Shell(
     folder,
-    { id, projectId, name: name ?? free, folder: where, byAgent, ...(run && { isAgent: true }), state: 'running', exitCode: null, title: '', cols: 80, rows: 24, createdAt: Date.now() },
+    { id, projectId, name: name ?? free, folder: where, byAgent, ...(run && { isAgent: true }), ...(chatId !== undefined && { chatId }), state: 'running', exitCode: null, title: '', cols: 80, rows: 24, createdAt: Date.now() },
     changed,
   );
   try {

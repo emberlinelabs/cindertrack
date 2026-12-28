@@ -10,7 +10,7 @@ import { tableOf } from './table.ts';
 type Told<Type extends AgentEvent['type']> = Omit<Extract<AgentEvent, { type: Type }>, 'type'>;
 
 /** A chat as its row holds it: the line of a list, without what stands in `outbox` and `drafts`, and what only the core needs. */
-export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted'> {
+export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal'> {
   /** For one with a worktree of its own: the branch that was cut from. */
   cutFrom: string | null;
   /** The agent's own id of the conversation, to resume it. */
@@ -66,6 +66,8 @@ export const wentBack = 'went-back';
 export const issueOf = 'issue';
 /** The setting of a chat that is not to ring. */
 export const muted = 'muted';
+/** The setting of a chat whose agent's own program runs beside it. */
+export const inTerminal = 'in-terminal';
 
 export const chatTable = (base: Base) =>
   tableOf<Chat>(base, 'chats', {
@@ -149,6 +151,7 @@ export function chatsOf(base: Base) {
     (SELECT json_group_array(json_object('id', id, 'title', title) ORDER BY at, id) FROM proposals WHERE chat_id = chats.id AND ended_at IS NULL) AS proposed,
     (SELECT value FROM settings WHERE scope = chats.id AND name = '${issueOf}') AS issue,
     EXISTS (SELECT 1 FROM settings WHERE scope = chats.id AND name = '${muted}') AS is_muted,
+    EXISTS (SELECT 1 FROM settings WHERE scope = chats.id AND name = '${inTerminal}') AS in_terminal,
     (SELECT json_object('at', value ->> '$.at', 'turns', value ->> '$.turns', 'files', json(iif(value ->> '$.step' IS NULL, 'false', 'true'))) FROM settings
       WHERE scope = chats.id AND name = '${wentBack}' AND value ->> '$.epoch' = chats.epoch AND value ->> '$.adapter' = chats.adapter AND value ->> '$.folder' = chats.folder
         AND NOT EXISTS (SELECT 1 FROM items WHERE chat_id = chats.id AND items.epoch = chats.epoch AND first_seq > value ->> '$.seq' AND kind IN ('words', 'turn'))) AS went_back`;
@@ -174,6 +177,7 @@ export function chatsOf(base: Base) {
       ...(row.went_back !== null && { wentBack: JSON.parse(row.went_back as string) }),
       ...(row.issue !== null && { issue: JSON.parse(row.issue as string) }),
       ...(Boolean(row.is_muted) && { muted: true as const }),
+      ...(Boolean(row.in_terminal) && { inTerminal: true as const }),
     };
   }
 

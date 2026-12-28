@@ -47,7 +47,8 @@ interface Parts {
   /** The last thing that happens. */
   over(ended: Ended): void;
   openMs: number;
-  restMs: number;
+  /** Null: it stays until it is told to go. */
+  restMs: number | null;
   graceMs: number;
 }
 
@@ -87,7 +88,7 @@ export function live({ log, open, say, grown, changed, over, openMs, restMs, gra
 
   const rest = () => {
     clearTimeout(restTimer);
-    if (leaving || !agent || isBusy() || (hasCore && confirmed < log.last)) return;
+    if (restMs === null || leaving || !agent || isBusy() || (hasCore && confirmed < log.last)) return;
     // Begun for a message: until that has come nothing is over, and a busy computer may take its time to bring it.
     restTimer = setTimeout(() => void leave('rested'), isUsed ? restMs : Math.max(restMs, openMs));
   };

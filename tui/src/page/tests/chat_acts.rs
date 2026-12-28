@@ -281,6 +281,23 @@ fn a_chat_is_muted_moved_and_tied_to_an_issue() {
 }
 
 #[test]
+fn the_agents_own_terminal_is_opened_and_closed_from_the_menu_and_a_copy_only_where_it_cannot_be() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = with_line(json!({}));
+    app.open_chat_more("rest");
+    assert!(labels(&app).contains(&t!("list.quiet.terminal")));
+    app.known.agents.get_mut("p").unwrap().agents[0].abilities.shares_terminal = true;
+    app.open_chat_more("rest");
+    assert!(!labels(&app).contains(&t!("list.quiet.terminal")));
+    choose(&mut app, &t!("list.quiet.shareOpen"));
+    assert_eq!(told(&app, "terminal")[0]["on"], true);
+    lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "inTerminal": true }))]);
+    app.open_chat_more("rest");
+    choose(&mut app, &t!("list.quiet.shareClose"));
+    assert_eq!(told(&app, "terminal")[1]["on"], false);
+}
+
+#[test]
 fn a_copy_in_the_terminal_begins_only_with_a_whole_session_of_plain_letters() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = with_line(json!({}));

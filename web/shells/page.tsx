@@ -8,7 +8,8 @@ import { onWorn } from '../frame/look.ts';
 import { openFile } from '../frame/open-file.ts';
 import { go } from '../frame/place.ts';
 import type { FilesOf } from '../live/looks.ts';
-import { useWorkplace } from '../live/use-store.ts';
+import { act } from '../live/act.ts';
+import { useChat, useWorkplace } from '../live/use-store.ts';
 import { chatThere } from '../live/not-yet.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
 import { copy } from '../chat/copy.tsx';
@@ -28,7 +29,7 @@ import { Notice } from '../parts/notice.tsx';
 import { said, t } from '../words/words.ts';
 import { KeyRow } from './key-row.tsx';
 import type { LinkState } from './link.ts';
-import { useQuickCommands, useWanted } from './quick.ts';
+import { besideChat, useQuickCommands, useWanted } from './quick.ts';
 import { useShells } from './shells-here.ts';
 import { lookAt, noHolds, openTerminal, type OpenTerminal } from './terminal.ts';
 import './page.css';
@@ -72,12 +73,16 @@ export function OneShell({ id }: { id: string }) {
 
 function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; named: string | undefined }) {
   const all = useShells(of.projectId);
-  // A terminal that is the talk with an agent stands in the place of that talk.
-  const shells = all?.filter(({ projectId, isAgent }) => projectId === of.projectId && !isAgent);
+  // A terminal that is the talk with an agent stands in the place of that talk, but for the one that goes on beside this chat.
+  const shells = all?.filter(({ projectId, isAgent, chatId }) => projectId === of.projectId && (!isAgent || chatId === of.chatId));
+  const chat = useChat(of.chatId);
   const [lastId, setLast] = useKept<string | null>(`terminal ${of.projectId}`, null);
   const shownId = named ?? lastId;
   const show = (id: string) => (named ? go({ view: 'terminal', chatId: of.chatId, path: id }, { replace: true }) : setLast(id));
-  const shell = shells && (shells.find(({ id }) => id === shownId) ?? shells.find((one) => one.folder === folder) ?? shells[0]);
+  const beside = shells?.find((one) => one.chatId === of.chatId);
+  /** It is on its way: its agent has to end what it is at, or is just beginning. */
+  const isComing = shownId === besideChat && !beside && chat?.inTerminal === true;
+  const shell = shells && !isComing ? ((shownId === besideChat ? beside : undefined) ?? shells.find(({ id }) => id === shownId) ?? shells.find((one) => one.folder === folder && one !== beside) ?? shells[0]) : undefined;
   const [isNaming, setNaming] = useState(false);
   const [question, setQuestion] = useState<Question | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -106,7 +111,7 @@ function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; 
       }),
     );
   async function closeIdle(): Promise<void> {
-    const kept = (await Promise.all(shells!.map((one) => askCore(wayOf(one.id), { method: 'DELETE' }).then(() => 0, () => 1)))).reduce<number>((sum, one) => sum + one, 0);
+    const kept = (await Promise.all(shells!.filter((one) => one !== beside).map((one) => askCore(wayOf(one.id), { method: 'DELETE' }).then(() => 0, () => 1)))).reduce<number>((sum, one) => sum + one, 0);
     setTrouble(kept > 0 ? t('shell.stayed', { count: kept }) : null);
   }
   // What will run is seen in full before it does.
@@ -138,11 +143,12 @@ function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; 
           show(one.id);
         } })),
         'line',
-        { label: t('shell.rename'), icon: Pencil, onPress: () => setNaming(true) },
+        ...(shell === beside ? [] : [{ label: t('shell.rename'), icon: Pencil, onPress: () => setNaming(true) }]),
         ...ofScreen.slice(1),
         'line',
-        ...(shell.state === 'running' ? [] : [{ label: t('shell.again'), icon: RotateCcw, onPress: () => void again(shell) }]),
-        { label: t('shell.close'), icon: X, onPress: () => void close(shell) },
+        ...(shell.state === 'running' || shell === beside ? [] : [{ label: t('shell.again'), icon: RotateCcw, onPress: () => void again(shell) }]),
+        // The chat goes on without it, so nothing is lost and nothing asked.
+        shell === beside ? { label: t('list.quiet.shareClose'), icon: X, onPress: () => void trying(act({ type: 'terminal', chatId, on: false })) } : { label: t('shell.close'), icon: X, onPress: () => void close(shell) },
         ...(shells.length > 1 ? [{ label: t('shell.closeIdle'), onPress: () => void closeIdle() }] : []),
         ...(canRun ? [] : ['line' as const, editCommands]),
       ]
@@ -184,8 +190,10 @@ function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; 
       {shell ? (
         <Window
           key={shell.id} shell={shell} of={of} terminal={terminal} onTerminal={setTerminal} finding={finding} onFinding={setFinding} more={ofScreen}
-          onAgain={() => again(shell)} onSelected={intoChat} onQuestion={setQuestion}
+          onAgain={shell === beside ? undefined : () => again(shell)} onSelected={intoChat} onQuestion={setQuestion}
         />
+      ) : isComing ? (
+        <p className="hollow" role="status">{t(chat?.state === 'working' || chat?.state === 'asking' ? 'shell.opensAfter' : 'shell.opens')}</p>
       ) : shells ? (
         <Nothing name={t('shell.none')} act={<Button icon={Plus} label={t('shell.newHere')} onPress={() => begin()} />}>{t('shell.noneHint', { folder: short(folder) })}</Nothing>
       ) : <p className="hollow" role="status">{t('goal.loading')}</p>}

@@ -92,6 +92,8 @@ export const ChatLineSchema = z.object({
   issue: IssueOfChatSchema.optional(),
   /** It rings nowhere, and neither do its helpers and goals. What is new in it, and what it asks, stands in the list as ever. */
   muted: z.literal(true).optional(),
+  /** Its agent's own program is to run in a terminal beside it: the shell with its `chatId`, as soon as the turn is over that ran when it was asked for. */
+  inTerminal: z.literal(true).optional(),
 });
 export type ChatLine = z.infer<typeof ChatLineSchema>;
 
@@ -215,6 +217,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** Ties the chat to an issue; null takes the link away. */
   typed('issue', { chatId: z.string(), issue: IssueOfChatSchema.nullable() }),
   typed('mute', { chatId: z.string(), muted: z.boolean() }),
+  /** The agent's own program runs in a terminal beside the chat, on the same conversation (`abilities.sharesTerminal`), or no longer. A turn that runs comes to its end first. */
+  typed('terminal', { chatId: z.string(), on: z.boolean() }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
 export type ActionType = Action['type'];

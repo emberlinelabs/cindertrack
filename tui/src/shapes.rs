@@ -90,7 +90,7 @@ shape! {
     ChatLine {
         id: Id, project_id: Id, title: String, adapter: String, options: Options, state: ChatState, parent_chat_id: Option<Id>, doing: Option<Doing>, writing: bool, since: Option<f64>, background: Vec<Background>, warm_until: Option<f64>,
         context: Option<Room>, queue: Vec<Outgoing>, queue_held: bool, draft: Option<Draft>, unread: bool, pinned: bool, sleeps_until: Option<f64>, archived_at: Option<f64>, folder: String, branch: Option<String>, cursor: Cursor,
-        stuck: Option<Stuck>, created_at: f64, changed_at: f64, helper: Option<HelperLine>, given: Vec<Id>, went_back: Option<WentBack>, issue: Option<IssueOfChat>, muted: bool,
+        stuck: Option<Stuck>, created_at: f64, changed_at: f64, helper: Option<HelperLine>, given: Vec<Id>, went_back: Option<WentBack>, issue: Option<IssueOfChat>, muted: bool, in_terminal: bool,
     }
     /// The chat went back, and nothing new was said since: that can be undone.
     WentBack { at: f64, turns: u32, files: bool }
@@ -324,7 +324,7 @@ pub fn frame(text: &str) -> Frame {
 shape! {
     ModelLine { id: Id, runs_as: Option<String>, label: String, note: Option<String>, efforts: Vec<String>, default_effort: Option<String>, fast: bool, context: Option<f64>, rank: f64 }
     ToDo { command: Option<String>, address: Option<String> }
-    Abilities { steer: bool, resume: bool, branch: bool, cut_back: bool, images: bool, change_in_chat: bool, fold: bool, permissions: Vec<Permission>, own_helpers: String, now: bool, takes_back: bool, copy_in_terminal: Option<String>, seen: Option<String> }
+    Abilities { shares_terminal: bool, steer: bool, resume: bool, branch: bool, cut_back: bool, images: bool, change_in_chat: bool, fold: bool, permissions: Vec<Permission>, own_helpers: String, now: bool, takes_back: bool, copy_in_terminal: Option<String>, seen: Option<String> }
     Agent {
         id: Id, label: String, state: String, trouble: Option<String>, installed: bool, version: Option<String>, signed_in: Option<bool>, is_met: Option<bool>, account: Option<String>, to_do: Option<ToDo>, install: Option<ToDo>, abilities: Abilities,
         can_name: bool, models: Vec<ModelLine>, start: Options,

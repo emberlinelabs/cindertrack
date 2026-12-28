@@ -126,6 +126,7 @@
     "forgotten": "Agent na tuto konverzaci nemůže navázat. Začíná znovu a dozví se, co bylo řečeno výše.",
     "noAnswer": "Agent odpověď nepřijal. Otázka je zase otevřená.",
     "openElsewhere": "tento chat je v počítači otevřený ve vlastním programu. Zavřete ho tam a pokračujte tady.",
+    "terminalClosed": "Terminál tohoto chatu byl zavřen. {why}",
     "filesBack": "Vráceno do stavu před onou zprávou: {files}.",
     "onlyFilesBack": "Vrátily se jen soubory, do stavu před vaší zprávou „{text}“: {files}. Konverzace zůstává.",
     "filesAgain": "Obnoveno do stavu před návratem: {files}.",

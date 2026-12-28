@@ -125,6 +125,7 @@
     "forgotten": "Ajan bu konuşmayı sürdüremiyor. Baştan başlıyor ve yukarıda konuşulanlar ona aktarılıyor.",
     "noAnswer": "Ajan bu yanıtı kabul etmedi. Soru yeniden açık.",
     "openElsewhere": "bu sohbet bilgisayarda ajanın kendi programında açık. Orada kapatın, sonra burada devam edin.",
+    "terminalClosed": "Bu sohbetin terminali kapatıldı. {why}",
     "filesBack": "O mesajdan önceki hâline döndürüldü: {files}.",
     "onlyFilesBack": "Yalnızca dosyalar, “{text}” mesajınızdan önceki hâline döndü: {files}. Konuşma duruyor.",
     "filesAgain": "Geri dönmeden önceki hâline getirildi: {files}.",

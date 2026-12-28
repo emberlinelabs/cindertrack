@@ -10,6 +10,8 @@ interface Call {
   input: unknown;
   /** A core was told of it, so it may have been done. */
   isTold: boolean;
+  /** It waits for the next core, however long that takes. */
+  isPatient: boolean;
   timer?: NodeJS.Timeout;
   settle(answer: ToolAnswer): void;
 }
@@ -31,12 +33,12 @@ export function callsOver({ say, isCoreThere, holdMs = 50_000 }: {
     if (isCoreThere()) {
       say({ type: 'call', id, name: one.name, input: one.input, again: one.isTold });
       one.isTold = true;
-    } else one.timer = setTimeout(() => one.settle(one.isTold ? unknown : away), holdMs);
+    } else if (!one.isPatient) one.timer = setTimeout(() => one.settle(one.isTold ? unknown : away), holdMs);
   }
   const tellAll = () => { for (const [id, one] of open) tell(id, one); };
 
   return {
-    call: (name: string, input: unknown, gone: AbortSignal): Promise<ToolAnswer> =>
+    call: (name: string, input: unknown, gone: AbortSignal, isPatient = false): Promise<ToolAnswer> =>
       new Promise((resolve) => {
         const id = newId();
         const settle = (answer: ToolAnswer) => {
@@ -44,7 +46,7 @@ export function callsOver({ say, isCoreThere, holdMs = 50_000 }: {
           open.delete(id);
           resolve(answer);
         };
-        const one: Call = { name, input, isTold: false, settle };
+        const one: Call = { name, input, isTold: false, isPatient, settle };
         open.set(id, one);
         gone.addEventListener('abort', () => {
           if (!open.has(id)) return;
