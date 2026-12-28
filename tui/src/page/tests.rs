@@ -822,6 +822,38 @@ fn asking_goal(id: &str, more: Json) -> Json {
     line
 }
 #[test]
+fn a_goal_its_agent_keeps_by_itself_stands_among_the_goals() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    let mut says = |own: Json, more: Json| {
+        let mut line = chat("rest", "Mend the tests", more);
+        line["adapter"] = json!("codex");
+        line["ownGoal"] = own;
+        hear(&mut app, json!({ "type": "lists", "whole": true, "next": null, "projects": [], "chats": [line], "goals": [], "gone": [] }));
+        app.chat = Some("rest".into());
+        let here: Vec<String> = app.goals_sheet(90).rows.iter().map(|row| row.plain()).collect();
+        app.chat = None;
+        let all: Vec<String> = app.goals_sheet(90).rows.iter().map(|row| row.plain()).collect();
+        (here.iter().map(|row| row.trim().to_string()).collect::<Vec<_>>(), all.join("\n"))
+    };
+    let win = |stands: &str, more: Json| {
+        let mut own = json!({ "text": "Win", "stands": stands });
+        more.as_object().unwrap().iter().for_each(|(name, value)| own[name] = value.clone());
+        own
+    };
+    let (here, all) = says(win("at-work", json!({})), json!({}));
+    assert_eq!(here, ["Working", "○ Win  Codex’s own goal, not reached yet"]);
+    assert!(all.contains("Win  Codex’s own goal, not reached yet"), "{all}");
+    assert_eq!(says(win("at-work", json!({})), json!({ "state": "working" })).0[1], "╼ Win  Codex’s own goal");
+    assert_eq!(says(win("stuck", json!({ "reason": "No key" })), json!({})).0[1], "○ Win  Codex’s own goal, stuck, No key");
+    assert_eq!(says(win("paused", json!({ "used": 12_000, "cap": 50_000 })), json!({})).0[1], "○ Win  Codex’s own goal, paused, 12k of 50k tokens");
+    assert_eq!(says(win("reached", json!({})), json!({})).0, ["Done", "✓ Win  Codex’s own goal, checked by Codex, not by this app"]);
+    assert_eq!(says(win("a word of tomorrow", json!({})), json!({})).0[1], "○ Win  Codex’s own goal");
+    // Put away or asleep, it goes with its chat.
+    assert!(!says(win("paused", json!({})), json!({ "archivedAt": 1 })).1.contains("Win"));
+    assert!(!says(win("paused", json!({})), json!({ "sleepsUntil": now() + MINUTE })).1.contains("Win"));
+}
+#[test]
 fn the_question_of_a_goal_stands_in_its_chat_and_is_answered_there() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let tell = |app: &mut App, goal: Json| hear(app, json!({ "type": "lists", "whole": true, "next": null, "projects": [], "chats": some_chats(), "goals": [goal], "gone": [] }));

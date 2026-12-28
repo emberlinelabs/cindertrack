@@ -1,6 +1,6 @@
 //! Goals: what was wished for, what proves it, what nobody looked at, and the way home. By the rules of `web/goals/facts.ts`.
 
-use super::{App, list::{doing, mark, name_of, warmth}, menu::Menu, on, panel::{Page, Sheet}, talk};
+use super::{App, list::{doing, is_asleep, is_at_work, mark, name_of, warmth}, menu::Menu, on, panel::{Page, Sheet}, talk};
 use crate::{
     clean,
     look::{BOLD, FAINT, FIRE, INK, MINUS, PLUS, Paint, SOFT, STRONG, Style},
@@ -199,6 +199,25 @@ impl App {
         Row::new(spans).end(vec![span(word, if goal.state == GoalState::Ready { INK } else { FAINT })]).press(on(move |app| app.open_goal(&id)))
     }
 
+    /// A goal the agent of this chat keeps by itself, by the rules of `web/goals/own-goal.tsx`: whose it is, and how it stands by the agent's own word.
+    fn own_row(&self, chat: &ChatLine, own: &OwnGoal, columns: usize) -> Row {
+        let agent = self.agent_name(&chat.id);
+        let works = own.stands == Stands::AtWork && is_at_work(chat);
+        let stands = match own.stands {
+            Stands::AtWork if !works => Some(t!("goal.own.rests")),
+            Stands::Paused => Some(t!("goal.own.paused")),
+            Stands::Stuck => Some(t!("goal.own.stuck")),
+            Stands::Reached => Some(t!("goal.own.notProven", agent = agent.clone())),
+            _ => None,
+        };
+        let tokens = own.used.zip(own.cap).map(|(used, cap)| t!("goal.own.tokens", used = words::thousands(used), cap = words::thousands(cap)));
+        let facts = words::facts([Some(t!("goal.own.by", agent = agent)), stands, tokens, own.reason.as_deref().map(clean::line)].into_iter().flatten());
+        let (mark, ink) = if works { (state(GoalState::Working).0, INK) } else if own.stands == Stands::Reached { (state(GoalState::Done).0, SOFT) } else { (span("○", FAINT), INK) };
+        let name = cut(&clean::line(&own.text), columns.saturating_sub(24) / 2);
+        let left = columns.saturating_sub(crate::screen::width(&name) + 10);
+        Row::new(vec![mark, span(" ", INK), span(name, ink), span(format!("  {}", cut(&facts, left)), FAINT)])
+    }
+
     pub fn goals_sheet(&mut self, columns: usize) -> Sheet {
         let mut sheet = Sheet::new(t!("goal.ofChat"));
         // Without a chat, those of all of them.
@@ -211,12 +230,35 @@ impl App {
                 all
             }
         };
-        if goals.is_empty() {
+        // It has no page: among those of all chats it leads to its chat.
+        let mut owns: Vec<(u8, Row)> = self.store.chats.values().filter_map(|chat| {
+            let own = chat.own_goal.as_ref()?;
+            let is_here = match &self.chat {
+                Some(id) => *id == chat.id,
+                None => chat.archived_at.is_none() && !is_asleep(chat, self.now),
+            };
+            let id = chat.id.clone();
+            let row = self.own_row(chat, own, columns);
+            is_here.then(|| (if own.stands == Stands::Reached { 3 } else { 2 }, if self.chat.is_some() { row } else { row.press(on(move |app| app.open_chat(&id))) }))
+        }).collect();
+        owns.sort_by_key(|(group, _)| *group);
+        let mut owns = owns.into_iter().peekable();
+        if goals.is_empty() && owns.peek().is_none() {
             sheet.rows = lines(&t!("goal.none"), SOFT, columns).into_iter().map(|row| row.indent(2)).collect();
         }
-        let mut last = u8::MAX;
+        let mut rows = Vec::new();
         for goal in goals {
             let group = rank(goal.state);
+            // They stand first in their group.
+            rows.extend(std::iter::from_fn(|| owns.next_if(|(own, _)| *own <= group)));
+            let mut row = self.goal_row(&goal, columns);
+            // The head says it.
+            row.end = vec![];
+            rows.push((group, row));
+        }
+        rows.extend(owns);
+        let mut last = u8::MAX;
+        for (group, row) in rows {
             if group != last {
                 if last != u8::MAX {
                     sheet.rows.push(Row::default());
@@ -225,9 +267,6 @@ impl App {
                 sheet.rows.push(Row::one(t!(&format!("goal.groups.{name}")), if group == 0 { FIRE.with(BOLD) } else { SOFT.with(BOLD) }).indent(2));
                 last = group;
             }
-            let mut row = self.goal_row(&goal, columns);
-            // The head says it.
-            row.end = vec![];
             sheet.rows.push(row);
         }
         sheet

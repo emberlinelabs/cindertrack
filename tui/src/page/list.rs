@@ -54,7 +54,7 @@ pub fn is_at_work(chat: &ChatLine) -> bool {
 fn is_queued(chat: &ChatLine) -> bool {
     chat.helper.as_ref().is_some_and(|helper| helper.state == HelperState::Waiting)
 }
-fn is_asleep(chat: &ChatLine, now: i64) -> bool {
+pub fn is_asleep(chat: &ChatLine, now: i64) -> bool {
     chat.sleeps_until.is_some_and(|until| until > now as f64)
 }
 fn working_since(chat: &ChatLine) -> f64 {

@@ -40,4 +40,6 @@ Which of these the button does is set for each project under **Settings**, **Pro
 
 Choose it under **Settings**, **How it works**, or for one chat over the words of its first message. More checking uses more of your plan.
 
+A goal you give Claude, Codex or OpenCode with their own `/goal` stands in the same list, by their word alone: the app checks and lands nothing of it.
+
 To keep your own open files as they are, let the goal work in [a folder of its own](git.md#work-in-a-folder-of-its-own).

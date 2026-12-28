@@ -9,6 +9,7 @@ What a person can do with each release. The newest stands first.
 - In the layout with the line, the light that runs down while an agent works no longer stops above the message box: it turns into it and goes on along its rim.
 - Let your phone in over the Wi-Fi you are both in, without installing anything: open it for that network under Devices and people and scan the picture. It is off at first, stays closed in every other network, and is not encrypted; Tailscale stays the better way.
 - Under Projects in the settings, the line that asks you to choose one project stands at the top, and says that its browser is set there too.
+- See a goal you gave Claude, Codex or OpenCode with its own `/goal` among your goals, and how it stands: at work, paused, stuck or reached. The same for one DSH sets itself. It goes when you clear it, and once it is reached the app says that it did not check it.
 
 ## 0.1.1 (2026-12-28)
 

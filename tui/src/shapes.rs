@@ -66,6 +66,7 @@ word!(FileHow { New = "new", Edit = "edit", Delete = "delete", Move = "move", Co
 word!(StepState { Open = "open", Doing = "doing", Done = "done" });
 word!(Who { Agent = "agent", Person = "person" });
 word!(GoalState { Working = "working", NeedsYou = "needs-you", Ready = "ready", Landing = "landing", Done = "done", Dropped = "dropped" });
+word!(Stands { AtWork = "at-work", Paused = "paused", Stuck = "stuck", Reached = "reached" });
 word!(ProofKind { Tests = "tests", Measure = "measure", Read = "read", Tried = "tried", Missing = "missing" });
 word!(Role { Maker = "maker", Reader = "reader", Breaker = "breaker" });
 word!(BackgroundKind { Command = "command", Helper = "helper", Other = "other" });
@@ -90,8 +91,10 @@ shape! {
     ChatLine {
         id: Id, project_id: Id, title: String, adapter: String, options: Options, state: ChatState, parent_chat_id: Option<Id>, doing: Option<Doing>, writing: bool, since: Option<f64>, background: Vec<Background>, warm_until: Option<f64>,
         context: Option<Room>, queue: Vec<Outgoing>, queue_held: bool, draft: Option<Draft>, unread: bool, pinned: bool, sleeps_until: Option<f64>, archived_at: Option<f64>, folder: String, branch: Option<String>, cursor: Cursor,
-        stuck: Option<Stuck>, created_at: f64, changed_at: f64, helper: Option<HelperLine>, given: Vec<Id>, went_back: Option<WentBack>, issue: Option<IssueOfChat>, muted: bool, in_terminal: bool,
+        stuck: Option<Stuck>, created_at: f64, changed_at: f64, helper: Option<HelperLine>, given: Vec<Id>, went_back: Option<WentBack>, issue: Option<IssueOfChat>, muted: bool, in_terminal: bool, own_goal: Option<OwnGoal>,
     }
+    /// A goal its agent keeps by itself (`/goal`): the app proves and lands nothing of it.
+    OwnGoal { text: String, stands: Stands, reason: Option<String>, used: Option<f64>, cap: Option<f64> }
     /// The chat went back, and nothing new was said since: that can be undone.
     WentBack { at: f64, turns: u32, files: bool }
     IssueOfChat { number: u64, title: String, address: String, #[serde(skip_serializing_if = "Option::is_none")] open: Option<bool> }
