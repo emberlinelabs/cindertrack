@@ -64,4 +64,4 @@ For whoever changes the code, a person or an agent. [CONTRIBUTING.md](CONTRIBUTI
 - **Its body** says why, after an empty line, in lines of 100 characters at most. No line names an agent as author.
 - **A branch** is called after its kind and a few words: `fix/plus-on-a-phone`, in small letters, digits and hyphens. The kinds are those of the commits, and `bugfix/` and `goal/`, which CinderTrack gives by itself, and `release/`.
 - **One matter to a branch**, cut from the newest `main` and soon back in it. Its pull request becomes one commit on `main`, whose first line is the title of the pull request; then the branch goes.
-- `main` always works. Only the owner writes to it directly, and nobody rewrites it.
+- `main` always works. Only the owner writes to it directly, and nobody rewrites it. `release/` branches are the owner's alone too. GitHub holds both; everybody else comes with a pull request, as [CONTRIBUTING.md](CONTRIBUTING.md#branches) says.

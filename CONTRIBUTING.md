@@ -109,9 +109,30 @@ For the owner. The number of the version stands in `package.json`, `desktop/pack
 3. `npm publish ./cindertrack-<version>.tgz`. It takes npm ten minutes and more until the file can be fetched.
 4. Then a release on GitHub with the tag `v<version>`. Only from there an installed app learns that there is a newer version.
 
+## Branches
+
+Only the owner writes to `main` and to `release/…`; GitHub refuses everybody else. Your change gets in through a pull request, and the owner merges it.
+
+1. Fork the repository, and cut a branch from the newest `main`. One matter to a branch.
+2. Call it `<kind>/<a-few-words>`, in small letters, digits and single hyphens: `fix/plus-on-a-phone`.
+3. Open the pull request against `main`. When `main` has moved on and the two conflict, bring your branch up to date.
+
+| Kind | For |
+|---|---|
+| `feat/` | Something new that a person can do |
+| `fix/` | Something that was wrong |
+| `perf/` | Faster or lighter |
+| `refactor/` | Other code, the same behaviour |
+| `test/` | Only tests |
+| `docs/` | Only documents |
+| `build/`, `ci/` | The build and the packages; what GitHub runs |
+| `chore/` | Upkeep that fits none of these |
+| `revert/` | Takes an earlier change back |
+
+`bugfix/` and `goal/` are names that CinderTrack gives by itself, and are fine too. Not `Fix/Plus`, `fix_plus`, `my-branch` or `feature/plus`.
+
 ## Commits and pull requests
 
-- Cut a branch from `main` and call it after the kind of change and a few words: `fix/plus-on-a-phone`.
 - Begin a commit with its kind, then say what is different for a person, not which file changed. Example: `fix: the plus stands beside the field of an answer on a phone, not over it`
 - Give the pull request such a title too: it becomes one commit on `main` with that first line.
 - Keep one matter to a pull request, and bring the test that fails without your change.
