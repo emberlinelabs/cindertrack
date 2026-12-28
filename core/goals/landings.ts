@@ -26,7 +26,7 @@ import { leftFolder } from '../store/chats.ts';
 import { refuse } from '../chats/refuse.ts';
 import type { Store } from '../store/open.ts';
 import { wordsIn } from '../words/words.ts';
-import { agentCommitsOn, openOf, type AgentCommitsPorts, type Press } from './agent-commits.ts';
+import { agentCommitsOn, openOf, type AgentCommitsPorts, type Asked, type Press } from './agent-commits.ts';
 import { layIn, onceMore, takenOf, whereOf } from './back.ts';
 import type { GoalNow } from './book.ts';
 import { checkLimit, runCheck } from './check-run.ts';
@@ -39,7 +39,7 @@ import { judgeOf } from './judge.ts';
 import { lineUp, type Entry } from './line-up.ts';
 import type { Sight } from './sight.ts';
 import { move, Refused } from './states.ts';
-import { filesIn, topOf } from './tree.ts';
+import { branchOf, filesIn, topOf } from './tree.ts';
 import { plainTests } from './test-commands.ts';
 
 export interface LandingPorts {
@@ -363,7 +363,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
   /** Who commits when this is pressed, as the project has it. */
   const committerOf = ({ projectId }: GoalNow): Committer => settings.of(projectId).landing.commits ?? 'app';
   /** What its agent has to commit before it can land; null: nothing, or it is not the one who does it. */
-  async function forAgent(goalId: string, { commits, also = [] }: Press): Promise<{ open: string[]; head: string; sight: Sight } | null> {
+  async function forAgent(goalId: string, { commits, also = [] }: Press): Promise<Asked | null> {
     const goal = goals.get(goalId);
     if (goal.state !== 'ready' || (commits ?? committerOf(goal)) !== 'agent' || !(await canCommit(goal.leadChatId))) return null;
     const top = await topOf(goal.folder);
@@ -371,7 +371,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     if (!top || !head) return null;
     const sight = (await goals.see(goalId))!;
     const open = await openOf(goal, top, [...sight.own.map(({ path }) => path), ...also.map(({ path }) => path), ...sight.written]);
-    return open.length > 0 ? { open, head, sight } : null;
+    return open.length > 0 ? { open, branch: await branchOf(top), head, sight } : null;
   }
   /** The agent has what is open in its hands: an order that waited behind other work would find other files. */
   function insistRests(goalId: string): void {

@@ -7,7 +7,7 @@ import type { GoalNow } from './book.ts';
 import type { Goals } from './goals.ts';
 import type { Sight } from './sight.ts';
 import { Refused } from './states.ts';
-import { filesIn, topOf } from './tree.ts';
+import { branchOf, filesIn, topOf } from './tree.ts';
 
 export type Press = Pick<Extract<Action, { type: 'goal-land' }>, 'seen' | 'also' | 'bring' | 'commitMessage' | 'commits'>;
 
@@ -17,9 +17,16 @@ interface Pressed {
   round: number;
   /** The message that asks for the commit. */
   orderId: string;
+  /** What was checked out: its branch, null for none, and its commit. */
+  branch: string | null;
   head: string;
   /** What the files were, by their names. */
   ids: Record<string, string>;
+}
+/** What the agent is to commit, and what stood there before. */
+export interface Asked extends Pick<Pressed, 'branch' | 'head'> {
+  sight: Sight;
+  open: string[];
 }
 /** The setting of a goal whose agent is to commit first. */
 const toCommit = 'toCommit';
@@ -57,15 +64,21 @@ export function agentCommitsOn({ store, goals, isBusy, send, unsend, nameOf, not
   /** Whoever looks at the goal is told, though it stays ready. */
   const stir = (goalId: string) => store.goals.change(goalId, { state: goals.get(goalId).state });
 
+  /** The order waits behind something else, or more was said to the agent: the end of that comes too. What Stop holds, or is for later, is not waited for. */
+  function hasMore(chatId: string, orderId: string): boolean {
+    if (isBusy(chatId)) return true;
+    const { queue, queueHeld } = store.chats.lines().find(({ id }) => id === chatId)!;
+    return queue.some(({ id, later }) => id === orderId || (!queueHeld && !later));
+  }
+
   async function lookAt(goalId: string): Promise<void> {
     const pressed = pressedOf(goalId);
     const goal = store.goals.get(goalId) as GoalNow | null;
     if (!pressed) return;
     if (!goal || goal.round !== pressed.round || (goal.state !== 'ready' && goal.state !== 'working')) return forget(goalId);
     const chatId = goal.leadChatId;
-    // The order waits behind something else, or more was said to the agent: the end of that comes too.
-    if (isBusy(chatId) || store.chats.lines().find(({ id }) => id === chatId)!.queue.some(({ id }) => id === pressed.orderId)) return;
-    const isStill = () => pressedOf(goalId)?.orderId === pressed.orderId && !isBusy(chatId);
+    if (hasMore(chatId, pressed.orderId)) return;
+    const isStill = () => pressedOf(goalId)?.orderId === pressed.orderId && !hasMore(chatId, pressed.orderId);
     const why = await whyNot(goal, pressed);
     if (!isStill()) return;
     if (why === null) return land(goalId, pressed.press, isStill).catch((error) => {
@@ -92,7 +105,7 @@ export function agentCommitsOn({ store, goals, isBusy, send, unsend, nameOf, not
   }
 
   /** Null: all of it is committed, as it was shown. */
-  async function whyNot(goal: GoalNow, { press, head, ids }: Pressed): Promise<(Stuck & { kind: 'committer' }) | { changed: string[] } | null> {
+  async function whyNot(goal: GoalNow, { press, branch, head, ids }: Pressed): Promise<(Stuck & { kind: 'committer' }) | { changed: string[] } | null> {
     const agent = await nameOf(store.chats.get(goal.leadChatId)!.adapter);
     const says = (why: 'not' | 'open' | 'stray', files: string[] = []) => ({ kind: 'committer' as const, why, agent, files });
     const sight = (await goals.see(goal.id))!;
@@ -104,7 +117,7 @@ export function agentCommitsOn({ store, goals, isBusy, send, unsend, nameOf, not
     if (goals.get(goal.id).state !== 'ready') return { changed: isDone ? names.filter((name) => ids[name] !== now[name]) : [] };
     const top = await topOf(goal.folder);
     const tip = top && (await commitOf(top, 'HEAD'));
-    if (!isDone || !top || !tip) return says('not');
+    if (!isDone || !top || !tip || (await branchOf(top)) !== branch) return says('not');
     const open = await openOf(goal, top, [...names, ...sight.written]);
     if (open.length > 0) return says(tip === head ? 'not' : 'open', open);
     // In a worktree of its own it may have put its own commits together anew; in the person's checkout theirs lie below.
@@ -117,12 +130,12 @@ export function agentCommitsOn({ store, goals, isBusy, send, unsend, nameOf, not
   return {
     isOn: (goalId: string): boolean => goals.get(goalId).state === 'ready' && commitsFirst(store, goalId),
     /** Asks the agent for the commit. To be called in one with the last look at what was pressed. */
-    begin(goalId: string, press: Press, { sight, open, head }: { sight: Sight; open: string[]; head: string }): void {
+    begin(goalId: string, press: Press, { sight, open, branch, head }: Asked): void {
       const { leadChatId, round } = goals.get(goalId);
       const files = open.length > mostNamed ? `${open.slice(0, mostNamed).join(', ')}, and ${open.length - mostNamed} more of this goal` : open.join(', ');
       store.inOne(() => {
         const orderId = send(leadChatId, order('commit', { files }));
-        store.settings.set(goalId, toCommit, { press, round, orderId, head, ids: idsOf(sight, (press.also ?? []).map(({ path }) => path)) } satisfies Pressed);
+        store.settings.set(goalId, toCommit, { press, round, orderId, branch, head, ids: idsOf(sight, (press.also ?? []).map(({ path }) => path)) } satisfies Pressed);
         store.settings.set(goalId, 'stuck', null);
         stir(goalId);
       });

@@ -197,9 +197,45 @@ test('a core that ended after the turn was heard, and before it was looked at, i
     sh(g.worktree, 'add', '-A');
     sh(g.worktree, 'commit', '-qm', 'fix: before the end');
     const store = openStore(path.join(g.w.home, 'cindertrack.db'));
-    store.settings.set(g.goalId, 'toCommit', { press: { seen: lands!.seen }, round: 1, orderId: 'gone', head, ids });
+    store.settings.set(g.goalId, 'toCommit', { press: { seen: lands!.seen }, round: 1, orderId: 'gone', branch: sh(g.worktree, 'symbolic-ref', '--short', 'HEAD').trim(), head, ids });
     store.close();
   });
   assert.equal((await g.looked()).state, 'done');
   assert.deepEqual([log(g.folder)[0], g.asked().length], ['fix: before the end', 0]);
+});
+
+test('a commit on another branch is not the one that was asked for', async (t) => {
+  for (const ownFolder of [true, false]) {
+    const script = { ...(whenAsked(commitsAs('git checkout -qb other', 'git add -A', 'git commit -qm "fix: elsewhere"')) as Record<string, Step[]>), 'make it': works('echo goal > a.txt; echo new > c.txt', 'a.txt', 'c.txt'), ...(!ownFolder && { work: [began, person, over] }) };
+    const g = await goalOf(t, script, { ownFolder });
+    const before = log(g.folder)[0];
+    await g.press(g.goalId);
+    assert.equal((await g.looked()).state, 'ready');
+    const { stuck } = await g.page();
+    assert.deepEqual([stuck?.why.kind === 'committer' && stuck.why.why, log(g.folder)[0]], ['not', before], `ownFolder: ${ownFolder}`);
+  }
+});
+
+test('Stop ends the commit and nothing lands; a word to the agent meanwhile is heard before anything does', async (t) => {
+  const go = path.join(newFolder('go'), 'go');
+  const waits: Step[] = [began, person, { step: 'go', file: go }, ...inTwo.slice(2)];
+  const g = await goalOf(t, whenAsked(waits));
+  const before = log(g.folder)[0];
+  await g.press(g.goalId);
+  await until('its turn', () => (g.w.line(g.chatId).state === 'working' && g.asked().length > 0 ? true : null));
+  await g.w.act({ type: 'stop', chatId: g.chatId });
+  assert.equal((await g.looked()).state, 'ready');
+  assert.equal(log(g.folder)[0], before);
+  assert.ok(g.said().some((text) => /did not commit its work/.test(text)));
+
+  const more = { ...(whenAsked(waits) as Record<string, Step[]>), 'And this': works('echo changed > a.txt', 'a.txt') };
+  const other = await goalOf(t, more);
+  const first = log(other.folder)[0];
+  await other.press(other.goalId);
+  await until('its turn', () => (other.asked().length > 0 ? true : null));
+  await other.w.act({ type: 'send', chatId: other.chatId, message: message('And this') });
+  fs.writeFileSync(go, '');
+  await until('both turns', () => (other.w.of(other.chatId, 'words').some(({ body }) => body.text.startsWith('Files changed after you proved this goal: a.txt')) ? true : null));
+  assert.notEqual(other.state(other.goalId).state, 'done');
+  assert.equal(log(other.folder)[0], first);
 });
