@@ -8,6 +8,17 @@
 
 CinderTrack menjalankan Claude Code, Codex, dan agen coding lain di komputer Anda sendiri, lalu menyatukannya dalam satu aplikasi: di browser, di desktop, dan di ponsel. Ia memakai agen dan paket langganan yang sudah Anda punya. Gratis, open source, dan tidak meminta akun.
 
+<p>
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex.svg" width="28" height="28" alt="Codex" title="Codex"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/pi.svg" width="28" height="28" alt="Pi" title="Pi">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/dsh.svg" width="28" height="28" alt="DSH" title="DSH">
+</p>
+
+[Ini dan 16 lainnya](#agen-yang-bisa-dipakai)
+
 > [!IMPORTANT]
 > ### Aplikasi ini seluruhnya hasil vibe coding
 > Agen AI yang menulis kodenya, manusia yang memberi tahu apa yang harus dibuat. Wajar kalau masih ada yang kasar. Kalau ada yang rusak, terlihat aneh, atau kurang, **[silakan buat issue](https://github.com/emberlinelabs/cindertrack/issues)**, sekecil apa pun.
@@ -34,22 +45,22 @@ Biarkan beberapa agen bekerja bersamaan, masing-masing di foldernya sendiri. Saa
   <img src="pictures/land-day.webp" alt="Semua tugas dari semua proyek. Tiga di antaranya siap, dan satu tombol memasukkan ketiganya: satu demi satu, masing-masing diuji di atas yang sebelumnya.">
 </picture>
 
-### Satu pagar, bukan seratus pertanyaan
+### Chat dan terminal milik agen adalah satu
 
-Bosan terus menekan "ya"? Biarkan agen bekerja **Di dalam pagar**. Di macOS dan Linux, sistem Anda sendiri yang membuatnya hanya bisa menulis di foldernya dan menjauhkannya dari kunci Anda, jadi ia tidak perlu bertanya. Jaringan tetap terbuka.
+Buka terminal milik agen di samping chatnya: percakapannya sama. Ketik atau jawab pertanyaan di sisi mana pun, dan itu muncul di keduanya. Berlaku untuk Claude Code, Codex, OpenCode, dan Antigravity, tidak di Windows.
 
-### Batas atas untuk paket Anda
+### Satu browser untuk Anda dan agen Anda
 
-Beri sebuah tugas jatah dari kuota mingguan, misalnya 5%. Begitu habis, agen berhenti dan bertanya kepada Anda, dan sisa minggu itu tetap milik Anda. Sejauh ini fitur ini berlaku untuk Claude.
+Aplikasi ini punya browser di dalamnya, juga di ponsel. Aktifkan untuk agen, lalu mereka membuka halaman yang mereka ubah, melihat, menekan, dan mengetik, sementara Anda menonton. Ambil alih kapan saja.
+
+### Agen menggambar apa yang sulit dikatakan
+
+Grafik, tabel, formulir, atau halaman kecil muncul langsung di chat. Tekan tombol di dalamnya, dan agen mengetahuinya.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
-  <img src="pictures/control-day.webp" alt="Di kiri, pilihan tentang apa yang boleh dilakukan agen sendiri, diatur ke Di dalam pagar. Di kanan, tugas yang sudah memakai batasnya sebesar 5% dari seminggu dan bertanya apakah boleh memakai lebih banyak.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-day.webp" alt="Chat tempat Claude menggambar grafik sebuah hari pasar. Di sampingnya, di browser aplikasi, halaman yang baru saja diubahnya, dengan tombol untuk mengambil alih.">
 </picture>
-
-### Tutup aplikasinya, agen tetap bekerja
-
-Setiap chat punya prosesnya sendiri. Tutup jendelanya, perbarui CinderTrack, atau biarkan ia crash: agen menyelesaikan gilirannya, dan semua yang dikerjakannya ada saat Anda kembali.
 
 ### Cukup dengan ponsel
 
@@ -60,13 +71,28 @@ Ikuti pekerjaannya, jawab pertanyaan, pilih gambar, izinkan perintah, masukkan t
   <img src="pictures/phones-day.webp" alt="Tiga ponsel: daftar chat dengan yang menunggu keputusan di paling atas, sebuah tugas dengan bukti dan tombol untuk memasukkannya, dan sebuah pertanyaan dengan gambar untuk dipilih.">
 </picture>
 
-### Tampilannya sesuai selera Anda
+### Pagar, dan batas atas
 
-15 tema warna, 8 gaya, 3 tata letak, terang dan gelap, dalam 16 bahasa.
+Bosan terus menekan "ya"? Biarkan agen bekerja **Di dalam pagar**. Di macOS dan Linux, sistem Anda sendiri yang membuatnya hanya bisa menulis di foldernya dan menjauhkannya dari kunci Anda, jadi ia tidak perlu bertanya. Jaringan tetap terbuka.
+
+Beri sebuah tugas jatah dari kuota mingguan, misalnya 5%. Begitu habis, agen berhenti dan bertanya kepada Anda, dan sisa minggu itu tetap milik Anda. Sejauh ini fitur ini berlaku untuk Claude.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
+  <img src="pictures/control-day.webp" alt="Di kiri, pilihan tentang apa yang boleh dilakukan agen sendiri, diatur ke Di dalam pagar. Di kanan, tugas yang sudah memakai batasnya sebesar 5% dari seminggu dan bertanya apakah boleh memakai lebih banyak.">
+</picture>
+
+### Dan yang memang Anda harapkan
+
+- Tutup aplikasinya, dan agen menyelesaikan gilirannya
+- Perubahan, commit, dan pull request di samping chat
+- Agen yang menyerahkan pekerjaan ke agen dari pembuat lain
+- Apa yang dicetak perintah di latar belakang selagi berjalan
+- Jadwal, komputer Anda yang lain lewat SSH, sebuah API
+- Baris perintah, dan aplikasi untuk terminal yang [Anda build sendiri](terminal.md)
+- 15 tema warna, 8 gaya, 3 tata letak, terang dan gelap, dalam 16 bahasa
 
 <img src="pictures/looks.webp" alt="Satu jendela dalam delapan garis miring, masing-masing dengan tema warna berbeda, gelap di kiri dan terang di kanan.">
-
-Dan yang memang Anda harapkan: perubahan, commit, dan pull request di samping chat, agen yang menyerahkan pekerjaan ke agen dari pembuat lain, jadwal, komputer lain lewat SSH, aplikasi lengkap untuk terminal, dan API. Agen bahkan bisa membuatkan tabel, grafik, atau halaman kecil di dalam aplikasi.
 
 ## Mulai
 
@@ -80,29 +106,28 @@ npm bertanya sekali apakah boleh mengunduh CinderTrack. Lalu browser terbuka dan
 
 Aplikasi berjalan sampai Anda menekan Ctrl+C. Untuk memakainya dari ponsel, buka **Pengaturan**, **Perangkat dan pengguna**, lalu tekan **Buka untuk ponsel**.
 
+Atau [unduh aplikasi desktopnya](https://github.com/emberlinelabs/cindertrack/releases/latest) untuk macOS, Windows, atau Linux.
+
 Baru di sini? [Get started](guide/start.md) (dalam bahasa Inggris) memandu Anda di hari pertama.
 
 ## Yang perlu diketahui dulu
 
 - **Agen bekerja dengan hak akses Anda.** Tanpa pagar, agen bisa melakukan apa pun yang bisa Anda lakukan di komputer Anda. Karena itu chat baru bertanya sebelum bertindak. [SECURITY.md](../SECURITY.md) menjelaskan apa yang terlindungi dan apa yang tidak.
 - **Masih muda, dan sejauh ini baru dipakai di macOS.** Di Linux baru tesnya yang dijalankan. Belum ada yang mencoba Windows atau iPhone sungguhan, baru browser seukuran itu.
-- **Aplikasi desktop belum ditandatangani**, dan belum ada unduhan: [buat sendiri](../CONTRIBUTING.md#build-it).
+- **Aplikasi desktopnya tidak ditandatangani**: [begini cara membukanya](details.md#the-desktop-app).
 
 ## Agen yang bisa dipakai
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity, dan DSH** sudah dicoba. Cursor, Gemini CLI, GitHub Copilot, Goose, Amp, Aider, dan lainnya ditambahkan berdasarkan dokumentasi pembuatnya, dan aplikasi memberi tahu hal itu sebelum Anda menjalankannya. Agen Anda sendiri juga bisa [ditambahkan](../adapters/README.md), sering kali cukup dengan satu file.
+**Claude Code, Codex, Pi, OpenCode, Antigravity, dan DSH** sudah dicoba.
+
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP, dan Qwen Code ditambahkan berdasarkan dokumen pembuatnya, dan aplikasi mengatakannya sebelum Anda memulainya. Agen Anda sendiri juga bisa [ditambahkan](../adapters/README.md).
 
 ## Bacaan selanjutnya
 
-Halaman-halaman ini berbahasa Inggris.
-
-| Anda ingin | Baca |
-|---|---|
-| Belajar cara melakukan sesuatu | [Panduan](guide/README.md), satu halaman pendek untuk tiap hal |
-| Tahu persis cara kerjanya, seberapa cepat, dan cara memperbarui atau menghapusnya | [CinderTrack secara rinci](details.md) |
-| Tahu apa yang terlindungi dan apa yang keluar dari komputer Anda | [SECURITY.md](../SECURITY.md) |
-| Memakainya di terminal atau dari skrip | [Di terminal](terminal.md), [API](api.md) |
-| Melaporkan bug | [Kalau ada yang salah](guide/troubles.md) |
-| Mengubah kodenya | [CONTRIBUTING.md](../CONTRIBUTING.md), [CHANGELOG.md](../CHANGELOG.md) |
+- [Panduan](guide/README.md): cara melakukan sesuatu, satu halaman pendek untuk masing-masing
+- [Secara rinci](details.md): cara kerjanya, seberapa cepat, cara memperbarui atau menghapusnya
+- [Di terminal](terminal.md), dan [API-nya](api.md)
+- [Bila ada yang salah](guide/troubles.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md) dan [CHANGELOG.md](../CHANGELOG.md)
 
 CinderTrack tidak punya server dan tidak mengumpulkan data penggunaan. [MIT](../LICENSE). Copyright (c) 2026 CinderTrack contributors

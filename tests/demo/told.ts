@@ -268,6 +268,18 @@ export const evening: { title: string; wish: string; files: Record<string, strin
 /** Uses more of the week than its goal may, for the picture of a cap. */
 export const costly = { title: 'The board in four languages', wish: 'Show the board in the four languages of the ferries' };
 
+/** Draws in the chat and looks at the page it changed, for the picture of both. The page is there once the world says so. */
+export const quay = { title: 'The busiest hour', wish: 'When is the quay busiest on a market day? Show me, and make the board easy to read from afar', address: 'http://localhost:4087/' };
+const board = `import { nextDepartures } from './departures.js';
+
+const style = 'body{margin:0;padding:44px 56px;background:#0d2433;color:#fff;font:600 37px/1.15 system-ui}h1{margin:0 0 20px;font-size:64px;letter-spacing:-.03em}table{width:100%;border-collapse:collapse}td{padding:9px 0;border-top:1px solid #ffffff2b}td:first-child{width:4em;color:#ffc163;font-variant-numeric:tabular-nums}td:last-child{text-align:right}';
+export function page() {
+  const boats = ['A', 'B', 'C'].flatMap((pier) => nextDepartures(pier, '00:00').map((boat) => ({ ...boat, pier })));
+  const rows = boats.sort((a, b) => (a.time < b.time ? -1 : 1)).map(({ time, to, pier }) => \`<tr><td>\${time}<td>\${to}<td>\${pier}\`);
+  return \`<!doctype html><title>Boats today</title><style>\${style}</style><h1>Boats today</h1><table>\${rows.join('')}</table>\`;
+}
+`;
+
 export const greetings = { desk: 'Good morning', phone: 'Good night' } as const;
 const paths: Book = {
   [asked.hello]: turn(reads('data/timetable.json'), say('The boat to Gull Island, at **06:40** from pier A.'), used(9_000)),
@@ -285,6 +297,15 @@ const paths: Book = {
     tool('goal_open', { title, wish }), change(files), tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('It is there, with a test.'), used(17_000))])),
   [costly.wish]: turn(
     tool('goal_open', { title: costly.title, wish: costly.wish }), reads('src/page.js', 'data/timetable.json'), used(30_000), claudeLimits(0.52, 0.42), change({ 'src/words.js': "export const words = { en: 'pier', de: 'Pier', fr: 'quai', nl: 'steiger' };\n" }), used(90_000, { output: 1_800_000 }), claudeLimits(0.58, 0.48), hold('costly')),
+  [quay.wish]: turn(
+    reads('data/timetable.json', 'src/page.js'), used(22_000),
+    tool('surface_put', {
+      title: 'A market day on the quay',
+      data: { hours: [[7, 7], [8, 12], [9, 14], [10, 11], [11, 6], [12, 4]].map(([hour, boats]) => ({ hour: `${hour}:00`, boats })) },
+      drawing: [{ chart: '{/hours}', as: 'bar', x: 'hour', y: 'boats' }, { row: [{ text: '**9:00** is the busiest hour' }, { text: '54 boats by noon', tone: 'quiet' }] }, { button: 'Count a quiet day too' }],
+    }),
+    say('Nine, when the market opens. The letters on the board are larger now; I look at them here beside us.'),
+    change({ 'src/page.js': board }), hold('quay'), tool('page_open', { address: quay.address, show: true }), tool('page_look'), hold('quay-seen')),
   '/^The person agreed to this command/': turn(tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('The tests pass.')),
   [asked.crew]: turn(
     tool('helper_start', { task: 'Look at the page of the board.', name: 'page-look' }), tool('helper_start', { task: 'Ask which pier matters most.', name: 'pier-look' }), tool('helper_wait', { all: true }), say('Both have looked, and the pier is settled.')),

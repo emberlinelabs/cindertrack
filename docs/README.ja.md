@@ -8,6 +8,17 @@
 
 CinderTrackは、Claude CodeやCodexなどのコーディングエージェントをあなたのコンピュータで動かし、1つのアプリにまとめます。ブラウザでも、デスクトップでも、スマートフォンでも使えます。使うのは、すでにお持ちのエージェントとプランです。無料のオープンソースで、アカウントは要りません。
 
+<p>
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex.svg" width="28" height="28" alt="Codex" title="Codex"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/pi.svg" width="28" height="28" alt="Pi" title="Pi">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/dsh.svg" width="28" height="28" alt="DSH" title="DSH">
+</p>
+
+[これらと、ほか16種類](#使えるエージェント)
+
 > [!IMPORTANT]
 > ### このアプリはすべてバイブコーディングで作られています
 > コードを書いたのはAIエージェントで、人は何を作るかを伝えました。粗いところもあります。動かない、表示がおかしい、機能が足りないと感じたら、どんなに小さなことでも[**気軽にissueを立ててください**](https://github.com/emberlinelabs/cindertrack/issues)。
@@ -34,22 +45,22 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
   <img src="pictures/land-day.webp" alt="すべてのプロジェクトのタスク一覧。3件の準備ができていて、1つのボタンで3件とも、1件ずつ前のものの上でテストしながら取り込める。">
 </picture>
 
-### 百回の確認より、1つの柵
+### チャットとエージェント自身のターミナルはひとつ
 
-「はい」を押し続けるのに疲れたら、エージェントを**柵の中で**動かしましょう。macOSとLinuxでは、システム自体が書き込みをそのフォルダの中だけに制限し、鍵にも触れさせないので、確認は要りません。ネットワークは制限されません。
+チャットの横に、エージェント自身のターミナルを開けます。中身は同じ会話です。どちらで入力しても、質問に答えても、両方に表示されます。Claude Code、Codex、OpenCode、Antigravityで使えます（Windowsを除く）。
 
-### プランの使いすぎに上限を
+### あなたとエージェントで使う、ひとつのブラウザ
 
-タスクに、週間枠の5%といった予算を渡せます。使い切るとエージェントは止まって尋ね、その週の残りはあなたのものです。今のところClaudeで使えます。
+アプリの中にブラウザがあります。スマートフォンでも使えます。エージェントに許可すると、変更したページを開き、見て、押して、入力します。あなたはそれを見ていられ、いつでも操作を引き継げます。
+
+### 言葉にしにくいことは、エージェントが描く
+
+グラフ、表、フォーム、小さなページが、チャットの中にそのまま表示されます。中のボタンを押すと、エージェントに伝わります。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
-  <img src="pictures/control-day.webp" alt="左は、エージェントが自分の判断でできることの選択で、「柵の中で」になっている。右は、週の5%という上限を使い切り、もっと使ってよいか尋ねているタスク。">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-day.webp" alt="Claudeが市の立つ日のグラフを描いたチャット。その横のアプリ内ブラウザには、Claudeが変更したばかりのページと、操作を引き継ぐボタン。">
 </picture>
-
-### アプリを閉じても、エージェントは続ける
-
-チャットごとに専用のプロセスがあります。ウィンドウを閉じても、CinderTrackを更新しても、クラッシュしても、エージェントは作業を最後まで進め、戻ってきたときにはその結果がすべて残っています。
 
 ### スマートフォンだけで足りる
 
@@ -60,13 +71,28 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
   <img src="pictures/phones-day.webp" alt="3台のスマートフォン。判断待ちが一番上に並ぶチャットの一覧、検証結果と取り込みボタンのあるタスク、画像から選ぶ質問。">
 </picture>
 
-### 見た目はお好みで
+### 柵と、上限
 
-カラーテーマ15種、スタイル8種、レイアウト3種、ライトとダーク、16の言語。
+「はい」を押し続けるのに疲れたら、エージェントを**柵の中で**動かしましょう。macOSとLinuxでは、システム自体が書き込みをそのフォルダの中だけに制限し、鍵にも触れさせないので、確認は要りません。ネットワークは制限されません。
+
+タスクに、週間枠の5%といった予算を渡せます。使い切るとエージェントは止まって尋ね、その週の残りはあなたのものです。今のところClaudeで使えます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
+  <img src="pictures/control-day.webp" alt="左は、エージェントが自分の判断でできることの選択で、「柵の中で」になっている。右は、週の5%という上限を使い切り、もっと使ってよいか尋ねているタスク。">
+</picture>
+
+### もちろん、これも
+
+- アプリを閉じても、エージェントは自分の番を終える
+- チャットの横に、変更、コミット、プルリクエスト
+- 別のメーカーのエージェントに仕事を渡すエージェント
+- バックグラウンドのコマンドの出力を、実行中に
+- スケジュール、SSH経由のほかのコンピューター、API
+- コマンドラインと、[自分でビルドする](terminal.md)ターミナル用アプリ
+- 15のカラーテーマ、8つのスタイル、3つのレイアウト、昼と夜、16の言語
 
 <img src="pictures/looks.webp" alt="1つのウィンドウを斜めに8つに分け、それぞれ別のカラーテーマで表示したもの。左が暗く、右が明るい。">
-
-もちろん、チャットの横で見られる変更・コミット・プルリクエスト、別のメーカーのエージェントに仕事を渡すエージェント、スケジュール、SSH経由の別のコンピュータ、ターミナル用の本格的なアプリ、APIもあります。エージェントが表やグラフ、小さなページをアプリの中に作ることもできます。
 
 ## はじめる
 
@@ -80,29 +106,28 @@ npmがCinderTrackを取得してよいか一度だけ尋ねます。そのあと
 
 アプリはCtrl+Cを押すまで動き続けます。スマートフォンから使うには、**設定**の**デバイスとユーザー**を開き、**スマートフォン用に開く**を押します。
 
+[デスクトップアプリをダウンロード](https://github.com/emberlinelabs/cindertrack/releases/latest)することもできます（macOS、Windows、Linux）。
+
 はじめての方は[Get started](guide/start.md)（英語）をどうぞ。最初の1日を案内します。
 
 ## 最初に知っておいてほしいこと
 
 - **エージェントはあなたの権限で動きます。** 柵がなければ、エージェントはあなたのコンピュータであなたと同じことができます。そのため新しいチャットでは、実行する前に確認が入ります。何が守られ、何が守られないかは[SECURITY.md](../SECURITY.md)にあります。
 - **まだ新しく、これまでに使ったのはmacOSだけです。** Linuxではテストを実行しただけです。WindowsとiPhoneの実機はまだ誰も試しておらず、同じ大きさのブラウザで確認しただけです。
-- **デスクトップアプリは署名されておらず**、ダウンロードもまだないので、[自分でビルド](../CONTRIBUTING.md#build-it)してください。
+- **デスクトップアプリは署名されていません**。[開き方はこちら](details.md#the-desktop-app)。
 
 ## 使えるエージェント
 
-**Claude Code、Codex、Pi、OpenCode、Antigravity、DSH**は動作を確認しています。Cursor、Gemini CLI、GitHub Copilot、Goose、Amp、Aiderなどは、提供元のドキュメントをもとに追加したもので、起動する前にアプリがそのことを知らせます。自分のエージェントを[追加する](../adapters/README.md)こともでき、多くの場合はファイル1つで済みます。
+**Claude Code、Codex、Pi、OpenCode、Antigravity、DSH**は試しました。
+
+Aider、Amp、Cline、Continue、Crush、Cursor、Droid、Gemini CLI、GitHub Copilot、Goose、Grok、Hermes、Kilo、Kimi CLI、OMP、Qwen Codeは、メーカーの文書をもとに追加したもので、始める前にアプリがそう伝えます。自分のエージェントを[追加する](../adapters/README.md)こともできます。
 
 ## もっと読む
 
-ここから先のページは英語です。
-
-| 知りたいこと | 読むページ |
-|---|---|
-| やり方 | [ガイド](guide/README.md)。1つのことにつき短い1ページ |
-| 詳しい仕組み、速さ、更新と削除の方法 | [CinderTrackの詳細](details.md) |
-| 何が守られ、何がコンピュータの外に出るか | [SECURITY.md](../SECURITY.md) |
-| ターミナルやスクリプトから使う方法 | [ターミナル](terminal.md)、[API](api.md) |
-| 不具合の報告 | [うまくいかないとき](guide/troubles.md) |
-| コードの変更 | [CONTRIBUTING.md](../CONTRIBUTING.md)、[CHANGELOG.md](../CHANGELOG.md) |
+- [ガイド](guide/README.md)：やり方を、それぞれ短い1ページで
+- [詳しく](details.md)：しくみ、速さ、更新と削除のしかた
+- [ターミナルで](terminal.md)、[API](api.md)
+- [うまくいかないとき](guide/troubles.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md)と[CHANGELOG.md](../CHANGELOG.md)
 
 CinderTrackにはサーバーがなく、利用データも集めません。[MIT](../LICENSE). Copyright (c) 2026 CinderTrack contributors

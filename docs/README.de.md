@@ -8,6 +8,17 @@
 
 CinderTrack lässt Claude Code, Codex und andere Coding-Agenten auf deinem eigenen Computer arbeiten und bringt sie in einer App zusammen: im Browser, auf dem Desktop und auf dem Handy. Es nutzt die Agenten und Abos, die du schon hast. Es ist kostenlos und Open Source und verlangt kein Konto.
 
+<p>
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex.svg" width="28" height="28" alt="Codex" title="Codex"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/pi.svg" width="28" height="28" alt="Pi" title="Pi">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/dsh.svg" width="28" height="28" alt="DSH" title="DSH">
+</p>
+
+[Diese und 16 weitere](#mit-welchen-agenten-es-geht)
+
 > [!IMPORTANT]
 > ### Diese App ist komplett „vibe coded“
 > KI-Agenten haben den Code geschrieben, ein Mensch hat ihnen gesagt, was sie bauen sollen. Rechne mit Ecken und Kanten. Wenn etwas kaputtgeht, komisch aussieht oder fehlt, **[eröffne gern ein Issue](https://github.com/emberlinelabs/cindertrack/issues)**, auch wegen Kleinigkeiten.
@@ -34,22 +45,22 @@ Lass mehrere Agenten gleichzeitig arbeiten, jeden in einem eigenen Ordner. Sind 
   <img src="pictures/land-day.webp" alt="Alle Aufgaben aus allen Projekten. Drei davon sind fertig, und ein Knopf übernimmt alle drei: eine nach der anderen, jede getestet mit denen davor.">
 </picture>
 
-### Ein Zaun statt hundert Rückfragen
+### Der Chat und das eigene Terminal des Agenten sind eins
 
-Keine Lust mehr, ständig „Ja“ zu drücken? Lass einen Agenten **Hinter einem Zaun** arbeiten. Unter macOS und Linux lässt ihn dann dein System selbst nur in seinem Ordner schreiben und hält deine Schlüssel von ihm fern, also muss er nie fragen. Das Netz bleibt offen.
+Öffne neben dem Chat das eigene Terminal des Agenten: Es ist dieselbe Unterhaltung. Schreib oder beantworte eine Frage auf der einen oder der anderen Seite, und es steht auf beiden. Das geht mit Claude Code, Codex, OpenCode und Antigravity, nicht unter Windows.
 
-### Eine Obergrenze für dein Abo
+### Ein Browser für dich und deine Agenten
 
-Gib einer Aufgabe einen Anteil deines Wochenlimits, etwa 5 %. Ist er verbraucht, hält der Agent an und fragt dich, und der Rest der Woche gehört weiter dir. Bisher geht das mit Claude.
+Die App hat einen eigenen Browser, auch auf dem Handy. Schalte ihn für Agenten ein, dann öffnen sie die Seite, die sie geändert haben, sehen sie an, klicken und tippen, und du siehst dabei zu. Übernimm, wann immer du willst.
+
+### Agenten zeichnen, was sich schwer sagen lässt
+
+Ein Diagramm, eine Tabelle, ein Formular oder eine kleine Seite steht direkt im Chat. Klickst du dort auf eine Schaltfläche, erfährt es der Agent.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
-  <img src="pictures/control-day.webp" alt="Links die Auswahl, was ein Agent von sich aus darf, eingestellt auf „Hinter einem Zaun“. Rechts eine Aufgabe, die ihre Obergrenze von 5 % der Woche verbraucht hat und fragt, ob sie mehr nehmen darf.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-day.webp" alt="Ein Chat, in dem Claude ein Diagramm eines Markttags gezeichnet hat. Daneben, im Browser der App, die Seite, die Claude gerade geändert hat, mit einer Schaltfläche zum Übernehmen.">
 </picture>
-
-### App zu, Agenten arbeiten weiter
-
-Jeder Chat hat einen eigenen Prozess. Schließ das Fenster, aktualisiere CinderTrack oder lass es abstürzen: Der Agent bringt seine Runde zu Ende, und alles, was er getan hat, ist da, wenn du zurückkommst.
 
 ### Dein Handy reicht
 
@@ -60,13 +71,28 @@ Mitlesen, eine Frage beantworten, ein Bild auswählen, einen Befehl erlauben, ei
   <img src="pictures/phones-day.webp" alt="Drei Handys: die Liste der Chats, zuoberst die, die eine Entscheidung brauchen; eine Aufgabe mit ihrem Nachweis und dem Knopf, der sie übernimmt; und eine Frage mit Bildern zur Auswahl.">
 </picture>
 
-### Und es sieht aus, wie du es magst
+### Ein Zaun und eine Obergrenze
 
-15 Farbthemen, 8 Stile, 3 Layouts, hell und dunkel, in 16 Sprachen.
+Keine Lust mehr, ständig „Ja“ zu drücken? Lass einen Agenten **Hinter einem Zaun** arbeiten. Unter macOS und Linux lässt ihn dann dein System selbst nur in seinem Ordner schreiben und hält deine Schlüssel von ihm fern, also muss er nie fragen. Das Netz bleibt offen.
+
+Gib einer Aufgabe einen Anteil deines Wochenlimits, etwa 5 %. Ist er verbraucht, hält der Agent an und fragt dich, und der Rest der Woche gehört weiter dir. Bisher geht das mit Claude.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
+  <img src="pictures/control-day.webp" alt="Links die Auswahl, was ein Agent von sich aus darf, eingestellt auf „Hinter einem Zaun“. Rechts eine Aufgabe, die ihre Obergrenze von 5 % der Woche verbraucht hat und fragt, ob sie mehr nehmen darf.">
+</picture>
+
+### Und was du sonst erwartest
+
+- Schließ die App, und die Agenten bringen ihren Zug zu Ende
+- Änderungen, Commits und Pull Requests neben dem Chat
+- Agenten, die Arbeit an Agenten anderer Hersteller weitergeben
+- Was ein Befehl im Hintergrund ausgibt, während er läuft
+- Zeitpläne, deine anderen Computer über SSH, eine API
+- Eine Befehlszeile und eine App fürs Terminal, die du [selbst baust](terminal.md)
+- 15 Farbthemen, 8 Stile, 3 Layouts, Tag und Nacht, in 16 Sprachen
 
 <img src="pictures/looks.webp" alt="Ein Fenster in acht Streifen, jeder in einem anderen Farbthema, links dunkel und rechts hell.">
-
-Und was du sonst erwartest: Änderungen, Commits und Pull Requests neben dem Chat, Agenten, die Arbeit an Agenten anderer Anbieter weitergeben, Zeitpläne, deine anderen Computer über SSH, eine vollständige App für das Terminal und eine API. Ein Agent kann dir sogar eine Tabelle, ein Diagramm oder eine kleine Seite in der App bauen.
 
 ## Loslegen
 
@@ -80,29 +106,28 @@ npm fragt einmal, ob es CinderTrack holen darf. Dann öffnet sich dein Browser, 
 
 Die App läuft, bis du Ctrl+C drückst. Für das Handy öffne **Einstellungen**, **Geräte und Personen** und drücke **Für das Handy freigeben**.
 
+Oder [lade die Desktop-App herunter](https://github.com/emberlinelabs/cindertrack/releases/latest), für macOS, Windows oder Linux.
+
 Neu hier? [Get started](guide/start.md) (auf Englisch) führt dich durch den ersten Tag.
 
 ## Was du vorher wissen solltest
 
 - **Agenten arbeiten mit deinen Rechten.** Ohne den Zaun kann ein Agent auf deinem Computer alles, was du kannst. Neue Chats fragen deshalb, bevor sie handeln. Was geschützt ist und was nicht, steht in [SECURITY.md](../SECURITY.md).
 - **Es ist jung und lief bisher nur unter macOS.** Unter Linux liefen nur seine Tests. Windows und ein echtes iPhone hat noch niemand ausprobiert, nur Browser in dieser Größe.
-- **Die Desktop-App ist nicht signiert**, und einen Download gibt es noch nicht: [Bau sie selbst](../CONTRIBUTING.md#build-it).
+- **Die Desktop-App ist nicht signiert**: [So öffnest du sie](details.md#the-desktop-app) trotzdem.
 
 ## Mit welchen Agenten es geht
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity und DSH** wurden ausprobiert. Cursor, Gemini CLI, GitHub Copilot, Goose, Amp, Aider und weitere kamen anhand der Dokumentation ihrer Hersteller dazu; die App sagt dir das, bevor du einen davon startest. Auch einen eigenen Agenten kannst du [aufnehmen](../adapters/README.md), oft mit einer einzigen Datei.
+**Claude Code, Codex, Pi, OpenCode, Antigravity und DSH** sind ausprobiert.
+
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP und Qwen Code kamen nach den Dokumenten ihrer Hersteller dazu, und die App sagt das, bevor du einen startest. Einen eigenen Agenten kannst du ebenfalls [aufnehmen](../adapters/README.md).
 
 ## Wo es weitergeht
 
-Diese Seiten sind auf Englisch.
-
-| Du möchtest | Lies |
-|---|---|
-| Lernen, wie man etwas macht | [Die Anleitungen](guide/README.md), je eine kurze Seite |
-| Genau wissen, wie es funktioniert, wie schnell es ist und wie man es aktualisiert oder entfernt | [CinderTrack im Detail](details.md) |
-| Wissen, was geschützt ist und was deinen Computer verlässt | [SECURITY.md](../SECURITY.md) |
-| Es im Terminal oder aus einem Skript nutzen | [Im Terminal](terminal.md), [die API](api.md) |
-| Einen Fehler melden | [Wenn etwas nicht stimmt](guide/troubles.md) |
-| Den Code ändern | [CONTRIBUTING.md](../CONTRIBUTING.md), [CHANGELOG.md](../CHANGELOG.md) |
+- [Die Anleitungen](guide/README.md): wie etwas geht, je eine kurze Seite
+- [Im Einzelnen](details.md): wie es arbeitet, wie schnell es ist, wie du es aktualisierst oder entfernst
+- [Im Terminal](terminal.md) und [die API](api.md)
+- [Wenn etwas nicht stimmt](guide/troubles.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md) und [CHANGELOG.md](../CHANGELOG.md)
 
 CinderTrack hat keinen Server und sammelt keine Nutzungsdaten. [MIT](../LICENSE). Copyright (c) 2026 CinderTrack contributors

@@ -8,6 +8,17 @@
 
 CinderTrack; Claude Code, Codex ve diğer kodlama ajanlarını kendi bilgisayarınızda çalıştırır ve tek bir uygulamada bir araya getirir: tarayıcıda, masaüstünde ve telefonunuzda. Zaten kullandığınız ajanlarla ve aboneliklerle çalışır. Ücretsiz ve açık kaynaklıdır, hesap istemez.
 
+<p>
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex.svg" width="28" height="28" alt="Codex" title="Codex"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/pi.svg" width="28" height="28" alt="Pi" title="Pi">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/dsh.svg" width="28" height="28" alt="DSH" title="DSH">
+</p>
+
+[Bunlar ve 16 tane daha](#birlikte-çalıştığı-ajanlar)
+
 > [!IMPORTANT]
 > ### Bu uygulamanın tamamı vibe coding ile yazıldı
 > Kodu yapay zekâ ajanları yazdı, ne yapacaklarını bir insan söyledi. Pürüzler olacaktır. Bir şey bozulursa, tuhaf görünürse veya eksikse, ne kadar küçük olursa olsun **[çekinmeden issue açın](https://github.com/emberlinelabs/cindertrack/issues)**.
@@ -34,22 +45,22 @@ Birkaç ajanı aynı anda, her birini kendi klasöründe çalıştırın. Hazır
   <img src="pictures/land-day.webp" alt="Tüm projelerin tüm görevleri. Üçü hazır ve bir düğme üçünü de alıyor: sırayla, her biri öncekinin üzerinde test edilerek.">
 </picture>
 
-### Yüz soru yerine bir çit
+### Sohbet ve ajanın kendi terminali birdir
 
-"Evet"e basmaktan yoruldunuz mu? Ajanı **Çit içinde** çalıştırın. macOS ve Linux'ta sisteminizin kendisi yalnızca kendi klasörüne yazmasına izin verir ve anahtarlarınızı ondan uzak tutar, bu yüzden sormasına gerek kalmaz. Ağ açık kalır.
+Sohbetin yanında ajanın kendi terminalini açın: aynı konuşmadır. Hangi tarafta yazarsanız yazın ya da bir soruyu yanıtlayın, ikisinde de görünür. Claude Code, Codex, OpenCode ve Antigravity ile çalışır, Windows'ta çalışmaz.
 
-### Aboneliğiniz için bir üst sınır
+### Siz ve ajanlarınız için tek tarayıcı
 
-Bir göreve haftalık kotanızdan bir pay verin, örneğin %5. Pay bitince ajan durur ve size sorar, haftanın geri kalanı yine sizindir. Şimdilik bu Claude ile çalışır.
+Uygulamanın içinde bir tarayıcı var, telefonda da. Ajanlar için açın; değiştirdikleri sayfayı açar, bakar, basar ve yazarlar, siz de izlersiniz. İstediğiniz an devralın.
+
+### Ajanlar, söylemesi zor olanı çizer
+
+Bir grafik, tablo, form ya da küçük bir sayfa doğrudan sohbette durur. İçindeki bir düğmeye basın, ajanın haberi olur.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
-  <img src="pictures/control-day.webp" alt="Solda bir ajanın kendi başına neler yapabileceği seçiliyor, Çit içinde ayarlı. Sağda haftanın %5'i olan sınırını doldurmuş ve daha fazlasını kullanıp kullanamayacağını soran bir görev.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-day.webp" alt="Claude'un bir pazar gününün grafiğini çizdiği sohbet. Yanında, uygulamanın tarayıcısında, az önce değiştirdiği sayfa ve devralmak için bir düğme.">
 </picture>
-
-### Uygulamayı kapatın, ajanlar devam eder
-
-Her sohbetin kendi süreci vardır. Pencereyi kapatın, CinderTrack'i güncelleyin veya bırakın çöksün: ajan turunu bitirir ve döndüğünüzde yaptığı her şey oradadır.
 
 ### Telefonunuz yeter
 
@@ -60,13 +71,28 @@ Olanı biteni okuyun, bir soruyu yanıtlayın, bir resim seçin, bir komuta izin
   <img src="pictures/phones-day.webp" alt="Üç telefon: karar bekleyenlerin en üstte olduğu sohbet listesi, kanıtı ve onu alan düğmesiyle bir görev ve aralarından seçilecek resimlerle bir soru.">
 </picture>
 
-### Üstelik istediğiniz gibi görünür
+### Bir çit ve bir üst sınır
 
-15 renk teması, 8 stil, 3 yerleşim, açık ve koyu görünüm, 16 dil.
+"Evet"e basmaktan yoruldunuz mu? Ajanı **Çit içinde** çalıştırın. macOS ve Linux'ta sisteminizin kendisi yalnızca kendi klasörüne yazmasına izin verir ve anahtarlarınızı ondan uzak tutar, bu yüzden sormasına gerek kalmaz. Ağ açık kalır.
+
+Bir göreve haftalık kotanızdan bir pay verin, örneğin %5. Pay bitince ajan durur ve size sorar, haftanın geri kalanı yine sizindir. Şimdilik bu Claude ile çalışır.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
+  <img src="pictures/control-day.webp" alt="Solda bir ajanın kendi başına neler yapabileceği seçiliyor, Çit içinde ayarlı. Sağda haftanın %5'i olan sınırını doldurmuş ve daha fazlasını kullanıp kullanamayacağını soran bir görev.">
+</picture>
+
+### Ve bekleyeceğiniz şeyler
+
+- Uygulamayı kapatın, ajanlar sıralarını bitirir
+- Sohbetin yanında değişiklikler, commit'ler ve pull request'ler
+- Başka üreticilerin ajanlarına iş veren ajanlar
+- Arka plandaki bir komutun çalışırken yazdıkları
+- Zamanlamalar, SSH üzerinden diğer bilgisayarlarınız, bir API
+- Bir komut satırı ve [kendinizin derlediği](terminal.md) bir terminal uygulaması
+- 15 renk teması, 8 stil, 3 düzen, gündüz ve gece, 16 dilde
 
 <img src="pictures/looks.webp" alt="Sekiz eğik şeride bölünmüş tek bir pencere; her şerit başka bir renk temasında, solda koyu, sağda açık.">
-
-Bekleyeceğiniz her şey de var: sohbetin yanında değişiklikler, commit'ler ve pull request'ler, işi başka üreticilerin ajanlarına devreden ajanlar, zamanlamalar, SSH üzerinden diğer bilgisayarlarınız, terminal için tam bir uygulama ve bir API. Bir ajan size uygulamanın içinde tablo, grafik veya küçük bir sayfa bile hazırlayabilir.
 
 ## Başlangıç
 
@@ -80,29 +106,28 @@ npm, CinderTrack'i indirip indiremeyeceğini bir kez sorar. Ardından tarayıcı
 
 Uygulama siz Ctrl+C'ye basana kadar çalışır. Telefondan kullanmak için **Ayarlar**, **Cihazlar ve kişiler** bölümünü açıp **Telefon için aç** düğmesine basın.
 
+Ya da macOS, Windows veya Linux için [masaüstü uygulamasını indirin](https://github.com/emberlinelabs/cindertrack/releases/latest).
+
 Yeni misiniz? [Get started](guide/start.md) (İngilizce) ilk gün boyunca size yol gösterir.
 
 ## Önce bilmeniz gerekenler
 
 - **Ajanlar sizin yetkilerinizle çalışır.** Çit yoksa bir ajan bilgisayarınızda sizin yapabildiğiniz her şeyi yapabilir. Bu yüzden yeni sohbetler işlemden önce sorar. Neyin korunduğu, neyin korunmadığı [SECURITY.md](../SECURITY.md) dosyasında yazar.
 - **Henüz yeni ve şimdiye kadar yalnızca macOS'ta kullanıldı.** Linux'ta yalnızca testleri çalıştırıldı. Windows'u veya gerçek bir iPhone'u henüz kimse denemedi, yalnızca o boyuttaki tarayıcılara bakıldı.
-- **Masaüstü uygulaması imzalı değil** ve henüz indirilecek bir dosya yok: [kendiniz derleyin](../CONTRIBUTING.md#build-it).
+- **Masaüstü uygulaması imzalı değil**: [nasıl açılacağı](details.md#the-desktop-app) burada.
 
 ## Birlikte çalıştığı ajanlar
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity ve DSH** denendi. Cursor, Gemini CLI, GitHub Copilot, Goose, Amp, Aider ve başkaları üreticilerinin belgelerine göre eklendi; uygulama birini başlatmadan önce bunu size söyler. Kendi ajanınızı da [ekleyebilirsiniz](../adapters/README.md), çoğu zaman tek bir dosya yeter.
+**Claude Code, Codex, Pi, OpenCode, Antigravity ve DSH** denendi.
+
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP ve Qwen Code, üreticilerinin belgelerine bakılarak eklendi; uygulama bunu siz başlatmadan önce söyler. Kendi ajanınızı da [ekleyebilirsiniz](../adapters/README.md).
 
 ## Nereden okumalı
 
-Bu sayfalar İngilizcedir.
-
-| İstediğiniz | Okuyun |
-|---|---|
-| Bir şeyin nasıl yapıldığını öğrenmek | [Kılavuzlar](guide/README.md), her iş için kısa bir sayfa |
-| Tam olarak nasıl çalıştığını, ne kadar hızlı olduğunu, nasıl güncellenip kaldırıldığını bilmek | [Ayrıntılarıyla CinderTrack](details.md) |
-| Neyin korunduğunu ve bilgisayarınızdan neyin çıktığını bilmek | [SECURITY.md](../SECURITY.md) |
-| Terminalde veya bir betikten kullanmak | [Terminalde](terminal.md), [API](api.md) |
-| Hata bildirmek | [Bir şey ters gittiğinde](guide/troubles.md) |
-| Kodu değiştirmek | [CONTRIBUTING.md](../CONTRIBUTING.md), [CHANGELOG.md](../CHANGELOG.md) |
+- [Kılavuzlar](guide/README.md): bir şeyin nasıl yapıldığı, her biri kısa bir sayfa
+- [Ayrıntılı olarak](details.md): nasıl çalıştığı, ne kadar hızlı olduğu, nasıl güncelleneceği ya da kaldırılacağı
+- [Terminalde](terminal.md) ve [API](api.md)
+- [Bir şey ters gittiğinde](guide/troubles.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md) ve [CHANGELOG.md](../CHANGELOG.md)
 
 CinderTrack'in sunucusu yoktur ve kullanım verisi toplamaz. [MIT](../LICENSE). Copyright (c) 2026 CinderTrack contributors

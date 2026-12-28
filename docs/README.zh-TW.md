@@ -8,6 +8,17 @@
 
 CinderTrack 在你自己的電腦上執行 Claude Code、Codex 和其他程式設計 Agent，並把它們集中在一個 App 裡：瀏覽器、桌面和手機都能用。它使用你已經有的 Agent 和方案。免費、開放原始碼，不需要帳號。
 
+<p>
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex.svg" width="28" height="28" alt="Codex" title="Codex"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/pi.svg" width="28" height="28" alt="Pi" title="Pi">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/dsh.svg" width="28" height="28" alt="DSH" title="DSH">
+</p>
+
+[以上這些，還有 16 個](#支援哪些-agent)
+
 > [!IMPORTANT]
 > ### 這個 App 完全是 vibe coding 做出來的
 > 程式碼由 AI Agent 撰寫，人只負責告訴它們要做什麼。難免有粗糙的地方。如果有東西壞了、看起來怪怪的或少了什麼，不管多小，都[**歡迎開 issue**](https://github.com/emberlinelabs/cindertrack/issues)。
@@ -34,22 +45,22 @@ Agent 不能只說一句做完了。它要提出一個指令，例如你的測�
   <img src="pictures/land-day.webp" alt="所有專案的所有任務。其中三個已就緒，一個按鈕就能全部併入：逐個進行，每個都在前一個之上重新測試。">
 </picture>
 
-### 一道圍欄，勝過一百次詢問
+### 聊天和 Agent 自己的終端機是一體的
 
-不想再一直按「是」？讓 Agent 在**圍欄之內**工作。在 macOS 和 Linux 上，由系統本身限制它只能寫入自己的資料夾，也碰不到你的金鑰，所以它不需要詢問。網路不受限制。
+在聊天旁邊開啟 Agent 自己的終端機：是同一段對話。在哪一邊輸入或回答問題，兩邊都會顯示。支援 Claude Code、Codex、OpenCode 和 Antigravity，Windows 上不支援。
 
-### 為方案設一個上限
+### 你和 Agent 共用一個瀏覽器
 
-分給任務一部分週額度，例如 5%。用完之後 Agent 會停下來問你，這一週剩下的額度仍然是你的。目前支援 Claude。
+App 內建瀏覽器，手機上也能用。為 Agent 開啟後，它們會打開自己改過的頁面，查看、點按、輸入，你可以一直看著，隨時接手。
+
+### 難以言說的，Agent 畫出來
+
+圖表、表格、表單或小頁面直接出現在聊天裡。按一下裡面的按鈕，Agent 就會知道。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
-  <img src="pictures/control-day.webp" alt="左邊是選擇 Agent 可以自行做什麼的選單，選的是「圍欄之內」。右邊是一個已用完每週 5% 上限的任務，正在詢問能不能繼續使用。">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-day.webp" alt="一個聊天，Claude 在裡面畫了市集日的圖表。旁邊是 App 內的瀏覽器，顯示它剛改過的頁面，還有一個接手的按鈕。">
 </picture>
-
-### 關掉 App，Agent 照樣工作
-
-每個對話都有自己的行程。關掉視窗、更新 CinderTrack，就算它當掉了，Agent 也會做完這一輪，等你回來時，它做的一切都在。
 
 ### 有手機就夠了
 
@@ -60,13 +71,28 @@ Agent 不能只說一句做完了。它要提出一個指令，例如你的測�
   <img src="pictures/phones-day.webp" alt="三支手機：對話清單，需要你決定的排在最前面；一個有驗證結果和併入按鈕的任務；一個可以從圖片中選擇的問題。">
 </picture>
 
-### 外觀隨你喜歡
+### 一道圍欄，一個上限
 
-15 種配色主題、8 種風格、3 種版面、淺色和深色，16 種語言。
+不想再一直按「是」？讓 Agent 在**圍欄之內**工作。在 macOS 和 Linux 上，由系統本身限制它只能寫入自己的資料夾，也碰不到你的金鑰，所以它不需要詢問。網路不受限制。
+
+分給任務一部分週額度，例如 5%。用完之後 Agent 會停下來問你，這一週剩下的額度仍然是你的。目前支援 Claude。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
+  <img src="pictures/control-day.webp" alt="左邊是選擇 Agent 可以自行做什麼的選單，選的是「圍欄之內」。右邊是一個已用完每週 5% 上限的任務，正在詢問能不能繼續使用。">
+</picture>
+
+### 還有你期待的這些
+
+- 關掉 App，Agent 也會做完這一輪
+- 聊天旁邊就有變更、提交和拉取請求
+- Agent 可以把工作交給別家的 Agent
+- 背景指令執行時輸出的內容
+- 排程、透過 SSH 連線的其他電腦、API
+- 命令列，以及需要[自己建置](terminal.md)的終端機 App
+- 15 種顏色主題、8 種風格、3 種版面、日間和夜間，16 種語言
 
 <img src="pictures/looks.webp" alt="一個視窗斜分成八條，每條是不同的配色主題，左邊深色，右邊淺色。">
-
-該有的也都有：對話旁邊的變更、提交和 Pull Request，能把工作交給其他廠商 Agent 的 Agent，排程，透過 SSH 連線的其他電腦，完整的終端機 App，以及 API。Agent 甚至可以在 App 裡為你做出表格、圖表或小頁面。
 
 ## 開始使用
 
@@ -80,29 +106,28 @@ npm 會問一次是否可以下載 CinderTrack。然後瀏覽器會開啟，而�
 
 在你按下 Ctrl+C 之前，App 會一直執行。要在手機上使用，打開**設定**裡的**裝置與使用者**，按**開放給手機**。
 
+也可以[下載桌面 App](https://github.com/emberlinelabs/cindertrack/releases/latest)，支援 macOS、Windows 和 Linux。
+
 第一次使用？[Get started](guide/start.md)（英文）會帶你走過第一天。
 
 ## 先知道這些
 
 - **Agent 擁有和你一樣的權限。** 沒有圍欄時，你在電腦上能做的，Agent 都能做。所以新對話在動作前會先問你。哪些有保護、哪些沒有，請看 [SECURITY.md](../SECURITY.md)。
 - **它還很新，目前只在 macOS 上用過。** 在 Linux 上只執行過它的測試。Windows 和真的 iPhone 還沒有人試過，只在同樣大小的瀏覽器裡檢查過。
-- **桌面 App 沒有簽章**，目前也沒有下載，請[自己建置](../CONTRIBUTING.md#build-it)。
+- **桌面 App 沒有簽章**：[這樣開啟它](details.md#the-desktop-app)。
 
 ## 支援哪些 Agent
 
-**Claude Code、Codex、Pi、OpenCode、Antigravity 和 DSH** 都實際試過。Cursor、Gemini CLI、GitHub Copilot、Goose、Amp、Aider 等是依照各家的文件加入的，啟動之前 App 會告訴你這一點。你自己的 Agent 也可以[接進來](../adapters/README.md)，往往只要一個檔案。
+**Claude Code、Codex、Pi、OpenCode、Antigravity 和 DSH** 已經試用過。
+
+Aider、Amp、Cline、Continue、Crush、Cursor、Droid、Gemini CLI、GitHub Copilot、Goose、Grok、Hermes、Kilo、Kimi CLI、OMP 和 Qwen Code 是依照各家的文件加入的，啟動之前 App 會說明這一點。你也可以[加入](../adapters/README.md)自己的 Agent。
 
 ## 接著讀什麼
 
-以下頁面是英文的。
-
-| 你想 | 閱讀 |
-|---|---|
-| 學習怎麼做某件事 | [指南](guide/README.md)，每件事一頁，都很短 |
-| 確切了解它怎麼運作、有多快、如何更新或移除 | [CinderTrack 詳解](details.md) |
-| 了解哪些有保護、哪些內容會離開你的電腦 | [SECURITY.md](../SECURITY.md) |
-| 在終端機或指令稿裡使用 | [在終端機裡](terminal.md)、[API](api.md) |
-| 回報問題 | [出問題時](guide/troubles.md) |
-| 修改程式碼 | [CONTRIBUTING.md](../CONTRIBUTING.md)、[CHANGELOG.md](../CHANGELOG.md) |
+- [指南](guide/README.md)：每件事怎麼做，各一頁短文
+- [詳細說明](details.md)：它如何運作、有多快、如何更新或移除
+- [在終端機裡](terminal.md)，以及 [API](api.md)
+- [出問題的時候](guide/troubles.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md) 和 [CHANGELOG.md](../CHANGELOG.md)
 
 CinderTrack 沒有伺服器，也不收集使用資料。[MIT](../LICENSE). Copyright (c) 2026 CinderTrack contributors

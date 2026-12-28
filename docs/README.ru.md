@@ -8,6 +8,17 @@
 
 CinderTrack запускает Claude Code, Codex и других агентов для программирования на вашем компьютере и собирает их в одном приложении: в браузере, на рабочем столе и в телефоне. Он работает с теми агентами и подписками, которые у вас уже есть. Он бесплатный, с открытым кодом и не требует аккаунта.
 
+<p>
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/codex.svg" width="28" height="28" alt="Codex" title="Codex"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/pi.svg" width="28" height="28" alt="Pi" title="Pi">&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode-night.svg"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/opencode.svg" width="28" height="28" alt="OpenCode" title="OpenCode"></picture>&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/antigravity.svg" width="28" height="28" alt="Antigravity" title="Antigravity">&nbsp;&nbsp;
+<img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/dsh.svg" width="28" height="28" alt="DSH" title="DSH">
+</p>
+
+[Эти и ещё 16](#с-какими-агентами-он-работает)
+
 > [!IMPORTANT]
 > ### Это приложение целиком написано вайбкодингом
 > Код писали ИИ-агенты, а человек говорил им, что делать. Шероховатости будут. Если что-то ломается, выглядит странно или чего-то не хватает, **[смело создавайте issue](https://github.com/emberlinelabs/cindertrack/issues)**, даже по мелочам.
@@ -34,22 +45,22 @@ CinderTrack запускает Claude Code, Codex и других агентов
   <img src="pictures/land-day.webp" alt="Все задачи всех проектов. Три из них готовы, и одна кнопка принимает все три: одну за другой, каждая проверяется поверх предыдущей.">
 </picture>
 
-### Ограда вместо сотни вопросов
+### Чат и собственный терминал агента — одно целое
 
-Устали нажимать «да»? Выберите для агента режим **В ограде**. На macOS и Linux сама система позволит ему писать только в его папке и не подпустит к вашим ключам, поэтому спрашивать ему не о чем. Сеть остаётся открытой.
+Откройте рядом с чатом собственный терминал агента: это тот же разговор. Пишите или отвечайте на вопрос с любой стороны, и это появится на обеих. Работает с Claude Code, Codex, OpenCode и Antigravity, но не в Windows.
 
-### Предел для вашей подписки
+### Один браузер для вас и ваших агентов
 
-Дайте задаче часть недельного лимита, например 5 %. Когда она израсходована, агент останавливается и спрашивает вас, а остаток недели по-прежнему ваш. Пока это работает с Claude.
+В приложении есть свой браузер, в том числе на телефоне. Включите его для агентов, и они откроют изменённую страницу, посмотрят, нажмут и напечатают, а вы будете это видеть. Перехватить управление можно в любой момент.
+
+### Агенты рисуют то, что трудно сказать
+
+График, таблица, форма или небольшая страница появляется прямо в чате. Нажмите в ней кнопку, и агент об этом узнает.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
-  <img src="pictures/control-day.webp" alt="Слева выбор того, что агент может делать сам: выбран режим «В ограде». Справа задача, которая израсходовала свой предел в 5 % недели и спрашивает, можно ли потратить больше.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/together-day.webp" alt="Чат, в котором Claude нарисовал график базарного дня. Рядом, в браузере приложения, страница, которую он только что изменил, с кнопкой, чтобы перехватить управление.">
 </picture>
-
-### Закройте приложение, агенты продолжат
-
-У каждого чата свой процесс. Закройте окно, обновите CinderTrack, или пусть он упадёт: агент закончит свой ход, и всё, что он сделал, будет на месте, когда вы вернётесь.
 
 ### Достаточно телефона
 
@@ -60,13 +71,28 @@ CinderTrack запускает Claude Code, Codex и других агентов
   <img src="pictures/phones-day.webp" alt="Три телефона: список чатов, где сверху те, что ждут решения; задача с подтверждением и кнопкой, которая её принимает; и вопрос с картинками на выбор.">
 </picture>
 
-### И выглядит так, как вам нравится
+### Ограда и предел
 
-15 цветовых тем, 8 стилей, 3 раскладки, светлый и тёмный вид, 16 языков.
+Устали нажимать «да»? Выберите для агента режим **В ограде**. На macOS и Linux сама система позволит ему писать только в его папке и не подпустит к вашим ключам, поэтому спрашивать ему не о чем. Сеть остаётся открытой.
+
+Дайте задаче часть недельного лимита, например 5 %. Когда она израсходована, агент останавливается и спрашивает вас, а остаток недели по-прежнему ваш. Пока это работает с Claude.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/control-night.webp">
+  <img src="pictures/control-day.webp" alt="Слева выбор того, что агент может делать сам: выбран режим «В ограде». Справа задача, которая израсходовала свой предел в 5 % недели и спрашивает, можно ли потратить больше.">
+</picture>
+
+### И то, чего вы ожидаете
+
+- Закройте приложение, и агенты закончат свой ход
+- Изменения, коммиты и pull request рядом с чатом
+- Агенты, которые передают работу агентам других разработчиков
+- Что выводит команда в фоне, пока она работает
+- Расписания, другие ваши компьютеры по SSH, API
+- Командная строка и приложение для терминала, которое вы [собираете сами](terminal.md)
+- 15 цветовых тем, 8 стилей, 3 раскладки, день и ночь, 16 языков
 
 <img src="pictures/looks.webp" alt="Одно окно, разделённое на восемь косых полос, каждая в своей цветовой теме: слева тёмные, справа светлые.">
-
-И всё, чего вы ждёте: изменения, коммиты и pull request рядом с чатом, агенты, которые передают работу агентам других производителей, расписания, другие ваши компьютеры по SSH, полноценное приложение для терминала и API. Агент может даже построить вам таблицу, график или небольшую страницу прямо в приложении.
 
 ## С чего начать
 
@@ -80,29 +106,28 @@ npm один раз спросит, можно ли скачать CinderTrack. 
 
 Приложение работает, пока вы не нажмёте Ctrl+C. Чтобы пользоваться им с телефона, откройте **Настройки**, **Устройства и люди** и нажмите **Открыть для телефона**.
 
+Или [скачайте приложение для компьютера](https://github.com/emberlinelabs/cindertrack/releases/latest): macOS, Windows или Linux.
+
 Впервые здесь? [Get started](guide/start.md) (на английском) проведёт вас через первый день.
 
 ## Что нужно знать заранее
 
 - **Агенты работают с вашими правами.** Без ограды агент может на вашем компьютере всё, что можете вы. Поэтому новые чаты сначала спрашивают, а потом действуют. Что защищено, а что нет, написано в [SECURITY.md](../SECURITY.md).
 - **Приложение молодое, и пока им пользовались только на macOS.** На Linux запускались только его тесты. Windows и настоящий iPhone ещё никто не пробовал, только браузеры такого размера.
-- **Десктопное приложение не подписано**, и скачать его пока нельзя: [соберите сами](../CONTRIBUTING.md#build-it).
+- **Приложение для компьютера не подписано**: [как его открыть](details.md#the-desktop-app).
 
 ## С какими агентами он работает
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity и DSH** проверены в деле. Cursor, Gemini CLI, GitHub Copilot, Goose, Amp, Aider и другие добавлены по документации их создателей, и приложение говорит об этом, прежде чем вы их запустите. Своего агента тоже можно [добавить](../adapters/README.md), часто хватает одного файла.
+**Claude Code, Codex, Pi, OpenCode, Antigravity и DSH** опробованы.
+
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP и Qwen Code добавлены по документации их разработчиков, и приложение говорит об этом до запуска. Своего агента тоже можно [добавить](../adapters/README.md).
 
 ## Что читать дальше
 
-Эти страницы на английском.
-
-| Вы хотите | Читайте |
-|---|---|
-| Узнать, как что-то делается | [Руководства](guide/README.md), по одной короткой странице на каждое дело |
-| Точно знать, как всё устроено, насколько это быстро, как обновить или удалить | [CinderTrack в подробностях](details.md) |
-| Знать, что защищено и что покидает ваш компьютер | [SECURITY.md](../SECURITY.md) |
-| Работать в терминале или из скрипта | [В терминале](terminal.md), [API](api.md) |
-| Сообщить об ошибке | [Если что-то не так](guide/troubles.md) |
-| Изменить код | [CONTRIBUTING.md](../CONTRIBUTING.md), [CHANGELOG.md](../CHANGELOG.md) |
+- [Руководства](guide/README.md): как что делается, по короткой странице на каждое
+- [Подробно](details.md): как он устроен, насколько быстр, как его обновить или удалить
+- [В терминале](terminal.md) и [API](api.md)
+- [Если что-то не так](guide/troubles.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md) и [CHANGELOG.md](../CHANGELOG.md)
 
 У CinderTrack нет сервера, и он не собирает данные об использовании. [MIT](../LICENSE). Copyright (c) 2026 CinderTrack contributors

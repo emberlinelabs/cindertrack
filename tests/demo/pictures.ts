@@ -1,12 +1,13 @@
 // Takes the pictures of the README, the guides and the site from the made-up world: `node tests/demo/pictures.ts [name…]` (`npm run build:web` before it).
 // Whatever a picture is of has to be there: what is missing is named, and no file is written for that picture.
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright-core';
 
 import { until } from '../../core/chats/tests/world.ts';
-import { asked as says, costly, evening } from './told.ts';
+import { asked as says, costly, evening, quay } from './told.ts';
 import { openWorld, type World } from './world.ts';
 
 const target = path.join(import.meta.dirname, '../../docs/pictures');
@@ -104,7 +105,7 @@ const pictures: Record<string, Picture> = {
   } },
 };
 
-/** What stands only in a sheet. The last two put more chats into the list. */
+/** What stands only in a sheet. The last three put more chats into the list. */
 const parts = {
   chat: { on: 'desk', async show(page) {
     await chat(page, 'A quicker board').click();
@@ -153,6 +154,29 @@ const parts = {
     await page.getByRole('button', { name: 'Land all 3 in harbour-board…' }).click();
     await seen(page.getByRole('button', { name: 'Land 3 goals' }));
   } },
+  together: { on: 'desk', size: near, async show(page, world) {
+    if (!world.chats().some(({ title }) => title === quay.title)) {
+      await world.ask('/api/settings', { set: { agentsBrowser: true } });
+      await world.act({ type: 'name', chatId: await world.beginChat(await world.project('harbour-board'), 'claude', quay.wish, { options: opus.options }), title: quay.title });
+      const folder = path.join(world.work, 'harbour-board');
+      await until('the new page of the board', () => readFileSync(path.join(folder, 'src/page.js'), 'utf8').includes('style'));
+      servers.push(spawn(process.execPath, ['src/server.js'], { cwd: folder, env: { ...process.env, PORT: new URL(quay.address).port }, stdio: 'inherit' }));
+      while (!(await fetch(quay.address).then(({ ok }) => ok, () => false))) await page.waitForTimeout(50);
+      world.go('quay');
+    }
+    await chat(page, quay.title).click();
+    const letGo = page.getByRole('button', { name: 'Let me do it' });
+    // It opened by itself in the first window that showed the chat, and lies behind its name in every other.
+    if (!(await letGo.waitFor({ timeout: 4000 }).then(() => true, () => false))) await page.locator('.talk').getByText('localhost:4087').first().click();
+    await seen(page.getByText('is the busiest hour'), letGo);
+    // The word that the agent opened something goes by itself.
+    await page.getByRole('button', { name: 'Undo' }).waitFor({ state: 'hidden' });
+    // From the wish on, whatever came after the drawing.
+    await page.mouse.move(near.width / 2, near.height / 2);
+    await page.mouse.wheel(0, -5000);
+    await seen(page.getByText('A market day on the quay'));
+    await page.waitForTimeout(500);
+  } },
 } satisfies Record<string, Picture>;
 
 /** Several pictures on one ground, for the README. `html` gets them as addresses, in the order of `of`. */
@@ -186,6 +210,10 @@ const sheets: Record<string, Sheet> = {
     of: [ground('forge'), parts.fence, parts.cap], size: { width: 1400, height: 800 },
     html: ([coals, fence, cap]) => `<img class="ground" src="${coals}">${card(fence!, 'left: 110px; top: 50px; width: 530px')}${card(cap!, 'left: 700px; top: 130px; width: 600px')}`,
   },
+  together: {
+    of: [ground('rift'), parts.together], size: { width: 1400, height: 920 },
+    html: ([coals, desk]) => `<img class="ground" src="${coals}">${card(desk!, 'left: 80px; top: 70px; width: 1240px')}`,
+  },
   land: {
     of: [ground('horizon'), parts.land], size: { width: 1400, height: 720 },
     html: ([coals, desk]) => `<img class="ground" src="${coals}">${card(desk!, 'left: 80px; top: 70px; width: 1240px')}`,
@@ -215,6 +243,7 @@ const names = [...Object.keys(pictures), ...Object.keys(sheets)];
 const unknown = asked.filter((name) => !names.includes(name));
 if (unknown.length > 0) throw new Error(`There is no picture ${unknown.join(', ')}, only ${names.join(', ')}`);
 const failed: string[] = [];
+const servers: ChildProcess[] = [];
 const world = await openWorld(mkdtempSync(path.join(tmpdir(), 'ct-pictures-')));
 const browsers: Browser[] = [];
 try {
@@ -278,6 +307,7 @@ try {
     }
   }
 } finally {
+  servers.forEach((server) => server.kill());
   await Promise.all(browsers.map((browser) => browser.close()));
   await world.stop();
 }
