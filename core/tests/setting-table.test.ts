@@ -7,6 +7,7 @@ import { SettingsChangedSchema, SettingsSchema, SettingsWishSchema, type Setting
 import { scriptedAdapter } from '../../adapters/testkit/scripted.ts';
 import { goOnSetting } from '../chats/queue.ts';
 import { table } from '../setting-table.ts';
+import { settingsOn } from '../settings.ts';
 import { openHouse, until, type House } from './house.ts';
 
 let house: House;
@@ -33,9 +34,10 @@ test('a new person begins with the first of every setting, and what a new person
 
 test('what a core on another computer tells is read also where it is older than the switch for goals; a change names only what it changes', async () => {
   const told = (await house.ask('/api/settings?project=p', { token })).body;
-  for (const part of [told.values, told.all, told.first]) delete part?.goals;
+  for (const part of [told.values, told.all, told.first]) for (const name of ['goals', 'agentsBrowser', 'agentsLook', 'agentsSimulator']) delete part?.[name];
   const read = SettingsSchema.parse(told);
   assert.deepEqual([read.values.goals, read.first.goals], [true, true]);
+  assert.deepEqual([read.values.agentsBrowser, read.values.agentsLook, read.values.agentsSimulator], [false, false, false]);
   assert.deepEqual(SettingsWishSchema.parse({ set: { language: 'vi' } }).set, { language: 'vi' });
 });
 
@@ -72,6 +74,22 @@ test("a project's own wins and can be given back; a level sets its switches, one
   assert.equal((await change({ project: 'p', set: { checkMinutes: 3 } })).values.checkMinutes, 3);
   const { own, values } = await change({ project: 'p', giveBack: ['level', 'checkMinutes'] });
   assert.deepEqual([own, values.level], [[], 'plain']);
+});
+
+test('agents get the browser and the simulator in all projects, but in one that has its own way', async () => {
+  // As the switch in a project left it, before there was one for all.
+  house.store.settings.set('p', 'moreTools', { browser: false, looks: true });
+  const { moreOf } = settingsOn(house.store.settings);
+  await change({ set: { agentsBrowser: true, agentsSimulator: true } });
+  assert.deepEqual([moreOf('p'), moreOf('another')], [{ browser: false, simulator: true, looks: true }, { browser: true, simulator: true, looks: false }]);
+  const { own, values, all } = await get('p');
+  assert.deepEqual([own, values.agentsBrowser, all!.agentsBrowser], [['agentsBrowser', 'agentsLook'], false, true]);
+
+  await change({ project: 'p', giveBack: ['agentsBrowser'] });
+  assert.deepEqual(moreOf('p'), { browser: true, simulator: true, looks: true });
+  await change({ project: 'p', giveBack: ['agentsLook'] });
+  await change({ giveBack: ['agentsBrowser', 'agentsSimulator'] });
+  assert.deepEqual([house.store.settings.get('p', 'moreTools'), house.store.settings.get('all', 'moreTools')], [null, null]);
 });
 
 test('goals that are not over follow a new way of landing, but not while they land, nor one that was given its own', async () => {

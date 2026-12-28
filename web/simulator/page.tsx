@@ -5,7 +5,7 @@ import type { Attachment } from '../../protocol/events.ts';
 import { Address, useRecent } from '../browser/address.tsx';
 import { Picture } from '../browser/picture.tsx';
 import { openScreen, type Screen } from '../browser/screen.ts';
-import { SimulatorSwitch } from '../browser/switches.tsx';
+import { AgentSwitches } from '../browser/switches.tsx';
 import { writeDraft } from '../chat/draft.ts';
 import { useDevice } from '../frame/device.ts';
 import { useKept } from '../frame/kept.ts';
@@ -110,7 +110,7 @@ function Phones({ chatId, projectId }: { chatId: string; projectId: string }) {
           ]}
         />
       </Head>
-      {isSetting && <section className="simulator-set" aria-label={t('simulator.set')}><SimulatorSwitch projectId={projectId} /><Button icon={X} hint={t('frame.close')} onPress={() => setSetting(false)} /></section>}
+      {isSetting && <section className="simulator-set" aria-label={t('simulator.set')}><AgentSwitches of="simulator" projectId={projectId} /><Button icon={X} hint={t('frame.close')} onPress={() => setSetting(false)} /></section>}
       {isOn && (
         <div className="simulator-bar" ref={bar}>
           {form ? (

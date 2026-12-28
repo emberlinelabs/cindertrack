@@ -1,7 +1,10 @@
+import { SimulatorThereSchema } from '../../protocol/browser.ts';
+import { AgentSwitch } from '../browser/switches.tsx';
+import { useAnswer } from '../live/answers.ts';
 import { Choice } from '../parts/choice.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { t } from '../words/words.ts';
-import { useSettings } from './ask.ts';
+import { useSettings, type SettingsHere } from './ask.ts';
 import { AsAll, GiveBack, Leaf, Part, ScopeMenu, sourceOf, Troubles, useScope, withSource } from './pieces.tsx';
 
 const reaches = ['off', 'read', 'write'] as const;
@@ -11,6 +14,7 @@ export function AgentTools() {
   const [scope] = useScope();
   const settings = useSettings(scope);
   const { answer, change } = settings;
+  const { value: simulator } = useAnswer(SimulatorThereSchema, '/api/simulator/there');
   return (
     <Leaf name={t('settings.tools.name')} aside={<ScopeMenu />} note={t('settings.tools.note')}>
       <Troubles settings={settings} />
@@ -36,6 +40,17 @@ export function AgentTools() {
           {scope === null && <div className="leaf-switch"><Switch label={t('settings.tools.readShells')} hint={t('settings.tools.readShellsNote')} on={answer.values.agentsReadShells} onChange={(agentsReadShells) => change({ set: { agentsReadShells } })} /></div>}
         </Part>
       )}
+      {answer && (
+        <Part name={t('browser.inSettings')}>
+          <Besides name="agentsBrowser" settings={settings} />
+          {answer.values.agentsBrowser && <Besides name="agentsLook" settings={settings} />}
+          {simulator?.there && <Besides name="agentsSimulator" settings={settings} />}
+        </Part>
+      )}
     </Leaf>
   );
+}
+
+function Besides({ name, settings }: { name: 'agentsBrowser' | 'agentsLook' | 'agentsSimulator'; settings: SettingsHere }) {
+  return <div className="leaf-switch"><AgentSwitch name={name} settings={settings} /><GiveBack settings={settings} names={[name]} /></div>;
 }

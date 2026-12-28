@@ -19,7 +19,7 @@ test('who has the browser is asked to look at a changed page only where the pers
   const { store, settings, shelf, desk } = world(t);
   const tools = (chatId: string) => [...desk.tools(chatId), { name: 'page_open', inputSchema: {} }];
   const preface = (looks: boolean, wantsLook = true) => {
-    settings.changeMore('p', { looks });
+    store.settings.set('p', 'moreTools', { looks });
     return startsWith({ store, settings, shelf, desk: { ...desk, tools: tools as typeof desk.tools }, wantsLook: () => wantsLook })('maker', { tools: 'mcp', skills: 'per-chat' }).preface!;
   };
   assert.doesNotMatch(preface(false), /look at it before you end/);

@@ -14,7 +14,6 @@ import { browserRoutes } from '../core/browser/routes.ts';
 import { browserTools } from '../core/browser/tools.ts';
 import { filesIn } from '../core/chats/files.ts';
 import { chatFileRoutes } from '../core/chats/file-routes.ts';
-import { settingsOn } from '../core/settings.ts';
 import { openHouse, until, type House } from '../core/tests/house.ts';
 
 const limit = { timeout: 120_000 };
@@ -57,7 +56,7 @@ before(async () => {
       const home = mkdtempSync(path.join(tmpdir(), 'cindertrack-files-'));
       const files = filesIn(home);
       browser = createBrowser({ store, home, corePorts: () => [house.port], projectPorts: async () => [(site.address() as AddressInfo).port], keep: async (chatId, { data, ...its }) => files.keep(chatId, its, data) });
-      return { routes: [...browserRoutes({ browser, store, settings: settingsOn(store.settings) }), ...chatFileRoutes({ files, store, goal: async () => null })], lines: { '/live/browser': browserLine(browser) } };
+      return { routes: [...browserRoutes({ browser, store }), ...chatFileRoutes({ files, store, goal: async () => null })], lines: { '/live/browser': browserLine(browser) } };
     },
   });
   house.http.on('connection', (socket: Socket) => {
@@ -212,10 +211,9 @@ test('on the desktop: opens, presses, types with Telex, chooses, goes back, poin
 });
 
 test('an agent\'s window: whose hand it is, taken over and given back; a refused address says why and can be allowed; a download asks', limit, async () => {
+  house.store.settings.set('all', 'moreTools', { browser: true });
   const { outer, page, faults } = await openPage('desk', 'chatofagent0');
   try {
-    const settings = settingsOn(house.store.settings);
-    settings.changeMore('p', { browser: true });
     const tools = new Map(browserTools(browser).map((one) => [one.name, one]));
     const chat = house.store.chats.get('chatofagent0')!;
     const call = async (name: string, input: unknown) => (await tools.get(name)!.run({ chat, input } as never)) as { ok: boolean; text: string };
@@ -249,7 +247,12 @@ test('an agent\'s window: whose hand it is, taken over and given back; a refused
     assert.deepEqual(browser.own('p').allowed, ['192.168.1.77:8080']);
     await page.getByRole('button', { name: 'Page size, windows, permissions' }).click();
     await page.getByRole('menuitem', { name: 'Permissions and cookies' }).click();
-    assert.equal(await page.getByRole('switch', { name: 'Agents may use the browser' }).isChecked(), true);
+    const may = page.getByRole('switch', { name: 'Agents may use the browser' });
+    assert.equal(await may.isChecked(), true);
+    await page.getByText('as for all projects').waitFor();
+    await may.click();
+    await page.getByText('this project only').waitFor();
+    assert.deepEqual([house.store.settings.get('p', 'moreTools'), house.store.settings.get('all', 'moreTools')], [{ browser: false }, { browser: true }]);
     await page.getByRole('button', { name: 'No longer allow 192.168.1.77:8080' }).click();
     await until(() => browser.own('p').allowed.length === 0);
 

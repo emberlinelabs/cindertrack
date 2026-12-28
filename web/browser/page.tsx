@@ -31,7 +31,7 @@ import { PageList } from './page-list.tsx';
 import { Mark, Picture } from './picture.tsx';
 import type { Extent, Point } from './point.ts';
 import { modes, short, sizeOf, type Mode } from './sizes.ts';
-import { BrowserSwitches, changeOwn } from './switches.tsx';
+import { AgentSwitches, BrowserSwitches, changeOwn } from './switches.tsx';
 import { useWindows, type Said } from './windows-here.ts';
 import './page.css';
 
@@ -271,7 +271,7 @@ function Windows({ chat }: { chat: ChatLine }) {
       )}
       {isSetting && (
         <section className="browser-set" aria-label={t('browser.set')}>
-          <BrowserSwitches projectId={projectId} />
+          <div className="switches"><AgentSwitches of="browser" projectId={projectId} /><BrowserSwitches projectId={projectId} /></div>
           <Button icon={X} hint={t('frame.close')} onPress={() => setSetting(false)} />
         </section>
       )}

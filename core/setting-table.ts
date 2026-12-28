@@ -102,6 +102,10 @@ export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
   agentsChats: { first: 'off', perProject: true, row: 'agents-chats' },
   agentsChatsWide: { first: false, perProject: true, row: 'agents-chats-wide' },
   agentsShells: { first: false, perProject: true, row: 'agents-shells' },
+  // What a chat reads as `MoreTools`, and keeps from its beginning.
+  agentsBrowser: { first: false, perProject: true, row: 'moreTools', part: 'browser' },
+  agentsLook: { first: false, perProject: true, row: 'moreTools', part: 'looks' },
+  agentsSimulator: { first: false, perProject: true, row: 'moreTools', part: 'simulator' },
   treesIn: { first: '', perProject: true, row: 'trees-in' },
   branchNames: { first: usualBranch, perProject: true, row: 'branch-names' },
 };

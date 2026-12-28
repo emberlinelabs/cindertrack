@@ -132,7 +132,7 @@ export type ToScreen =
   | { type: 'chooses'; list: { lines: { text: string; off: boolean }[]; at: number; place: PagePlace } | null };
 
 /** What the person set for a project: `GET` and `POST /api/browser/projects/<id>`. */
-export const BrowserOwnSchema = z.object({ allowed: z.array(z.string()), keepsCookies: z.boolean(), forAgents: z.boolean(), /** Agents look at what they changed. A core of before does not say it. */ looks: z.boolean().default(false) });
+export const BrowserOwnSchema = z.object({ allowed: z.array(z.string()), keepsCookies: z.boolean() });
 export type BrowserOwn = z.infer<typeof BrowserOwnSchema>;
 
 // ---- The simulator

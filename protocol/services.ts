@@ -441,6 +441,11 @@ export const SettingValuesSchema = WaySchema.extend({
   agentsChatsWide: z.boolean(),
   /** Agents may open terminals, run commands in them, and read what those print. */
   agentsShells: z.boolean(),
+  /** Agents may open pages in the browser of the app, and look at what they changed there before their turn ends. */
+  agentsBrowser: z.boolean(),
+  agentsLook: z.boolean(),
+  /** Agents may use the iOS simulators of this Mac. */
+  agentsSimulator: z.boolean(),
   /** The folder new worktrees are made in, from the project's top if it is no whole path; nothing: that of CinderTrack. */
   treesIn: z.string().max(4096).refine((text) => !text.includes('\0'), 'no path'),
   /** What the branch of a new worktree is called; `{name}` stands for its own name, `{type}` for `feat` or `bugfix`. */
@@ -451,7 +456,13 @@ export const SettingNameSchema = SettingValuesSchema.keyof();
 export type SettingName = z.infer<typeof SettingNameSchema>;
 
 /** As a core tells them. One on another computer may be older, and there agents could always open goals. */
-const ToldValuesSchema = SettingValuesSchema.extend({ goals: SettingValuesSchema.shape.goals.default(true), htmlIn: SettingValuesSchema.shape.htmlIn.default('app') });
+const ToldValuesSchema = SettingValuesSchema.extend({
+  goals: SettingValuesSchema.shape.goals.default(true),
+  htmlIn: SettingValuesSchema.shape.htmlIn.default('app'),
+  agentsBrowser: z.boolean().default(false),
+  agentsLook: z.boolean().default(false),
+  agentsSimulator: z.boolean().default(false),
+});
 
 /** `GET /api/settings?project=`. */
 export const SettingsSchema = z.object({

@@ -315,7 +315,7 @@ test('a row that was changed says so, and gives it back in place', async () => {
 
 test('for all projects the page says at its top where the browser and what else belongs to one project is set', async () => {
   open('projects', { ...keepsSettings(), '/api/settings?project=p': settings(), '/api/agents?project=p': agentsOf(claude), '/api/settings/environment?project=p': nothingSet, '/api/settings/servers?project=p': { agents: [] } });
-  const hint = await screen.findByText(/^Choose one project above .*browser/);
+  const hint = await screen.findByText(/^Choose one project above to set the cookies of its browser/);
   expect(hint.compareDocumentPosition(await screen.findByText('Landing the code')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   await press('All projects');
   await press('cindertrack', 'menuitemradio');
@@ -469,7 +469,7 @@ test('agents nobody can work with yet stand folded in the list, and are found by
 });
 
 test('what cannot be is not kept and not changed in silence: it stays in the field with a word', async () => {
-  const sent = open('projects', { ...keepsSettings(settings({ values: { ...values, landing: { how: 'merge', into: null, after: null } } })), '/api/simulator/there': { there: false } });
+  const sent = open('projects', { ...keepsSettings(settings({ values: { ...values, landing: { how: 'merge', into: null, after: null } } })) });
   const [into, minutes] = [await screen.findByLabelText('Into the branch'), screen.getByLabelText('Stop a check after')];
   const write = async (field: HTMLElement, text: string) => { await userEvent.clear(field); await userEvent.type(field, `${text}{Enter}`); };
   await write(into, '..//bad branch??');
@@ -516,7 +516,7 @@ test('the page of the server sees by itself that the server is back', async () =
 });
 
 test('a row that only a project has is found with a project chosen, and the word leads to it', async () => {
-  open('work', { ...keepsSettings(), '/api/settings?project=p': settings({ all: values }), '/api/simulator/there': { there: false }, '/api/settings/environment?project=p': nothingSet, '/api/settings/servers?project=p': { servers: [], agents: [] }, '/api/projects/p/browser': {} });
+  open('work', { ...keepsSettings(), '/api/settings?project=p': settings({ all: values }), '/api/settings/environment?project=p': nothingSet, '/api/settings/servers?project=p': { servers: [], agents: [] }, '/api/projects/p/browser': {} });
   await userEvent.type(screen.getByRole('searchbox'), 'agents may do');
   await press('What agents may do', 'link');
   await waitFor(() => expect(document.querySelector('[data-found]')?.textContent).toContain('What agents may do'));

@@ -4,10 +4,9 @@ import { isBranchName, portName, usualBranch } from '../../protocol/git.ts';
 import type { Landing } from '../../protocol/goals.ts';
 import type { Agent } from '../../protocol/services.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
-import { SimulatorThereSchema } from '../../protocol/browser.ts';
 import { TrustSchema } from '../../protocol/trust.ts';
 import { visible } from '../../protocol/visible.ts';
-import { BrowserSwitches, SimulatorSwitch } from '../browser/switches.tsx';
+import { BrowserSwitches } from '../browser/switches.tsx';
 import { answersChanged, useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { isLoose } from '../live/loose.ts';
@@ -85,7 +84,6 @@ export function Projects() {
   const { projects } = useLists();
   const settings = useSettings(scope);
   const { value: agents } = useAgents(scope);
-  const { value: simulator } = useAnswer(SimulatorThereSchema, '/api/simulator/there');
   const { answer, change } = settings;
   const project = projects.find(({ id }) => id === scope);
   const land = (part: Partial<Landing>) => change(({ landing }) => ({ set: { landing: { ...landing, ...part } } }));
@@ -132,9 +130,8 @@ export function Projects() {
             </Part>
           )}
           {project && (
-            <Part name={t('browser.inSettings')}>
+            <Part name={t('frame.browser')}>
               <BrowserSwitches key={project.id} projectId={project.id} />
-              {simulator?.there && <SimulatorSwitch key={`simulator ${project.id}`} projectId={project.id} />}
             </Part>
           )}
           {project && <><EnvironmentPart key={project.id} of={{ project: project.id }} /><ServersPart project={project.id} /></>}

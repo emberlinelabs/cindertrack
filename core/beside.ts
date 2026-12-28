@@ -25,7 +25,7 @@ export function besideChats({ store, settings, files, home, grounds, isGuest, po
     }
   });
   const door: Required<Omit<More, 'toPerson' | 'programs' | 'git'>> = {
-    routes: [...browserRoutes({ browser, store, settings }), ...simulatorRoutes({ simulator, store, settings })],
+    routes: [...browserRoutes({ browser, store }), ...simulatorRoutes({ simulator })],
     lines: { '/live/browser': browserLine(browser), '/live/simulator': simulatorLine(simulator) },
   };
   return {

@@ -3,7 +3,6 @@ import { test, type TestContext } from 'node:test';
 import { WebSocket } from 'ws';
 
 import { openHouse, until } from '../../tests/house.ts';
-import { settingsOn } from '../../settings.ts';
 import { chromium } from 'playwright-core';
 import type { FromScreen, ToScreen } from '../../../protocol/browser.ts';
 import { browserLine } from '../line.ts';
@@ -16,7 +15,7 @@ const limit = { timeout: 90_000 };
 async function doorWorld(t: TestContext) {
   const world = browserWorld(t);
   const { browser, store } = world;
-  const house = await openHouse({ more: () => ({ routes: browserRoutes({ browser, store, settings: settingsOn(store.settings) }), lines: { '/live/browser': browserLine(browser) } }) });
+  const house = await openHouse({ more: () => ({ routes: browserRoutes({ browser, store }), lines: { '/live/browser': browserLine(browser) } }) });
   t.after(() => house.close());
   const { token, id } = await house.pair();
   const post = (where: string, body: unknown) => house.ask(`/api/browser/${where}`, { method: 'POST', token, body });
@@ -200,7 +199,7 @@ test('pointing says what stands there; closing, faults and downloads are told to
   const { file } = (await post(`chats/a/downloads/${last()!.downloads[0]!.id}`, { yes: true })).body;
   assert.match(file, /work\/downloads\/a\.txt$/);
 
-  assert.deepEqual((await post('projects/p', { allow: 'NAS.local', forAgents: true, keepsCookies: false })).body, { allowed: ['nas.local'], keepsCookies: false, forAgents: true, looks: false });
+  assert.deepEqual((await post('projects/p', { allow: 'NAS.local', keepsCookies: false })).body, { allowed: ['nas.local'], keepsCookies: false });
   assert.deepEqual((await post('projects/p', { close: 'nas.local' })).body.allowed, []);
   assert.equal((await post('projects/nobody', {})).status, 404);
   assert.equal((await post('chats/nobody/windows', { address: site.at })).status, 404);

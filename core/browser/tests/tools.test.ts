@@ -27,13 +27,13 @@ function desk(t: TestContext, open: number[] = []) {
 }
 
 test('the tools are there only while the switch is on, and only for chats that began with it', (t) => {
-  const { settings, names } = desk(t);
+  const { settings, store, names } = desk(t);
   assert.deepEqual(names(), []);
   settings.fix('b', 'p');
-  settings.changeMore('all', { browser: true });
+  store.settings.set('all', 'moreTools', { browser: true });
   assert.deepEqual(names(), ['page_open', 'page_look', 'page_press', 'page_type', 'page_key', 'page_file', 'page_wait', 'page_windows']);
   assert.deepEqual(names('b'), [], 'its list of tools stays as it was');
-  settings.changeMore('p', { browser: false });
+  store.settings.set('p', 'moreTools', { browser: false });
   assert.deepEqual(names(), []);
   assert.equal(names('c').length, 8);
 });
@@ -55,8 +55,8 @@ test('an agent opens, looks, types, chooses and presses, and hears what went wro
     '/inner': '<button onclick="this.textContent = \'Pressed inside\'">Inside</button>',
     '/done': '<title>Done</title><p>Thank you</p><button id="gone" onclick="document.body.replaceChildren()">Clear</button>',
   });
-  const { settings, call, browser, kept } = desk(t, [site.port]);
-  settings.changeMore('all', { browser: true });
+  const { store, call, browser, kept } = desk(t, [site.port]);
+  store.settings.set('all', 'moreTools', { browser: true });
 
   assert.match((await call('page_look')).text, /No page is open.*page_open/);
   const opened = await call('page_open', { address: `localhost:${site.port}` });
@@ -119,8 +119,8 @@ test('an agent presses single keys, waits for words, and hands over files of the
       const late = (file) => { said.textContent = 'Loading'; file.text().then((text) => setTimeout(() => (said.textContent = 'Got ' + file.name + ': ' + text), 60)); };
       addEventListener('keydown', (event) => (key.textContent = 'Key ' + (event.ctrlKey ? 'with Control ' : '') + event.key));</script>`,
   });
-  const { settings, call, work, folder, home, store, said } = desk(t, [site.port]);
-  settings.changeMore('all', { browser: true });
+  const { call, work, folder, home, store, said } = desk(t, [site.port]);
+  store.settings.set('all', 'moreTools', { browser: true });
   writeFileSync(path.join(work, 'cat.txt'), 'meow');
   writeFileSync(path.join(folder, 'secret.txt'), 'mine');
   symlinkSync(path.join(folder, 'secret.txt'), path.join(work, 'link.txt'));
@@ -158,8 +158,8 @@ test('an agent presses single keys, waits for words, and hands over files of the
 
 test('the person sees what the agent does, takes its window over and gives it back; what it was kept from can be allowed', limit, async (t) => {
   const site = await pages(t, { '/': '<title>Shop</title><button style="position:absolute;left:0;top:0;width:100px;height:40px">Buy</button><input aria-label="Card" value="4111">' });
-  const { settings, store, call, browser } = desk(t, [site.port]);
-  settings.changeMore('all', { browser: true });
+  const { store, call, browser } = desk(t, [site.port]);
+  store.settings.set('all', 'moreTools', { browser: true });
   assert.ok((await call('page_open', { address: site.at })).ok);
   const look = (await call('page_look')).text;
   const [line] = await browser.lines('a');

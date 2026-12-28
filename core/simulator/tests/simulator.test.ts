@@ -118,7 +118,7 @@ test('without a Mac, without Xcode or without a simulator it says what to instal
   };
   const empty: Run = async (_, words) => Buffer.from(words[0] === '--find' ? '' : '{"devices":{}}');
   for (const [options, says] of [[{ platform: 'linux' }, /only on a Mac/], [{ run: none }, /Install Xcode/], [{ run: empty }, /no iOS simulator yet.*Components/]] as const) {
-    const house = await openHouse({ more: (store) => ({ routes: simulatorRoutes({ simulator: phones(t, options).simulator, store, settings: settingsOn(store.settings) }), lines: {} }) });
+    const house = await openHouse({ more: () => ({ routes: simulatorRoutes({ simulator: phones(t, options).simulator }), lines: {} }) });
     t.after(() => house.close());
     const { token } = await house.pair();
     const { status, body } = await house.ask('/api/simulator', { token });
@@ -145,13 +145,10 @@ test('whether there could be one is told without asking the simulator', async (t
 
 test('on the screen: a new picture for each change, no more than are taken, and a reason at the end', async (t) => {
   const { simulator, screen, states } = phones(t);
-  const house = await openHouse({ more: (store) => ({ routes: simulatorRoutes({ simulator, store, settings: settingsOn(store.settings) }), lines: { '/live/simulator': simulatorLine(simulator) } }) });
+  const house = await openHouse({ more: () => ({ routes: simulatorRoutes({ simulator }), lines: { '/live/simulator': simulatorLine(simulator) } }) });
   t.after(() => house.close());
   const { token } = await house.pair();
   assert.equal((await house.ask('/api/simulator/ID-18', { method: 'POST', token, body: { do: 'start' } })).status, 200);
-  assert.deepEqual((await house.ask('/api/simulator/projects/p', { token })).body, { forAgents: false });
-  assert.deepEqual((await house.ask('/api/simulator/projects/p', { method: 'POST', token, body: { forAgents: true } })).body, { forAgents: true });
-  assert.equal((await house.ask('/api/simulator/projects/none', { token })).status, 404);
   const open = (id: string) => {
     const socket = new WebSocket(`ws://127.0.0.1:${house.port}/live/simulator?device=${id}`, { headers: { authorization: `Bearer ${token}` } });
     const [frames, said]: [{ n: number; width: number; height: number; shows: string }[], string[]] = [[], []];
@@ -197,7 +194,7 @@ test('an agent opens and looks, only while its switch is on', async (t) => {
   const desk = deskOf({ store: house.store, settings, moreTools: moreTools({ settings, simulator, browser: {} as Browser }) } as DeskPorts);
   const call = (name: string, input: unknown = {}) => desk.call('a', name, input, new AbortController().signal);
   assert.equal(await call('phone_look'), null);
-  settings.changeMore('p', { simulator: true });
+  house.store.settings.set('p', 'moreTools', { simulator: true });
   assert.deepEqual(desk.tools('a').map(({ name }) => name).slice(-5), ['phone_open', 'phone_look', 'phone_touch', 'phone_type', 'phone_devices']);
   const tokens = JSON.stringify(simulatorTools(simulator).map(listed)).length / 3.6;
   t.diagnostic(`five tools: ${Math.round(tokens)} tokens`);
@@ -234,13 +231,13 @@ test('an agent and the person on the page touch, swipe and type, in the points o
     return '';
   } });
   states['ID-18'] = 'Booted';
-  const house = await openHouse({ more: (store) => ({ routes: simulatorRoutes({ simulator, store, settings: settingsOn(store.settings) }), lines: { '/live/simulator': simulatorLine(simulator) } }) });
+  const house = await openHouse({ more: () => ({ routes: simulatorRoutes({ simulator }), lines: { '/live/simulator': simulatorLine(simulator) } }) });
   t.after(() => house.close());
   const { token } = await house.pair();
   assert.equal((await house.ask('/api/simulator', { token })).body.touch, true);
   house.addChat('a');
   const settings = settingsOn(house.store.settings);
-  settings.changeMore('p', { simulator: true });
+  house.store.settings.set('p', 'moreTools', { simulator: true });
   const desk = deskOf({ store: house.store, settings, moreTools: moreTools({ settings, simulator, browser: {} as Browser }) } as DeskPorts);
   const call = async (name: string, input: unknown = {}) => (await desk.call('a', name, input, new AbortController().signal))!;
   // 1206 dots are 402 points.

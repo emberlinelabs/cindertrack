@@ -153,7 +153,6 @@ export function settingsOn(rows: Rows) {
     ofChat: (chatId: string, projectId: string): Way => ({ ...of(projectId), ...own(chatId) }),
     /** The tools beside those of the goals, for `all` or a project. */
     moreOf,
-    changeMore: (scope: string, part: Partial<MoreTools>): void => rows.set(scope, 'moreTools', { ...ownMore(scope), ...part }),
     /** Those a chat began with. */
     moreOfChat: (chatId: string, projectId: string): MoreTools => ({ ...moreOf(projectId), ...ownMore(chatId) }),
   };

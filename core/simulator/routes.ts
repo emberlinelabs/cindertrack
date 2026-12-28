@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { check, type Route } from '../http.ts';
 import { Refusal } from '../refusal.ts';
-import type { Settings } from '../settings.ts';
-import type { Store } from '../store/open.ts';
 import { noHands, type Simulator } from './simulator.ts';
 
 const DoSchema = z.discriminatedUnion('do', [
@@ -13,17 +11,10 @@ const DoSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('launch'), app: z.string().max(300) }),
   z.object({ do: z.literal('open'), address: z.string().min(1).max(8000) }),
 ]);
-const OwnSchema = z.object({ forAgents: z.boolean() });
 const PictureSchema = z.object({ chatId: z.string() });
 
 /** What the person does with the simulators. The pictures go over `/live/simulator`. */
-export function simulatorRoutes({ simulator, store, settings }: { simulator: Simulator; store: Store; settings: Settings }): Route[] {
-  const inProject = (projectId: string) => {
-    if (!store.projects.list().some(({ id }) => id === projectId)) throw new Refusal(404, 'not-found', 'There is no such project.');
-    return projectId;
-  };
-  const ownOf = (projectId: string) => ({ forAgents: settings.moreOf(projectId).simulator });
-
+export function simulatorRoutes({ simulator }: { simulator: Simulator }): Route[] {
   return [
     { method: 'GET', path: '/api/simulator/there', for: 'device', run: async () => ({ body: { there: await simulator.couldBe() } }) },
     {
@@ -61,17 +52,6 @@ export function simulatorRoutes({ simulator, store, settings }: { simulator: Sim
       path: '/api/simulator/:device/picture',
       for: 'device',
       run: async ({ params, body }) => ({ body: { picture: await simulator.pictureFor(check(PictureSchema, body).chatId, params.device!) } }),
-    },
-    { method: 'GET', path: '/api/simulator/projects/:project', for: 'device', run: ({ params }) => ({ body: ownOf(inProject(params.project!)) }) },
-    {
-      method: 'POST',
-      path: '/api/simulator/projects/:project',
-      for: 'device',
-      run({ params, body }) {
-        const projectId = inProject(params.project!);
-        settings.changeMore(projectId, { simulator: check(OwnSchema, body).forAgents });
-        return { body: ownOf(projectId) };
-      },
     },
   ];
 }

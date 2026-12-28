@@ -9,11 +9,12 @@ What a person can do with each release. The newest stands first.
 - In the layout with the line, the light that runs down while an agent works no longer stops above the message box: it turns into it and goes on along its rim.
 - Let your phone in over the Wi-Fi you are both in, without installing anything: open it for that network under Devices and people and scan the picture. It is off at first, stays closed in every other network, and is not encrypted; Tailscale stays the better way.
 - Open what an agent saved in the folder CinderTrack gave its chat, as a picture in the message, as a file or as a page: it was refused as CinderTrack's own. A file in the folder of another chat of the project, such as a subagent's, opens too. What stays closed says whether it belongs to version control or to CinderTrack, and what you can do.
-- Under Projects in the settings, the line that asks you to choose one project stands at the top, and says that its browser is set there too.
 - See a goal you gave Claude, Codex or OpenCode with its own `/goal` among your goals, and how it stands: at work, paused, stuck or reached. The same for one DSH sets itself. It goes when you clear it, and once it is reached the app says that it did not check it.
 - Go on with another agent in a long chat, and it still knows what you asked for first, which files went with your messages and which were changed. One that comes back hears of a goal you opened meanwhile.
 - Make a message a goal in a chat with Pi, and it no longer pays for the whole chat again. An update that brings other tools waits with them until the cache of a chat is cold; a goal and subagents you allow come at once.
 - Come back to CinderTrack on your phone and it says that it is reconnecting, over the message box and over the chats, and only when that fails that there is no connection. It no longer waits long for a network that is just waking, and "Connect now" shows that it is trying.
+- Let agents use the browser of the app, or the simulator, in all projects at once: under Permissions and tools in the settings, on Tools for agents. A project can still have its own way, and keeps the one you gave it.
+- Under Projects in the settings, the line that asks you to choose one project stands at the top, and says what is set there.
 
 ## 0.1.1 (2026-12-28)
 
