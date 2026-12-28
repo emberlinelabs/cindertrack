@@ -215,6 +215,7 @@ In every layout what is asked, the words, tables, cards and the message box stan
 | Goals | at their stop, in the order they travel: Working, Awaiting decision, Ready for review, Done; two of each, of Done none, the rest a press away. An open one takes the place of the talk, and the line turns down to it from its stop |
 | What was asked | a band as wide as the words, its ring on the line |
 | When it is low | with a goal open, or a window under 720 high, the stops are names and numbers, and a waiting question has its button |
+| Folded | by the button at the end of the line or `H`, kept on the device: names and numbers lie on the line itself and the talk has the room; what waits keeps its colour and, from 900 on, the title of its goal, and its press leads to the answer. Under 640, where four names have no room, only what waits is written out |
 | Phone | the four names and numbers over the talk; a press opens the list of goals |
 | No line | with two chats side by side, a new chat, a page or a setting |
 

@@ -24,12 +24,12 @@ afterAll(async () => {
 
 const phone: BrowserContextOptions = { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true };
 const desk: BrowserContextOptions = { viewport: { width: 1440, height: 900 } };
-async function open(browser: Browser, at: string, options: BrowserContextOptions, more = ''): Promise<Page> {
-  const page = await (await browser.newContext(options)).newPage();
+async function load(page: Page, at: string, more = ''): Promise<Page> {
   await page.goto(`http://localhost:${(vite.httpServer!.address() as AddressInfo).port}/frame/show.html?layout=track&at=${encodeURIComponent(at)}${more}`);
   await page.waitForSelector('.app .bar', { state: 'attached' });
   return page;
 }
+const open = async (browser: Browser, at: string, options: BrowserContextOptions, more = ''): Promise<Page> => load(await (await browser.newContext(options)).newPage(), at, more);
 const place = (page: Page) => page.evaluate(() => location.pathname);
 const groups = (page: Page) => page.locator('.track-stop').evaluateAll((stops) => stops.map((stop) => (stop as HTMLElement).dataset.group));
 /** Where something stands from the side the words begin at. */
@@ -141,10 +141,107 @@ test('the width of the talk that a person chose holds here too', { timeout: 60_0
   await page.context().close();
 });
 
+test('folded, the goals are names on the line itself: the talk has their room, what waits keeps its name, and the device remembers it', { timeout: 60_000 }, async () => {
+  for (const [browser, more] of [[chrome, ''], [chrome, '&dir=rtl'], [safari, '&language=de']] as const) {
+    const page = await open(browser, '/chat/smooth', desk, more);
+    await page.waitForSelector('.track-stop .goal-row');
+    const height = () => page.locator('.track').evaluate((it) => it.getBoundingClientRect().height);
+    const fold = page.locator('.track-fold .button');
+    const middle = () => fold.evaluate((it) => { const { top, height: high } = it.getBoundingClientRect(); return Math.round(top + high / 2); });
+    const [before, stood] = [await height(), await middle()];
+    await fold.click();
+    await page.waitForSelector('.track-stop .goal-row', { state: 'detached' });
+    expect(before - await height()).toBeGreaterThan(100);
+    expect(await height()).toBeLessThan(80);
+    // The button stays under the pointer, and every name stands on the line and ends before the next stop.
+    expect(await middle()).toBe(stood);
+    const names = await page.locator('.track-stop > h2').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right, top, height: high }) => ({ left, right, middle: Math.round(top + high / 2) })).toSorted((a, b) => a.left - b.left));
+    expect(names).toHaveLength(4);
+    for (const [at, name] of names.entries()) {
+      expect(Math.abs(name.middle - stood)).toBeLessThanOrEqual(1);
+      expect(name.right).toBeLessThan(names[at + 1]?.left ?? 1440);
+    }
+    // The branch in the head is still pressed over all of its height.
+    expect(await page.locator('.track-head button').evaluateAll((all) => all.filter((one) => {
+      const { left, width, top, bottom } = one.getBoundingClientRect();
+      return width > 0 && [top + 2, bottom - 2].some((y) => !one.contains(document.elementFromPoint(left + width / 2, y)));
+    }).length)).toBe(0);
+    await load(page, '/chat/smooth', more);
+    await page.waitForSelector('.track[data-folded]');
+
+    const asks = page.locator('.track-stop[data-group="needsYou"] h2 a');
+    // A long title is cut, never the word that says what it waits for.
+    await asks.locator('.stop-asks').evaluate((it) => { it.textContent = 'Fix the conflict in the notes when two devices save the same one at once '.repeat(3); });
+    expect(await asks.locator('.stop-asks').evaluate((it) => it.scrollWidth > it.clientWidth)).toBe(true);
+    expect(await asks.locator('.stop-name').evaluate((it) => Math.ceil(it.getBoundingClientRect().width) >= it.scrollWidth && getComputedStyle(it).flexShrink === '0')).toBe(true);
+    await asks.click();
+    await page.waitForSelector('.goal-on-track .goal-body');
+    await page.locator('.goal-on-track > nav .button').first().click();
+    await page.waitForSelector('.transcript [data-row]');
+
+    // In a small window what waits is still written out, and no number is lost.
+    await page.setViewportSize({ width: 800, height: 900 });
+    expect(await page.locator('.track-stop[data-group="needsYou"] .stop-name').evaluate((it) => it.scrollWidth - it.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.locator('.track-stop').evaluateAll((all) => all.filter((one) => {
+      const [name, number] = ['h2', '.stop-count'].map((what) => one.querySelector(what)!.getBoundingClientRect()) as [DOMRect, DOMRect];
+      return number.width === 0 || number.left < name.left || number.right > name.right;
+    }).length)).toBe(0);
+    // There the mark is most of what one sees, so it is pressed as well.
+    expect(await page.locator('.track-stop > .mark').evaluateAll((all) => all.filter((one) => {
+      const { left, top, width, height: high } = one.getBoundingClientRect();
+      return !one.parentElement!.querySelector('h2 a')!.contains(document.elementFromPoint(left + width / 2, top + high / 2 + 2));
+    }).length)).toBe(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    await page.keyboard.press('h');
+    await page.waitForSelector('.track-stop .goal-row');
+    expect(await height()).toBe(before);
+    await page.context().close();
+  }
+});
+
+test('under a finger the button that folds lies over no name, and each name leads to its goal', { timeout: 60_000 }, async () => {
+  for (const [browser, more] of [[chrome, ''], [safari, '&dir=rtl']] as const) {
+    for (const width of [760, 900, 1024, 1440]) {
+      const page = await open(browser, '/chat/smooth', { viewport: { width, height: 600 }, hasTouch: true }, more);
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      const free = () => page.locator('.track-fold .button').evaluate((it) => {
+        const { left, top, width: wide } = it.getBoundingClientRect();
+        return Array.from({ length: 80 }, (_, at) => document.elementFromPoint(left + wide / 2, top + at)).filter((one) => it.contains(one)).length;
+      });
+      const others = () => page.locator('.app > .panel > .bar :is(a, .button)').evaluateAll((all) => all.filter((one) => {
+        const { left, top, width: wide, height } = one.getBoundingClientRect();
+        return wide > 0 && left >= 0 && left < innerWidth && !one.contains(document.elementFromPoint(left + wide / 2, top + 1)) && height > 0;
+      }).length);
+      await page.waitForSelector('.track-fold .button');
+      expect(await free()).toBeGreaterThanOrEqual(44);
+      await page.locator('.track-fold .button').tap();
+      await page.waitForSelector('.track[data-folded]');
+      expect(await free()).toBeGreaterThanOrEqual(44);
+      expect(await others()).toBe(0);
+      await page.locator('.track-fold .button').tap();
+      await page.waitForSelector('.track:not([data-folded])');
+      await page.waitForSelector('.track-stop h2 a');
+      expect(await page.locator('.track-stop h2 a').evaluateAll((all) => all.filter((one) => {
+        const { left, top, width: wide, height } = one.getBoundingClientRect();
+        return document.elementFromPoint(left + wide / 2, top + height / 2)?.closest('.track-fold');
+      }).length)).toBe(0);
+      await page.locator('.track-stop[data-group="done"] h2 a').tap();
+      await expect.poll(() => place(page)).toMatch(/^\/goal\//);
+      await page.context().close();
+    }
+  }
+});
+
 test('on a phone the stops are four names over the talk that never lie on each other', { timeout: 60_000 }, async () => {
   for (const more of ['&language=vi', '&language=de', '&language=ru', '&dir=rtl']) {
     const page = await open(safari, '/chat/smooth', phone, more);
     await page.waitForSelector('.track-stop h2 a');
+    // What a wide window remembers as folded changes nothing here.
+    await page.evaluate(() => localStorage.setItem('cindertrack.goals-folded', 'true'));
+    await load(page, '/chat/smooth', more);
+    await page.waitForSelector('.track-stop h2 a');
+    expect(await page.locator('.track[data-folded], .track-fold').count()).toBe(0);
     const names = await page.locator('.stop-name').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right }) => [left, right] as const).toSorted(([a], [b]) => a - b));
     expect(names).toHaveLength(4);
     for (const [at, [, right]] of names.entries()) expect(right).toBeLessThanOrEqual(names[at + 1]?.[0] ?? 375);

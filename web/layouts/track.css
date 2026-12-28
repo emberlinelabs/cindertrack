@@ -82,6 +82,41 @@
     > .button { grid-column: 4; margin: 0; }
   }
 
+  /* folded, the names lie on the line itself, and it goes on behind them */
+  .track[data-folded] .track-stops {
+    height: var(--space-12);
+    > .track-stop {
+      display: flex; height: 0; min-height: 0; padding: 0;
+      > h2 {
+        display: flex; gap: var(--space-4); z-index: 2; min-width: 0; margin-inline-start: var(--space-20); padding-inline: var(--space-4) var(--space-8); background: var(--low);
+        /* the room to press goes down, for over the line stands the head */
+        a { display: flex; gap: inherit; min-width: 0; &::after { inset-block: 0 calc(-1 * var(--space-10)); inset-inline: calc(-1 * var(--space-24)) calc(-1 * var(--space-8)); @media (pointer: coarse) { inset-block-end: calc(-1 * var(--space-32)); } } }
+      }
+      .stop-name, .stop-asks { overflow: hidden; text-overflow: ellipsis; }
+      /* the title of the goal gives way first, then the name, the number never */
+      .stop-asks { padding-inline-start: var(--space-4); color: var(--ink); font-weight: 500; }
+    }
+  }
+  @container track (width >= 900px) { .track[data-folded] .track-stops .stop-name { flex: none; } }
+  @container track (width < 900px) { .track[data-folded] .track-stops { .stop-asks { display: none; } > .track-stop { flex-basis: auto; } } }
+  /* no room for four names: the marks say the rest, and a screen reader still has the words */
+  @container track (width < 640px) { .track[data-folded] .track-stop:not([data-group="needsYou"]) .stop-name { position: absolute; width: 1px; clip-path: inset(50%); } }
+  /* its button stays where it is, folded or not */
+  .track-fold { position: absolute; z-index: 3; inset-block-start: calc(var(--bar) - var(--tool) / 2); inset-inline-end: var(--space-8); padding-inline: var(--space-4); background: var(--low); }
+  /* where the two meet, the buttons of the head go first */
+  .track-head .button { position: relative; z-index: 4; }
+  /* a finger's button hangs from the line, or half of it would lie under the head; what the head still takes of it, it has below */
+  @media (pointer: coarse) {
+    .track[data-folded] .track-stops { height: calc(var(--space-24) + var(--space-4)); }
+    .track-fold {
+      inset-block-start: calc(var(--bar) - var(--space-12)); background: none;
+      .button { position: relative; align-items: start; padding-block-start: var(--space-4); > svg { background: var(--low); } &::after { content: ""; position: absolute; inset: 0 0 calc(-1 * var(--space-10)); } }
+    }
+  }
+  /* room for it only where something would lie under it: a name on the line, the button of a question that stands last, and all that is as low as a finger's button */
+  @media (width >= 760px) { .track[data-folded] > .track-stops, .track[data-small] > .track-stops:has(> [data-group="needsYou"]:last-child) { padding-inline-end: calc(var(--tool) + var(--space-24)); } }
+  @media (width >= 760px) and (pointer: coarse) { .track[data-small] > .track-stops { padding-inline-end: calc(var(--tool) + var(--space-24)); } }
+
   /* the turns of a talk stand on the line: a ring is what was asked, a thick stretch the time an agent worked */
   @media (width >= 760px) {
     .app[data-track] .transcript {

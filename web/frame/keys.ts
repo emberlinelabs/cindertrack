@@ -27,6 +27,7 @@ export const everywhere = {
   V: 'keys.does.detail',
   L: 'keys.does.list',
   R: 'keys.does.panel',
+  H: 'keys.does.goals',
   X: 'keys.does.closeSecond',
   G: 'frame.changes',
   F: 'frame.files',
