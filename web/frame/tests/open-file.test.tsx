@@ -13,20 +13,20 @@ import { ringWhenDone } from '../../rings/when-done.ts';
 import { t } from '../../words/words.ts';
 import { ChatMenu } from '../../list/chat-menu.tsx';
 import { ChatHead } from '../chat-head.tsx';
-import { openFile } from '../open-file.ts';
+import { openLink } from '../open-file.ts';
 import { addressOf, go, takeLinks } from '../place.ts';
 
 const chat = { id: 'c', projectId: 'p', parentChatId: null, title: 'Ring', adapter: 'claude', folder: '/shop', branch: null, state: 'resting', doing: null, since: 1, background: [], warmUntil: null, context: null, queueHeld: false, unread: false, pinned: false, sleepsUntil: null, archivedAt: null, createdAt: 1, changedAt: 1, options: { model: null, effort: null, permission: 'ask', fast: false }, queue: [], draft: null, cursor: { epoch: 0, seq: 0 } };
 const file = { view: 'files', chatId: 'c', path: 'src/a.ts:12' } as const;
 
-function Page() {
+function Page({ path = file.path }: { path?: string }) {
   useAnswer(SettingsSchema, '/api/settings');
-  return <a href={addressOf(file)}>a.ts</a>;
+  return <a href={addressOf({ ...file, path })}>a.ts</a>;
 }
-async function open(openIn: string, core: Record<string, unknown> = {}, projectId = 'p') {
-  const sent = coreOf({ '/api/settings': settings({ values: { ...values, openIn } }), ...core });
+async function open(openIn: string, core: Record<string, unknown> = {}, projectId = 'p', { path, ...chosen }: { path?: string; htmlIn?: 'computer' } = {}) {
+  const sent = coreOf({ '/api/settings': settings({ values: { ...values, openIn, ...chosen } }), ...core });
   go({ view: 'chat', chatId: 'c' });
-  render(<Page />);
+  render(<Page path={path} />);
   act(() => void FakeSocket.last.opens().says({ type: 'lists', whole: true, projects: [{ id: projectId, name: 'shop', path: '/shop', missing: false }], chats: [{ ...chat, projectId }], goals: [], gone: [] } as never));
   await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
   await act(async () => {});
@@ -35,7 +35,7 @@ async function open(openIn: string, core: Record<string, unknown> = {}, projectI
 let endLinks = () => {};
 beforeEach(() => {
   openLive({ open: openFake });
-  endLinks = takeLinks((to) => (to.view === 'files' ? void openFile({ ...to, view: 'files' }) : go(to)));
+  endLinks = takeLinks((to) => (to.view === 'files' ? void openLink({ ...to, view: 'files' }) : go(to)));
 });
 afterEach(() => {
   endLinks();
@@ -107,4 +107,34 @@ test('the bell stands in the head only while a ring is on, and ends it; without 
   await act(() => ringWhenDone('c', 'once', () => {}));
   expect(sent.at(-1)!.body).toEqual({ chatId: 'c', on: true, always: false });
   expect(lastNote()!.text).toMatch(/no device has its rings on/);
+});
+
+const at = () => location.pathname + location.search;
+
+test('an HTML file opens in our browser, whatever program was chosen for files; one of its lines is text', async () => {
+  const sent = await open('zed', { [`POST ${where}`]: {} }, 'p', { path: 'out/a b.html' });
+  await press();
+  expect([sent.length, at()]).toEqual([0, '/chat/c/browser?path=out%2Fa%20b.html']);
+  const steps = history.length;
+  await act(() => openLink({ ...file, path: 'b.html' }));
+  expect([history.length, at()], 'the way back leads to the chat').toEqual([steps, '/chat/c/browser?path=b.html']);
+  await act(() => openLink({ ...file, path: 'out/a.html:3' }));
+  expect(sent.at(-1)!.body).toEqual({ path: 'out/a.html', line: 3 });
+});
+
+test('with the browser of the computer chosen an HTML file opens there, and in ours when that fails', async () => {
+  let answer: () => unknown = () => ({});
+  const sent = await open('', { [`POST ${where}`]: () => answer() }, 'p', { path: 'a.html', htmlIn: 'computer' });
+  await press();
+  await waitFor(() => expect(sent).toEqual([{ method: 'POST', where, body: { path: 'a.html', program: 'system' } }]));
+  expect(at()).toBe('/chat/c');
+  answer = () => Response.json({ error: { code: 'no-program', text: '"open" is not on this computer.' } }, { status: 409 });
+  await press();
+  await waitFor(() => expect(at()).toBe('/chat/c/browser?path=a.html'));
+});
+
+test('an HTML file of another computer is shown as a file: our browser does not reach it', async () => {
+  await open('', {}, farId('abcdefghijkl', 'p'), { path: 'a.html' });
+  await press();
+  expect(at()).toBe('/chat/c/files?path=a.html');
 });

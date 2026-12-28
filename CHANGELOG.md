@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- Press an HTML file in a chat and it opens as a page in the browser of the app. In the settings you can choose the browser of your computer instead, and the menu of the browser opens the file there once.
+
 ## 0.1.1 (2026-12-28)
 
 - The page of CinderTrack on npm shows what it is and how to start it.

@@ -1,4 +1,4 @@
-import { AppWindow, ArrowLeft, ArrowRight, Ellipsis, Keyboard, MessageSquarePlus, Monitor, MousePointerClick, NotebookPen, PanelRight, Plus, RotateCw, Server, SlidersHorizontal, Smartphone, Tablet, X } from 'lucide-react';
+import { AppWindow, ArrowLeft, ArrowRight, Ellipsis, ExternalLink, Keyboard, MessageSquarePlus, Monitor, MousePointerClick, NotebookPen, PanelRight, Plus, RotateCw, Server, SlidersHorizontal, Smartphone, Tablet, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DownloadLine, Thing, WindowLine } from '../../protocol/browser.ts';
 import type { Attachment } from '../../protocol/events.ts';
@@ -7,11 +7,13 @@ import { boxHere } from '../chat/box-here.ts';
 import { putBehind, writeDraft } from '../chat/draft.ts';
 import { useKept } from '../frame/kept.ts';
 import { Panel } from '../frame/panel-area.tsx';
-import { go } from '../frame/place.ts';
+import { isOnComputer } from '../frame/open-file.ts';
+import { go, usePlace } from '../frame/place.ts';
 import { useWidth } from '../frame/width.ts';
 import { act } from '../live/act.ts';
+import { useGuest } from '../live/guest.ts';
 import { useChat } from '../live/use-store.ts';
-import { askCore, Declined } from '../panels/ask-core.ts';
+import { askCore, Declined, wayTo } from '../panels/ask-core.ts';
 import { Nothing } from '../panels/head.tsx';
 import { fenced } from '../panels/into-chat.ts';
 import { Button } from '../parts/button.tsx';
@@ -22,7 +24,7 @@ import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Row } from '../parts/row.tsx';
 import { t, type WordKey } from '../words/words.ts';
-import { Address, offersFor, useRecent, useServers } from './address.tsx';
+import { Address, addressOfFile, offersFor, useRecent, useServers } from './address.tsx';
 import { DevServers, useDevServers } from './dev-servers.tsx';
 import { DrawOver, NoteTray, useNotes } from './notes.tsx';
 import { PageList } from './page-list.tsx';
@@ -38,7 +40,7 @@ const modeIcons = { fit: PanelRight, phone: Smartphone, tablet: Tablet, desk: Mo
 const reasons = new Set(['kind', 'no-address', 'no-such-name', 'own', 'no-answer', 'no-chrome', 'no-start']);
 /** A thing of the page, ready for the message. */
 interface Picked { thing: Thing; words: string; picture: Attachment | null }
-interface Trouble { text: string; address?: string; /** The person can allow it. */ host?: string }
+interface Trouble { text: string; address?: string; /** It can still be read as a file. */ file?: string; /** The person can allow it. */ host?: string }
 
 const saidWords = ({ code, what }: Said): string => (code === 'wish' ? t(`browser.wish.${what}` as WordKey) : t(`browser.said.${code}` as WordKey, { what }));
 
@@ -80,6 +82,7 @@ function Windows({ chat }: { chat: ChatLine }) {
   const [aimed, setAimed] = useState<Picked | null>(null);
   const address = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const linking = useRef<string | null>(null);
   const place = useRef<{ box: Extent; zoom: number } | null>(null);
 
   const isBusy = chat.state === 'working' || chat.state === 'asking';
@@ -135,7 +138,7 @@ function Windows({ chat }: { chat: ChatLine }) {
       setTrouble({ text: (error as Error).message });
     }
   };
-  async function open(to: string, window?: number): Promise<void> {
+  async function open(to: string, window?: number, file?: string): Promise<void> {
     setTrouble(null);
     setOpening(true);
     setWanted(to === 'about:blank' ? null : to);
@@ -148,10 +151,34 @@ function Windows({ chat }: { chat: ChatLine }) {
       const { code, message, more } = error as Declined;
       const refused = more?.refused as { host: string; where: 'here' | 'inside' } | undefined;
       const text = refused ? t(`browser.kept.${refused.where}`, { host: refused.host, agent }) : reasons.has(code) ? t(`browser.no.${code}` as WordKey, { address: to }) : message;
-      setTrouble({ text, address: to, host: refused?.host });
+      setTrouble({ text, address: to, host: refused?.host, ...((code === 'no-chrome' || code === 'no-start') && { file }) });
     }
     setOpening(false);
   }
+  /** The core says first which file is meant, and whether it is there and may be read: else a window would open for nothing. */
+  async function openLinked(file: string): Promise<void> {
+    if (linking.current === file) return;
+    linking.current = file;
+    try {
+      const { path } = await askCore<{ path: string }>(wayTo({ projectId, chatId }, 'files/point', { text: file }));
+      const to = addressOfFile(path, chat.folder);
+      await open(to, windows?.find((one) => one.by === 'person' && one.address === to)?.id, path);
+    } catch (error) {
+      setTrouble({ text: (error as Error).message });
+    } finally {
+      linking.current = null;
+    }
+  }
+  // A link to a file led here. It leaves the address at once, or a reload and the way back would open it again.
+  const linked = usePlace();
+  const file = linked.view === 'browser' && linked.chatId === chatId ? linked.path : undefined;
+  useEffect(() => {
+    if (!file || !windows) return;
+    go({ view: 'browser', chatId }, { replace: true });
+    void openLinked(file);
+  }, [file, isRead]);
+  const isBefore = useGuest() === null && isOnComputer(projectId);
+  const openOnComputer = (address: string) => trying(askCore(wayTo({ projectId, chatId }, 'files/open-in'), { method: 'POST', body: { path: decodeURIComponent(new URL(address).pathname), program: 'system' } }));
   const step = (where: 'back' | 'forward' | 'reload' | 'stop' | 'take' | 'give') => trying(askCore(at, { method: 'POST', body: { go: where } }));
   const close = (id: number) => trying(askCore(`${windowWay}/${id}`, { method: 'DELETE' }));
   async function allow(host: string, again?: string): Promise<void> {
@@ -225,6 +252,7 @@ function Windows({ chat }: { chat: ChatLine }) {
             ...(shown ? modes.map((one) => ({ label: t(`browser.mode.${one}`), icon: modeIcons[one], fact: factOf(one), on: one === mode, onPress: () => setModes({ ...ownModes, [shown.id]: one }) })) : []),
             'line',
             { label: t('browser.new'), icon: Plus, onPress: () => void open('about:blank').then(() => address.current?.focus()) },
+            ...(shown?.address.startsWith('file:') && isBefore ? [{ label: t('browser.onComputer'), icon: ExternalLink, onPress: () => openOnComputer(shown.address) }] : []),
             ...(shown ? [{ label: t('browser.closeThis'), icon: X, onPress: () => void close(shown.id) }] : []),
             'line',
             ...(shown && hasServers && width === 'phone' ? [{ label: t('browser.servers'), icon: Server, onPress: () => setServing(!isServing) }] : []),
@@ -248,7 +276,7 @@ function Windows({ chat }: { chat: ChatLine }) {
         </section>
       )}
       {trouble && (
-        <Notice level="trouble" onClose={() => { setTrouble(null); setWanted(null); }} answers={trouble.host && <Button label={t('browser.allow')} hint={t('browser.allowWhy', { host: trouble.host })} onPress={() => allow(trouble.host!, trouble.address)} />}>{trouble.text}</Notice>
+        <Notice level="trouble" onClose={() => { setTrouble(null); setWanted(null); }} answers={trouble.host ? <Button label={t('browser.allow')} hint={t('browser.allowWhy', { host: trouble.host })} onPress={() => allow(trouble.host!, trouble.address)} /> : trouble.file && <Button label={t('change.openFile')} onPress={() => go({ view: 'files', chatId, path: trouble.file })} />}>{trouble.text}</Notice>
       )}
       {refused.map(({ host, where }) => (
         <Notice key={host} level="info" onClose={() => setHidden([...hidden, host])} answers={<Button label={t('browser.allow')} hint={t('browser.allowWhy', { host })} onPress={() => allow(host)} />}>{t(`browser.kept.${where}`, { host, agent })}</Notice>

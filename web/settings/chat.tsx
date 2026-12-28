@@ -15,6 +15,8 @@ import { useAgents, useSettings, type SettingsHere } from './ask.ts';
 import { Names } from './names.tsx';
 import { countIn, GiveBack, Leaf, Line, sourceOf, TextLine, Troubles, wholeFrom, withSource } from './pieces.tsx';
 
+const htmlPlaces = { app: () => t('settings.chat.htmlApp'), computer: () => t('settings.chat.htmlComputer') };
+
 /** What opens a file from a link: our own page, a program that was found, or a command. */
 function OpenIn({ settings, value, source }: { settings: SettingsHere; value: string; source: string }) {
   const { value: found } = useAnswer(ProgramsSchema, '/api/programs');
@@ -96,6 +98,15 @@ export function ChatSettings() {
           <div className="leaf-switch"><Switch label={t('tidy.landed')} hint={withSource(t('tidy.landedNote'), source('tidyLanded'))} on={values.tidyLanded} onChange={(tidyLanded) => change({ set: { tidyLanded } })} /><GiveBack settings={settings} names={['tidyLanded']} /></div>
           <Names settings={settings} values={values} />
           {!guest && <OpenIn settings={settings} value={values.openIn} source={source('openIn')} />}
+          {!guest && (
+            <Line name={t('settings.chat.htmlIn')} note={withSource(t('settings.chat.openInNote'), source('htmlIn'))}>
+              <GiveBack settings={settings} names={['htmlIn']} />
+              <Menu
+                button={<Button opens label={htmlPlaces[values.htmlIn]()} />}
+                items={(['app', 'computer'] as const).map((htmlIn) => ({ label: htmlPlaces[htmlIn](), on: values.htmlIn === htmlIn, onPress: () => void change({ set: { htmlIn } }) }))}
+              />
+            </Line>
+          )}
         </section>
       )}
     </Leaf>

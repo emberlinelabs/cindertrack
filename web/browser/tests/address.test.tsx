@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import { Address } from '../address.tsx';
+import { Address, addressOfFile } from '../address.tsx';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -20,4 +20,10 @@ test('an address that could not be opened stays in the field, to be mended and t
   expect(onGo).toHaveBeenCalledTimes(2);
   rerender(address(null));
   expect(field.value).toBe('');
+});
+
+test('a file has one address, however its path was written', () => {
+  expect(addressOfFile('out/a b#1.html', '/shop')).toBe('file:///shop/out/a%20b%231.html');
+  expect(addressOfFile('./../x/ü.html', '/shop')).toBe('file:///x/%C3%BC.html');
+  expect(addressOfFile('/tmp/a.html', '/shop')).toBe('file:///tmp/a.html');
 });

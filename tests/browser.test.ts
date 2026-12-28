@@ -324,3 +324,37 @@ test('on a phone, in WebKit: the bar at the thumb, a finger presses and scrolls,
     await outer.close();
   }
 });
+
+test('a pressed link to an HTML file shows the page in one window; one that is gone opens none', limit, async () => {
+  const { outer, page, faults } = await openPage('desk', 'chatwithhtml');
+  const press = (file: string, times = 1) => page.evaluate(([to, count]) => {
+    for (let at = 0; at < Number(count); at++) {
+      const link = Object.assign(document.createElement('a'), { href: `/chat/chatwithhtml/files?path=${encodeURIComponent(String(to))}` });
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }
+  }, [file, times]);
+  const isDone = () => page.waitForFunction(() => location.pathname === '/chat/chatwithhtml/browser' && location.search === '');
+  try {
+    writeFileSync(path.join(house.folder, 'work/a b.html'), pages['/next']!);
+    await press('gone.html');
+    await page.getByText('gone.html is not there (any more).').waitFor();
+    assert.deepEqual(await browser.lines('chatwithhtml'), []);
+    await press('a b.html', 2);
+    await isDone();
+    await shows(page);
+    await isGreen(page);
+    await press('./a b.html');
+    await isDone();
+    await isGreen(page);
+    const lines = await browser.lines('chatwithhtml');
+    assert.deepEqual(lines.map(({ title }) => title), ['Second']);
+    assert.match(lines[0]!.address, /^file:\/\/\/.*\/work\/a%20b\.html$/);
+    await page.getByRole('button', { name: 'Page size, windows, permissions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Open in this computer’s browser' }).waitFor();
+    assert.deepEqual(faults, []);
+  } finally {
+    await outer.close();
+  }
+});

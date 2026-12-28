@@ -335,3 +335,10 @@ test('whose name stands under the commits of a project, and which account of gh 
   await press('ada-work', 'menuitemradio');
   await waitFor(() => expect(sent.at(-1)!.body).toEqual({ account: 'github.com/ada-work' }));
 });
+
+test('HTML files open in the browser of the app, or in the one of the computer when that is chosen', async () => {
+  const sent = open('chat', { '/api/programs': { programs: [] } });
+  await press('The browser in CinderTrack');
+  await press('This computer’s browser', 'menuitemradio');
+  expect(sent.at(-1)!.body).toEqual({ set: { htmlIn: 'computer' } });
+});

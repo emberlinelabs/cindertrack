@@ -56,3 +56,9 @@ test('a screen of an agent that was closed after the last page comes back before
   await page.answers();
   expect(location.pathname).toBe('/surface/s');
 });
+
+test('files a link brought into the browser share its one tab', async () => {
+  show();
+  for (const path of ['a.html', 'b.html']) inReact(() => go({ view: 'browser', chatId: 'c', path }));
+  expect(tabsOfChat('c').map(({ view, path }) => [view, path])).toEqual([['browser', undefined]]);
+});

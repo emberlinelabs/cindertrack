@@ -88,6 +88,7 @@ export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
   keepAwake: everywhere('working', keepAwake),
   tellNewer: everywhere(true, tellNewer),
   openIn: everywhere('', 'open-in'),
+  htmlIn: everywhere('app', 'html-in'),
   thoughts: everywhere(true, 'thoughts'),
   goOnAfterLimit: everywhere(false, goOnSetting),
   foldEarly: everywhere(false, foldEarly),

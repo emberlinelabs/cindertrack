@@ -409,6 +409,8 @@ export const SettingValuesSchema = WaySchema.extend({
   tellNewer: z.boolean(),
   /** What opens a file from a link, on the computer itself: an id of `GET /api/programs`, or a command with `{file}` and `{line}`; empty: our own page. */
   openIn: z.string().trim().max(1000),
+  /** Where a link to an HTML file leads: our own browser, or the one of the computer, for a page on the computer itself. */
+  htmlIn: z.enum(['app', 'computer']),
   /** Show what an agent thinks. */
   thoughts: z.boolean(),
   /** Hide the words of a ring on a locked screen. */
@@ -448,7 +450,7 @@ export const SettingNameSchema = SettingValuesSchema.keyof();
 export type SettingName = z.infer<typeof SettingNameSchema>;
 
 /** As a core tells them. One on another computer may be older, and there agents could always open goals. */
-const ToldValuesSchema = SettingValuesSchema.extend({ goals: SettingValuesSchema.shape.goals.default(true) });
+const ToldValuesSchema = SettingValuesSchema.extend({ goals: SettingValuesSchema.shape.goals.default(true), htmlIn: SettingValuesSchema.shape.htmlIn.default('app') });
 
 /** `GET /api/settings?project=`. */
 export const SettingsSchema = z.object({

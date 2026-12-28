@@ -15,6 +15,10 @@ export interface Offer {
 }
 const mostRecent = 8;
 
+/** A file as the browser opens it. A path that is not whole begins in the folder the chat works in. */
+export const addressOfFile = (path: string, folder: string): string =>
+  new URL(`file://${(path.startsWith('/') ? path : `${folder}/${path}`).split('/').map(encodeURIComponent).join('/')}`).href;
+
 /** Where one was with this project on this device, the last first. */
 export function useRecent(projectId: string): [string[], (address: string) => void] {
   const [recent, setRecent] = useDevice<string[]>(`addresses.${projectId}`, []);

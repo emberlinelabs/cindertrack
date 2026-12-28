@@ -149,6 +149,8 @@ test('the person opens anything but what is CinderTrack\'s own', async (t) => {
   mkdirSync(home);
   writeFileSync(path.join(home, 'cindertrack.db'), '');
   symlinkSync(home, path.join(folder, 'link'));
+  mkdirSync(path.join(home, 'worktrees'));
+  symlinkSync(path.join(home, 'cindertrack.db'), path.join(home, 'worktrees', 'leads-out'));
   const at = (...parts: string[]) => pathToFileURL(path.join(folder, ...parts)).href;
   const wanted: [string, string | null][] = [
     ['http://192.168.1.1/', open],
@@ -162,6 +164,11 @@ test('the person opens anything but what is CinderTrack\'s own', async (t) => {
     [at('Data', 'cindertrack.db'), 'own'],
     [at('Data', 'not-there-yet'), 'own'],
     [at('link', 'cindertrack.db'), 'own'],
+    [at('Data', 'worktrees', 'shop', 'page.html'), open],
+    [at('Data', 'loose', 'a', 'page.html'), open],
+    [at('Data', 'worktrees'), 'own'],
+    [at('Data', 'worktrees', '..', 'cindertrack.db').replace('/worktrees/', '/worktrees/x/../'), 'own'],
+    [at('Data', 'worktrees', 'leads-out'), 'own'],
     [at('x', '..', 'Data', 'cindertrack.db').replace('/Data/', '/%44ata/'), 'own'],
     ['chrome://settings', 'kind'],
     ['javascript:alert(1)', 'kind'],

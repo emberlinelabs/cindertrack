@@ -26,7 +26,7 @@ import { useKey } from './keys.ts';
 import { ListArea, PlacesBar } from './list-area.tsx';
 import { PanelArea } from './panel-area.tsx';
 import { fetchAhead, Piece } from './pieces.tsx';
-import { openFile } from './open-file.ts';
+import { openLink } from './open-file.ts';
 import { KeysSheet } from './keys-sheet.tsx';
 import { closeOne, focusOn, go, goBack, goUp, isTalk, settingsPage, takeLinks, talkOf, useBoth, usePlace, type Place } from './place.ts';
 import { projectOfNew } from '../live/not-yet.ts';
@@ -154,7 +154,7 @@ export function Shell() {
   const [wish, setWish] = useDevice<PanelWish>('panel', { open: true, tab: tabsOf[layout][0]! });
   const [isWide, setWide] = useState(false);
 
-  useEffect(() => takeLinks((to) => (to.view === 'files' ? void openFile(to) : go(to))), []);
+  useEffect(() => takeLinks((to) => (to.view === 'files' ? void openLink(to) : go(to))), []);
   useEffect(watchKeyboard, []);
   // The list stands: a chat that is opened next is to be there at once, and so are the menus and what the finder finds, also without a line.
   useEffect(() => void fetchAhead().then(keepApp).catch(() => {}), []);

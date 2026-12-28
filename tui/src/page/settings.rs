@@ -248,6 +248,8 @@ impl App {
             let with_mod = of("sendWith") == "mod-enter";
             let stops = of("helpersOnStop") == "stop";
             let opens = of("openIn").as_str().map(clean::line).unwrap_or_default();
+            let html = of("htmlIn");
+            let place = |html: &str| t!(if html == "computer" { "settings.chat.htmlComputer" } else { "settings.chat.htmlApp" });
             groups.push((t!("settings.chat.name"), vec![
                 one("sendWith", t!("settings.chat.sendWith"), if with_mod { "^⏎".into() } else { t!("settings.chat.enter") }, String::new(), move |app| app.set(json!({ "sendWith": if with_mod { "enter" } else { "mod-enter" } }))),
                 flip("thoughts", "settings.chat.thoughts", "settings.chat.thoughtsNote"),
@@ -256,6 +258,9 @@ impl App {
                 flip("nameChats", "settings.chat.names.on", "settings.chat.names.does"),
                 one("namedBy", format!("  {}", t!("settings.chat.names.by")), self.named_by(&of("namedBy")), t!("settings.chat.names.byNote"), { let now = of("namedBy"); move |app| app.open_named_by(&now) }),
                 one("openIn", t!("settings.chat.openIn"), if opens.is_empty() { t!("settings.chat.ownPage") } else { opens.clone() }, t!("settings.chat.openInNote"), move |app| app.open_open_in(&opens)),
+                one("htmlIn", t!("settings.chat.htmlIn"), place(html.as_str().unwrap_or("app")), t!("settings.chat.openInNote"), move |app| {
+                    app.choose(t!("settings.chat.htmlIn"), &html, ["app", "computer"].map(|one| (json!(one), place(one), String::new())).into(), "htmlIn");
+                }),
             ]));
             let language = of("language");
             let named = language.as_str().and_then(words::language_of).and_then(|tag| LANGUAGES.iter().find(|(one, _)| *one == tag)).map_or_else(|| t!("tui.asTerminal"), |(_, name)| name.to_string());

@@ -38,7 +38,8 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
   const opened = useOpenTabs(chatId);
   const { goals } = useLists();
   const count = goals.filter((goal) => goal.leadChatId === chatId && goal.state !== 'dropped').length;
-  const now: OpenTab | null = tab === 'goals' || tab === 'surface' ? null : { view: tab, ...('path' in place && place.path && { path: place.path }) };
+  // The browser is one page, whatever file a link brought to it.
+  const now: OpenTab | null = tab === 'goals' || tab === 'surface' ? null : { view: tab, ...('path' in place && place.path && tab !== 'browser' && { path: place.path }) };
   const current = now && opened.find((one) => isSame(one, now));
   // Led there by an address: it has its tab like one that was opened with "+".
   const isNew = now !== null && !current && !always.includes(now.view);

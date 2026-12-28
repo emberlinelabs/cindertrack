@@ -66,7 +66,7 @@ export const pages: SettingsPage[] = [
   },
   {
     id: 'chat', group: 'app', name: 'settings.chat.name', tab: 'settings.homes.general', icon: MessageSquare, Page: ChatSettings,
-    holds: ['settings.chat.sendWith', 'settings.chat.vim', 'settings.chat.suggest', 'settings.chat.thoughts', 'settings.chat.goOn', 'settings.chat.names.on', 'settings.chat.names.by', 'settings.chat.openIn', 'early.setting', 'early.from', 'tidy.after', 'tidy.landed'],
+    holds: ['settings.chat.sendWith', 'settings.chat.vim', 'settings.chat.suggest', 'settings.chat.thoughts', 'settings.chat.goOn', 'settings.chat.names.on', 'settings.chat.names.by', 'settings.chat.openIn', 'settings.chat.htmlIn', 'early.setting', 'early.from', 'tidy.after', 'tidy.landed'],
   },
   { id: 'presets', group: 'app', name: 'box.presets.name', icon: Bookmark, Page: Presets, holds: ['settings.agent.model', 'settings.agent.effort', 'settings.agent.permission'] },
   {
