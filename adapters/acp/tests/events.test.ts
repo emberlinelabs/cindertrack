@@ -235,6 +235,22 @@ test('retries are one line that changes, and a goal is told as one', () => {
   assert.deepEqual(events.find((event) => event.type === 'native-goal'), { type: 'native-goal', text: 'make it', state: 'paused', stands: 'paused', reason: 'tired' });
 });
 
+test('DSH tells its goal by the answers of its own tools, where all went well', () => {
+  const result = (text: string) => [{ type: 'content', content: { type: 'text', text } }];
+  const answer = (id: string, goal: unknown, status = 'completed') => [call(id, { title: status === 'other' ? 'mcp__x__get_goal' : 'get_goal', rawInput: {} }), update(id, { status: status === 'other' ? 'completed' : status, content: result(typeof goal === 'string' ? goal : JSON.stringify({ goal, activation: 'armed' })) })];
+  const goal = (phase: string, more = {}) => ({ id: 'goal-1', revision: 1, objective: 'win', phase, roundsStarted: 0, maxGoalRounds: 256, ...more });
+  const goals = (...steps: object[][]) => told(dsh, begin, ...steps.flat(), over).flatMap((event) => (event.type === 'native-goal' ? [event] : []));
+  assert.deepEqual(goals(
+    [call('m', { title: 'create_goal', rawInput: { objective: 'win' } }), update('m', { status: 'completed', content: result(JSON.stringify({ goal: goal('active') })) })],
+    answer('p', goal('paused')), answer('b', goal('blocked', { blockedReason: { code: 'round-limit', message: 'No rounds left' } })), answer('c', goal('complete')), answer('u', goal('constructor')), answer('n', null),
+  ), [
+    { type: 'native-goal', text: 'win', state: 'active', stands: 'at-work' }, { type: 'native-goal', text: 'win', state: 'paused', stands: 'paused' },
+    { type: 'native-goal', text: 'win', state: 'blocked', stands: 'stuck', reason: 'No rounds left' }, { type: 'native-goal', text: 'win', state: 'complete', stands: 'reached' },
+    { type: 'native-goal', text: 'win', state: 'constructor', stands: 'unknown' }, { type: 'native-goal', text: null },
+  ]);
+  assert.deepEqual(goals(answer('f', goal('active'), 'failed'), answer('o', goal('active'), 'other'), answer('w', 'Error: no goal'), answer('x', '{"goal":7}'), answer('y', '{}')), []);
+});
+
 test('each word of OpenCode for how its goal stands is one of ours, and one nobody knows is unknown', () => {
   const goals = ['active', 'paused', 'complete', 'constructor', undefined].map((status) => ({ sessionUpdate: 'session_info_update', _meta: { 'opencode/goal': { objective: 'win', status } } }));
   const events = told(opencode, begin, ...goals, { sessionUpdate: 'session_info_update', _meta: { 'opencode/goal': null } }, over).filter((event) => event.type === 'native-goal');

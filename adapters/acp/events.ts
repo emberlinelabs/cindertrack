@@ -177,6 +177,8 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
       return tellBackground([...course.background.filter((one) => one.id !== item.id), item]);
     }
     tellAct(key, held, update.status === 'completed' ? 'ok' : wasRefused(held) ? 'refused' : 'failed', outputFor(held, false));
+    const goal = update.status === 'completed' && profile.goalIn?.(filled);
+    if (goal) events.push(goal);
   };
 
   const endChild = (itemId: string, state: 'ok' | 'failed') => {

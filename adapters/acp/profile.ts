@@ -133,6 +133,8 @@ export interface Profile extends Omit<About, 'install'> {
   madeNew?(call: Call): boolean;
   /** The call has ended, but what it began goes on. */
   background?(call: Call): { id: string; kind: 'command' | 'helper'; pid?: number } | null;
+  /** The call went well, and its result says how the agent's own goal stands. */
+  goalIn?(call: Call): Extract<Aside, { type: 'native-goal' }> | null;
   aside?(meta: Fields): Aside[];
   childNote?(method: string, params: Fields): Aside[];
   /** The session of the helper an update belongs to. */

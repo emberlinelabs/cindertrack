@@ -5,10 +5,11 @@ import path from 'node:path';
 import type { McpServer } from '@agentclientprotocol/sdk';
 
 import type { Permission } from '../../../protocol/commands.ts';
+import type { Stands } from '../../../protocol/events.ts';
 import { personsFiles } from '../../fence.ts';
 import { lookFor } from '../programs.ts';
 import { dshPlaces } from '../places/dsh.ts';
-import { fieldsOf, type Profile, type StartContext } from '../profile.ts';
+import { fieldsOf, type Call, type Profile, type StartContext } from '../profile.ts';
 import { dshFiles, dshPast, heldBy } from './dsh-past.ts';
 
 /** DeepSeek Harness. Its sandbox and the model that decides about pictures are fixed when it starts. */
@@ -79,6 +80,26 @@ function ownServers({ start, environment, isBare }: StartContext) {
   return { servers: [...servers.values()], leftOut: [...leftOut] };
 }
 
+const goalTools = ['create_goal', 'get_goal', 'update_goal'];
+const goalStands = new Map<unknown, Stands>([['active', 'at-work'], ['paused', 'paused'], ['blocked', 'stuck'], ['complete', 'reached']]);
+
+/** Its goals are kept by tools of its model; each answers with the goal as it is then. When its rounds are used up it says nothing until the next of these. */
+function goalIn({ name, title, text }: Call): ReturnType<NonNullable<Profile['goalIn']>> {
+  if (!goalTools.includes(name ?? title ?? '')) return null;
+  let goal: unknown;
+  try {
+    ({ goal } = fieldsOf(JSON.parse(text)));
+  } catch {
+    // Not an answer we know: then nothing is said of a goal.
+    return null;
+  }
+  if (goal === null) return { type: 'native-goal', text: null };
+  const { objective, phase, blockedReason } = fieldsOf(goal);
+  if (typeof objective !== 'string') return null;
+  const { message } = fieldsOf(blockedReason);
+  return { type: 'native-goal', text: objective, ...(typeof phase === 'string' && { state: phase }), stands: goalStands.get(phase) ?? 'unknown', ...(typeof message === 'string' && { reason: message }) };
+}
+
 export const dsh: Profile = {
   id: 'dsh',
   label: 'DSH',
@@ -86,7 +107,7 @@ export const dsh: Profile = {
   commands: [['dsh', '--profile', 'acp']],
   home: 'https://github.com/deepseek-ai/deepseek-harness',
   abilities: {
-    steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
+    steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: true,
     permissions: ['ask', 'edits', 'free', 'read'], asks: ['permission'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours',
   },
   signIn: 'dsh web',
@@ -131,5 +152,6 @@ export const dsh: Profile = {
     const id = /background job ([\w-]+)/.exec(call.text)?.[1];
     return id && typeof call.input.command === 'string' ? { id, kind: 'command' } : null;
   },
+  goalIn,
   afterFailure: 'DSH may still hold this message and carry it out together with the next one.',
 };

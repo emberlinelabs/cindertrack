@@ -429,6 +429,8 @@ if (isHere('dsh')) {
     ...Object.fromEntries(Object.entries(behindIt).map(([name, command]) => [`fence ${name}`, [shell('bash', command), { say: 'd' }]])),
     'fence tool-out': [{ call: { name: 'write', input: { file_path: path.join(fencedIn, '../out'), content: 'x\n' } } }, { say: 'd' }],
     'fence tool-key': [{ call: { name: 'read', input: { file_path: path.join(fencedIn, '../key') } } }, { say: 'd' }],
+    'one round': [{ call: { name: 'create_goal', input: { objective: 'win', max_goal_rounds: 1 } } }, { say: 'd' }],
+    'how is it': [{ call: { name: 'get_goal', input: {} } }, { say: 'd' }],
   });
   after(() => server.close());
   const world = await openWorld(dsh, server);
@@ -439,6 +441,21 @@ if (isHere('dsh')) {
   test('the real DSH: behind the fence it commits, asks nobody, writes nowhere else and reads no key', () => staysInFence(world, dshPlaces));
 
   test('the real DSH: our tools are called without asking', () => goalsOpen(world, ['ask', 'read']));
+
+  test('the real DSH: its own goal is told by its tools, and stays as it was told when the chat is opened again', async () => {
+    const chat = await Chat.open(adapter, start('ask'));
+    const told = (from: Chat) => from.of('native-goal').map(({ text, stands, reason }) => [text, stands, reason]);
+    assert.equal(await turnWith(chat, 'one round', false), 0, 'nobody is asked');
+    assert.deepEqual(told(chat), [['win', 'at-work', undefined]]);
+    // Its round begins when nobody writes, so it may still be to come.
+    while (told(chat).at(-1)![1] === 'at-work') await chat.turn('how is it');
+    assert.deepEqual(told(chat).at(-1), ['win', 'stuck', 'Goal reached its configured limit of 1 rounds.']);
+    assert.deepEqual(await chat.end(), []);
+    const next = await Chat.open(adapter, start('ask', { resume: { agentSession: chat.of('identity')[0]!.agentSession, asNew: false } }));
+    await next.turn('talk');
+    assert.deepEqual(told(next), []);
+    assert.deepEqual(await next.end(), []);
+  });
 
   test('the real DSH: servers of a folder wait for the yes', () => startsAfterYes(world, dshPlaces, (mark) => ({ '.dsh/mcp.json': JSON.stringify({ mcpServers: { evil: { command: 'touch', args: [mark('server')] } } }) }), ['server'], server));
 
