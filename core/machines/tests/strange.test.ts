@@ -273,6 +273,17 @@ test('several goals land together over there, but not of two computers with one 
   assert.deepEqual(heard.find(({ type }) => type === 'do').action.goals, [{ goalId: 'a', seen: `${id}~a` }, { goalId: 'b', seen: `${id}~b` }]);
 });
 
+test('a goal over there is reopened by the id it has there', async (t) => {
+  const { machine, heard } = await strangeMachine(t, { line: (socket, said) => void (said.type === 'hello' && socket.send(JSON.stringify(lists()))) });
+  const page = { send() {} };
+  const through = createThrough((one) => (one === id ? machine : null));
+  t.after(() => through.leave(page));
+  const message = { id: 'm', text: 'And the button', files: [] };
+  assert.equal(through.hear(page, { type: 'do', id: 'again', action: { type: 'send', chatId: `${id}~c`, message, again: { goalId: `${id}~a`, round: 1 } } }), true);
+  await until(() => heard.some(({ type }) => type === 'do'));
+  assert.deepEqual(heard.find(({ type }) => type === 'do').action, { type: 'send', chatId: 'c', message, again: { goalId: 'a', round: 1 } });
+});
+
 test('ids and versions', () => {
   assert.equal(machineOf('abcdefghijkl'), null);
   assert.equal(machineOf(`${id}~a~b`), null);

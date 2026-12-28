@@ -4,6 +4,7 @@ import { HelperChat } from '../crew/helper-chat.tsx';
 import { toldAs } from '../crew/told-as.ts';
 import { Told } from '../crew/told.tsx';
 import { useNames } from '../goals/names.ts';
+import { Reopen } from '../goals/reopen.tsx';
 import { SurfaceHere } from '../layouts/surface-place.tsx';
 import { useChat } from '../live/use-store.ts';
 import { said, t } from '../words/words.ts';
@@ -84,7 +85,7 @@ export const Row = memo(function Row({ entry, opened, onOpen, later }: { entry: 
           return <Folded item={item} isOpen={isOpen} onOpen={toggle} />;
         case 'said':
           if (item.body.more) return <OpenMark icon={item.body.level === 'warning' ? CircleAlert : item.itemId.startsWith('folder:') ? FolderCheck : ArrowRightLeft} text={item.body.text} more={item.body.more} isOpen={isOpen} onOpen={toggle} />;
-          return <MarkLine icon={item.body.level === 'warning' ? CircleAlert : Info}>{said(item.body.text)}</MarkLine>;
+          return <MarkLine icon={item.body.level === 'warning' ? CircleAlert : Info} end={<Reopen itemId={item.itemId} />}>{said(item.body.text)}</MarkLine>;
         case 'turn':
           return null;
       }

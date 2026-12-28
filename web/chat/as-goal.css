@@ -2,6 +2,10 @@
   /* over what `.blocked` says, whichever sheet comes last */
   .composer .blocked.as-goal {
     padding-block-start: var(--space-8);
+    transition: opacity var(--quick) var(--ease-out), translate var(--quick) var(--ease-out);
+    @starting-style { opacity: 0; translate: 0 4px; }
+    @media (prefers-reduced-motion: reduce) { @starting-style { translate: 0; } }
+    > .button { min-width: 0; }
     /* a short one stands beside the mark, a long one under it, whole */
     > p { flex: 0 1 auto; }
   }

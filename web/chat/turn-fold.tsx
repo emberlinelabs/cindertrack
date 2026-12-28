@@ -116,14 +116,17 @@ export function Ended({ row, isLast }: { row: ItemOf<'turn'>; isLast: boolean })
 }
 
 /** A line of the app between what was said: the agent was woken, another model answers, the context was folded, a notice. */
-export function MarkLine({ icon: Icon, children, hint }: { icon: LucideIcon; children: string; hint?: ReactNode }) {
+export function MarkLine({ icon: Icon, children, hint, end }: { icon: LucideIcon; children: string; hint?: ReactNode; /** What can be done about it, behind the words. */ end?: ReactNode }) {
   return (
     <div className="mark-line">
       <Icon aria-hidden />
-      <p>
-        <bdi>{children}</bdi>
-        {hint && <span>{hint}</span>}
-      </p>
+      <div className="with-end">
+        <p>
+          <bdi>{children}</bdi>
+          {hint && <span>{hint}</span>}
+        </p>
+        {end}
+      </div>
     </div>
   );
 }

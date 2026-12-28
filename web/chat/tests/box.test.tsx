@@ -17,6 +17,8 @@ import { settings, values } from '../../settings/tests/help.ts';
 import { FakeRequest, FakeSocket, openFake, row, words } from '../../live/tests/help.ts';
 import { Asks } from '../ask-card.tsx';
 import { forgetAnswered } from '../asks.ts';
+import { Reopen } from '../../goals/reopen.tsx';
+import { ChatPlaceContext } from '../chat-place.tsx';
 import { Box, NewBox } from '../composer.tsx';
 import { draftOf, forgetDrafts, writeDraft } from '../draft.ts';
 import { ModelMenu } from '../model-menu.tsx';
@@ -594,6 +596,75 @@ test('that the words become a goal holds while the core keeps them, and ends whe
   // Written on the phone, and sent from there.
   expect(await keeps({ text: 'More', files: [], at: 9 })).toEqual(['More', true]);
   expect(await keeps(null)).toEqual(['', false]);
+});
+
+const ended = (more: Partial<ReturnType<typeof goalLine>> = {}) => goalLine('g-1', { title: 'The cart', state: 'done', leadChatId: chatId, round: 1, ...more });
+const tellsGoals = (...goals: ReturnType<typeof goalLine>[]) => inReact(() => void socket().says({ type: 'lists', whole: true, projects: [project], chats: [chat({})], goals, gone: [] }));
+/** The box of a chat whose goal is done, and the line that says so. */
+async function openEnded() {
+  answers[`/api/chats/${chatId}/goals`] = { level: 'thorough', used: null, cap: null };
+  await open();
+  const place = { chatId, projectId: 'p', folder: '/p', named: new Map(), agent: 'Claude', adapter: 'claude', fileAt: () => undefined, changesAt: () => undefined, openPicture() {} };
+  render(<ChatPlaceContext value={place}><Reopen itemId="goal:g-1:1" /></ChatPlaceContext>);
+  tellsGoals(ended());
+}
+const mark = () => screen.queryByRole('button', { name: 'Remove The cart' });
+
+test('a goal that is done is reopened by the next message: the box says so until it is sent', async () => {
+  const user = userEvent.setup();
+  await openEnded();
+  await user.type(field(), 'And the button');
+  await user.click(screen.getByRole('button', { name: 'Reopen goal' }));
+  await waitFor(() => expect(mark()).toBeTruthy());
+  expect([field().value, document.activeElement]).toEqual(['And the button', field()]);
+  expect(await screen.findByText('Level: Thorough, round 2')).toBeTruthy();
+  await user.click(mark()!);
+  expect([mark(), field().value, document.activeElement]).toEqual([null, 'And the button', field()]);
+
+  await user.click(screen.getByRole('button', { name: 'Reopen goal' }));
+  await waitFor(() => expect(mark()).toBeTruthy());
+  await user.clear(field());
+  expect(field().placeholder).toBe('What is still missing?');
+  await user.type(field(), '{Enter}');
+  expect(of('send'), 'without words nothing goes').toEqual([]);
+  await user.type(field(), 'The button too{Enter}');
+  expect(of('send')).toMatchObject([{ message: { text: 'The button too' }, again: { goalId: 'g-1', round: 1 } }]);
+  expect(of('send')[0]).not.toHaveProperty('goal');
+  expect(mark()).toBeNull();
+
+  // Refused, it is still to reopen it, whichever way it goes again.
+  await answersDid(-1, { code: 'busy', text: 'The agent is at work.' });
+  await user.click(screen.getByRole('button', { name: 'Take back into the box' }));
+  expect(draftOf(chatId)).toMatchObject({ text: 'The button too', again: { goalId: 'g-1', round: 1 } });
+  await waitFor(() => expect(mark()).toBeTruthy());
+});
+
+test('the mark goes when the goal goes on without it, and then the words are words', async () => {
+  const user = userEvent.setup();
+  await openEnded();
+  await user.click(screen.getByRole('button', { name: 'Reopen goal' }));
+  await waitFor(() => expect(mark()).toBeTruthy());
+  // Reopened on the phone.
+  tellsGoals(ended({ state: 'working', round: 2 }));
+  expect(mark()).toBeNull();
+  await user.type(field(), 'The button too{Enter}');
+  expect(of('send')).toHaveLength(1);
+  expect(of('send')[0]).not.toHaveProperty('again');
+});
+
+test('a new goal and one that is reopened: the box is for the one that was chosen last', async () => {
+  const user = userEvent.setup();
+  await openEnded();
+  await user.click(screen.getByRole('button', { name: 'Reopen goal' }));
+  await waitFor(() => expect(mark()).toBeTruthy());
+  await plus(user);
+  expect(inMenu().find(([name]) => name === 'Send at another time')![1]).toBe('a goal begins at once');
+  await user.click(entry('Make it a goal')!);
+  expect(await screen.findByRole('button', { name: 'Remove Goal' })).toBeTruthy();
+  expect(mark()).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Reopen goal' }));
+  await waitFor(() => expect(mark()).toBeTruthy());
+  expect(screen.queryByRole('button', { name: 'Remove Goal' })).toBeNull();
 });
 
 test('a goal that waits is joined with nothing', async () => {

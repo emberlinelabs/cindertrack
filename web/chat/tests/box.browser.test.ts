@@ -585,3 +585,41 @@ test('what lies behind the words of the field has lines as long as its own, in b
     await page.close();
   }
 });
+
+test('a goal that is done is reopened from the line that says so: with the keyboard alone, and with a thumb however long its name is', { timeout: 60_000 }, async () => {
+  const atDesk = await open(chrome, 'ended', desk);
+  await atDesk.waitForSelector('.mark-line .button');
+  // The line is as high as one without the chip, which stands behind the words.
+  expect(await atDesk.evaluate(() => {
+    const [line, words, chip] = ['.mark-line', '.mark-line p', '.mark-line .button'].map((one) => document.querySelector(one)!.getBoundingClientRect());
+    return { isBeside: chip!.left > words!.right, isOnItsMiddle: Math.abs((chip!.top + chip!.bottom) / 2 - (words!.top + words!.bottom) / 2) <= 1.5, isOnTheBeat: line!.height <= words!.height + 17 };
+  })).toEqual({ isBeside: true, isOnItsMiddle: true, isOnTheBeat: true });
+  await atDesk.focus('.mark-line .button');
+  await atDesk.keyboard.press('Enter');
+  await atDesk.waitForSelector('.as-goal');
+  await atDesk.keyboard.type('And from the cart');
+  await atDesk.keyboard.press('Enter');
+  expect(await atDesk.evaluate(() => window.did.flatMap((frame) => (frame.type === 'do' && frame.action.type === 'send' ? [[frame.action.message.text, frame.action.again]] : [])))).toEqual([['And from the cart', { goalId: 'g0', round: 1 }]]);
+  await atDesk.close();
+
+  for (const more of ['', '&language=he&dir=rtl']) {
+    const phone = await open(safari, 'endedLong', iphone, more);
+    await phone.waitForSelector('.mark-line .button');
+    for (const at of [0, 1]) {
+      await phone.locator('.mark-line .button').nth(at).tap();
+      await phone.waitForSelector('.as-goal');
+      const seen = await phone.evaluate((at) => {
+        const box = (one: Element) => one.getBoundingClientRect();
+        const [line, mark, field] = [document.querySelectorAll('.mark-line')[at]!, document.querySelector('.as-goal .button')!, document.querySelector('textarea')!];
+        const [words, chip] = [box(line.querySelector('p')!), box(line.querySelector('.button')!)];
+        const cross = box(mark.querySelector('.small')!);
+        return {
+          isTouched: chip.height >= 44 && box(mark).height >= 44, isFree: chip.top >= words.bottom - 1 || chip.left >= words.right || chip.right <= words.left,
+          fits: document.documentElement.scrollWidth <= innerWidth && [chip, box(mark), cross].every(({ left, right }) => left >= 0 && right <= innerWidth), hasCaret: document.activeElement === field,
+        };
+      }, at);
+      expect(seen, `${more} ${at}`).toEqual({ isTouched: true, isFree: true, fits: true, hasCaret: true });
+    }
+    await phone.close();
+  }
+});

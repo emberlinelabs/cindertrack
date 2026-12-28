@@ -272,11 +272,12 @@ function Edit({ text: value, isEmptied, onWrite, onSave, onSplit, onCancel }: { 
   );
 }
 
-/** What was to become a goal still is when it stands in the box again. To be asked before the message is let go of: with it its goal goes. */
+/** What was to become a goal, or to go on with one, still is when it stands in the box again. To be asked before the message is let go of: with it its goal goes. */
 function asDraft(chatId: string, message: Outgoing): Draft {
   const { store } = here();
-  const isGoal = store.lists().goals.some(({ id }) => id === message.id) || store.waiting(chatId).some(({ action }) => action.message.id === message.id && 'goal' in action && action.goal);
-  return { ...message, ...(isGoal && { goal: true }) };
+  if (store.lists().goals.some(({ id }) => id === message.id)) return { ...message, goal: true };
+  const unsent = store.waiting(chatId).find(({ action }) => action.message.id === message.id)?.action;
+  return { ...message, ...(unsent && unsent.type !== 'steer' && { goal: unsent.goal }), ...(unsent?.type === 'send' && { again: unsent.again }) };
 }
 
 /** Back into the box: out of this browser if it never left it, else once the core has let go of it. */

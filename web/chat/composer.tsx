@@ -13,6 +13,7 @@ import { late } from '../frame/late.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { go } from '../frame/place.ts';
 import { isUnderThumb, useWidth } from '../frame/width.ts';
+import { mayReopen } from '../goals/reopen.tsx';
 import { useClock } from '../list/clock.ts';
 import { restore } from '../list/own.ts';
 import { warmFor, warmthOf } from '../list/times.ts';
@@ -22,7 +23,7 @@ import { noLine } from '../live/connection.ts';
 import { here } from '../live/here.ts';
 import { isLoose } from '../live/loose.ts';
 import { useLineTo } from '../live/machines.ts';
-import { useChat, useLists } from '../live/use-store.ts';
+import { useChat, useGoal, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Switch } from '../parts/switch.tsx';
 import type { MenuItem } from '../parts/menu.tsx';
@@ -68,7 +69,7 @@ const ForNew = lazy(async () => ({ default: (await late(() => import('./for-new.
 
 /** `send`: a turn of its own, once the one that runs is over. `steer`: into that one, read at the agent's next step. `now`: read at once. */
 type How = 'send' | 'steer' | 'now';
-type Send = (message: Outgoing, how: How, goal?: true) => void;
+type Send = (message: Outgoing, how: How, as?: Pick<Draft, 'goal' | 'again'>) => void;
 const minute = 60_000;
 
 /** The message box of a chat. While a question is open and nothing is written here, the question has this place. */
@@ -164,7 +165,7 @@ function ChatBox({ chat }: { chat: ChatLine }): ReactNode {
     writeDraft(chatId, ({ files }) => ({ text: '', files: files.filter((file) => !isSent(file)) }));
     end(true);
   }
-  const send: Send = (message, how, goal) => void (changing ? sendAgain(message, changing.itemId) : act(how === 'send' ? { type: how, chatId, message, ...(goal && { goal }) } : { type: 'steer', chatId, message, ...(how === 'now' && { now: true }) }).catch(() => {}));
+  const send: Send = (message, how, as) => void (changing ? sendAgain(message, changing.itemId) : act(how === 'send' ? { type: how, chatId, message, ...as } : { type: 'steer', chatId, message, ...(how === 'now' && { now: true }) }).catch(() => {}));
 
   return (
     <Composer
@@ -346,7 +347,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
     <Composer
       name={name} chatId={chatId} projectId={projectId} chat={null} project={project} adapter={agent?.id ?? ''} agents={agents} presets={known?.presets} agent={agent} options={options}
       {...around} more={projectId === '' || isLoose(projectId) ? [] : [{ label: t('change.issues.from'), icon: CircleDot, onPress: () => setAsking(true) }]}
-      isWorking={false} isGoing={going !== null} trouble={trouble} onTrouble={setTrouble} onSend={(message, _, goal) => void begin(message, goal)} onChange={change}
+      isWorking={false} isGoing={going !== null} trouble={trouble} onTrouble={setTrouble} onSend={(message, _, as) => void begin(message, as?.goal)} onChange={change}
       notes={<>
         {(is !== 'on' || !going) && begins.length > 0 && (
           <div className="blocked" role="status">
@@ -389,8 +390,10 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   more?: MenuItem[]; several?: Several;
   onTrouble(text: string | null): void; onSend: Send; onPick(choice: Chosen): boolean | void; onChange(part: Partial<AgentOptions>): unknown;
 }): ReactNode {
-  const hasGoal = useLists().goals.some(({ leadChatId, state }) => leadChatId === chatId && state !== 'done' && state !== 'dropped');
+  const { goals } = useLists();
+  const hasGoal = goals.some(({ leadChatId, state }) => leadChatId === chatId && state !== 'done' && state !== 'dropped');
   const draft = useDraft(name);
+  const reopened = useGoal(draft.again?.goalId ?? '');
   const uploads = useUploads(name);
   const line = useLineTo(projectId);
   const meters = useMeters(adapter, projectId);
@@ -422,7 +425,9 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   useEffect(() => { if (lacks) void lookAgain(lacks, projectId).catch(() => {}); }, [lacks, projectId]);
   // One chat in a project, where a goal is proven and merged. An agent in its own terminal hears of it only as it begins.
   const mayBeGoal = !change && (several?.marked?.length ?? 0) < 2 && agent !== undefined && (!chat || (agent.abilities.seen !== 'terminal' && !chat.parentChatId)) && projectId !== '' && !isLoose(projectId);
-  const isGoal = (mayBeGoal && draft.goal) || undefined;
+  // One that went on or was dropped elsewhere meanwhile is not reopened: then the words are words, and go to the goal as it is.
+  const again = (mayBeGoal && draft.again && (!reopened || mayReopen(reopened, draft.again.round, goals)) && draft.again) || undefined;
+  const isGoal = (mayBeGoal && !again && draft.goal) || undefined;
   const isUploading = uploads.length > 0;
   const canSend = !isEmpty(draft) && !isUploading && !isGoing && (!block || waits(block)) && (chat !== null || agent !== undefined);
   const left = useClock((at) => (chat ? warmthOf(chat, at) : 0));
@@ -472,7 +477,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   const ways = useBoxWays();
   const vim = useVim(ways.vimKeys && !isUnderThumb(), replace);
   /** What the agent thinks the person may want to write next. */
-  const hint = (ways.suggestNext && !isWorking && isEmpty(draft) && chat?.suggested) || null;
+  const hint = (ways.suggestNext && !isWorking && !again && isEmpty(draft) && chat?.suggested) || null;
   const takeHint = () => replace(0, 0, hint!);
 
   const token = caret === null || vim.isNormal ? null : tokenAt(draft.text, caret);
@@ -498,7 +503,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   function send(how: How = isWorking && canSteer ? 'steer' : 'send', later?: Later): void {
     if (!canSend) return;
     const { text, files: attached } = draftOf(name);
-    const goal = isGoal && !later ? isGoal : undefined;
+    const as = later ? undefined : again ? { again } : isGoal && { goal: isGoal };
     if (isEmpty({ text, files: attached })) return;
     if (!change) writeDraft(name, () => ({ text: '', files: [] }));
     recalled.current = null;
@@ -506,7 +511,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
     setUnseen(null);
     onTrouble(null);
     // A command is a turn of its own: in the middle of one the agent would read it as words.
-    onSend({ id: newId(), text, files: attached, ...(later && { later }) }, text.startsWith('/') || later || goal ? 'send' : how, goal);
+    onSend({ id: newId(), text, files: attached, ...(later && { later }) }, text.startsWith('/') || later || as ? 'send' : how, as);
   }
   /** With nothing written: what is on its way already is read at once, else the first that waits. */
   function hurry(): void {
@@ -658,7 +663,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
         </div>
       )}
       {chat && <Piece is="Queued" chatId={chat.id} canSteer={canSteer} canNow={canNow} takesBack={agent?.abilities.takesBack === true} listRef={(list) => void (queue.current = list)} onLeave={() => field.current?.focus()} onTrouble={onTrouble} />}
-      {isGoal && <Suspense><AsGoal name={name} chatId={chat && chatId} projectId={projectId} onBack={() => field.current?.focus()} /></Suspense>}
+      {(isGoal || again) && <Suspense><AsGoal key={again?.goalId} name={name} chatId={chat && chatId} projectId={projectId} again={again} onBack={() => field.current?.focus()} /></Suspense>}
       <Attachments name={name} chatId={chatId} canSee={agent?.abilities.images ?? true} agent={label} />
       {/* The room round the words is the field too, for a finger that misses its one line. */}
       <div className="top" onClick={(event) => { if (event.target === event.currentTarget) field.current?.focus(); }}>
@@ -666,7 +671,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
           <Signs text={draft.text} field={field} />
           {taken?.words === draft.text && <p className="may-follow" dir="auto" aria-hidden="true"><span>{taken.words}</span>{taken.hint}</p>}
           <textarea
-            className="wrote" ref={field} rows={1} readOnly={change === 'going'} dir={draft.text ? 'auto' : undefined} value={draft.text} placeholder={isOver ? t('box.drop') : hint ? hint : label ? t('chat.message', { agent: label }) : t('chat.empty')} aria-label={label ? t('chat.message', { agent: label }) : t('chat.empty')}
+            className="wrote" ref={field} rows={1} readOnly={change === 'going'} dir={draft.text ? 'auto' : undefined} value={draft.text} placeholder={isOver ? t('box.drop') : hint ? hint : again ? t('goal.missing') : label ? t('chat.message', { agent: label }) : t('chat.empty')} aria-label={label ? t('chat.message', { agent: label }) : t('chat.empty')}
             enterKeyHint={isUnderThumb() ? 'enter' : 'send'} autoComplete="off"
             aria-keyshortcuts={keyOf('keys.does.write')} role="combobox" aria-expanded={suggesting.isOpen} aria-autocomplete="list" aria-controls={suggesting.isOpen ? listId : undefined} aria-activedescendant={suggesting.activeId}
             onChange={(event) => {
@@ -699,7 +704,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
       >
         <PlusMenu
           name={name} chatId={chatId} projectId={projectId} chat={chat} adapter={adapter} agent={agent} options={options} hasGoal={hasGoal} canSend={canSend && !change} own={own.length} more={more} onAddFolder={onAddFolder}
-          onCommands={openCommands} onSend={(later) => send('send', later)} onSendAs={isWorking && canSteer && !isGoal ? send : undefined} mayBeGoal={mayBeGoal} canNow={canNow} onBack={() => field.current?.focus()} onTrouble={onTrouble}
+          onCommands={openCommands} onSend={(later) => send('send', later)} onSendAs={isWorking && canSteer && !isGoal && !again ? send : undefined} mayBeGoal={mayBeGoal} canNow={canNow} onBack={() => field.current?.focus()} onTrouble={onTrouble}
         />
         <ModelMenu
           inBox several={several} agents={agents ?? []} presets={presets} agent={agent} options={options} isKept={isKept} isNew={chat === null} hasGoal={hasGoal} beside={projectId} onPick={onPick} onChange={onChange}

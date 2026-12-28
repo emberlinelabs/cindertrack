@@ -94,14 +94,14 @@ export function PlusMenu({ name, chatId, projectId, chat, adapter, agent, option
     ...more,
     ...(mayBeGoal ? [{
       label: t('box.asGoal'), icon: Target, fact: t('box.asGoalWhat'), off: whileBusy || ((chat?.background.length ?? 0) > 0 && t('box.notNow.background')) || (hasGoal && t('box.notNow.hasGoal')),
-      onPress: () => { writeDraft(name, (one) => ({ ...one, goal: true })); onBack(); },
+      onPress: () => { writeDraft(name, (one) => ({ ...one, goal: true, again: undefined })); onBack(); },
     }] : []),
     ...(agent ? [{ label: t('box.suggestCommands'), icon: Slash, ...(count !== undefined && { fact: count > 99 ? '99+' : number(count) }), onPress: onCommands }] : []),
     { label: t('box.toTools'), icon: Plug, onPress: () => { if (projectId && !isLoose(projectId)) setScope(projectId); go({ view: 'settings', page: 'servers' }); } },
     'line',
     ...(onSendAs && canNow ? [{ label: t('box.now'), icon: CornerDownLeft, ...keyFact(nowKey(sendWith)), off: nothing || (!canSend && t('box.notNow.agent')), onPress: () => onSendAs('now') }] : []),
     ...(onSendAs ? [{ label: t('box.afterTurn'), icon: ListEnd, off: nothing || (!canSend && t('box.notNow.agent')), onPress: () => onSendAs('send') }] : []),
-    { label: t('box.later'), icon: Clock, off: (mayBeGoal && draft.goal && t('box.notNow.goal')) || nothing || (!canSend && t('box.notNow.agent')), onPress: () => setPage('later') },
+    { label: t('box.later'), icon: Clock, off: (mayBeGoal && (draft.goal || draft.again) && t('box.notNow.goal')) || nothing || (!canSend && t('box.notNow.agent')), onPress: () => setPage('later') },
     ...(mayRepeat ? [{
       label: t('box.schedule'), icon: CalendarSync, fact: t(draft.files.length > 0 ? 'box.scheduleWords' : 'box.scheduleWhat'),
       onPress: () => newSchedule({ projectId, adapter, options, name: brief(draft.text), prompt: draft.text.trim() }),

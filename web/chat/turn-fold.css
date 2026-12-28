@@ -43,8 +43,15 @@
 
     & > svg { --icon: 14px; justify-self: center; height: 1lh; color: var(--faint); }
     & p { max-width: var(--measure); overflow-wrap: anywhere; }
-    & span { display: block; color: var(--faint); font-size: var(--size-small); white-space: pre-wrap; }
-    & button {
+    & span:not(.button > *) { display: block; color: var(--faint); font-size: var(--size-small); white-space: pre-wrap; }
+    /* What can be done about it stands behind the words, or under them where there is no room, and the line keeps its beat. */
+    & > .with-end {
+      --above: calc((var(--tall) - var(--size-app) * var(--lead-app)) / 2);
+      display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--above) + var(--space-6)) var(--space-12);
+      > p { min-width: 0; }
+      > .button { margin-block: calc(-1 * var(--above)); }
+    }
+    & button:not(.button) {
       position: relative; max-width: var(--measure); padding-inline-end: var(--space-20); color: inherit; text-align: start; overflow-wrap: anywhere;
       /* It takes no room in the line, so it never stands alone in the next one. */
       > svg { display: inline; vertical-align: -1px; margin-inline: var(--space-4) calc(-1 * var(--space-16)); color: var(--faint); transition: rotate var(--quick); &:dir(rtl) { scale: -1 1; } }

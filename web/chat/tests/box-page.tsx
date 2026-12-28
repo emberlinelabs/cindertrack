@@ -8,9 +8,14 @@ import { fetchShape, type Shape } from '../../frame/shape.ts';
 import { openLive } from '../../live/here.ts';
 import { setLanguage, wantWords } from '../../words/words.ts';
 import { answers as answersOf } from '../../frame/show-world.ts';
+import { Info } from 'lucide-react';
+import { Reopen } from '../../goals/reopen.tsx';
+import { goalLine } from '../../goals/tests/help.ts';
 import { Asks } from '../ask-card.tsx';
+import { ChatPlaceContext } from '../chat-place.tsx';
 import { Box, NewBox } from '../composer.tsx';
 import { putBehind } from '../draft.ts';
+import { MarkLine } from '../turn-fold.tsx';
 import { agents, askRow, chat, chatId, plan, scenes } from './scenes.ts';
 
 const asked = new URLSearchParams(location.search);
@@ -22,6 +27,7 @@ const answers: Record<string, unknown> = {
   '/api/house': { version: '2', first: false, language: 'en', layout: 'inline', colours: 'night', computer: { name: 'mac', system: 'mac', home: '/Users/sam' }, device: { id: 'd', name: 'This computer' } },
   '/api/agent-files/habits': { habits: { file: '/Users/sam/.claude/settings.json', style: { now: 'Concise', names: ['default', 'Concise', 'Explanatory', 'Learning'] }, sandbox: false, foldAt: null, reserve: null } },
   '/api/stats/efforts': { efforts: [{ effort: 'low', turns: 12, tokens: 9000, share: 0.0004, price: 0.02 }, { effort: 'high', turns: 40, tokens: 90_000, share: 0.004, price: 0.3 }] },
+  goals: { level: 'thorough', used: null, cap: null },
   commands: { commands: [{ name: 'review', note: 'Review the changes', hint: '[branch]' }, { name: 'init', note: 'Write CLAUDE.md', hint: null }] },
   names: { hits: ['src/home/ring.tsx', 'src/home/ring-drawing.ts', 'src/home/', 'src/home/sleep.ts'].map((path) => ({ path, kind: path.endsWith('/') ? 'folder' : 'file', marks: [] })) },
 };
@@ -60,7 +66,7 @@ class Core {
     setTimeout(() => {
       this.readyState = 1;
       this.onopen?.();
-      this.say({ type: 'lists', whole: true, projects: [{ id: 'p', name: 'cindertrack', path: line.folder, missing: scene.missing ?? false }], chats: [line], goals: [], gone: [] });
+      this.say({ type: 'lists', whole: true, projects: [{ id: 'p', name: 'cindertrack', path: line.folder, missing: scene.missing ?? false }], chats: [line], goals: (scene.ended ?? []).map((title, at) => goalLine(`g${at}`, { title, leadChatId: chatId, state: 'done' })), gone: [] });
       if (scene.isAway) setTimeout(() => this.close(), 50);
     });
   }
@@ -110,12 +116,18 @@ if (!asked.has('keep')) {
   localStorage.clear();
   sessionStorage.clear();
 }
+/** The lines of the talk that say so, as `Row` draws them. */
+const Ends = ({ names }: { names: string[] }) => (
+  <ChatPlaceContext value={{ chatId, projectId: 'p', folder: line.folder, named: new Map(), agent: 'Claude', adapter: 'claude', fileAt: () => undefined, changesAt: () => undefined, openPicture() {} }}>
+    <div className="px-4 pb-6">{names.map((name, at) => <MarkLine key={name} icon={Info} end={<Reopen itemId={`goal:g${at}:1`} />}>{`The goal "${name}" landed in main.`}</MarkLine>)}</div>
+  </ChatPlaceContext>
+);
 openLive({ open: () => new Core() as unknown as WebSocket });
 if (scene.draft) putBehind(chatId, scene.draft);
 createRoot(document.getElementById('root')!).render(
   <main className="grid h-dvh content-end wide:ps-68 wide:pe-110">
     <div className="min-w-0">
-      {scene.isNew ? <NewBox projectId="p" ownFolder={false} /> : <><Asks chatId={chatId} /><Box chatId={chatId} /></>}
+      {scene.isNew ? <NewBox projectId="p" ownFolder={false} /> : <>{scene.ended && <Ends names={scene.ended} />}<Asks chatId={chatId} /><Box chatId={chatId} /></>}
     </div>
   </main>,
 );

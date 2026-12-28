@@ -6,7 +6,7 @@ import { Button } from '../parts/button.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { moment, t } from '../words/words.ts';
 import { boxHere } from './box-here.ts';
-import { draftOf, putAhead, writeDraft, type Draft } from './draft.ts';
+import { draftOf, goalOf, putAhead, writeDraft, type Draft } from './draft.ts';
 import { FilesBack, keepFiles, type Way } from './files-back.tsx';
 
 /** An earlier message that stands in the box to be changed. */
@@ -54,11 +54,11 @@ export function useChanging(chatId: string) {
       if (changing) keep({ ...changing, files, ...(agreed && { agreed }) });
     },
     begin({ itemId, at, body: { text, files } }: ItemOf<'words'>): void {
-      const { text: words, files: with_, goal } = draftOf(chatId);
-      const now: Draft = { text: words, files: with_, goal };
+      const draft = draftOf(chatId);
+      const now: Draft = { text: draft.text, files: draft.files, ...goalOf(draft) };
       const isUntouched = changing && JSON.stringify(now) === JSON.stringify(changing.was);
       // What was written for another one meanwhile waits with what stood in the box.
-      const before = !changing ? now : isUntouched ? changing.before : { goal: changing.before.goal ?? goal, text: [changing.before.text, now.text].filter(Boolean).join('\n\n'), files: [...changing.before.files, ...now.files] };
+      const before = !changing ? now : isUntouched ? changing.before : { ...goalOf(changing.before.goal || changing.before.again ? changing.before : now), text: [changing.before.text, now.text].filter(Boolean).join('\n\n'), files: [...changing.before.files, ...now.files] };
       keep({ itemId, at, was: { text, files }, before });
       writeDraft(chatId, () => ({ text, files }));
       // The menu gives the focus back to its button first.

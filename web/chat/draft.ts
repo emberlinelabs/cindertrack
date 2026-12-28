@@ -18,8 +18,10 @@ export interface Draft {
   choice?: { adapter: string; options: Partial<AgentOptions> } | undefined;
   /** How much checking its goals get, chosen for this chat alone. It lives as long as `choice`. */
   level?: Exclude<Level, 'own'> | undefined;
-  /** Sent, it becomes a goal. In a chat that has begun this stays in this page: the core keeps the words alone. */
+  /** Sent, it becomes a goal. In a chat that has begun this stays in this browser: the core keeps the words alone. */
   goal?: true | undefined;
+  /** Sent, it begins the next round of this goal, which is done. It stays here too, and never stands beside `goal`. */
+  again?: { goalId: string; round: number } | undefined;
 }
 interface Kept extends Draft {
   /** The core has not said that it has this. Until then it stands in this browser too, and the core's own copy does not count. */
@@ -47,7 +49,7 @@ export const isEmpty = ({ text, files }: Draft): boolean => text.trim() === '' &
 function keep(name: string, next: Kept): void {
   drafts.set(name, next);
   try {
-    if (next.isAhead && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, goal: next.goal, over: next.over, by: next.by, at: next.at }));
+    if ((next.isAhead || next.goal || next.again) && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, goal: next.goal, again: next.again, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
     else localStorage.removeItem(storedAs + name);
   } catch {
     // Full or forbidden: then it lives as long as the page, and in the core a moment later.
@@ -58,7 +60,7 @@ function keep(name: string, next: Kept): void {
 function load(name: string): Kept {
   try {
     const stored = localStorage.getItem(storedAs + name);
-    if (stored) return { ...JSON.parse(stored), isAhead: true };
+    if (stored) return { isAhead: true, ...JSON.parse(stored) };
   } catch {
     // Nothing that can be read.
   }
@@ -72,8 +74,10 @@ function kept(name: string): Kept {
 }
 export const draftOf = (name: string): Draft => kept(name);
 
-/** The core's copy in the place of ours. That the words become a goal is known to this page alone: it holds until they were sent or taken away elsewhere. */
-const overMine = (told: ChatLine['draft'], mine: Kept): Kept => ({ text: told?.text ?? '', files: told?.files ?? [], goal: told || isEmpty(mine) ? mine.goal : undefined, isAhead: false });
+/** What the words of this draft become. */
+export const goalOf = ({ goal, again }: Draft): Pick<Draft, 'goal' | 'again'> => ({ goal, again });
+/** The core's copy in the place of ours. What the words become is known to this browser alone: it holds until they were sent or taken away elsewhere. */
+const overMine = (told: ChatLine['draft'], mine: Kept): Kept => ({ text: told?.text ?? '', files: told?.files ?? [], ...((told || isEmpty(mine)) && goalOf(mine)), isAhead: false });
 
 /** What a change begins from: the core's copy, where it is the newer one and no box was open to take it. */
 function newest(name: string): Kept {
@@ -87,15 +91,15 @@ function newest(name: string): Kept {
 /** Every change goes through here, wherever the person is by now: an upload that ends late still finds its own chat. */
 export function writeDraft(name: string, change: (now: Draft) => Draft): void {
   const before = newest(name);
-  const { text, files, choice, level, goal } = change(before);
-  keep(name, { text, files, choice, level, goal, isAhead: true, over: before.over ?? null, by: before.by ?? thisPage, at: Date.now() });
+  const { text, files, choice, level, goal, again } = change(before);
+  keep(name, { text, files, choice, level, goal, again, isAhead: true, over: before.over ?? null, by: before.by ?? thisPage, at: Date.now() });
   if (isLocal(name)) return;
   clearTimeout(timers.get(name));
   timers.set(name, setTimeout(() => void tellCore(name), pause));
 }
 /** Before what is there: a message that comes back is older than what was typed since. */
 export const putAhead = (name: string, back: Draft): void =>
-  writeDraft(name, (now) => ({ ...now, goal: back.goal ?? now.goal, text: [back.text, now.text].filter(Boolean).join('\n\n'), files: [...back.files, ...now.files] }));
+  writeDraft(name, (now) => ({ ...now, ...goalOf(back.goal || back.again ? back : now), text: [back.text, now.text].filter(Boolean).join('\n\n'), files: [...back.files, ...now.files] }));
 export const putBehind = (name: string, text: string): void =>
   writeDraft(name, (now) => ({ ...now, text: [now.text, text].filter(Boolean).join('\n\n') }));
 

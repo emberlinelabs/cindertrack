@@ -11,15 +11,16 @@ const mayWait = new Set<ActionType>(['chat-begin', 'send', 'steer', 'name', 'pin
 /** Once it was sent it is asked for again until it is answered. The words of a message that was taken back come to the box only with the answer. */
 const isSentAgain = ({ type }: Action) => mayWait.has(type) || type === 'queue-take-back';
 const names = ['chatId', 'newChatId', 'projectId', 'goalId', 'surfaceId'] as const;
-type Named = Partial<Record<(typeof names)[number], string>> & { goals?: { goalId: string }[] };
+type Named = Partial<Record<(typeof names)[number], string>> & { goals?: { goalId: string }[]; again?: { goalId: string } | undefined };
 
 /** The machines whose things this speaks of; null stands for this computer. */
-const machinesIn = (what: Named) => new Set([...names.map((name) => what[name]), ...(what.goals ?? []).map(({ goalId }) => goalId)].flatMap((id) => (id === undefined ? [] : [machineOf(id)])));
+const machinesIn = (what: Named) => new Set([...names.map((name) => what[name]), ...(what.goals ?? []).map(({ goalId }) => goalId), what.again?.goalId].flatMap((id) => (id === undefined ? [] : [machineOf(id)])));
 /** The same, with the ids it has over there. */
 function asThere<T extends Named>(what: T): T {
   const same = { ...what };
   for (const name of names) if (same[name] !== undefined) same[name] = idThere(same[name]);
   if (same.goals) same.goals = same.goals.map((goal) => ({ ...goal, goalId: idThere(goal.goalId) }));
+  if (same.again) same.again = { ...same.again, goalId: idThere(same.again.goalId) };
   return same;
 }
 

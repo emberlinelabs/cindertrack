@@ -109,11 +109,15 @@ export interface Scene {
   missing?: boolean;
   isNew?: boolean;
   settings?: Partial<SettingValues>;
+  /** The names of goals of the chat that are done, each with the line of the talk that says so. */
+  ended?: string[];
 }
 export const scenes: Record<string, Scene> = {
   rest: {},
   vim: { settings: { vimKeys: true } },
   suggested: { chat: { suggested: 'Write tests for this part, then commit' }, settings: { suggestNext: true } },
+  ended: { ended: ['Pay with one press'] },
+  endedLong: { ended: [`${'Pay with one press, also from the cart, '.repeat(4)}and AWordOfALengthThatNobodyBreaksWithoutBeingTold`, 'לשלם בלחיצה אחת גם מהעגלה ובלי לטעון את הדף מחדש'] },
   written: { draft: 'Measure the seven home pages on a phone again, three times each.\nFix any page over 17 ms right away.' },
   working: { chat: { state: 'working', since: Date.now() - 4 * minute } },
   queue: { chat: { state: 'working', queue: [waiting('When done, commit it part by part', 'm1'), waiting('Measure on a 60 Hz screen too, then write the numbers into the README so that the next one need not measure it all again', 'm2'), waiting('/review main', 'm3')], given: ['m1'] }, draft: 'And remember to run the tests' },

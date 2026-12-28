@@ -59,6 +59,27 @@ test('it outlives a reload before the core has it', async () => {
   expect(localStorage.length).toBe(0);
 });
 
+test('that the words become a goal, or go on with one, outlives a reload as they do', async () => {
+  for (const as of [{ goal: true }, { again: { goalId: 'g', round: 1 } }] as const) {
+    page();
+    inReact(() => writeDraft('c', () => ({ text: 'Mend', files: [], ...as })));
+    await pause();
+    await answers();
+    lists(chatLine('c', { draft: { text: 'Mend', files: [], at: 5 } }));
+    cleanup();
+    forgetDrafts();
+    expect(draftOf('c')).toMatchObject({ text: 'Mend', ...as });
+    page();
+    expect(draftOf('c')).toMatchObject({ text: 'Mend', ...as });
+    // Sent from the phone.
+    lists(chatLine('c', { draft: null }));
+    expect([draftOf('c').text, draftOf('c').goal, draftOf('c').again]).toEqual(['', undefined, undefined]);
+    cleanup();
+    forgetDrafts();
+    expect(draftOf('c').text).toBe('');
+  }
+});
+
 test('each chat has its own, and one that has not begun stays in this browser', async () => {
   type('for c');
   type('for d', 'd');
@@ -124,6 +145,15 @@ test('what is added where no box is open goes behind the words the core keeps', 
   lists(chatLine('c', { draft: { text: 'the phone last', files: [], at: 8 } }));
   inReact(() => putBehind('c', 'another'));
   expect(draftOf('c').text).toBe('the phone last\n\nanother');
+});
+
+test('of a new goal and one to go on with there is one, that of the message that comes back', () => {
+  writeDraft('c', () => ({ text: 'new', files: [], goal: true }));
+  putAhead('c', { text: 'back', files: [], again: { goalId: 'g', round: 1 } });
+  expect(draftOf('c')).toMatchObject({ text: 'back\n\nnew', again: { goalId: 'g', round: 1 } });
+  expect(draftOf('c').goal).toBeUndefined();
+  putAhead('c', { text: 'first', files: [] });
+  expect(draftOf('c').again).toEqual({ goalId: 'g', round: 1 });
 });
 
 test('a message that comes back stands before what was typed since', () => {
