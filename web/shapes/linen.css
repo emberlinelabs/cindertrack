@@ -90,7 +90,7 @@
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > :is(button, .file), .act-row .made > button, .composer .send.stop
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button, .composer .send.stop
     ) {
       border-color: transparent; background: var(--plain); box-shadow: var(--hair), var(--drop);
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }

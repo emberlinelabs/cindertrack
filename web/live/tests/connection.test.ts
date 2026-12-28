@@ -55,7 +55,7 @@ afterEach(() => {
 test('says hello by cookie first, then what it watches with the last cursor', () => {
   FakeSocket.last.greets();
   expect(FakeSocket.last.sent.map((frame) => frame.type)).toEqual(['hello', 'visible', 'watch']);
-  expect(FakeSocket.last.sent[0]).toEqual({ type: 'hello', token: '', visible: true });
+  expect(FakeSocket.last.sent[0]).toEqual({ type: 'hello', token: '', visible: true, opens: true });
   expect(FakeSocket.last.sent[2]).toEqual({ type: 'watch', chatId: 'c', after: { epoch: 2, seq: 7 } });
   expect(state()).toBe('on');
   expect(heard).toHaveLength(1);

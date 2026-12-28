@@ -138,7 +138,7 @@ else http.listen(port, '127.0.0.1', openForOwner);
 function build(options: Pick<CoreOptions, 'address' | 'guest' | 'mark' | 'person' | 'held'> & { grounds: Grounds }) {
   const core = createCore({ isReal: !options.guest, home, environment: () => process.env, newPlaces: () => addNewPlaces(process.env, process.execPath), outsideOf: adapters, ...options });
   const keys = keysIn(home);
-  const ports = portsOf(core.store, { act: (action, by, id) => core.act(action, by.name, id), bring: core.bring, goalLines: core.goals.lines, onNews: core.services.onNews, surfaces: core.surfaces, stuck: core.stuck });
+  const ports = portsOf(core.store, { act: (action, by, id) => core.act(action, by.name, id), bring: core.bring, goalLines: core.goals.lines, onNews: core.services.onNews, surfaces: core.surfaces, shows: core.shows, stuck: core.stuck });
   const shells = createShells({ home, folderOf: folderOf(core.store), mayOpen: options.grounds.has, insistLine: core.trust.insistLine, environmentOf: core.environments.ofProject, agentsMayRead: () => core.store.settings.get('all', 'agents-read-shells') === true });
   core.terminals.use(shells);
   core.shared.use(shells);

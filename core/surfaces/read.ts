@@ -1,5 +1,5 @@
 import { Refused } from '../goals/states.ts';
-import { deepest, isPlain, missing, mostComponents, ourCatalog, readPlain, sentence, type Component, type Drawing } from './catalog.ts';
+import { deepest, isPlain, livePages, missing, mostComponents, ourCatalog, readPlain, sentence, type Component, type Drawing } from './catalog.ts';
 import { isFields, pointerOf, put } from './pointers.ts';
 
 /**
@@ -49,6 +49,7 @@ export const parts: Record<string, { is: Kind; takes: Record<string, Kind>; need
   code: { is: 'literal', takes: { language: 'words' } },
   difference: { is: 'literal', takes: {} },
   log: { is: 'literal', takes: { label: 'words' } },
+  panel: { is: livePages, takes: { path: 'words' } },
   progress: { is: 'number', takes: { of: 'number', label: 'words' } },
   state: { is: marks, takes: { label: 'words' } },
   choice: { is: 'options', takes: { ...input, many: 'yes' }, needs: 'at' },
@@ -253,6 +254,10 @@ export function readDrawing(given: unknown): Drawing {
         return void add(id, 'Difference', { text: own });
       case 'log':
         return void add(id, 'Log', { text: own, label: its.label });
+      case 'panel':
+        // Another chat of the project may have one too, and the last one opened is not always the one that is meant.
+        if (own === 'terminal' && its.path === undefined) throw no(`${where}: a terminal needs "path", its id or its name.`);
+        return void add(id, 'Panel', { page: own, path: its.path });
       case 'progress':
         return void add(id, 'Progress', { value: own, of: its.of ?? 1, label: its.label });
       case 'state':

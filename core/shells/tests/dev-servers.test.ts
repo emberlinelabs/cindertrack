@@ -26,7 +26,7 @@ let agreed: string[] = [];
 const ports = { store, agreed: () => agreed, folderOf: (projectId: string, chatId: string | null) => folderOf(store)(projectId, chatId === null ? {} : { chatId }) };
 const servers = devServersOn({ ...ports, mayRun: true });
 servers.use(shells);
-const ours = agentShellsOn({ store, leave: leaveOn({ store, now: Date.now, kept: () => [], ruleOn: () => null }), commandsFor: async () => ({ commands: [], wrong: [] }), servers, environmentOf: () => ({}), mayReadAll: () => false });
+const ours = agentShellsOn({ showTo: async () => '', store, leave: leaveOn({ store, now: Date.now, kept: () => [], ruleOn: () => null }), commandsFor: async () => ({ commands: [], wrong: [] }), servers, environmentOf: () => ({}), mayReadAll: () => false });
 ours.use(shells);
 const chat = () => store.chats.get('a')!;
 const never = new AbortController().signal;

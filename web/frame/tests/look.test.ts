@@ -40,9 +40,9 @@ test('a palette that is tried on is seen and told, and the next opening knows no
   const kept = localStorage.getItem('cindertrack.root');
   let told = 0;
   const off = onWorn(() => { told += 1; });
-  tryOn('slate');
+  tryOn({ palette: 'slate' });
   expect([root.dataset.palette, told, localStorage.getItem('cindertrack.root')]).toEqual(['slate', 1, kept]);
-  tryOn('cinder');
+  tryOn({ palette: 'cinder' });
   expect(root.dataset.palette).toBeUndefined();
   tryOn();
   expect([root.dataset.palette, told]).toEqual(['jade', 3]);

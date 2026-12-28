@@ -4,6 +4,7 @@ import path from 'node:path';
 import { after, afterEach, test } from 'node:test';
 
 import type { Permission } from '../../../protocol/commands.ts';
+import type { Show } from '../../../protocol/screen.ts';
 import type { SavedCommand } from '../../../protocol/shells.ts';
 import { folderOf } from '../../live/from-store.ts';
 import { judgeOn } from '../../permissions/judge.ts';
@@ -25,7 +26,8 @@ let mayReadAll = false;
 let kept: string[] = [];
 const shells = createShells({ home, folderOf: folderOf(store), agentsMayRead: () => mayReadAll });
 const leave = leaveOn({ store, now: Date.now, kept: () => kept, ruleOn: judgeOn({ store, home }).ruleOn });
-const ours = agentShellsOn({ store, leave, commandsFor: async () => ({ commands, wrong: [] }), servers: devServersOn({ store, agreed: () => [], folderOf: () => work, mayRun: true }), environmentOf: () => ({ TOKEN: 'a-very-secret-word' }), mayReadAll: () => mayReadAll });
+const seen: Show[] = [];
+const ours = agentShellsOn({ showTo: async (_, what) => { seen.push(what); return 'The person sees it now.'; }, store, leave, commandsFor: async () => ({ commands, wrong: [] }), servers: devServersOn({ store, agreed: () => [], folderOf: () => work, mayRun: true }), environmentOf: () => ({ TOKEN: 'a-very-secret-word' }), mayReadAll: () => mayReadAll });
 ours.use(shells);
 const never = new AbortController().signal;
 const chat = (id = 'a') => store.chats.get(id)!;
@@ -62,6 +64,21 @@ test('a command runs in a tab the person sees, the next one in the same; what it
   assert.match((await ours.read(chat(), { terminal: tab!.id })).text, /one-2[^]*two-2/);
   assert.match((await ours.end(chat(), { terminal: tab!.id })).text, /was ended/);
   assert.deepEqual(await shells.list(), []);
+});
+
+test('one that the person should see is opened before them, a new one and one that runs already', async () => {
+  seen.length = 0;
+  mode('free');
+  const first = await ours.run(chat(), { command: 'echo quiet' }, never);
+  assert.deepEqual([first.ok, seen], [true, []]);
+  const second = await ours.run(chat(), { command: 'echo seen', show: true }, never);
+  assert.match(second.text, /^The person sees it now\. Terminal "/);
+  assert.deepEqual(seen, [{ view: 'terminal', path: idIn(second.text) }]);
+  commands = [{ name: 'dev', line: 'sleep 30', from: 'person', agreed: true } as unknown as SavedCommand];
+  await ours.run(chat(), { saved: 'dev' }, never);
+  assert.match((await ours.run(chat(), { saved: 'dev', show: true }, never)).text, /It runs already.*The person sees it now\.$/s);
+  assert.equal(seen.length, 2);
+  commands = [];
 });
 
 test('a line is told as it stands on the screen', () => {

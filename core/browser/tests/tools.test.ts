@@ -5,6 +5,7 @@ import { test, type TestContext } from 'node:test';
 
 import { moreTools } from '../../agent-tools/more.ts';
 import { usage } from '../../agent-tools/command.ts';
+import type { Show } from '../../../protocol/screen.ts';
 import { deskOf, listed, type Ports } from '../../agent-tools/tools.ts';
 import { settingsOn } from '../../settings.ts';
 import type { Simulator } from '../../simulator/simulator.ts';
@@ -16,11 +17,15 @@ import { browserWorld, pages } from './help.ts';
 const limit = { timeout: 90_000 };
 const never = new AbortController().signal;
 
+/** What was put before the person. */
+const seen: Show[] = [];
+const showTo = async (_: unknown, what: Show) => { seen.push(what); return 'The person sees it now.'; };
+
 function desk(t: TestContext, open: number[] = []) {
   const all = browserWorld(t, { open });
   const settings = settingsOn(all.store.settings);
   // Goals and helpers are not called here.
-  const its = deskOf({ store: all.store, settings, moreTools: moreTools({ settings, browser: all.browser, simulator: {} as Simulator }) } as Ports);
+  const its = deskOf({ store: all.store, settings, moreTools: moreTools({ settings, browser: all.browser, simulator: {} as Simulator, showTo }) } as Ports);
   const names = (chatId = 'a') => its.tools(chatId).map(({ name }) => name).filter((name) => name.startsWith('page_'));
   const call = async (name: string, input: unknown = {}, chatId = 'a') => (await its.call(chatId, name, input, never))!;
   return { ...all, settings, names, call };
@@ -39,7 +44,7 @@ test('the tools are there only while the switch is on, and only for chats that b
 });
 
 test('together they cost under 780 tokens', (t) => {
-  const tools = browserTools({} as Browser).map(listed);
+  const tools = browserTools({} as Browser, showTo).map(listed);
   const tokens = JSON.stringify(tools).length / 3.6;
   t.diagnostic(`eight tools: ${Math.round(tokens)} tokens`);
   assert.ok(tokens < 780, `${tokens} tokens`);
@@ -107,6 +112,12 @@ test('an agent opens, looks, types, chooses and presses, and hears what went wro
   assert.match((await call('page_windows', { close: closed })).text, new RegExp(`^Window ${closed} is closed\\.\nWindow \\d+: [^\n]*$`));
   assert.match((await call('page_press', { what: 'e1' })).text, /No page is open/, 'which one it meant has to be said again');
   const refused = await call('page_open', { address: 'http://192.168.1.1' });
+  assert.doesNotMatch(refused.text, /as a link/);
+  seen.length = 0;
+  assert.match((await call('page_open', { address: 'http://192.168.1.1', show: true })).text, /write its address as a link in your answer/);
+  assert.deepEqual(seen, [], 'there is nothing to see');
+  assert.match((await call('page_open', { address: site.at, show: true })).text, /The person sees it now\./);
+  assert.deepEqual(seen, [{ view: 'browser' }]);
   assert.equal(refused.ok, false);
   assert.match(refused.text, /home network.*person can allow "192\.168\.1\.1:80"/);
   assert.match((await call('page_open', { address: 'file:///etc/passwd' })).text, /only http and https/);

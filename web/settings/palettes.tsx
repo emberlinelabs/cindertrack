@@ -7,7 +7,7 @@ import { Part } from './pieces.tsx';
 
 type Fill = 'low' | 'raised' | 'line' | 'ink' | 'soft' | 'faint' | 'fire' | 'cord' | 'tip' | 'plus' | 'plus-row' | 'minus' | 'minus-row' | 'code-key' | 'code-val' | 'code-num' | 'code-type';
 /** Names, not words: they are the same in every language. */
-const names: Record<Palette, string> = {
+export const names: Record<Palette, string> = {
   cinder: 'CinderTrack', cobalt: 'Cobalt', graphite: 'Graphite', clay: 'Clay', indigo: 'Indigo', slate: 'Slate', jade: 'Jade', sakura: 'Sakura', amber: 'Amber', mauve: 'Mauve', magenta: 'Magenta', sage: 'Sage', pine: 'Pine', carbon: 'Carbon', aurora: 'Aurora', affect: 'Linen', assistant: 'Paper', kokonut: 'Shell', shadcn: 'Pebble', cult: 'Prism', pierre: 'Ink', aion: 'Mist',
 };
 
@@ -39,7 +39,7 @@ export function Palettes({ kept, onKeep }: { kept: Palette; onKeep: (palette: Pa
   const isByArrow = useRef(false);
   const shown = pointed ?? tried ?? kept;
 
-  useEffect(() => tryOn(shown), [shown]);
+  useEffect(() => tryOn({ palette: shown }), [shown]);
   useEffect(() => () => tryOn(), []);
   const isTrying = shown !== kept;
   useEffect(() => {

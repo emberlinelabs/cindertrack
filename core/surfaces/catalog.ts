@@ -2,7 +2,7 @@ import { Refused } from '../goals/states.ts';
 import { isFields, pointerOf } from './pointers.ts';
 
 /**
- * The parts a drawing is made of, in the form of A2UI 1.0: those of its basic catalogue and ten of ours. Written from the public
+ * The parts a drawing is made of, in the form of A2UI 1.0: those of its basic catalogue and eleven of ours. Written from the public
  * specification. The screen draws exactly these.
  */
 
@@ -15,6 +15,9 @@ export interface Component {
   component: string;
   [property: string]: unknown;
 }
+
+/** The pages of the panel that can stand within a drawing, live. */
+export const livePages = ['terminal', 'browser', 'changes', 'files'] as const;
 
 /** `value` may be written out or be bound to the data. */
 type Takes = 'value' | 'plain' | 'child' | 'children' | 'tabs' | readonly string[];
@@ -51,6 +54,7 @@ const catalog: Record<string, Record<string, Takes>> = {
   Code: { 'text!': 'value', language: 'plain' },
   Difference: { 'text!': 'value' },
   Log: { 'text!': 'value', label: 'value' },
+  Panel: { 'page!': livePages, path: 'value' },
   Progress: { 'value!': 'value', of: 'value', label: 'value' },
   State: { 'state!': 'value', label: 'value' },
   Steps: { 'steps!': 'value' },

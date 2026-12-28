@@ -93,8 +93,14 @@ function colourBars(): void {
   if (ground) for (const bar of document.querySelectorAll('meta[name="theme-color"]')) bar.setAttribute('content', ground);
 }
 
+type Part = Partial<Omit<Worn, 'fonts'>> & { fonts?: Partial<Fonts> };
+const over = (below: Worn, part: Part): Worn => ({ ...below, ...part, fonts: { ...below.fonts, ...part.fonts } });
+/** What is tried on over the worn one, and both together: that is what stands on the screen. */
+let tried: Part = {};
+let shown = worn;
+
 const listeners = new Set<() => void>();
-export const wornNow = (): Worn => worn;
+export const wornNow = (): Worn => shown;
 export function onWorn(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -116,16 +122,19 @@ function put(root: Record<string, string | null>): void {
   void fetchShape(root['data-shape'], root['data-palette'])?.then(tell);
 }
 
-/** Shows a palette while a person looks for one, and keeps nothing of it; without one the worn palette is back. */
-export function tryOn(palette: Palette = worn.palette): void {
-  put(rootOf({ ...worn, palette }));
+/** Shows a look while a person tries it, and keeps nothing of it; without one what is worn is back. */
+export function tryOn(part: Part = {}): void {
+  tried = part;
+  shown = over(worn, tried);
+  put(rootOf(shown));
 }
 
 /** Puts it on, at once and for the next opening: `public/first.js` sets the same before anything is drawn. */
-export function wear(part: Partial<Omit<Worn, 'fonts'>> & { fonts?: Partial<Fonts> }): void {
-  worn = { ...worn, ...part, fonts: { ...worn.fonts, ...part.fonts } };
+export function wear(part: Part): void {
+  worn = over(worn, part);
+  shown = over(worn, tried);
   const root = rootOf(worn);
-  put(root);
+  put(rootOf(shown));
   try {
     localStorage.setItem(storedAs, JSON.stringify(root));
   } catch {

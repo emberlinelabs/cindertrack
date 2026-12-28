@@ -102,7 +102,7 @@
     /* filled in every layout, but where it lies over the talk or in a head other than that of the list; and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .bar .button, .to-end .button, .surface-log .button), .list > .bar .button:not([data-kind="bare"], [data-kind="main"], [data-tool]),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > .file, .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > .file, .act-row .made > button
     ) {
       border-color: transparent; background: var(--lift); box-shadow: none;
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--line-strong); } }

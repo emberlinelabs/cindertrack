@@ -79,6 +79,7 @@ A person reads "Style"; in the code it is a shape, as `style` is taken by HTML. 
   In a thing with `box` corners a pit has `tray`; in a tray `small`.
 - Shadows only under what one writes in and under what lies over the page.
 - An empty sheet is no sheet: the panel closes by itself when it has nothing to show, or says in one line what will stand there to whoever opened it. The page of goals does not open by itself in a chat without one.
+- What an agent opens for the person comes up in the panel, only where that has room beside the talk and nobody is at what stands there; elsewhere a note offers it. It takes neither the focus nor a second place: a note says who opened it, with the way back, and what the person closed comes up again only after they wrote. In the talk it leaves one low line that leads there and does not fold. An agent has no address for what the person holds it with. [test]
 
 ## Colour
 | Name | For |

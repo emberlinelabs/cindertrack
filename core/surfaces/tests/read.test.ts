@@ -131,12 +131,17 @@ test('a picture stands at the address of its copy, and what a table shows too is
   assert.deepEqual(components.filter(({ url, items }) => url || items).map(({ url, items }) => url ?? items), ['/kept/a.png', [{ url: '/kept/a.png' }, { url: '/kept/b.png' }]]);
 });
 
+test('a terminal in a screen has to be named: another chat may have one too', () => {
+  assert.match(readDrawing([{ text: 'Here' }, { panel: 'terminal' }]).faults[0]!, /path/);
+  assert.deepEqual(readDrawing({ panel: 'browser' }).faults, []);
+});
+
 test('every example in the skill can be drawn', () => {
   const text = readFileSync(path.join(ourSkills, 'draw/SKILL.md'), 'utf8');
   const examples = [...text.slice(text.indexOf('## Examples'), text.indexOf('## A page')).matchAll(/`([[{].*?[\]}])`/g)].map(([, json]) => JSON.parse(json!));
-  assert.equal(examples.length, 5);
+  assert.equal(examples.length, 6);
   for (const one of examples) assert.deepEqual(readDrawing(one.drawing ?? one).faults, []);
   // Each part and each of its words is told, so nothing has to be guessed.
-  for (const part of ['text', 'picture', 'compare', 'code', 'difference', 'log', 'row', 'column', 'grid', 'card', 'tabs', 'table', 'chart', 'progress', 'state', 'steps', 'choice', 'field', 'slider', 'date', 'button'])
+  for (const part of ['text', 'picture', 'compare', 'code', 'difference', 'log', 'panel', 'row', 'column', 'grid', 'card', 'tabs', 'table', 'chart', 'progress', 'state', 'steps', 'choice', 'field', 'slider', 'date', 'button'])
     assert.ok(text.includes(`\`${part}\``), part);
 });

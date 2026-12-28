@@ -1,10 +1,10 @@
 import { ChevronLeft, Columns2, PanelLeft, PanelRight, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { createContext, use, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, use, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useAgents } from '../chat/asked.ts';
 import { useLayout } from '../layouts/layout.ts';
 import { hasTrack, tabsOf } from '../layouts/places.ts';
-import { here } from '../live/here.ts';
+import { here, onShow } from '../live/here.ts';
 import { useChat, useGoal, useIsAbsent, useLists, useSurfaceLine } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { CrewLine } from '../crew/crew-line.tsx';
@@ -28,6 +28,7 @@ import { PanelArea } from './panel-area.tsx';
 import { fetchAhead, Piece } from './pieces.tsx';
 import { openLink } from './open-file.ts';
 import { KeysSheet } from './keys-sheet.tsx';
+import { hearShow, shut, type ShowFrame } from './shown.ts';
 import { closeOne, focusOn, go, goBack, goUp, isTalk, settingsPage, takeLinks, talkOf, useBoth, usePlace, type Place } from './place.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { keepApp } from '../rings/rings.ts';
@@ -171,6 +172,18 @@ export function Shell() {
 
   useEffect(() => { if (two && chatId) here().connection.show(chatId); }, [two, chatId]);
 
+  const chat = chats.find(({ id }) => id === chatId);
+  const agents = useAgents(chat?.projectId ?? '');
+  const onShown = useEffectEvent((frame: ShowFrame) => {
+    // The core says it to whoever shows this chat, and one may have gone on meanwhile.
+    if (frame.chatId !== chatId) return;
+    const { surfaces } = here().store.lists();
+    const { view, path } = frame.what;
+    const name = view === 'goals' ? t('frame.goalsOfChat') : view === 'surface' ? (surfaces.find(({ id }) => id === path)?.title ?? t('frame.panel')) : t(`frame.${view}`);
+    hearShow(frame, { width, isTwo: two !== null, agent: agents?.agents.find(({ id }) => id === chat?.adapter)?.label ?? t('schedule.agent'), name });
+  });
+  useEffect(() => onShow(onShown), []);
+
   // On a phone another area has come to the front: what the keyboard and a screen reader stood at is hidden now.
   const lastFront = useRef(front);
   useEffect(() => {
@@ -180,10 +193,12 @@ export function Shell() {
 
   const closePanel = () => {
     setWide(false);
+    if (chatId) shut(chatId);
     if (width === 'wide') setWish({ ...wish, open: false });
     if (chatId && !isTalk(place)) goUp(talkOf(chatId));
   };
   const openPanel = () => {
+    if (chatId) shut(chatId, false);
     const to = tabsOf[layout].includes(wish.tab) ? wish.tab : tabsOf[layout][0]!;
     const isKept = width === 'wide' && isTalk(place);
     if (isKept) setWish({ ...wish, open: true });

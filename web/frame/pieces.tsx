@@ -4,6 +4,7 @@ import { ChatList } from '../list/chat-list.tsx';
 import { Finder } from '../list/finder.tsx';
 import { Usage } from '../list/usage.tsx';
 import { t } from '../words/words.ts';
+import type { Look } from '../../protocol/services.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import type { QueuedProps } from '../chat/queue.tsx';
 import type { ChatMenuProps } from '../list/chat-menu.tsx';
@@ -51,6 +52,7 @@ interface Pieces {
   Bench: { projectId: string };
   ProjectMenu: { project: ProjectLine };
   Changes: { chatId: string; path: string | undefined };
+  LookProposal: { look: Look };
   Files: { chatId: string; path: string | undefined };
   /** `path`: the shell this page is for; without one, the one looked at last. */
   Terminal: { chatId: string; path: string | undefined };
@@ -83,6 +85,7 @@ const later: Record<Exclude<Name, keyof typeof atOnce>, () => Promise<Module>> =
   Compare: () => late(() => import('../compare/page.tsx')),
   Schedules: () => late(() => import('../schedules/schedules.tsx')),
   Changes: () => late(() => import('../changes/page.tsx')),
+  LookProposal: () => late(() => import('../settings/look-proposal.tsx')),
   Files: () => late(() => import('../files/page.tsx')),
   Terminal: () => late(() => import('../shells/page.tsx')),
   OneShell: () => late(() => import('../shells/page.tsx')),

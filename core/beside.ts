@@ -1,4 +1,5 @@
 import { moreTools } from './agent-tools/more.ts';
+import type { ShowTo } from './screen/tools.ts';
 import { createBrowser } from './browser/browser.ts';
 import { browserLine } from './browser/line.ts';
 import { browserRoutes } from './browser/routes.ts';
@@ -12,7 +13,7 @@ import { createSimulator } from './simulator/simulator.ts';
 import type { Store } from './store/open.ts';
 
 /** The browser and the simulator: other screens beside the chats. Nothing is started for them, not even Playwright loaded, before somebody opens something. */
-export function besideChats({ store, settings, files, home, grounds, isGuest, port }: { store: Store; settings: Settings; files: Files; home: string; grounds: Grounds; isGuest: boolean; port: number }) {
+export function besideChats({ showTo, store, settings, files, home, grounds, isGuest, port }: { showTo: ShowTo; store: Store; settings: Settings; files: Files; home: string; grounds: Grounds; isGuest: boolean; port: number }) {
   const browser = createBrowser({ store, home, mayOpen: grounds.has, corePorts: () => [port], keep: async (chatId, { data, ...its }) => files.keep(chatId, its, data) });
   // There is one set of simulators for the whole account of the computer, on the owner's screen: a guest has none.
   const simulator = createSimulator({ keep: browser.keep, mayOpen: browser.mayOpen, ...(isGuest && { platform: 'nobody' }) });
@@ -31,7 +32,7 @@ export function besideChats({ store, settings, files, home, grounds, isGuest, po
   return {
     door,
     isBrowserRunning: () => browser.isRunning,
-    tools: moreTools({ settings, browser, simulator }),
+    tools: moreTools({ settings, browser, simulator, showTo }),
     /** Before the core ends: cookies are kept, and Chrome goes. */
     async end(): Promise<void> {
       deaf();

@@ -637,7 +637,7 @@ impl App {
             Frame::Surface(frame) => self.take_surface(frame),
             // Until the next line: the same core would only say the same again.
             Frame::Broken => self.line = LineIs::Misread,
-            Frame::Bye(_) | Frame::Unknown => {}
+            Frame::Bye(_) | Frame::Show | Frame::Unknown => {}
         }
     }
 

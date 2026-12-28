@@ -40,7 +40,8 @@ import { issuesOn } from './chats/issues.ts';
 import { turnFilesOn } from './chats/turn-files.ts';
 import { renewSearch } from './find.ts';
 import { groundsOfOwner, insist, type Grounds } from './files/grounds.ts';
-import { within } from './files/places.ts';
+import { pointAt } from './files/find.ts';
+import { createPlaces, within } from './files/places.ts';
 import { createCredits, isAboutCredits } from './credits/credits.ts';
 import { closedIn } from './closed.ts';
 import { furtherOf } from './chats/move.ts';
@@ -103,6 +104,8 @@ import { createStats } from './stats/stats.ts';
 import { leftFolder, type Chat } from './store/chats.ts';
 import { openStore } from './store/open.ts';
 import { createSurfaces } from './surfaces/surfaces.ts';
+import { createShows } from './screen/shows.ts';
+import { screenOn } from './screen/tools.ts';
 import { sharedOn } from './terminals/shared.ts';
 import { terminalsOn } from './terminals/terminals.ts';
 import { trustOn } from './trust.ts';
@@ -223,7 +226,8 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     },
   });
   services.onNews((topics) => { if (topics.includes('rules')) surfaces.heedRules(); });
-  const beside = besideChats({ store, settings, files, home, grounds, isGuest: guest !== null, port: Number(new URL(address).port) });
+  const shows = createShows({ now });
+  const beside = besideChats({ showTo: (...given) => screen.showTo(...given), store, settings, files, home, grounds, isGuest: guest !== null, port: Number(new URL(address).port) });
   const pictures = picturesOn({ store, files, home, grounds });
   const turnFiles = turnFilesOn({ store, now });
   const issues = issuesOn({ store, now });
@@ -256,17 +260,26 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     },
   });
   const agentShells = agentShellsOn({
+    showTo: (...given) => screen.showTo(...given),
     store, leave, servers: devServers, environmentOf: environments.ofProject, mayReadAll: () => store.settings.get('all', 'agents-read-shells') === true,
     commandsFor: async (chat) => savedCommands(realpathSync(chat.folder), home, trust.agreed(chat.projectId)),
   });
   const inShells = shellTools(agentShells);
+  /** By the rules of the pages themselves (`files/rooms.ts`). */
+  async function hasFile({ projectId, folder }: Pick<Chat, 'projectId' | 'folder'>, name: string): Promise<boolean> {
+    const readable = () => [...grounds.temporary, ...store.projects.list().map((project) => project.path).filter(grounds.has)];
+    const isOpen = (chatFolder: string) => store.chats.get(store.chats.cutFor(chatFolder)?.chatId ?? path.basename(chatFolder))?.projectId === projectId;
+    const places = createPlaces({ closed: home, readable, isOpen });
+    return pointAt(places, realpathSync(folder), name).then(({ kind }) => kind !== 'other', () => false);
+  }
+  const screen = screenOn({ store, shows, arranges: ({ projectId }) => services.valueOf(projectId, 'agentsScreen'), hasTerminal: agentShells.has, hasFile });
   /** Whoever was let in without a terminal gets none by way of an agent. */
   const shellsFor = ({ projectId, parentChatId }: Chat): Tool[] => {
     if (parentChatId !== null || guest?.terminal === false) return [];
     if (services.valueOf(projectId, 'agentsShells')) return inShells.run;
     return services.valueOf(projectId, 'agentsReadShells') ? inShells.read : [];
   };
-  const moreTools = (chat: Chat): Tool[] => [...beside.tools(chat), ...toOthers(chat), ...shellsFor(chat), ...(mayPropose(chat) ? roundTools(rounds) : [])];
+  const moreTools = (chat: Chat): Tool[] => [...beside.tools(chat), ...toOthers(chat), ...shellsFor(chat), ...screen.tools(chat), ...(mayPropose(chat) ? roundTools(rounds) : [])];
   const helpers = { start: (...given: Parameters<Crew['start']>) => crew.start(...given), wait: (...given: Parameters<Crew['wait']>) => crew.wait(...given), look: (...given: Parameters<Crew['look']>) => crew.look(...given), atWork: (chatId: string) => crew.atWork(chatId) };
   // Only what the settings of its project let help.
   const presets = ({ id, adapter, projectId }: Chat) => {
@@ -570,7 +583,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   recovered.catch((error) => console.error('What the last core left could not be taken up:', error)).finally(() => closing ?? (void goals.begin().catch((error) => console.error('What the tests of goals hold could not be looked at:', error)), landings.begin(), surfaces.begin(), rounds.begin(), pulls.begin(), left.begin(), earlyFold.begin(), void tidy.look(), programs.start(), outsideWords.begin(), renewSearch(store, () => closing !== null).catch((error) => console.error('The search could not be renewed:', error))));
 
   return {
-    store, settings, goals, files, rules, trust, asides, desk, askOnce, surfaces, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
+    store, settings, goals, files, rules, trust, asides, desk, askOnce, surfaces, shows, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
     /** What the core itself says in a chat. */
     say: chats.say,
     /** What else the door has to answer. */
@@ -620,7 +633,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
       pulls.close();
       // Before the runners are let go: a call that waits for the person is taken up by the next core.
       goals.beginning.close();
-      closing ??= Promise.allSettled([outsideWords.close(), names.close(), rounds.close(), crew.close(), chats.close(), goals.close(), surfaces.close(), services.close(), beside.end(), cleared]).then((ends) => {
+      closing ??= Promise.allSettled([outsideWords.close(), names.close(), rounds.close(), crew.close(), chats.close(), goals.close(), surfaces.close(), shows.close(), services.close(), beside.end(), cleared]).then((ends) => {
         // One that did not end well does not keep the store open.
         for (const end of ends) if (end.status === 'rejected') console.error('A part of the core did not end as it should:', end.reason);
         store.close();

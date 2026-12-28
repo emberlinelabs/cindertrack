@@ -49,7 +49,7 @@ test('how to draw is told by a skill of its own, given with the tools and read o
   const way = { ...levels.saver, surfaces: true };
   const text = readFileSync(path.join(shelf.ours, 'draw/SKILL.md'), 'utf8');
   t.diagnostic(`draw: ${Math.round(text.length / 3.6)} tokens`);
-  assert.ok(text.length / 3.6 < 900);
+  assert.ok(text.length / 3.6 < 960);
   const { name, description } = readSkill(path.join(shelf.ours, 'draw'));
   assert.equal(name, 'draw');
   assert.ok(JSON.stringify({ name, description }).length / 3.6 < 80);

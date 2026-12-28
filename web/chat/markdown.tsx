@@ -9,6 +9,8 @@ import { useChatPlace } from './chat-place.tsx';
 import { CodeBlock } from './code.tsx';
 import { Diagram } from './diagram.tsx';
 import { Formula } from './formula.tsx';
+import { isServedHere } from '../frame/open-file.ts';
+import { go } from '../frame/place.ts';
 import { fileAddress, fileIn, leadsTo, nameOf, pathsInProse, type FilePlace } from './links.ts';
 import { asWritten, formulaIn, withFormulas } from './maths.ts';
 import { meantLines } from './meant-lines.ts';
@@ -61,12 +63,19 @@ function FileLink({ file, children }: { file: FilePlace; children?: ReactNode })
 }
 
 export function Link({ href = '', children }: { href?: string; children?: ReactNode }) {
-  const { named } = useChatPlace();
+  const { named, chatId, projectId } = useChatPlace();
   const place = leadsTo(href);
   if (place) {
     const isPlain = typeof children === 'string' && (children === place.host || (!children.includes('@') && [children, `https://${children}`].some((said) => leadsTo(said)?.host === place.host)));
     return (
-      <a href={place.href} target="_blank" rel="noopener noreferrer" title={place.href}>
+      <a
+        href={place.href} target="_blank" rel="noopener noreferrer" title={place.href}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || !chatId || !isServedHere(place.href, projectId)) return;
+          event.preventDefault();
+          go({ view: 'browser', chatId, path: place.href });
+        }}
+      >
         <InLinkContext value>{children}</InLinkContext>
         {/* A stranger's words may say another place than the one they lead to. */}
         {!isPlain && <span className="host">&nbsp;({place.host})</span>}

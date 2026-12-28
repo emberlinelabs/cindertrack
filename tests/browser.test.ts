@@ -214,7 +214,7 @@ test('an agent\'s window: whose hand it is, taken over and given back; a refused
   house.store.settings.set('all', 'moreTools', { browser: true });
   const { outer, page, faults } = await openPage('desk', 'chatofagent0');
   try {
-    const tools = new Map(browserTools(browser).map((one) => [one.name, one]));
+    const tools = new Map(browserTools(browser, async () => '').map((one) => [one.name, one]));
     const chat = house.store.chats.get('chatofagent0')!;
     const call = async (name: string, input: unknown) => (await tools.get(name)!.run({ chat, input } as never)) as { ok: boolean; text: string };
     house.store.chats.change('chatofagent0', { state: 'working' });
@@ -356,6 +356,30 @@ test('a pressed link to an HTML file shows the page in one window; one that is g
     assert.match(lines[0]!.address, /^file:\/\/\/.*\/work\/a%20b\.html$/);
     await page.getByRole('button', { name: 'Page size, windows, permissions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Open in this computer’s browser' }).waitFor();
+    assert.deepEqual(faults, []);
+  } finally {
+    await outer.close();
+  }
+});
+
+test('an address of this computer that a link in the talk names opens as a page of the person, once', limit, async () => {
+  const { outer, page, faults } = await openPage('desk', 'chatwithlink');
+  const press = (address: string) => page.evaluate((to) => {
+    const link = document.createElement('a');
+    link.href = `/chat/chatwithlink/browser?path=${encodeURIComponent(to)}`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, address);
+  try {
+    for (let times = 0; times < 2; times++) {
+      await press(`http://${at}/next`);
+      await page.waitForFunction(() => location.pathname === '/chat/chatwithlink/browser' && location.search === '');
+      await until(() => page.url().endsWith('/browser'));
+      await shows(page);
+      await isGreen(page);
+    }
+    assert.deepEqual((await browser.lines('chatwithlink')).map(({ by, address }) => [by, address]), [['person', `http://${at}/next`]]);
     assert.deepEqual(faults, []);
   } finally {
     await outer.close();

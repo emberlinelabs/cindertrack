@@ -1,4 +1,4 @@
-import { PageSchema, TopicSchema, type Page } from '../../protocol/wire.ts';
+import { PageSchema, TopicSchema, type Page, type ServerFrame } from '../../protocol/wire.ts';
 import { act, isSentAgain } from './act.ts';
 import { answerNow, answersChanged, forgetAnswers, startAnswer } from './answers.ts';
 import { createConnection, type Connection } from './connection.ts';
@@ -21,6 +21,14 @@ const forFrame = ['/api/settings', '/api/agents'];
 /** Writing it holds the page up on a phone. A page that is put away keeps it at once, so only one that crashes loses so much. */
 const keptEvery = 60_000;
 let live: Live | null = null;
+
+type ShowFrame = Extract<ServerFrame, { type: 'show' }>;
+const showing = new Set<(frame: ShowFrame) => void>();
+/** An agent wants something to be seen: whoever draws the frame of the app hears it. Gives back what takes the listener off. */
+export function onShow(listener: (frame: ShowFrame) => void): () => void {
+  showing.add(listener);
+  return () => void showing.delete(listener);
+}
 
 /** The line and the store of this page. */
 export function here(): Live {
@@ -66,6 +74,7 @@ export function openLive({ open = (used: string) => lineToCore('/live', used), p
     known: store.known,
     hear(frame) {
       if (frame.type === 'changed') answersChanged(frame.topics);
+      else if (frame.type === 'show') for (const listener of showing) listener(frame);
       else store.hear(frame);
       looks.hear(frame);
     },

@@ -134,14 +134,14 @@ test('what gh says of pull requests: red checks by their commit, reviews by thei
   assert.match(JSON.stringify(await askGithub(folder, 'checks')), /not signed in/);
 });
 
-test('with the tool for schedules the tools of a chat stay under 1000 tokens together; where helpers fill them it is left out', async (t) => {
+test('with the tool for schedules the tools of a chat stay under 1200 tokens together; where helpers fill them it is left out', async (t) => {
   const world = await roundsWorld(t);
   const size = (tools: object[]) => JSON.stringify(tools).length / 3.6;
   const names = (chatId: string) => world.core.desk.tools(chatId).map(({ name }) => name);
   const alone = await world.begin('hello');
   const all = size(world.core.desk.tools(alone));
   t.diagnostic(`schedule: ${Math.round(size(roundTools(world.core.rounds).map(listed)))} tokens, all: ${Math.round(all)}`);
-  assert.ok(names(alone).includes('schedule') && all < 1000, `${all} tokens`);
+  assert.ok(names(alone).includes('schedule') && all < 1200, `${all} tokens`);
   world.core.settings.change('all', levels.balanced);
   assert.ok(!names(await world.begin('hello')).includes('schedule'));
 });

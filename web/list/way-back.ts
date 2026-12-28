@@ -10,6 +10,8 @@ export interface Note {
   kind?: string;
   count: number;
   back?: () => Promise<void>;
+  /** Something to look at, in place of a way back. */
+  offer?: { label: string; go(): void };
   /** The chats it is about, as long as they are there. */
   of?: string[];
 }
@@ -45,6 +47,10 @@ export function tell(text: (count: number) => string, back?: () => Promise<void>
   // One that only told something does not come back.
   become([...(joins ? notes.slice(0, -1) : notes).filter((note) => note.back), { id: ++last, text: text(count), count, ...(kind !== undefined && { kind }), ...(both && { back: both }), ...(of && { of: [...(joins ? (before.of ?? []) : []), ...of] }) }]);
 }
+
+/** Something that is there to be seen, and did not come up by itself. */
+export const offer = (text: string, label: string, to: () => void): void =>
+  become([...notes.filter((note) => note.back), { id: ++last, text, count: 1, offer: { label, go: to } }]);
 
 const refusals: Record<string, WordKey> = { busy: 'list.refused.busy', 'answer-first': 'list.refused.answerFirst', away: 'list.refused.away' };
 /** In the person's language where we know the reason, else in the words of the core. */

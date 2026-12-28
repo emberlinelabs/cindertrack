@@ -16,6 +16,7 @@ import { DiffView } from './diff-view.tsx';
 import type { Entry } from './entries.ts';
 import { linesOf, filesOf } from './files.ts';
 import { fileAddress, folderOf, languageOf, leadsTo, nameOf, within } from './links.ts';
+import { OpenedPages } from './opened-pages.tsx';
 import { Output, Reading } from './output.tsx';
 import { whyFailed } from './printed.ts';
 import { Summed } from './summed.tsx';
@@ -94,7 +95,7 @@ export const Acting = memo(function Acting({ entry, isOpen, onOpen }: { entry: E
       </ActLine>
       {why && <p className="why-line" dir="ltr">{why}</p>}
       {/* Those of a run stand under its line. */}
-      {!entry.inRun && <Made acts={[row]} />}
+      {!entry.inRun && <><Made acts={[row]} /><OpenedPages acts={[row]} /></>}
       {isOpen && <div className="inside"><Inside row={row} />{act.kind !== 'run' && <Raw act={act} />}</div>}
     </div>
   );
@@ -255,6 +256,7 @@ export const Run = memo(function Run({ entry, onOpen }: { entry: Extract<Entry, 
         {now ? <Sentence row={now} /> : <Summed acts={over} folder={folder} />}
       </ActLine>
       <Made acts={acts} isSmall />
+      <OpenedPages acts={acts} />
     </div>
   );
 });

@@ -4,6 +4,7 @@ import { AgentOptionsSchema, OutgoingSchema } from './commands.ts';
 import { AnswerSchema, AttachmentSchema, BackgroundItemSchema, DoingSchema, StandsSchema } from './events.ts';
 import { CommitterSchema, GoalLineSchema, LandingSchema, LevelSchema } from './goals.ts';
 import { CursorSchema, ItemSchema } from './items.ts';
+import { HowShownSchema, ShowSchema } from './screen.ts';
 import { surfaceActions, surfaceFrame, SurfaceLineSchema } from './surfaces.ts';
 import { typed } from './tagged.ts';
 
@@ -252,8 +253,8 @@ export type Stand = z.infer<typeof StandSchema>;
 export const ErrorSchema = z.object({ code: z.string(), text: z.string() });
 
 export const ClientFrameSchema = z.discriminatedUnion('type', [
-  /** `known`: the last `stand` this page was told and still has the lists of. */
-  typed('hello', { token: z.string(), visible: z.boolean(), known: StandSchema.optional() }),
+  /** `known`: the last `stand` this page was told and still has the lists of. `opens`: it has room beside a chat for what a `show` names. */
+  typed('hello', { token: z.string(), visible: z.boolean(), known: StandSchema.optional(), opens: z.boolean().optional() }),
   typed('visible', { visible: z.boolean(), chatId: z.string().nullable() }),
   typed('watch', { chatId: z.string(), after: CursorSchema.nullable() }),
   typed('unwatch', { chatId: z.string() }),
@@ -262,6 +263,8 @@ export const ClientFrameSchema = z.discriminatedUnion('type', [
   typed('watch-surface', { surfaceId: z.string(), on: z.boolean() }),
   /** The folders and files this page looks at, always all of them; none ends it. With a chat: in the folder that chat works in. `.git`: the changes Git sees there. */
   typed('look', { projectId: z.string(), chatId: z.string().optional(), paths: z.array(z.string()).max(2000) }),
+  /** What became of a `show`. */
+  typed('shown', { id: z.string(), how: HowShownSchema }),
   /** More of a list, from behind this place; null: from its beginning. Answered with `lists` that say `older`. */
   typed('older', { ...ListPartSchema.shape, after: SpotSchema.nullable() }),
   /** These lines, whatever was told so far; what is not there comes back in `gone`. */
@@ -295,6 +298,8 @@ export const ServerFrameSchema = z.discriminatedUnion('type', [
   surfaceFrame,
   /** Some of what this page looks at is not as it was: other names in a folder, another text in a file. Read it again. */
   typed('files-changed', { projectId: z.string(), paths: z.array(z.string()) }),
+  /** An agent wants the person to see this, beside the chat the page shows. `closed`: no longer, where this page opened it for an agent. Answered with `shown`. */
+  typed('show', { id: z.string(), chatId: z.string(), what: ShowSchema, closed: z.boolean().optional() }),
   /** An answer of `GET /api/<topic>` is another one now: whoever shows it asks again. */
   typed('changed', { topics: z.array(TopicSchema) }),
   typed('did', { id: z.string(), error: ErrorSchema.optional() }),

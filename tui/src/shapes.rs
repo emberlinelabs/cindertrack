@@ -291,6 +291,8 @@ pub enum Frame {
     Changed(Vec<String>),
     Did { id: Id, error: Option<Trouble> },
     Bye(Trouble),
+    /// What an agent opens beside the chat. It goes only to who says `opens` in its `hello`, and there is no room for it here.
+    Show,
     /// Of a newer core: nothing is done with it.
     Unknown,
     /// One that should be known and cannot be read. What it said is missing from now on, so that is told.
@@ -319,6 +321,7 @@ pub fn frame(text: &str) -> Frame {
                     _ => Frame::Bye(more.error.unwrap_or_default()),
                 }
             }
+            "show" => Frame::Show,
             _ => Frame::Unknown,
         })
     };

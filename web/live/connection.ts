@@ -140,7 +140,7 @@ export function createConnection(parts: {
       clearTimeout(timer);
       timer = setTimeout(() => lost(mine), greetsWithin);
       if (state.is === 'new' || (state.is === 'away' && state.trying)) waitFor(opensWithin);
-      send({ type: 'hello', token: '', visible: isVisible(), known: known() });
+      send({ type: 'hello', token: '', visible: isVisible(), known: known(), opens: true });
       sayVisible();
       for (const frame of again()) send(frame);
       for (const one of unanswered) {

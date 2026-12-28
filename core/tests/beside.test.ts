@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -45,6 +46,22 @@ test('in the middle of a turn it goes into that turn', async (t) => {
   await world.turns(chatId, 1);
   assert.equal(heard(world, chatId).length, 1);
   assert.equal(world.of(chatId, 'turn').length, 1);
+});
+
+test('an agent shows a file in the worktree of another chat of its project, and none of another project', async (t) => {
+  const world = await openWorld(t, {});
+  const folder = path.join(world.root, 'shop');
+  fs.mkdirSync(folder);
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: folder });
+  git('init', '-q');
+  git('commit', '-q', '--allow-empty', '-m', 'first');
+  world.store.projects.add({ id: 'shop', name: 'Shop', path: folder, missing: false });
+  const [apart, beside, elsewhere] = [await world.begin('One', { projectId: 'shop', ownFolder: true }), await world.begin('Two', { projectId: 'shop' }), await world.begin('Three')];
+  const file = path.join(world.chat(apart).folder, 'made.ts');
+  fs.writeFileSync(file, 'made');
+  assert.notEqual(path.dirname(file), folder);
+  const shows = async (chatId: string, name: string) => (await call(world, chatId, 'screen_show', { page: 'files', path: name })).ok;
+  assert.deepEqual([await shows(apart, 'made.ts:1'), await shows(beside, `${file}:1`), await shows(elsewhere, file), await shows(beside, 'gone.ts')], [true, true, false, false]);
 });
 
 test('a button begins a goal in a chat of its own, with the agent of the surface', async (t) => {

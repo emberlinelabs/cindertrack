@@ -1,0 +1,8 @@
+@layer screens {
+  .look-proposal {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); border: 1px solid var(--line); border-radius: var(--corner-tray);
+    > p { display: grid; flex: 1 1 200px; min-width: 0; > span { font-weight: 500; } > small { color: var(--soft); font-size: var(--size-small); overflow-wrap: anywhere; } }
+    > div { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+    > .is-worn { display: inline-flex; align-items: center; gap: var(--space-6); color: var(--soft); }
+  }
+}

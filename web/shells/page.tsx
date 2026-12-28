@@ -6,6 +6,7 @@ import { useKept } from '../frame/kept.ts';
 import { Panel } from '../frame/panel-area.tsx';
 import { onWorn } from '../frame/look.ts';
 import { openFile } from '../frame/open-file.ts';
+import { isQuiet } from '../frame/shown.ts';
 import { go } from '../frame/place.ts';
 import type { FilesOf } from '../live/looks.ts';
 import { act } from '../live/act.ts';
@@ -330,7 +331,8 @@ export function Window(props: {
     onTerminal(opened);
     // On a phone the keyboard would come up over what one wants to read.
     const isFree = document.activeElement === document.body || document.activeElement === null;
-    if (!isFinger() && (focusNext || isFree)) opened.focus();
+    const mayTake = !isQuiet(shell.id);
+    if (!isFinger() && (focusNext || (isFree && mayTake))) opened.focus();
     focusNext = false;
     const paint = () => opened.setLook(lookAt(element, sizeHere()));
     const offWorn = onWorn(paint);

@@ -6,6 +6,7 @@ import type { AgentHand } from '../../protocol/browser.ts';
 import { tool, type Answer, type Tool } from '../agent-tools/tools.ts';
 import { isOwnFolder, isVersionControl, within } from '../files/places.ts';
 import { Refusal } from '../refusal.ts';
+import type { ShowTo } from '../screen/tools.ts';
 import { quoted, type Browser, type Window } from './browser.ts';
 import { outlineOf } from './outline.ts';
 
@@ -13,7 +14,7 @@ const patience = 10_000;
 const number = z.string().regex(/^(f\d+)*e\d+$/, 'take one from page_look, such as e12');
 
 /** To be made once for all chats. The tools of an agent over the windows it opened itself. Those of the person are not its to see: their pages know the person. */
-export function browserTools(browser: Browser): Tool[] {
+export function browserTools(browser: Browser, showTo: ShowTo): Tool[] {
   /** The window each chat works in: the one it opened or looked at last. */
   const current = new Map<string, number>();
 
@@ -78,18 +79,22 @@ export function browserTools(browser: Browser): Tool[] {
   return [
     tool({
       name: 'page_open',
-      says: 'Open a web page or this project\'s development server in a browser of your own, to see and try what you made.',
-      shape: z.object({ address: z.string().min(1).max(8000), beside: z.boolean().optional().describe('In a new window') }),
-      run: ({ chat, input: { address, beside } }) =>
+      says: 'Open a web page or this project\'s development server in the browser of the app, to see and try what you made, or for the person to see it.',
+      shape: z.object({ address: z.string().min(1).max(8000), beside: z.boolean().optional().describe('In a new window'), show: z.boolean().optional().describe('For the person to see it now') }),
+      run: ({ chat, input: { address, beside, show } }) =>
         doing(async (chatId) => {
           const last = current.get(chatId);
           const isThere = last !== undefined && browser.has(chatId, last);
           const its = beside || !isThere ? null : browser.windowOf(chatId, last);
-          const open = () => browser.open(chatId, address, 'agent', its?.id);
+          // What is closed to the agent may well be seen by the person, who asked for it.
+          const open = () => browser.open(chatId, address, 'agent', its?.id).catch((error: unknown) => {
+            throw show && error instanceof Refusal && error.code === 'closed' ? new Refusal(error.status, error.code, `${error.text} For them alone to see it, write its address as a link in your answer: pressed, it opens in the app.`, error.more) : error;
+          });
           const window = its ? await shown(its, 'open', { name: address, place: null }, open) : await open();
           current.set(chatId, window.id);
+          const seen = show ? ` ${await showTo(chat, { view: 'browser' })}` : '';
           await settled(window);
-          return { ok: true, text: await where(window) };
+          return { ok: true, text: `${await where(window)}${seen}` };
         })(chat.id),
     }),
     tool({

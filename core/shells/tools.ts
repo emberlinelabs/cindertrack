@@ -19,11 +19,12 @@ export function shellTools(shells: AgentShells): { run: Tool[]; read: Tool[] } {
     run: [
       tool({
         name: 'terminal_run',
-        says: 'Run a command in a terminal the person sees, for a server or what they should watch. It goes on after your turn. For all else use your own shell.',
+        says: 'Run a command in a terminal of the app, for a server or what the person should watch. It goes on after your turn. For all else use your own shell.',
         shape: z.object({
           command: word.max(4000).optional().describe('One line'),
           saved: word.max(200).optional().describe('In its place: the name of a saved command, such as a server'),
           terminal: word.max(100).optional().describe('One of yours that waits. Left out: a new one'),
+          show: z.boolean().optional().describe('For the person to see it now'),
         }),
         beside: true,
         run: ({ chat, input, gone }) => shells.run(chat, input, gone),

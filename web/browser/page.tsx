@@ -160,6 +160,8 @@ function Windows({ chat }: { chat: ChatLine }) {
     if (linking.current === file) return;
     linking.current = file;
     try {
+      // An address of this computer, from a link in the talk.
+      if (/^https?:/.test(file)) return await open(file, windows?.find((one) => one.by === 'person' && one.address === file)?.id);
       const { path } = await askCore<{ path: string }>(wayTo({ projectId, chatId }, 'files/point', { text: file }));
       const to = addressOfFile(path, chat.folder);
       await open(to, windows?.find((one) => one.by === 'person' && one.address === to)?.id, path);

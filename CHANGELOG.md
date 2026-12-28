@@ -30,6 +30,11 @@ What a person can do with each release. The newest stands first.
 - Hand a chat to Pi or OMP and begin there with a command: the agent still learns with your next message what was said before, also when the chat rested in between.
 - Let an API key pay for Claude with a switch on its page in the settings. It is off at first, as before, and a key in your shell that is left out is named there.
 - A chat says that its agent is starting only when it is. While the agent is still there, what you send stands as “Sending…” until it is taken up.
+- Ask an agent to show you something and it opens beside the chat: a terminal it runs, a page in the browser of the app, a file, the changes. On a phone, where the panel has no room, and while you work in it, a button offers it. What you close stays closed until you write again, and one press puts all back. Under Permissions and tools you choose whether agents do so never, when you ask, or whenever it helps.
+- Press a link to `localhost` in a chat and it opens in the browser of the app, also on your phone.
+- An agent can put a live terminal, page, file or the changes into a screen of its own, such as a server beside the page it serves.
+- Ask an agent for another look of the app: it suggests colours, a style, a layout or sizes, and you try them before you take them.
+- The note at the foot stays where it is while you press it.
 
 ## 0.1.1 (2026-12-28)
 

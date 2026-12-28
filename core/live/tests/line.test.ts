@@ -6,6 +6,7 @@ import { afterEach, test } from 'node:test';
 import { WebSocket } from 'ws';
 import { openHouse, says, until, type House, type Reader } from '../../tests/house.ts';
 import type { AgentEvent } from '../../../protocol/events.ts';
+import { createShows } from '../../screen/shows.ts';
 
 const houses: House[] = [];
 const open = async (...options: Parameters<typeof openHouse>) => {
@@ -233,6 +234,28 @@ test('a page is known by its cookie and its proof, and says hello without a toke
   await until(() => house.door.live.screens()[0]!.visible === false);
   socket.terminate();
   await until(() => house.door.live.screens().length === 0);
+});
+
+test('what an agent opens waits for a page that can open it, and no other client takes it away', async () => {
+  const shows = createShows({ now: Date.now });
+  const house = await open({ ports: (ports) => ({ ...ports, shows }) });
+  house.addChat('c');
+  const { token } = await house.pair();
+  const comes = async (opens?: true) => {
+    const frames: { type: string }[] = [];
+    const socket = new WebSocket(`ws://127.0.0.1:${house.port}/live`);
+    socket.on('message', (data) => frames.push(JSON.parse(data.toString())));
+    await once(socket, 'open');
+    socket.send(JSON.stringify({ type: 'hello', token, visible: true, opens }));
+    socket.send(JSON.stringify({ type: 'visible', visible: true, chatId: 'c' }));
+    await until(() => house.door.live.screens().at(-1)?.chatId === 'c');
+    return frames;
+  };
+  const terminal = await comes();
+  assert.equal(await shows.show('c', { view: 'changes' }), 'later');
+  const page = await comes(true);
+  await until(() => page.some(({ type }) => type === 'show'));
+  assert.ok(terminal.every(({ type }) => type !== 'show'));
 });
 
 test('4 MB that a slow client did not take close its line with a code that says so; the others go on', async () => {

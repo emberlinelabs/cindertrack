@@ -24,6 +24,8 @@ interface Client extends Listener {
   device: Device;
   screen: Screen;
   answers: boolean;
+  /** `ct` has the chat before a person too, and no place for what a `show` names. */
+  opens: boolean;
   /** Chats it wants to watch that are still getting their rows. */
   waits: Set<string>;
 }
@@ -113,12 +115,13 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
     });
   }
 
-  function greet(socket: WebSocket, device: Device, { visible, known }: Extract<ClientFrame, { type: 'hello' }>): void {
+  function greet(socket: WebSocket, device: Device, { visible, known, opens = false }: Extract<ClientFrame, { type: 'hello' }>): void {
     const sizes: number[] = [];
     const client: Client = {
       socket,
       device,
       screen: { deviceId: device.id, visible, chatId: null, touchedAt: visible ? Date.now() : 0 },
+      opens,
       answers: true,
       waits: new Set(),
       send(frame) {
@@ -141,6 +144,7 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
       line.leave(client);
       looks.leave(client);
       ports.surfaces?.leave(client);
+      ports.shows?.leave(client);
       elsewhere?.leave(client);
     });
     socket.on('message', (data) => hear(client, data));
@@ -157,7 +161,10 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
     switch (frame.type) {
       case 'visible':
         client.screen = { ...client.screen, visible: frame.visible, chatId: frame.chatId, ...(frame.visible && { touchedAt: Date.now() }) };
+        if (client.opens) ports.shows?.look(client);
         return ports.surfaces?.look(client);
+      case 'shown':
+        return ports.shows?.heard(client, frame.id, frame.how);
       case 'watch':
         return watch(client, frame.chatId, frame.after);
       case 'unwatch':

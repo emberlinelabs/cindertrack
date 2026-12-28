@@ -95,7 +95,7 @@ function Framed({ surfaceId, line, now, where, onLeave, onFold }: { surfaceId: s
   const parts = usePartsOf(body?.kind === 'drawing' ? body.parts : null);
   const hasRest = isGrowing && (body?.kind === 'drawing' ? (body.parts as { hasRest?: boolean }).hasRest === true : !body);
   const ground = useMemo<Ground>(() => ({
-    surfaceId, parts,
+    surfaceId, parts, chatId: line?.chatId ?? null,
     mainId: isAsked ? null : ([...parts.values()].find((one) => one.component === 'Button' && one.variant === 'primary')?.id ?? null),
     tell, run, openPicture: (src, name) => setPicture({ src, name }),
   }), [surfaceId, parts, isAsked, line?.chatId, agent]);

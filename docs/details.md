@@ -27,7 +27,7 @@ When the goal is ready, you look at the changes and either ask for more or press
 | Balanced | The same, and a review by another chat for changes over 200 lines or 5 files, lock files not counted, and for any change to sign-in, migrations or CI | Any provider |
 | Thorough | The same, a review of every change, and another chat that tries to break it | Any provider |
 
-At Nothing added the agent runs as it comes: CinderTrack gives it no goals or skills and says nothing before your first message. Subagents are the exception: they stay as you set them, and a new installation has them on. What has a switch of its own stays: the screens that agents build, until you switch them off, and tools you switched on yourself, such as the browser.
+At Nothing added the agent runs as it comes: CinderTrack gives it no goals or skills and says nothing before your first message. Subagents are the exception: they stay as you set them, and a new installation has them on. What has a switch of its own stays: the screens that agents build and the pages they open for you, until you switch them off, and tools you switched on yourself, such as the browser.
 
 A project has its level, and a new chat can have another one for itself alone. When nothing has checked a change, its card says so and offers a review by another agent first. Ask an agent at Frugal for subagents, and the app shows you what it wants to start; with your yes that chat changes to Balanced and they begin.
 

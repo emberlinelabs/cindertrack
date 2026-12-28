@@ -191,7 +191,7 @@ test('an agent opens and looks, only while its switch is on', async (t) => {
   t.after(() => house.close());
   house.addChat('a');
   const settings = settingsOn(house.store.settings);
-  const desk = deskOf({ store: house.store, settings, moreTools: moreTools({ settings, simulator, browser: {} as Browser }) } as DeskPorts);
+  const desk = deskOf({ store: house.store, settings, moreTools: moreTools({ settings, simulator, browser: {} as Browser, showTo: async () => '' }) } as DeskPorts);
   const call = (name: string, input: unknown = {}) => desk.call('a', name, input, new AbortController().signal);
   assert.equal(await call('phone_look'), null);
   house.store.settings.set('p', 'moreTools', { simulator: true });
@@ -238,7 +238,7 @@ test('an agent and the person on the page touch, swipe and type, in the points o
   house.addChat('a');
   const settings = settingsOn(house.store.settings);
   house.store.settings.set('p', 'moreTools', { simulator: true });
-  const desk = deskOf({ store: house.store, settings, moreTools: moreTools({ settings, simulator, browser: {} as Browser }) } as DeskPorts);
+  const desk = deskOf({ store: house.store, settings, moreTools: moreTools({ settings, simulator, browser: {} as Browser, showTo: async () => '' }) } as DeskPorts);
   const call = async (name: string, input: unknown = {}) => (await desk.call('a', name, input, new AbortController().signal))!;
   // 1206 dots are 402 points.
   assert.match((await call('phone_touch', { x: 0.5, y: 0.5 })).text, /^Touched/);

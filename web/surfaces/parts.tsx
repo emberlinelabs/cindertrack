@@ -15,6 +15,7 @@ import { Missing, Part } from './drawing.tsx';
 import { useBinding, useFault, useGround, useReader, useText, useValue, type Component } from './ground.ts';
 import { icons, pointing } from './icons.ts';
 import { CheckBox, ChoicePicker, DateTimeInput, Slider, TextField } from './inputs.tsx';
+import { LivePanel } from './live-panel.tsx';
 import { Log } from './log.tsx';
 import { Table, type Column } from './table.tsx';
 import { asPicture, asText, exact, isFields, placeOf, type Spot } from './values.ts';
@@ -282,5 +283,5 @@ function Button({ its, spot }: Drawn) {
 
 export const drawn: Record<string, FC<Drawn>> = {
   Text, Image, Icon, Video, AudioPlayer, Row, Column, List, Card, Tabs, Modal, Divider, Button, TextField, CheckBox, ChoicePicker, Slider, DateTimeInput,
-  Grid, Compare: ComparePart, Table: TablePart, Chart: ChartPart, Code, Difference, Log: LogPart, Progress, State, Steps,
+  Grid, Compare: ComparePart, Table: TablePart, Chart: ChartPart, Code, Difference, Log: LogPart, Panel: LivePanel, Progress, State, Steps,
 };

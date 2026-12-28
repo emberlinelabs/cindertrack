@@ -1,0 +1,14 @@
+@layer screens {
+  /* What an agent opened beside the chat: a way there, as low as the line of work it belongs to. */
+  .opened-pages {
+    display: flex; flex-wrap: wrap; gap: var(--space-6); margin-block: var(--space-4);
+    > a {
+      display: inline-flex; align-items: center; gap: var(--space-6); max-width: 100%; min-height: var(--tall); padding-inline: var(--space-10); border: 1px solid var(--line); border-radius: var(--corner);
+      transition: background-color var(--quick);
+      > .lucide { flex: none; color: var(--faint); }
+      > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      @media (hover: hover) { &:hover { background: var(--low-hover); transition-duration: 0s; } }
+      @media (pointer: coarse) { min-height: 44px; }
+    }
+  }
+}

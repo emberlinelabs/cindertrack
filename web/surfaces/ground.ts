@@ -13,6 +13,8 @@ export interface Component {
 /** What every part of one drawing stands on. */
 export interface Ground {
   surfaceId: string;
+  /** The chat it was made in; null: none, as for one that was opened from those of the project. */
+  chatId: string | null;
   parts: ReadonlyMap<string, Component>;
   /** The one button that may be the loud one; none while the app itself asks for something. */
   mainId: string | null;

@@ -1,3 +1,4 @@
+import type { Shows } from '../screen/shows.ts';
 import type { Cursor, Item } from '../../protocol/items.ts';
 import type { Brought } from '../goals/landed.ts';
 import type { Deed, Edit } from '../store/deeds.ts';
@@ -69,6 +70,8 @@ export interface Ports {
   bring?(chatId: string): Promise<void>;
   /** When the usage limit that holds this chat ends, null when nobody knows. */
   limitEnds(chatId: string): number | null;
+  /** What agents put before the person, for the windows that are open. Not there: they show nothing by themselves. */
+  shows?: Pick<Shows, 'look' | 'leave' | 'heard'>;
   /** The files that chats of this folder were seen to change since a time. */
   deeds(folder: string, since: number): Deed[];
   /** The branch that the one in this folder was cut from, and the chat it was cut for; null where no chat says so. */

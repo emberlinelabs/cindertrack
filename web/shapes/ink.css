@@ -66,7 +66,7 @@
     /* ink round what one presses or writes in, and twice as much of it round what has the focus */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .with-words > :is(button, .file), .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button
     ) {
       border: 1px solid var(--ink); background: var(--ground); box-shadow: none; outline-offset: -1px; font-weight: 400; &[aria-disabled] { border-color: var(--edge); }
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }

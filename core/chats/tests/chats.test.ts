@@ -35,13 +35,14 @@ test('a chat begins with its first message, and goes on with the next in the sam
   assert.match(preface!, /goal/);
 });
 
-test('a chat with "Nothing added" begins with the screens alone, and without those with nothing of ours, not even a server without tools', async (t) => {
+test('a chat with "Nothing added" begins with the screens and pages it can show alone, and without those with nothing of ours, not even a server without tools', async (t) => {
   const w = await openWorld(t, {});
   const one = await w.begin('one', { level: 'plain' });
   await w.turns(one, 1);
   const drawing = w.startOf(one);
-  assert.deepEqual([drawing.offers?.map(({ name }) => name), drawing.preface, drawing.skills.map(({ id }) => id), drawing.helpers], [['surface_put', 'surface_data', 'surface_wait'], null, ['draw'], true]);
+  assert.deepEqual([drawing.offers?.map(({ name }) => name), drawing.preface, drawing.skills.map(({ id }) => id), drawing.helpers], [['surface_put', 'surface_data', 'surface_wait', 'screen_show', 'screen_propose'], null, ['draw'], true]);
   w.core.settings.change('all', { surfaces: false });
+  w.store.settings.set('all', 'agents-screen', 'off');
   const two = await w.begin('two', { level: 'plain' });
   await w.turns(two, 1);
   const { offers, tools, preface, skills, helpers } = w.startOf(two);

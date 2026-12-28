@@ -1,0 +1,9 @@
+@layer screens {
+  .surface-panel {
+    display: flex; flex: 1 1 320px; flex-direction: column; min-width: 0; height: min(60vh, 520px); border: 1px solid var(--line); border-radius: var(--corner-tray); background: var(--panel); overflow: clip;
+    > .panel-body { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden auto; }
+    > .surface-missing { margin: auto; padding: var(--space-16); }
+  }
+  /* Two pages beside each other, or one under the other where there is no room. */
+  :has(> .surface-panel) { flex-wrap: wrap; }
+}

@@ -8,6 +8,7 @@ import { useSettings, type SettingsHere } from './ask.ts';
 import { AsAll, GiveBack, Leaf, Part, ScopeMenu, sourceOf, Troubles, useScope, withSource } from './pieces.tsx';
 
 const reaches = ['off', 'read', 'write'] as const;
+const arranges = ['off', 'asked', 'free'] as const;
 
 /** What agents get besides their own tools: each costs tokens in every chat and lets them do more, so it is off until the person wants it. */
 export function AgentTools() {
@@ -38,6 +39,12 @@ export function AgentTools() {
           </div>
           {/* One for all projects, so it stands where all of them are meant. */}
           {scope === null && <div className="leaf-switch"><Switch label={t('settings.tools.readShells')} hint={t('settings.tools.readShellsNote')} on={answer.values.agentsReadShells} onChange={(agentsReadShells) => change({ set: { agentsReadShells } })} /></div>}
+        </Part>
+      )}
+      {answer && (
+        <Part name={t('settings.tools.screen')} aside={<AsAll settings={settings} names={['agentsScreen']} />}>
+          <Choice name={t('settings.tools.screen')} value={answer.values.agentsScreen} options={arranges.map((value) => ({ value, label: value === 'off' ? t('settings.tools.reach.off') : t(`settings.tools.screenHow.${value}`) }))} onChange={(agentsScreen) => change({ set: { agentsScreen } })} />
+          <p className="leaf-sum">{t('settings.tools.screenNote')}</p>
         </Part>
       )}
       {answer && (

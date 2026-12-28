@@ -28,6 +28,7 @@ export function WayBack() {
   useEffect(() => {
     if (id === undefined) return;
     const it = bar.current!;
+    it.style.insetBlockEnd = '';
     // Over whatever has been opened since, a menu or the finder.
     it.hidePopover();
     it.showPopover();
@@ -35,14 +36,18 @@ export function WayBack() {
   // What goes away under the pointer tells nobody that it was left.
   useEffect(() => { if (id === undefined) setWatched(false); }, [id]);
 
+  /** It stands over the foot of the talk, which may lose a line at this very press: under a finger or a pointer it stays where it is. */
+  const hold = () => { bar.current!.style.insetBlockEnd = `${innerHeight - bar.current!.getBoundingClientRect().bottom}px`; };
+
   return (
     <div role="status">
       {note && (
         <div
-          className="way-back" ref={bar} popover="manual" onPointerEnter={() => setWatched(true)} onPointerLeave={() => setWatched(false)}
+          className="way-back" ref={bar} popover="manual" onPointerEnter={() => { hold(); setWatched(true); }} onPointerLeave={() => { bar.current!.style.insetBlockEnd = ''; setWatched(false); }}
           onFocus={() => setWatched(true)} onBlur={() => setWatched(false)}
         >
           <span><bdi>{note.text}</bdi></span>
+          {note.offer && <Button kind="bare" label={note.offer.label} onPress={() => { drop(note.id); note.offer!.go(); }} />}
           {note.back && <Button kind="bare" icon={Undo2} label={t('list.undo')} hint="⌘Z" onPress={undo} />}
           <Button kind="bare" icon={X} hint={t('frame.close')} onPress={() => drop(note.id)} />
         </div>

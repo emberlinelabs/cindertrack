@@ -20,7 +20,7 @@ export const folderOf = (store: Store) => (projectId: string, { goalId, chatId }
 };
 
 /** The store as the door sees it. What an action does and what a line of a goal says is for others to know. */
-export function portsOf(store: Store, others: Pick<Ports, 'act' | 'bring' | 'onNews' | 'surfaces'> & { goalLines(ids?: string[]): Lists['goals']; /** Of what no row can tell. */ stuck?: Pick<Chats, 'stuckOf' | 'onStuck'> }): Ports {
+export function portsOf(store: Store, others: Pick<Ports, 'act' | 'bring' | 'onNews' | 'surfaces' | 'shows'> & { goalLines(ids?: string[]): Lists['goals']; /** Of what no row can tell. */ stuck?: Pick<Chats, 'stuckOf' | 'onStuck'> }): Ports {
   const { chats, projects, shown, settings, pushSubscriptions } = store;
   const { stuck } = others;
   const asItStands = (line: ChatLine): ChatLine => {
@@ -126,6 +126,7 @@ export function portsOf(store: Store, others: Pick<Ports, 'act' | 'bring' | 'onN
     act: others.act,
     bring: others.bring,
     surfaces: others.surfaces,
+    ...(others.shows && { shows: others.shows }),
     onNews: others.onNews,
     devices: store.devices,
     subscriptions: pushSubscriptions,

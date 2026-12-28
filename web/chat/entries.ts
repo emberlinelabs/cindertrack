@@ -1,4 +1,6 @@
 import type { Item, ItemOf } from '../../protocol/items.ts';
+import type { Look } from '../../protocol/services.ts';
+import { isPutForward, lookOf } from './opened.ts';
 import { changedIn, helperOf, isGoal, wantedIn, isNote, subjectOf, surfaceOf, type Fold, type Part, type Turn, type Wanted } from './turns.ts';
 
 type Words = ItemOf<'words'>;
@@ -20,6 +22,8 @@ export type Entry = { id: string; turn: Turn; /** How many helpers it stands in.
   | { kind: 'helpers'; part: HelpersPart; isOpen: boolean }
   | { kind: 'goal'; item: ActRow; title: string }
   | { kind: 'surface'; surfaceId: string }
+  | { kind: 'page'; item: ItemOf<'act'> }
+  | { kind: 'look'; look: Look }
   /** A helper with a chat of its own. */
   | { kind: 'crew'; helperId: string; wanted?: Wanted | undefined }
   | { kind: 'woken' }
@@ -119,6 +123,9 @@ function entriesOfPart(part: Part, turn: Turn, opened: Opened, depth: number): E
   if (isGoal(item)) return [{ ...base, kind: 'goal', item, title: String((item.body.act.input as { title?: unknown } | null)?.title ?? '') }];
   const surfaceId = surfaceOf(item);
   if (surfaceId) return [{ ...base, kind: 'surface', surfaceId }];
+  const look = lookOf(item);
+  if (look) return [{ ...base, kind: 'look', look }];
+  if (item.kind === 'act' && isPutForward(item)) return [{ ...base, kind: 'page', item }];
   const helperId = helperOf(item);
   if (helperId) return [{ ...base, kind: 'crew', helperId, wanted: wantedIn(item) }];
   // What waits for an answer stands once: in its card, right under this.
@@ -170,6 +177,8 @@ function guessed(entry: Entry): number {
     case 'goal':
     case 'surface':
       return 40;
+    case 'look':
+      return 64;
     default:
       return 32;
   }

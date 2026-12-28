@@ -15,6 +15,7 @@ A text is a text (Markdown), a list is a column, any other part an object:
 
 - `text` (small, tone: quiet good warn bad), `picture`: file (caption), `compare`: files, `code` (language), `difference`: a patch, `log`
 - `row`, `column`, `grid` (columns), `card` (title): parts. With `"each": "/list"` they repeat one part. `tabs`: {title: part}
+- `panel`: terminal browser changes files (path: a file, a terminal's name), live
 - `table`: rows (columns, filter), `chart`: points (as: line bar area points, x, y)
 - `progress`: number (of, label), `state`: queued working ready done failed unchecked (label), `steps`: [{label, state}]
 - `choice`: options (label, many), `field`: label (kind: line long number, hint), `slider`: label (from, to, step), `date`: label (time). Each needs `"at": "/place"` in the data
@@ -33,6 +34,8 @@ The person agrees to each command once. `save: "name"` keeps it; `file` opens it
 
 A measurement:
 `{"title": "Start", "drawing": {"chart": "{/ms}", "label": "ms"}, "sources": {"/ms/-": {"command": "node bench.js", "every": 30}}}`
+
+A server and its page: `{"row": [{"panel": "terminal", "path": "dev"}, {"panel": "browser"}]}`
 
 Your helpers: `{"grid": {"card": [{"state": "{./state}", "label": "{./title}"}]}, "each": "/chats"}` with `"/chats": {"state": "chats"}`
 

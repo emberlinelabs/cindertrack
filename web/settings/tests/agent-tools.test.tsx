@@ -21,7 +21,7 @@ test('other chats are closed to agents until the person opens them, and other pr
   const sent = coreOf(keepsSettings());
   render(<AgentTools />);
   act(() => void FakeSocket.last.opens().says({ type: 'lists', whole: true, projects: [], chats: [], goals: [], gone: [] }));
-  expect(((await screen.findByRole('radio', { name: 'Off' })) as HTMLInputElement).checked).toBe(true);
+  expect((within(await screen.findByRole('radiogroup', { name: 'Other chats' })).getByRole('radio', { name: 'Off' }) as HTMLInputElement).checked).toBe(true);
   expect(screen.queryByRole('switch', { name: /^In other projects too/ })).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: 'May read and write' }));
   await userEvent.click(await screen.findByRole('switch', { name: /^In other projects too/ }));
@@ -85,4 +85,13 @@ test('a project that is taken off the list meanwhile stays the one the page is a
   // As ever where there is nothing to choose from.
   await waitFor(() => expect(screen.queryByRole('button', { name: /^(Project removed|All projects)$/ })).toBeNull());
   expect(window.location.search).toBe('');
+});
+
+test('how far agents arrange the screen is chosen here, at first when they are asked', async () => {
+  const sent = coreOf(keepsSettings());
+  render(<AgentTools />);
+  act(() => void FakeSocket.last.opens().says({ type: 'lists', whole: true, projects: [], chats: [], goals: [], gone: [] }));
+  expect((await screen.findByRole<HTMLInputElement>('radio', { name: 'When you ask' })).checked).toBe(true);
+  await userEvent.click(screen.getByRole('radio', { name: 'Whenever it helps' }));
+  expect(sent.map(({ body }) => body)).toEqual([{ set: { agentsScreen: 'free' } }]);
 });

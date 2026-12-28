@@ -96,6 +96,8 @@ export const beyond: Record<string, 'safe' | 'asks'> = {
   surface_put: 'safe', surface_data: 'safe', surface_wait: 'safe',
   // Off at first; a letter has no more power than words, and is marked as from an agent.
   chat_list: 'safe', chat_read: 'safe', chat_wait: 'safe', chat_write: 'safe', chat_change: 'safe', chat_propose: 'asks', schedule: 'asks',
+  // They open pages for the person to see, and propose what the person then presses.
+  screen_show: 'safe', screen_propose: 'safe',
   // A tab stands outside the fence.
   terminal_read: 'safe', terminal_run: 'asks', terminal_end: 'safe',
   // A browser of its own, which opens no files, and is handed only those of the project.

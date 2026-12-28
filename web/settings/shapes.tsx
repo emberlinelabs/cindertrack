@@ -8,7 +8,7 @@ import { t } from '../words/words.ts';
 import { Part } from './pieces.tsx';
 
 /** Names, not words: they are the same in every language. */
-const names: Record<Shape, string> = {
+export const names: Record<Shape, string> = {
   cinder: 'CinderTrack', affect: 'Linen', assistant: 'Paper', kokonut: 'Shell', shadcn: 'Pebble', cult: 'Prism', pierre: 'Ink', aion: 'Mist',
 };
 const none = () => {};

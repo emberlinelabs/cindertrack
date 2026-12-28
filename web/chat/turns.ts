@@ -2,6 +2,7 @@ import type { Act } from '../../protocol/events.ts';
 import type { Item, ItemOf } from '../../protocol/items.ts';
 import { workedIn, type Pause } from '../../protocol/worked.ts';
 import { filesOf, netOf, type ChangedFile } from './files.ts';
+import { isPutForward, lookOf } from './opened.ts';
 import { ownTool } from './own-tools.ts';
 
 type ActRow = ItemOf<'act'>;
@@ -235,7 +236,7 @@ export function wantedIn({ kind, body }: Item): Wanted | undefined {
 /** One the person said something with is no mere record of the work: their words stay in sight, as with a question. */
 const isPermission = (item: Item) => item.kind === 'ask' && item.body.ask.kind === 'permission' && !hasWords(item.body);
 const hasWords = ({ answer }: Extract<Item, { kind: 'ask' }>['body']) => answer?.kind === 'choice' && Boolean(answer.note);
-const isWork = (item: Item): item is ActOf<Exclude<Act['kind'], 'plan' | 'helper'>> => item.kind === 'act' && !isSteps(item) && !isHelper(item) && !isGoal(item) && !surfaceOf(item) && !helperOf(item);
+const isWork = (item: Item): item is ActOf<Exclude<Act['kind'], 'plan' | 'helper'>> => item.kind === 'act' && !isSteps(item) && !isHelper(item) && !isGoal(item) && !surfaceOf(item) && !helperOf(item) && !isPutForward(item) && !lookOf(item);
 /** A question, a plan to agree to, or a no that says what to do instead. */
 const isChoice = (item: Item) => item.kind === 'ask' && !isPermission(item);
 

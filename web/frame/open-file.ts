@@ -35,6 +35,14 @@ export async function openFile(place: FilePlace): Promise<void> {
   }
 }
 
+const isLoopback = (host: string) => /^(?:localhost|[\w-]+\.localhost|127(?:\.\d+){3}|\[::1\])$/.test(host);
+/** An address of the computer the project is on, such as that of a development server: our browser reaches it from every device. Not CinderTrack itself, and not where the person wants the computer's own browser. */
+export function isServedHere(address: string, projectId: string): boolean {
+  const { hostname, port } = new URL(address);
+  if (!isLoopback(hostname) || machineOf(projectId) !== null || (isLoopback(location.hostname) && port === location.port)) return false;
+  return settingsNow()?.htmlIn !== 'computer' || !isOnComputer(projectId);
+}
+
 /** A pressed link to a file: an HTML page is shown in a browser. One of its lines is meant as text, and our browser does not reach the files of another computer. */
 export async function openLink(place: FilePlace): Promise<void> {
   const chat = here().store.chat(place.chatId);

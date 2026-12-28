@@ -446,6 +446,8 @@ export const SettingValuesSchema = WaySchema.extend({
   agentsLook: z.boolean(),
   /** Agents may use the iOS simulators of this Mac. */
   agentsSimulator: z.boolean(),
+  /** Whether agents open pages beside the chat for the person: never, when they are asked to, or whenever it helps. */
+  agentsScreen: z.enum(['off', 'asked', 'free']),
   /** The folder new worktrees are made in, from the project's top if it is no whole path; nothing: that of CinderTrack. */
   treesIn: z.string().max(4096).refine((text) => !text.includes('\0'), 'no path'),
   /** What the branch of a new worktree is called; `{name}` stands for its own name, `{type}` for `feat` or `bugfix`. */
@@ -455,6 +457,13 @@ export type SettingValues = z.infer<typeof SettingValuesSchema>;
 export const SettingNameSchema = SettingValuesSchema.keyof();
 export type SettingName = z.infer<typeof SettingNameSchema>;
 
+/** What an agent may propose of the settings: how the app looks. Nothing of it holds before the person takes it, and nothing here lets an agent do more. */
+export const LookSchema = SettingValuesSchema.pick({
+  layout: true, colours: true, palette: true, shape: true, startScene: true, 'text-size': true, 'talk-size': true, 'talk-space': true, 'talk-width': true,
+  'font-app': true, 'font-talk': true, 'font-code': true, 'code-size': true, 'code-lines': true, 'code-wrap': true,
+}).partial().strict();
+export type Look = z.infer<typeof LookSchema>;
+
 /** As a core tells them. One on another computer may be older, and there agents could always open goals. */
 const ToldValuesSchema = SettingValuesSchema.extend({
   goals: SettingValuesSchema.shape.goals.default(true),
@@ -462,6 +471,7 @@ const ToldValuesSchema = SettingValuesSchema.extend({
   agentsBrowser: z.boolean().default(false),
   agentsLook: z.boolean().default(false),
   agentsSimulator: z.boolean().default(false),
+  agentsScreen: SettingValuesSchema.shape.agentsScreen.default('off'),
 });
 
 /** `GET /api/settings?project=`. */

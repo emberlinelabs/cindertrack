@@ -6,6 +6,8 @@ import { Told } from '../crew/told.tsx';
 import { useNames } from '../goals/names.ts';
 import { Reopen } from '../goals/reopen.tsx';
 import { SurfaceHere } from '../layouts/surface-place.tsx';
+import { Piece } from '../frame/pieces.tsx';
+import { OpenedPages } from './opened-pages.tsx';
 import { useChat } from '../live/use-store.ts';
 import { said, t } from '../words/words.ts';
 import { Acting, Run } from './act-row.tsx';
@@ -44,6 +46,10 @@ export const Row = memo(function Row({ entry, opened, onOpen, later }: { entry: 
       return <Helpers entry={entry} onOpen={() => onOpen(entry.id, entry.id, !entry.isOpen)} />;
     case 'goal':
       return <GoalLineHere title={entry.title} />;
+    case 'look':
+      return <Piece is="LookProposal" look={entry.look} />;
+    case 'page':
+      return <OpenedPages acts={[entry.item]} />;
     case 'surface': {
       // It was open while it was written, and stays so until its turn is over.
       const isOpen = isOpened(opened, entry.id, entry.turn.isLive);

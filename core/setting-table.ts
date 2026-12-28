@@ -106,6 +106,7 @@ export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
   agentsBrowser: { first: false, perProject: true, row: 'moreTools', part: 'browser' },
   agentsLook: { first: false, perProject: true, row: 'moreTools', part: 'looks' },
   agentsSimulator: { first: false, perProject: true, row: 'moreTools', part: 'simulator' },
+  agentsScreen: { first: 'asked', perProject: true, row: 'agents-screen' },
   treesIn: { first: '', perProject: true, row: 'trees-in' },
   branchNames: { first: usualBranch, perProject: true, row: 'branch-names' },
 };
