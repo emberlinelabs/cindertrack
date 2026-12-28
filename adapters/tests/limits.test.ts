@@ -101,7 +101,7 @@ test('OpenCode Go: asked with the key, never sent on to another address, and no 
   const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/usage`;
   const read = () => readOpenCodeGo({ HOME: folder }, address);
   assert.deepEqual(await read(), { limits: [{ id: '5h', share: 0.3, resetsAt: at, blocked: false }, { id: '7d', share: 1, resetsAt: at, blocked: true }], plan: 'OpenCode Go' });
-  assert.equal(heard[0]!.headers.authorization, 'Bearer the-secret-key');
+  assert.deepEqual([heard[0]!.headers.authorization, heard[0]!.headers['user-agent']], ['Bearer the-secret-key', 'CinderTrack']);
 
   answer = { status: 302, headers: { location: `${address}/other` }, body: '' };
   await assert.rejects(read(), (error: Error) => !error.message.includes('the-secret-key') && /could not be reached/.test(error.message));

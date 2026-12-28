@@ -41,7 +41,7 @@ export async function readAntigravity(environment: NodeJS.ProcessEnv): Promise<P
 
 // ---- OpenCode Go
 
-export const openCodeAddress = 'https://opencode.ai/zen/go/v1/usage';
+export const openCodeAddress = 'https://opencode.ai/inference/go/v1/usage';
 const WindowSchema = z.object({ percent: z.number(), resetsAt: z.union([z.string(), z.number()]).nullish() }).nullish();
 const GoSchema = z.object({ usage: z.object({ rolling: WindowSchema, weekly: WindowSchema, monthly: WindowSchema }) });
 const KeySchema = z.object({ key: z.string().min(1) });
@@ -79,7 +79,7 @@ function asJson(text: string): unknown {
 export async function readOpenCodeGo(environment: NodeJS.ProcessEnv, address = openCodeAddress): Promise<PlanSaid> {
   const key = keyOfGo(environment);
   if (key === null) return { limits: [] };
-  const answer = await fetch(address, { headers: { authorization: `Bearer ${key}` }, redirect: 'error', signal: AbortSignal.timeout(longest) })
+  const answer = await fetch(address, { headers: { authorization: `Bearer ${key}`, 'user-agent': 'CinderTrack' }, redirect: 'error', signal: AbortSignal.timeout(longest) })
     // What failed may name the request, so none of it goes on.
     .catch((error: Error) => { throw new Error(error.name === 'TimeoutError' ? 'No answer in time' : 'opencode.ai could not be reached'); });
   if (!answer.ok) throw new Error(`opencode.ai answered with ${answer.status}`);
