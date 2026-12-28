@@ -16,6 +16,7 @@ export const antigravity: Profile = {
   abilities: {
     steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
     permissions: ['ask', 'edits', 'auto', 'free', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours',
+    ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },
   signIn: 'agy login',
   signedIn: { words: ['login', '--status'], read: (code) => (code === 0 ? true : code === 1 ? false : null) },
@@ -26,6 +27,7 @@ export const antigravity: Profile = {
   modes: { ask: 'default', edits: 'accept-edits', auto: 'auto', free: 'default', plan: 'plan' },
   ownData: ({ home, environment }) => ({ write: [path.join(home, '.gemini')], closed: [path.join(home, '.gemini/config'), path.join(home, '.gemini/settings.json'), ...personsFiles(antigravityPlaces.person({ home, environment, project: null }))] }),
   steer: 'prompt',
+  openShared: async (...given) => (await import('../antigravity/terminal.ts')).openInTerminal(...given),
   // Its tools for a server are loaded on demand only, unless they are asked for here.
   sessionMeta: (servers) => ({ antigravity: { eagerMcpServers: servers } }),
   hands: false,

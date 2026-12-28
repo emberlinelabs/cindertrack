@@ -51,6 +51,8 @@ export interface Chat {
   note(text: string): void;
   /** A question was put or is over. */
   changed(): void;
+  /** The person would have to be asked about this call: resolves once the agent does ask, with false when it never did. Left out: it asks already. */
+  asks?(callId: string): Promise<boolean>;
 }
 
 interface Open { callId?: string; /** The name of the request itself, where it is another. */ card?: string; elicitation?: string; finish(answer: Answer | null): void }
@@ -139,6 +141,7 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
         grant();
         return question.reply({ kind: 'choice', choiceId: question.yes });
       }
+      if (chat.asks && !(await chat.asks(callId))) return question.reply(null);
       return put({
         ask: question.ask,
         reply(answer) {

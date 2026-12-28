@@ -53,12 +53,12 @@ interface Turn {
 interface Waiting { message: Outgoing; /** The person's words with a refusal: they stand with the answer already. */ isNote?: boolean }
 
 /** The last words of the agent itself, and the file it writes its plan into. */
-function planAfter(plan: NonNullable<Turn['plan']>, event: AgentEvent, { planFile }: Profile): NonNullable<Turn['plan']> {
+export function planAfter(plan: NonNullable<Turn['plan']>, event: AgentEvent, { planFile }: Profile): NonNullable<Turn['plan']> {
   if (event.type === 'words' && event.who === 'agent' && !event.parent) return { ...plan, itemId: event.itemId, text: (event.itemId === plan.itemId ? plan.text : '') + (event.add ?? '') };
   const file = planFile && event.type === 'act' && event.act.kind === 'change' ? event.act.files.findLast(({ path: at }) => planFile.test(at)) : undefined;
   return file ? { ...plan, file: file.path } : plan;
 }
-function wordsOf({ text, file }: NonNullable<Turn['plan']>): string {
+export function wordsOf({ text, file }: NonNullable<Turn['plan']>): string {
   if (file && (statSync(file, { throwIfNoEntry: false })?.size ?? Infinity) < 1_000_000) return readFileSync(file, 'utf8').trim() || text.trim();
   return text.trim();
 }

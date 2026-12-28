@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 
+import { tooOld } from '../../beside.ts';
 import { endWithAllBelow, processesBelow, signal } from '../../processes.ts';
 import { whyOf } from '../../why.ts';
 import { fieldsOf, trouble, type Fields } from '../profile.ts';
@@ -100,7 +101,7 @@ export async function startServer(
     });
     const said = await within(limits.initialize, label, Promise.race([first, isLost]));
     // Version 1 has neither these words nor this interface.
-    if (!said.startsWith('{')) throw trouble('too-old', `This ${label} is too old to share its terminal with a chat. Update it.`);
+    if (!said.startsWith('{')) throw tooOld(label);
     url = String(fieldsOf(JSON.parse(said)).url);
     const { body } = await Promise.race([ask('GET', '/api/event', undefined, deaf.signal), isLost]);
     // shortcut: what is told while nobody hears is not told again, so a stream that breaks ends the server; take it up from its log once that is no experiment any more.

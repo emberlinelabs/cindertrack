@@ -88,6 +88,12 @@ export async function settle(settings: Settings, options: AgentOptions, first: S
   return now;
 }
 
+/** A model that its agent names together with its effort. */
+export function pairOf(name: string): { id: string; effort?: string } {
+  const [, id = name, effort] = /^(.+?)-(extra-low|none|minimal|low|medium|high|xhigh|max)$/.exec(name) ?? [];
+  return { id, ...(effort && { effort }) };
+}
+
 /**
  * The models that a program prints, one a line: an id, and behind a tab its name. A line for each effort of a model is one model with these
  * efforts, for in a session the two are set apart.
@@ -97,7 +103,7 @@ export function modelsIn(said: string): ModelChoice[] {
   for (const line of said.split('\n')) {
     const [, printed, name = printed] = /^([\w./:-]+)(?:\t(.*\S))?\s*$/.exec(line) ?? [];
     if (!printed) continue;
-    const [, id = printed, effort] = /^(.+?)-(extra-low|none|minimal|low|medium|high|xhigh|max)$/.exec(printed) ?? [];
+    const { id, effort } = pairOf(printed);
     // The name says it too, as in "Flash (Extra high)".
     const label = effort ? name!.replace(new RegExp(`[\\s(-]*${{ xhigh: '(?:x|extra)[ -]?high', 'extra-low': 'extra[ -]?low' }[effort] ?? effort}\\)?$`, 'i'), '') : name!;
     const model = models.get(id) ?? { id, label, efforts: [], defaultEffort: null, fast: false, context: null, rank: 0 };

@@ -7,6 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { AgentOptions, Outgoing, Permission, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
+import { atWork, didNotStop, endedEarly, tooOld, wouldClose } from '../beside.ts';
 import { bringsOf, leftOut, mayLoad, rowIds } from '../brings.ts';
 import type { Beside, LiveAgent } from '../contract.ts';
 import { pictureOf } from '../pictures.ts';
@@ -51,7 +52,7 @@ function wordsFor({ text, files }: Outgoing): string {
   const others = files.filter((file) => !pictures.includes(file));
   const words = [text, others.map(({ path }) => path).join('\n'), pictures.map(({ path }) => `@"${path}"`).join(' ')].filter(Boolean).join('\n\n');
   if (!words) throw trouble('empty', 'There is nothing in this message');
-  if (closing.has(words.trim())) throw trouble('not-taken', 'This word would close Claude in its terminal. Close the terminal instead.');
+  if (closing.has(words.trim())) throw wouldClose('Claude');
   return words;
 }
 
@@ -329,8 +330,8 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
     const status = () => standing?.status;
     for (const until = Date.now() + readyWithin; status() === undefined || isAsking(); await pause(20)) {
       if (failed) throw failed;
-      if (isOver) throw trouble('agent-gone', 'Claude ended in its terminal before it was ready.');
-      if (Date.now() > until && (standing ? status() === undefined : !fs.existsSync(sessions))) throw trouble('too-old', 'This Claude is too old to share its terminal with a chat. Update it.');
+      if (isOver) throw endedEarly('Claude');
+      if (Date.now() > until && (standing ? status() === undefined : !fs.existsSync(sessions))) throw tooOld('Claude');
       if (Date.now() > until) return say('info', 'The agent asks something that only its own program can show. Answer it in the terminal.');
     }
   }
@@ -392,7 +393,7 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
       if (standing?.status !== 'idle') await beside.press('\x1b');
       for (const until = Date.now() + 600; course.turn && Date.now() < until; ) await pause(20);
     }
-    if (course.turn) return say('warning', 'Claude did not stop in its terminal. Stop it there, or close the terminal.');
+    if (course.turn) return say('warning', didNotStop('Claude'));
     course.forget();
   }
   async function takeBack(messageId: string): Promise<boolean> {
@@ -410,8 +411,7 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
 
   async function change(wanted: Partial<AgentOptions>): Promise<void> {
     if (wanted.effort) effortOf(wanted.effort);
-    // The core begins the program anew before the next message, with these.
-    if (course.turn || course.isBehind || waiting.size > 0 || course.waits().length > 0 || hasLeft) throw trouble('later', 'Claude is at work in its terminal');
+    if (course.turn || course.isBehind || waiting.size > 0 || course.waits().length > 0 || hasLeft) throw atWork('Claude');
     isChanging = true;
     try {
       const draft = await box.read();
