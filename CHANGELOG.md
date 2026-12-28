@@ -19,6 +19,7 @@ What a person can do with each release. The newest stands first.
 - A project that you take off the list while its settings are open elsewhere stays the one that page is about. A press there is refused and no longer meant for all projects.
 - Tell the agent in the chat that you are content, and it ends its goal by itself, once all it changed is merged. What is still out it names, and the goal stays open.
 - Something is missing after all? Press **Reopen goal** where the chat says that the goal ended, write what, and the same goal goes on.
+- Choose who commits when you land a goal: CinderTrack as one commit, or the agent in its own words, before CinderTrack merges and pushes. The arrow at the button changes it for the project, and the sentence over the button always says which it is.
 
 ## 0.1.1 (2026-12-28)
 

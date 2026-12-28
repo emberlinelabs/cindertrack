@@ -99,6 +99,46 @@ fn menu_text(app: &App) -> String {
 }
 
 #[test]
+fn who_commits_is_said_over_the_button_of_a_goal_and_goes_with_the_press() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let with = |more: Json, landing: Json| {
+        let mut app = goal_open(json!([{ "kind": "tests", "ok": true, "value": null }]), some_chats());
+        app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), label: "Claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()) });
+        app.keep_answer("/api/settings?project=p", Settings { values: json!({ "landing": landing }), ..Settings::default() });
+        let mut whole = serde_json::to_value(&**app.goals["g"].as_ref().unwrap()).unwrap();
+        whole["lands"]["commits"] = json!({ "files": 3, "by": "app", "agent": true, "then": "Merges it into main." });
+        app.goals.insert("g".into(), Ok(Rc::new(serde_json::from_value(whole).unwrap())));
+        let mut line = ready_goal(json!([{ "kind": "tests", "ok": true, "value": null }]));
+        more.as_object().unwrap().iter().for_each(|(name, value)| line[name] = value.clone());
+        hear(&mut app, json!({ "type": "lists", "whole": false, "projects": [], "chats": [], "goals": [line], "gone": [] }));
+        app
+    };
+    let click = |app: &mut App, words: &str| {
+        let screen = drawn(app, 100, 40);
+        let y = screen.iter().position(|line| line.contains(words)).unwrap_or_else(|| panic!("{words} is not on\n{}", screen.join("\n")));
+        let x = screen[y].split(words).next().unwrap().chars().count() + 1;
+        [Hand::Press, Hand::Release].into_iter().for_each(|hand| app.input(Input::Mouse { hand, x: x as _, y: y as _ }));
+    };
+    let mut app = with(json!({}), json!({ "how": "merge" }));
+    let screen = drawn(&mut app, 100, 40).join("\n");
+    assert!(screen.contains("CinderTrack commits 3 files as one commit. Merges it into main."), "{screen}");
+    click(&mut app, "Who commits");
+    assert_eq!(labels(&app), ["CinderTrack commits", "Claude commits"]);
+    assert!(told(&app, "goal-land").is_empty(), "a choice lands nothing");
+
+    let mut app = with(json!({}), json!({ "how": "merge", "commits": "agent" }));
+    let screen = drawn(&mut app, 100, 40).join("\n");
+    assert!(screen.contains("Claude commits 3 files in its own words. Then CinderTrack takes over."), "{screen}");
+    click(&mut app, "Commit on");
+    assert_eq!(told(&app, "goal-land")[0]["commits"], "agent");
+
+    let mut app = with(json!({ "commitsFirst": true }), json!({ "how": "merge", "commits": "agent" }));
+    assert!(drawn(&mut app, 100, 40).join("\n").contains("Claude commits first"));
+    click(&mut app, "Not yet");
+    assert_eq!(told(&app, "goal-not-yet").len(), 1);
+}
+
+#[test]
 fn a_goal_that_is_done_is_reopened_with_what_is_still_missing() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let done = |more: Json, others: Vec<Json>| {

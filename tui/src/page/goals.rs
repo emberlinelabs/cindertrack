@@ -1,6 +1,6 @@
 //! Goals: what was wished for, what proves it, what nobody looked at, and the way home. By the rules of `web/goals/facts.ts`.
 
-use super::{App, list::{doing, is_asleep, is_at_work, mark, name_of, warmth}, menu::Menu, on, panel::{Page, Sheet}, talk};
+use super::{App, list::{doing, is_asleep, is_at_work, mark, name_of, warmth}, menu::{Menu, item}, on, panel::{Page, Sheet}, talk};
 use crate::{
     clean, door,
     look::{BOLD, FAINT, FIRE, INK, MINUS, PLUS, Paint, SOFT, STRONG, Style},
@@ -529,6 +529,11 @@ impl App {
     fn land_rows(&mut self, id: &str, now: &GoalLine, goal: &Goal, sheet: &mut Sheet, measure: usize) {
         let does = |action: serde_json::Value| on(move |app: &mut App| _ = app.act(action.clone()));
         let is_being_read = self.store.chats.values().filter_map(|chat| chat.helper.as_ref()).any(|helper| helper.goal_id.as_deref() == Some(id) && helper.role.is_some() && helper.state != HelperState::Ended);
+        let agent = self.model_of(&GoalTurn { adapter: now.adapter.clone(), ..GoalTurn::default() });
+        let can_choose = now.state == GoalState::Ready && goal.lands.as_ref().and_then(|lands| lands.commits.as_ref()).is_some_and(|its| its.agent);
+        let settings = if can_choose { self.read::<Settings>(&format!("/api/settings?project={}", door::quoted(&now.project_id))).ok().flatten() } else { None };
+        // The setting left out is the app.
+        let committer = settings.as_ref().map(|its| its.values["landing"]["commits"].as_str().unwrap_or("app").to_string());
         let foot = &mut sheet.foot;
         match now.state {
             GoalState::Landing => foot.push(Row::new(vec![span("╼ ", Style::new(Paint::Tip)), span(says(now).0, INK)])),
@@ -544,12 +549,27 @@ impl App {
                 if is_bare {
                     foot.push(Row::new(vec![span("◌ ", FAINT), span(t!("goal.nothingChecked"), INK)]).indent(2));
                 }
-                if let Some(lands) = &goal.lands {
+                if now.commits_first {
+                    // Pressed already: what is left to say is no.
+                    foot.push(Row::one(t!("goal.waits.commit", agent = agent), INK).indent(2));
+                    foot.push(Row::one(t!("goal.notYet"), INK).indent(2).press(does(json!({ "type": "goal-not-yet", "goalId": id }))));
+                } else if let Some(lands) = &goal.lands {
                     let also = self.also.get(id).cloned().unwrap_or_default();
                     let staying = goal.apart.iter().filter(|file| !file.committed && !also.contains_key(&file.path)).count();
                     // Then there is nothing to commit, and a press only ends the goal.
                     let nothing = lands.nothing.as_ref().filter(|_| also.is_empty());
-                    let does_so = clean::whole(nothing.unwrap_or(&lands.text));
+                    let commits = lands.commits.as_ref().filter(|_| nothing.is_none());
+                    let by = commits.map(|its| committer.clone().filter(|_| its.agent).unwrap_or(its.by.clone()));
+                    let does_so = match (commits, by.as_deref()) {
+                        (Some(its), Some(by)) => {
+                            let files = its.files as usize + goal.apart.iter().filter(|file| !file.committed && also.contains_key(&file.path)).count();
+                            let then = clean::whole(&its.then);
+                            let is_agent = by == "agent";
+                            let does = if is_agent { t!("goal.agentWill", agent = agent.clone(), count = files) } else { t!("goal.appWill", count = files) };
+                            if then.is_empty() { does } else if is_agent { format!("{does} {}", t!("goal.thenApp", then = then)) } else { format!("{does} {then}") }
+                        }
+                        _ => clean::whole(nothing.unwrap_or(&lands.text)),
+                    };
                     let text = if staying > 0 { format!("{does_so} {}", t!("goal.apart.stay", count = staying)) } else { does_so };
                     foot.extend(lines(&text, SOFT, measure).into_iter().map(|row| row.indent(2)));
                     foot.push(Row::default());
@@ -559,12 +579,33 @@ impl App {
                     let is_there = branch == into;
                     let name = match lands.key.split('.').nth(1) { Some("commit") => "commit", Some("merge") => if is_there { "commit" } else { "merge" }, Some("merge-push") => if is_there { "commitPush" } else { "mergePush" }, Some("pull-request") => "pullRequest", _ => "any" };
                     let also: Vec<_> = also.iter().map(|(path, mark)| json!({ "path": path, "mark": mark })).collect();
-                    let action = json!({ "type": "goal-land", "goalId": id, "seen": lands.seen, "also": also, "bring": self.brings.contains(id) });
+                    let mut action = json!({ "type": "goal-land", "goalId": id, "seen": lands.seen, "also": also, "bring": self.brings.contains(id) });
+                    if let Some(by) = &by {
+                        action["commits"] = json!(by);
+                    }
                     if asks_first {
                         foot.push(main(t!("goal.askReview")).press(review.clone()));
                     }
                     let label = if nothing.is_some() { t!("goal.end") } else { t!(&format!("goal.land.{name}"), branch = branch, into = into) };
                     foot.push(if nothing.is_some() || is_bare { Row::one(label, INK).indent(2) } else { main(label) }.press(does(action)));
+                    if commits.is_some_and(|its| its.agent) {
+                        let is_agent = by.as_deref() == Some("agent");
+                        let its_agent = t!("goal.agentCommits", agent = agent);
+                        let says = if is_agent { its_agent.clone() } else { t!("goal.appCommits") };
+                        let (project, landing) = (now.project_id.clone(), settings.as_ref().map(|its| its.values["landing"].clone()).unwrap_or_default());
+                        foot.push(Row::new(vec![span(format!("{}  ", t!("goal.committer")), SOFT), span(says, INK)]).indent(2).press(on(move |app| {
+                            let one = |who: &'static str, label: String, about: String| {
+                                let (project, mut landing) = (project.clone(), landing.clone());
+                                let is_known = landing.is_object();
+                                landing["commits"] = json!(who);
+                                let body = json!({ "project": project, "set": { "landing": landing } });
+                                // Before the project's settings are there nobody can say what else would change with it.
+                                item(label, move |app| if is_known { app.set_setting(body.clone()) }).note(about).on((who == "agent") == is_agent)
+                            };
+                            let items = vec![one("app", t!("goal.appCommits"), t!("goal.appCommitsAbout")), one("agent", its_agent.clone(), t!("goal.agentCommitsAbout"))];
+                            app.open_menu(Menu::new(t!("goal.committer"), items));
+                        })));
+                    }
                 }
                 let (goal_id, round) = (id.to_string(), now.round);
                 foot.push(Row::one(t!("goal.requestChanges"), INK).indent(2).press(on(move |app| {

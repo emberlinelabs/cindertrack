@@ -104,7 +104,7 @@ shape! {
     Known { kind: ProofKind, ok: bool, value: Option<String> }
     GoalLine {
         id: Id, project_id: Id, lead_chat_id: Id, title: String, state: GoalState, round: u32, question: Option<GoalQuestion>, known: Vec<Known>, adapter: String, model: Option<String>, doing: Option<Doing>, used: Option<f64>, step: Option<String>,
-        by_key: Option<String>, changed_at: f64, started_at: f64, back: Option<String>,
+        by_key: Option<String>, changed_at: f64, started_at: f64, back: Option<String>, commits_first: bool,
     }
     Proof {
         id: Id, round: u32, kind: ProofKind, text: String, ok: bool, old: bool, command: Option<String>, value: Option<String>, target: Option<String>, found: Option<u32>, fixed: Option<u32>, chat_id: Option<Id>, at: f64,
@@ -112,7 +112,9 @@ shape! {
     ChangedLine { path: String, added: f64, removed: f64 }
     Apart { path: String, added: f64, removed: f64, mark: String, by: Vec<Id>, before: bool, committed: bool, late: bool }
     GoalTurn { chat_id: Id, round: u32, role: Role, adapter: String, model: Option<String>, took: f64, used: Option<f64> }
-    Lands { key: String, text: String, seen: String, values: Any, nothing: Option<String> }
+    Lands { key: String, text: String, seen: String, values: Any, nothing: Option<String>, commits: Option<LandCommits> }
+    /// So many files are not committed yet. `agent`: its agent can be asked to do it; `then`: what comes after.
+    LandCommits { files: u32, by: String, agent: bool, then: String }
     Again { path: String, bytes: Option<f64> }
     Ignored { files: Vec<String>, more: u32, again: Vec<Again> }
     GoalStuck { text: String }
