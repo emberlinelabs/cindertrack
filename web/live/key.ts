@@ -7,13 +7,14 @@ import { hmac } from './hmac.ts';
 const storedAs = 'cindertrack.key';
 /** For the service worker, which sees no `localStorage`. */
 const forWorker = ['cindertrack', '/key'] as const;
-const DoorSchema = z.object({ door: z.string(), now: z.number(), key: z.string().optional(), program: z.string().optional() });
+const DoorSchema = z.object({ door: z.string(), now: z.number(), key: z.string().optional(), program: z.string().optional(), isOverheard: z.boolean().optional() });
 
 /** Where nothing can be stored, it lives as long as the page. */
 let held: string | null = null;
 let door = '';
 let ahead = 0;
 let program = 'npx cindertrack';
+let isHeard = false;
 let asking: Promise<void> | null = null;
 /** The same address again as long as its ticket is good: another one would load the picture anew. */
 const tickets = new Map<string, { key: string; day: number; address: string }>();
@@ -67,6 +68,7 @@ export function meet(): Promise<void> {
       door = said.door;
       ahead = said.now - Date.now();
       program = said.program ?? program;
+      isHeard = said.isOverheard ?? false;
       if (said.key) keepKey(said.key);
     })
     .finally(() => (asking = null));
@@ -76,10 +78,26 @@ export function meet(): Promise<void> {
 /** How the command is called on the computer of this core. */
 export const programThere = (): string => program;
 
-/** That this page has the key, for the core that runs now and no other. Empty: it has none. */
+/** Over the same Wi-Fi, as the core sees it: no secret goes that way. A proxy of the person's own is none of that, also by plain HTTP. */
+export const isOverWifi = (): boolean => isHeard;
+
+/** Whoever listens on the way can read along: plain HTTP, and not from this computer itself. */
+const isPlain = (): boolean => location.protocol === 'http:' && !/^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+/** That this page has the key, for the core that runs now and no other. Empty: it has none. On a plain way it goes out with a request never as it is, see `shownFor`. */
 export function proof(): string {
   const key = stored();
-  return key ? hmac(key, `door ${door}`) : '';
+  // There the clocks belong to it: a page that has slept over a change of one asks anew.
+  return key ? hmac(key, `door ${door}`) + (isPlain() ? ` ${Math.round(ahead / 60_000)}` : '') : '';
+}
+
+/** What a request shows: `used`, or where others listen a proof for this one request, that is worth nothing a second time (`core/auth/gate.ts`). */
+function shownFor(used: string, method: string, where: string): string {
+  const key = stored();
+  if (!used || !key || !isPlain()) return used;
+  const { pathname, search } = new URL(where, location.origin);
+  const [at, word] = [Date.now() + ahead, Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')];
+  return `${at}.${word}.${hmac(key, `once ${door} ${at} ${word} ${method} ${pathname}${search}`)}`;
 }
 
 /** Refused with this proof: was it only one for a core that is gone? Rejects when nobody answers. */
@@ -90,7 +108,7 @@ export async function isStale(used: string): Promise<boolean> {
 
 /** `fetch` for everything the core answers under `/api`. Rejects with `Refused` when nobody answers. */
 export async function toCore(where: string, init: RequestInit = {}): Promise<Response> {
-  const send = (mine: string) => fetch(where, mine ? { ...init, headers: { ...(init.headers as Record<string, string>), 'x-cindertrack-proof': mine } } : init).catch((error) => {
+  const send = (mine: string) => fetch(where, mine ? { ...init, headers: { ...(init.headers as Record<string, string>), 'x-cindertrack-proof': shownFor(mine, (init.method ?? 'GET').toUpperCase(), where) } } : init).catch((error) => {
     throw init.signal?.aborted ? error : new Refused(noLine);
   });
   // Only while it is being asked anyway.
@@ -112,14 +130,14 @@ export function sendToCore(where: string, body: Blob, begun: (request: XMLHttpRe
       resolve(goesAgain ? sendToCore(where, body, begun, false) : request);
     });
     request.open('POST', where);
-    if (used) request.setRequestHeader('x-cindertrack-proof', used);
+    if (used) request.setRequestHeader('x-cindertrack-proof', shownFor(used, 'POST', where));
     request.send(body);
   });
 }
 
 /** A line to the core: an address that begins with "/". */
 export const lineToCore = (where: string, used = proof()): WebSocket =>
-  new WebSocket(location.origin.replace(/^http/, 'ws') + where, used ? ['cindertrack', used] : []);
+  new WebSocket(location.origin.replace(/^http/, 'ws') + where, used ? ['cindertrack', shownFor(used, 'GET', where)] : []);
 
 /** An address under `/api` for what the browser fetches by itself: a picture, a download, a frame. It opens this one thing, until tomorrow. */
 export function forBrowser(where: string): string {

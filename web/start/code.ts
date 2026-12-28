@@ -1,8 +1,18 @@
+import { isOverWifi } from '../live/key.ts';
+
 /** The code out of what was typed or pasted: also a whole link, small letters, spaces and dashes. */
 export function codeIn(text: string): string {
   const [, behind = text] = /#in=([^&\s]+)/.exec(text) ?? [];
   return behind.toUpperCase().replaceAll(/[^A-Z0-9]/g, '').slice(0, 8);
 }
+/** What a picture for the same Wi-Fi holds beside its code, by that code: with it the page shows that it was scanned here, and nobody on the way gets to know it. */
+const scanned = new Map<string, string>();
+export function noteScanned(text: string): void {
+  const [, shared] = /[#&]with=([\w-]{43})(?![\w-])/.exec(text) ?? [];
+  if (shared) scanned.set(codeIn(text), shared);
+}
+export const scannedWith = (code: string): string | undefined => scanned.get(code);
+
 /** In two groups, as it stands on the other screen. */
 export const written = (code: string): string => code.replace(/^(.{4})(?=.)/, '$1 ');
 
@@ -10,6 +20,7 @@ export const written = (code: string): string => code.replace(/^(.{4})(?=.)/, '$
 export function takeCode(): string | null {
   if (!location.hash.startsWith('#in=')) return null;
   const code = codeIn(location.hash);
+  noteScanned(location.hash);
   history.replaceState(history.state, '', location.pathname + location.search);
   return code || null;
 }
@@ -30,8 +41,8 @@ export function takeLeftCode(): string | null {
 /** An iPad calls itself a Mac; only its touch screen tells them apart. */
 const isAppleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const isInstalled = (): boolean => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-/** Here the code is better kept for the app on the Home Screen: only that one can ring. */
-export const shouldInstallFirst = (): boolean => isAppleTouch() && !isInstalled();
+/** Here the code is better kept for the app on the Home Screen: only that one can ring. Over Wi-Fi none can. */
+export const shouldInstallFirst = (): boolean => isAppleTouch() && !isInstalled() && !isOverWifi();
 
 /** A command helps only whoever sits at the computer. */
 export const isThisComputer = (): boolean => /^(localhost|127\.0\.0\.1)$/.test(location.hostname);

@@ -8,7 +8,7 @@ import { gzip } from 'node:zlib';
 import { z } from 'zod';
 import type { Keys } from './api/keys.ts';
 import type { Devices } from './auth/devices.ts';
-import type { Gate, Visitor } from './auth/gate.ts';
+import { notOverheard, type Gate, type Visitor } from './auth/gate.ts';
 import type { Device } from './live/ports.ts';
 import { piecesOf } from './pieces.ts';
 import { Refusal } from './refusal.ts';
@@ -46,6 +46,8 @@ interface Way {
   takes?: number | 'stream';
   /** A browser fetches it by itself, for a picture or a download: then a ticket in the address opens it (`auth/gate.ts`). */
   ticket?: true;
+  /** What goes in or out here is a way in or worth money to whoever reads it: not taken where others listen. */
+  secret?: true;
 }
 /** `computer`: also someone who can read the owner's files, who has no device. `key`: programs outside; all of these and nothing else lies under `/api/v1/`. */
 export type Route =
@@ -115,6 +117,7 @@ export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pic
     // Before "there is no such thing": a stranger learns nothing about what there is.
     if (!maySee) throw new Refusal(401, 'signed-out', 'This device is not signed in.');
     if (!found) throw new Refusal(404, 'not-found', 'There is nothing at this address.');
+    if (found.route.secret && visitor.isOverheard) throw notOverheard();
     const outlive = device ? hold(device.id, response) : () => {};
     const { takes = mostBody } = found.route;
     const body = takes === 'stream' ? undefined : await readBody(request, takes);

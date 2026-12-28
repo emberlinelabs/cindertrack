@@ -10,7 +10,7 @@ import { faultsIn } from '../../protocol/fault.ts';
 import { newId } from '../../protocol/ids.ts';
 import { InviteWishSchema, PersonWishSchema, type Invite, type People, type Person } from '../../protocol/people.ts';
 import type { ProjectLine, Topic } from '../../protocol/wire.ts';
-import { bearerOf, cookieOf } from '../auth/gate.ts';
+import { bearerOf, cookieOf, notOverheard } from '../auth/gate.ts';
 import { createPairing, nameOf } from '../auth/pairing.ts';
 import { check, type Answered, type Asked, type Route } from '../http.ts';
 import { systemClock } from '../chats/clock.ts';
@@ -174,7 +174,8 @@ export function createPeople({ home, news, projects, system = process.platform, 
     return person;
   }
 
-  function invite(what: Parameters<typeof make>[0] | string, { address }: Asked): Invite {
+  function invite(what: Parameters<typeof make>[0] | string, { address, isOverheard }: Asked): Invite {
+    if (isOverheard) throw notOverheard();
     if (!can) throw new Refusal(501, 'cannot', 'On this system the sign-ins of several people cannot be kept apart, so nobody can be invited.');
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     const { code, until } = invites.make(null, what);

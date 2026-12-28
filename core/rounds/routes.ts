@@ -70,13 +70,14 @@ export function roundRoutes(rounds: Rounds): Route[] {
         return { body: { schedule: rounds.lines().find(({ id }) => id === params.id) ?? null } };
       },
     },
-    { method: 'GET', path: `${one}/key`, for: 'device', run: ({ params }) => ({ body: rounds.keyOf(params.id!) }) },
-    { method: 'POST', path: `${one}/key`, for: 'device', run: ({ params }) => ({ body: rounds.newKeyOf(params.id!) }) },
+    { method: 'GET', path: `${one}/key`, for: 'device', secret: true, run: ({ params }) => ({ body: rounds.keyOf(params.id!) }) },
+    { method: 'POST', path: `${one}/key`, for: 'device', secret: true, run: ({ params }) => ({ body: rounds.newKeyOf(params.id!) }) },
     {
       method: 'POST',
       path: `${one}/call`,
       // Its signature says whether it may.
       for: 'anyone',
+      secret: true,
       takes: 'stream',
       async run({ params, headers, sent, isPage }) {
         if (isPage || isFar(headers)) throw new Refusal(403, 'from-far', 'Calls are taken from programs on this computer and in your own network only.');

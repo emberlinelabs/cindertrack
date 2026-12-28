@@ -53,7 +53,7 @@ Agent 不能只說一句做完了。它要提出一個指令，例如你的測�
 
 ### 有手機就夠了
 
-查看進度、回答問題、挑選圖片、允許指令、併入任務。手機透過 [Tailscale](https://tailscale.com)，也就是你自己的私人網路連到電腦，中間沒有我們的伺服器。
+查看進度、回答問題、挑選圖片、允許指令、併入任務。手機透過 [Tailscale](https://tailscale.com)，也就是你自己的私人網路連到電腦，中間沒有我們的伺服器。什麼都不想裝？在家裡連同一個 Wi-Fi 也可以。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

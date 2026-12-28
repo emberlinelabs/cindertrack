@@ -12,6 +12,7 @@ export function creditRoutes(credits: CreditsDesk): Route[] {
       method: 'POST',
       path: '/api/credits/key',
       for: 'device',
+      secret: true,
       async run({ body }) {
         const { agent, key } = check(CreditKeySchema, body);
         return { body: await orRefusal(() => credits.putKey(agent, key)) };

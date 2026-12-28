@@ -8,7 +8,7 @@ CinderTrack starts programs on your computer and lets a browser steer them. Whoe
 
 | Who | How |
 |---|---|
-| Somebody else on your network | The app listens on `127.0.0.1` only. Other devices reach it through your Tailscale network, if you switch that on, or through a proxy you set up |
+| Somebody else on your network | The app listens on `127.0.0.1` only. Other devices reach it through your Tailscale network, if you switch that on, through a proxy you set up, or [over Wi-Fi](#the-way-in-over-wi-fi) in the networks you open it for |
 | Somebody in your Tailscale network | Sees the page that asks for a code, and gets no further without one |
 | A web page open in your browser | Requests that name a foreign address, or come from a page at one, are refused before anything else happens. Only a plain link may open the app. This also stops a foreign name that points at your computer |
 | A program with an API key | Reaches only `/api/v1/`, and there only the places the key names and the goals and chats it began |
@@ -24,6 +24,19 @@ There is no password. A code signs one device in, works once and ends after five
 - Every device of yours has full rights. People you invite have devices of their own, and what those reach is described below.
 
 The command line signs in differently: it reads a secret from `door.json` in the data folder. The secret changes with each start.
+
+## The way in over Wi-Fi
+
+It is off until you press **Open it in this Wi-Fi**, and then open only in that network, which is known by the card of its router. In any other one, and where the router cannot be told, it closes by itself within half a minute, with all its lines. It listens at the one address your computer has there, not at those of a VPN or of virtual machines.
+
+**This way is not encrypted.** Whoever is in the same Wi-Fi and listens can read what goes by: your chats, files, what you type into a terminal. That alone does not let them act:
+
+- The picture you scan holds a secret beside the code, which stays behind the `#` and is never sent. Both sides make the key of the sign-in from it. A code that is typed does not work there.
+- Each request is signed by itself and taken once. A cookie or a request that was overheard is worth nothing a second time, but for a picture or a file your phone has fetched: the same address can be fetched again for up to two days, a whole project too if you downloaded one.
+- Only your own pages come in. Programs, agents and people you invited are turned away, whatever they show.
+- What is a way in or worth money to whoever reads it is not done over Wi-Fi: codes and invitations, API keys, the keys of schedules and webhooks, a provider's key, and variables of the environment. The app says so, and you do it on your computer.
+
+**Somebody who does more than listen can get everything.** Who sends words of their own into the line, or puts themselves between phone and computer, as is possible in many home and office networks, can hand your phone a page of their own and then do all you can do, on this computer too. So open it only where you trust everybody who has the password. In a café or a hotel take Tailscale.
 
 ## People you invite
 

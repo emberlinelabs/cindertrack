@@ -6,10 +6,11 @@ import { Brand } from '../frame/brand.tsx';
 import { desktop } from '../frame/desktop.ts';
 import { ask } from '../live/ask.ts';
 import { here } from '../live/here.ts';
-import { keepKey, programThere } from '../live/key.ts';
+import { hmac } from '../live/hmac.ts';
+import { isOverWifi, keepKey, programThere } from '../live/key.ts';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
-import { codeIn, isInstalled, isThisComputer, leaveCode, shouldInstallFirst, takeCode, takeLeftCode, written } from './code.ts';
+import { codeIn, isInstalled, isThisComputer, leaveCode, noteScanned, scannedWith, shouldInstallFirst, takeCode, takeLeftCode, written } from './code.ts';
 import { Scan, useCanScan } from './scan.tsx';
 import './sign-in.css';
 
@@ -45,11 +46,14 @@ export function SignIn({ wasIn }: { wasIn: boolean }) {
   const enter = useCallback(async (code: string) => {
     // A code works once: the second answer would say "does not work" over a sign-in that did.
     if (going.current || !code) return;
+    const shared = scannedWith(code);
+    // Typed, it would go over the air for all to read, and the computer does not take it.
+    if (isOverWifi() && !shared) return void setTrouble(t('frame.scanThere'));
     going.current = true;
     setGoing(true);
     setTrouble(null);
     try {
-      const { key } = await ask(PairedSchema, '/api/pair', { method: 'POST', body: { code } });
+      const { key = shared && hmac(shared, 'key') } = await ask(PairedSchema, '/api/pair', { method: 'POST', body: { code, ...(shared && { proof: hmac(shared, `pair ${code}`) }) } });
       if (key) keepKey(key);
       here().connection.connect();
     } catch (error) {
@@ -88,7 +92,7 @@ export function SignIn({ wasIn }: { wasIn: boolean }) {
     <main className="sign-in">
       <Brand />
       <h1>{t('frame.signIn')}</h1>
-      <p>{t(wasIn ? 'frame.signedOutWhy' : 'frame.whereCode')}</p>
+      <p>{t(wasIn ? 'frame.signedOutWhy' : isOverWifi() ? 'frame.scanThere' : 'frame.whereCode')}</p>
       {/* On a first start nobody is signed in, so there are no settings to open. */}
       {isThisComputer() && <p>{t('frame.codeHere')} <code>{programThere()} pair</code></p>}
       {/* The button does not take the focus: on a phone the keyboard would go, and come again after a wrong code. */}
@@ -97,7 +101,7 @@ export function SignIn({ wasIn }: { wasIn: boolean }) {
         <input
           ref={field} id="code" value={text} dir="ltr" autoFocus autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
           aria-invalid={trouble !== null || undefined} aria-describedby={trouble ? 'code-trouble' : undefined}
-          onChange={(event) => { setText(written(codeIn(event.target.value))); setTrouble(null); }}
+          onChange={(event) => { noteScanned(event.target.value); setText(written(codeIn(event.target.value))); setTrouble(null); }}
         />
         {trouble && <p id="code-trouble" role="alert">{trouble}</p>}
         <Button kind="main" label={t('frame.enter')} busy={isGoing && t('frame.entering')} off={codeIn(text).length < 8} onPress={() => begin(codeIn(text))} />

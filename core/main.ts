@@ -211,7 +211,7 @@ async function openForOwner(): Promise<void> {
   holdOn({ data: home, address, recovered: core.recovered, after: Number(process.env.CINDERTRACK_TEST_HOLDS) || undefined, fail });
   // For the test that asks every one of them as somebody else: a new one is in it by itself.
   const { CINDERTRACK_TEST_ROUTES: routesFile } = process.env;
-  if (routesFile) writeFileSync(routesFile, JSON.stringify({ lines: door.lines, routes: door.routes.map(({ method, path, for: whom }) => ({ method, path, for: whom })) }));
+  if (routesFile) writeFileSync(routesFile, JSON.stringify({ lines: door.lines, routes: door.routes.map(({ method, path, for: whom, secret }) => ({ method, path, for: whom, secret })) }));
 
   const noteFile = path.join(home, 'door.json');
   writePrivate(noteFile, { address, secret: door.secret } satisfies DoorNote);

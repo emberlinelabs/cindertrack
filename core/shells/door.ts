@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ShellAskSchema, type Listening, type ShellTell } from '../../protocol/shells.ts';
 import type { Pipe } from '../../shells/socket.ts';
 import type { Devices } from '../auth/devices.ts';
-import type { Gate } from '../auth/gate.ts';
+import { isOverheard, type Gate } from '../auth/gate.ts';
 import type { Rooms } from '../files/rooms.ts';
 import { check, type Route } from '../http.ts';
 import type { Device, Ports } from '../live/ports.ts';
@@ -95,14 +95,14 @@ export function createShellLines(parts: { http: LinesIn; gate: Gate; devices: De
     try {
       gate.letNear(request);
       const device = gate.deviceOf(request);
-      door.handleUpgrade(request, socket, head, (opened) => meet(opened, device, way[1]));
+      door.handleUpgrade(request, socket, head, (opened) => meet(opened, device, way[1], isOverheard(request)));
     } catch (error) {
       if (!(error instanceof Refusal)) console.error('A line to a shell could not be opened:', error);
       turnAway(socket, error instanceof Refusal ? error.status : 500);
     }
   });
 
-  function meet(socket: WebSocket, known: Device | null, id: string | undefined): void {
+  function meet(socket: WebSocket, known: Device | null, id: string | undefined, isHeard: boolean): void {
     // An error is always followed by a close.
     socket.on('error', () => {});
     const tooLong = setTimeout(() => bye(socket, 4401, 'signed-out', 'This line was opened and nobody joined.'), joinWithin);
@@ -118,7 +118,7 @@ export function createShellLines(parts: { http: LinesIn; gate: Gate; devices: De
       socket.pause();
       try {
         // Asked again also when it was known: it may have been taken off since.
-        const device = word.token ? devices.byToken(word.token) : known && ports.devices.byTokenHash(known.tokenHash);
+        const device = word.token && !isHeard ? devices.byToken(word.token) : known && ports.devices.byTokenHash(known.tokenHash);
         if (!device) return bye(socket, 4401, 'signed-out', 'This device is not signed in.');
         open.set(socket, { device, answers: true });
         socket.on('close', () => open.delete(socket));

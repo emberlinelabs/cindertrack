@@ -10,9 +10,10 @@ import { agentFileRoutes } from './agent-files/routes.ts';
 import { apiRoutes } from './api.ts';
 import type { Keys as ProgramKeys } from './api/keys.ts';
 import { createDevices } from './auth/devices.ts';
-import { createGate } from './auth/gate.ts';
+import { createGate, isOverheard } from './auth/gate.ts';
 import { createPairing } from './auth/pairing.ts';
 import { createReach, type Run } from './auth/reach.ts';
+import { createWifi, type Network } from './auth/wifi.ts';
 import { groundsOfOwner, type Grounds } from './files/grounds.ts';
 import { createLooks } from './files/looks.ts';
 import { createRooms } from './files/rooms.ts';
@@ -75,6 +76,8 @@ export function createDoor(parts: {
   addresses?: string[];
   webFolder?: string;
   run?: Run;
+  /** For tests: the network this computer is in. */
+  networkNow?: () => Promise<Network | null>;
   post?: Post;
   more?: More;
   /** The other computers with a CinderTrack of their own. */
@@ -96,7 +99,7 @@ export function createDoor(parts: {
   /** The folders this core may open; left out, those of an owner. */
   grounds?: Grounds;
 }) {
-  const { http, ports, keys, shells, services, home, person, trust, askOnce, systemBin, openIn, mostUpload, agents, addresses = [], webFolder = path.join(root, 'web/dist'), run, post, more, machines, people, behind, grounds = groundsOfOwner(home) } = parts;
+  const { http, ports, keys, shells, services, home, person, trust, askOnce, systemBin, openIn, mostUpload, agents, addresses = [], webFolder = path.join(root, 'web/dist'), run, networkNow, post, more, machines, people, behind, grounds = groundsOfOwner(home) } = parts;
   const { port } = behind ?? (http.address() as AddressInfo);
   const secret = randomBytes(32).toString('base64url');
   // Browsers keep one jar for all ports of a computer: two cores would sign each other's pages out.
@@ -109,6 +112,7 @@ export function createDoor(parts: {
   // The way for phones is the owner's to open and close.
   const reach = behind ? { address: behind.phone } : createReach({ settings: ports.settings, port, run, moved: people?.phoneIs });
   people?.phoneIs(reach.address());
+  const wifi = behind ? undefined : createWifi({ settings: ports.settings, http, port, networkNow });
   const always = [...['127.0.0.1', 'localhost', '[::1]'].map((name) => `http://${name}:${port}`), ...addresses];
   const gate = createGate({
     devices,
@@ -116,6 +120,7 @@ export function createDoor(parts: {
       const phone = reach.address();
       return phone ? [...always, phone] : always;
     },
+    wifi: wifi?.address,
     secret,
     cookie,
   });
@@ -123,7 +128,7 @@ export function createDoor(parts: {
   const heard = createHeard();
   /** The lines of who belongs here. */
   const lines = new EventEmitter<{ upgrade: [IncomingMessage, Duplex, Buffer] }>();
-  http.on('upgrade', (request, socket, head) => void (people?.line(request, socket, head, cookie) || lines.emit('upgrade', request, socket, head)));
+  http.on('upgrade', (request, socket, head) => void ((!isOverheard(request) && people?.line(request, socket, head, cookie)) || lines.emit('upgrade', request, socket, head)));
   // Only what is shown and what rings knows of other machines. Whatever opens a folder or a file gets `ports`, and finds nothing of theirs there.
   const beside = { ...more?.lines, ...machines?.lines };
   const live = createLive({ http: lines, gate, devices, ports: machines?.among(ports) ?? ports, elsewhere: machines?.through, looks: createLooks(rooms, createWatch(), heard.hear), beside });
@@ -133,7 +138,7 @@ export function createDoor(parts: {
   more?.toPerson?.({ ring: bell.tell, sees: (chatId) => live.screens().some((screen) => screen.visible && screen.chatId === chatId) });
   const projectFolder = (id: string) => ports.lists({ projects: [id], chats: [], goals: [], surfaces: [] }).projects[0]?.path ?? null;
   const routes = [
-    ...apiRoutes({ ports, devices, pairing, reach, live, cookie, gate, letInElsewhere: people?.pair }),
+    ...apiRoutes({ ports, devices, pairing, reach, wifi, live, cookie, gate, letInElsewhere: people?.pair }),
     ...pushRoutes({ ports, bell, sender, publicKey: keys.publicKey }),
     ...shellRoutes(shells, rooms, home, hasTerminal, trust?.agreed),
     ...filesRoutes({ rooms, home, systemBin, openIn, mostUpload }),
@@ -149,6 +154,8 @@ export function createDoor(parts: {
   ];
   const answer = answerHttp({ gate, devices, programs: more?.programs, routes, webFolder, passOn: machines?.passOn });
   http.on('request', (request, response) => {
+    // Over Wi-Fi come the owner's own pages alone, and all of them past the gate: no guest and no agent.
+    if (isOverheard(request)) return answer(request, response);
     if (people?.answer(request, response, cookie)) return;
     const isAgent = agents && URL.parse(request.url ?? '', 'http://localhost')?.pathname === '/mcp';
     return isAgent ? agents(request, response) : answer(request, response);
@@ -170,6 +177,7 @@ export function createDoor(parts: {
       bell.close();
       live.close();
       shellLines.close();
+      wifi?.close();
       http.close();
     },
   };

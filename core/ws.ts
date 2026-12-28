@@ -3,7 +3,7 @@ import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import { ClientFrameSchema, type ClientFrame, type ServerFrame } from '../protocol/wire.ts';
 import type { Devices } from './auth/devices.ts';
-import type { Gate } from './auth/gate.ts';
+import { isOverheard, type Gate } from './auth/gate.ts';
 import type { Looks } from './files/looks.ts';
 import { createLine, type Listener } from './live/line.ts';
 import type { Device, Ports } from './live/ports.ts';
@@ -74,7 +74,7 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
       const other = Object.hasOwn(beside, where) ? beside[where] : undefined;
       if (where !== '/live' && !other) throw new Refusal(404, 'not-found', 'The live line is at /live.');
       const device = gate.deviceOf(request);
-      if (!other) return door.handleUpgrade(request, socket, head, (opened) => meet(opened, device));
+      if (!other) return door.handleUpgrade(request, socket, head, (opened) => meet(opened, device, isOverheard(request)));
       if (!device) throw new Refusal(401, 'signed-out', 'This device is not signed in.');
       door.handleUpgrade(request, socket, head, (opened) => {
         const its = { device, answers: true };
@@ -90,8 +90,8 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
     }
   });
 
-  /** Hears `hello` and nothing else. A page is known as the line is opened; a program puts its token into `hello`. */
-  function meet(socket: WebSocket, known: Device | null): void {
+  /** Hears `hello` and nothing else. A page is known as the line is opened; a program puts its token into `hello`, but not where others listen. */
+  function meet(socket: WebSocket, known: Device | null, isHeard: boolean): void {
     // An error is always followed by a close.
     socket.on('error', () => {});
     const tooLong = setTimeout(() => bye(socket, 4408, 'no-hello', 'This line was opened and nobody said hello.'), helloWithin);
@@ -103,7 +103,7 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
       let device;
       try {
         // Asked again also when it was known: it may have been taken off since.
-        device = frame.token ? devices.byToken(frame.token) : known && ports.devices.byTokenHash(known.tokenHash);
+        device = frame.token && !isHeard ? devices.byToken(frame.token) : known && ports.devices.byTokenHash(known.tokenHash);
       } catch (error) {
         console.error('A device could not be looked up:', error);
         return bye(socket, 1011, 'failed', 'CinderTrack could not look this device up. Its own window says why.');

@@ -83,6 +83,40 @@ test('a code typed in Safari on an iPhone says the same; whoever goes in here is
   await waitFor(() => expect(sent).toEqual(['K7Q4M2XP', 'ABCD2345']));
 });
 
+test('over Wi-Fi only what was scanned lets in, and what the picture held beside the code is not sent', async () => {
+  const shared = 'x'.repeat(43);
+  const bodies: string[] = [];
+  let isOverheard = true;
+  vi.stubGlobal('fetch', async (where: string, init: RequestInit) => {
+    if (where === '/api/door') return Response.json({ door: 'one', now: Date.now(), isOverheard });
+    bodies.push(String(init.body));
+    return answer();
+  });
+  await meet();
+  const { unmount } = render(<SignIn wasIn={false} />);
+  expect(screen.getByText(/scan it with this phone's camera/)).toBeTruthy();
+  await userEvent.type(field(), 'k7q4m2xp{Enter}');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/a typed code does not work/);
+  expect(bodies).toEqual([]);
+  await userEvent.clear(field());
+  await userEvent.click(field());
+  await userEvent.paste(`http://192.168.1.5:3003/#in=K7Q4-M2XP&with=${shared}`);
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(bodies.length).toBe(1));
+  expect(JSON.parse(bodies[0]!)).toEqual({ code: 'K7Q4M2XP', proof: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  expect(bodies[0]).not.toContain(shared);
+  unmount();
+
+  // A proxy of the person's own may speak plain HTTP too. The core does not see it as Wi-Fi, and there a code is typed as ever.
+  isOverheard = false;
+  await meet();
+  render(<SignIn wasIn={false} />);
+  expect(screen.queryByText(/scan it with this phone's camera/)).toBeNull();
+  await userEvent.type(field(), 'abcd2345{Enter}');
+  await waitFor(() => expect(bodies.length).toBe(2));
+  expect(JSON.parse(bodies[1]!)).toEqual({ code: 'ABCD2345' });
+});
+
 test('the app on the Home Screen finds the code that was left for it, once', () => {
   document.cookie = 'other=1';
   document.cookie = 'cindertrack-code=K7Q4M2XP; Path=/';

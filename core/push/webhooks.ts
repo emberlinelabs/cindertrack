@@ -198,7 +198,7 @@ export function createWebhooks({ ports, seal, clock, isGuest = false, resolve = 
 
   const routes: Route[] = [
     { method: 'GET', path: '/api/webhooks', for: 'device', run: () => ({ body: { hooks: kept().map(shown), sent: log().toReversed().map(({ body: _, ...one }) => one) } }) },
-    { method: 'POST', path: '/api/webhooks', for: 'device', run: async ({ body }) => ({ body: await write(check(WebhookWishSchema, body)) }) },
+    { method: 'POST', path: '/api/webhooks', for: 'device', secret: true, run: async ({ body }) => ({ body: await write(check(WebhookWishSchema, body)) }) },
     { method: 'DELETE', path: '/api/webhooks/:id', for: 'device', run: ({ params }) => { drop(params.id!); return {}; } },
     {
       method: 'POST', path: '/api/webhooks/:id/try', for: 'device',

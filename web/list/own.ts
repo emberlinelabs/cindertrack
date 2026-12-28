@@ -8,6 +8,7 @@ import { Refused } from '../live/connection.ts';
 import { here } from '../live/here.ts';
 import { isUnderWay } from '../crew/state.ts';
 import { stopHelpers } from '../crew/helpers.ts';
+import { copy } from '../parts/copy-text.ts';
 import { facts, said, t } from '../words/words.ts';
 import { besideChat, runQuick } from '../shells/quick.ts';
 import { go } from '../frame/place.ts';
@@ -88,8 +89,8 @@ export async function copySession(chatId: string): Promise<void> {
   try {
     const { session } = await sessionOf(chatId);
     if (session === null) return tell(() => t('list.quiet.sessionNone'));
-    await navigator.clipboard.writeText(session);
-    tell(() => t('list.quiet.sessionDone'));
+    const isThere = await copy(session);
+    tell(() => t(isThere ? 'list.quiet.sessionDone' : 'list.notCopied'));
   } catch (error) {
     tell(() => failed(error));
   }

@@ -100,6 +100,15 @@ It has one short turn with the real agent, on the account that agent is signed i
 
 An agent that needs more gets a folder in `adapters/`. It has to pass `adapters/testkit/suite.ts` and needs one line in `adapters/index.ts`. Nothing outside `adapters/` changes.
 
+## A release
+
+For the owner. The number of the version stands in `package.json`, `desktop/package.json`, both lock files, `tui/Cargo.toml` and `tui/Cargo.lock`, and with its day in [CHANGELOG.md](CHANGELOG.md).
+
+1. `npm run test:all`, then `npm run test:deep`.
+2. `npm pack`, and try the file in an empty home: `npx ./cindertrack-<version>.tgz start --open`.
+3. `npm publish ./cindertrack-<version>.tgz`. It takes npm ten minutes and more until the file can be fetched.
+4. Then a release on GitHub with the tag `v<version>`. Only from there an installed app learns that there is a newer version.
+
 ## Commits and pull requests
 
 - Cut a branch from `main` and call it after the kind of change and a few words: `fix/plus-on-a-phone`.

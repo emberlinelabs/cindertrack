@@ -109,6 +109,7 @@ export function keyRoutes({ keys, goals, chats }: Pick<RoutesPorts, 'keys' | 'go
       method: 'POST',
       path: '/api/keys',
       for: 'device',
+      secret: true,
       run({ body }) {
         const { key, secret } = keys.make(body);
         return { body: { key: line(key), secret } };

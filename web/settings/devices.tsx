@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { ask } from '../live/ask.ts';
 import { useGuest } from '../live/guest.ts';
+import { isOverWifi } from '../live/key.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
@@ -32,10 +33,11 @@ const CodeSchema = z.object({ code: z.string(), until: z.number(), link: z.strin
 type Code = z.infer<typeof CodeSchema>;
 
 const nothing = z.unknown();
+const WifiSchema = z.object({ state: z.enum(['no-network', 'not-known', 'off', 'on', 'failed']), address: z.string().optional(), words: z.string().optional() });
 
 /** Whether a phone can come here at all, and what is missing if not, one step at a time. */
-function ReachHere({ onTurned }: { /** The address is another now, or none. */ onTurned: () => void }) {
-  const { value, error, again } = useAsked(ReachSchema, '/api/reach');
+type Asked<T> = { value: T | null; error: Error | null; again: () => void };
+function ReachHere({ asked: { value, error, again }, onTurned }: { asked: Asked<z.infer<typeof ReachSchema>>; /** The address is another now, or none. */ onTurned: () => void }) {
   const [trouble, setTrouble] = useState<string | null>(null);
   if (!value) return error ? <Notice level="trouble">{error.message} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice> : <p className="leaf-words">{t('settings.devices.reach.looking')}</p>;
   const { state, funnel, address = '', link, by = '', words = '', toEnd, gone } = value;
@@ -68,19 +70,45 @@ function ReachHere({ onTurned }: { /** The address is another now, or none. */ o
   );
 }
 
+/** The way without a program on the phone: open in the networks the person named, and nowhere else. */
+function WifiHere({ asked: { value, error, again }, onTurned, children }: { asked: Asked<z.infer<typeof WifiSchema>>; onTurned: () => void; /** Once it is open. */ children: ReactNode }) {
+  const { attempt, trouble } = useAttempt();
+  if (!value) return error && <Notice level="trouble">{error.message} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>;
+  const { state, address = '', words = '' } = value;
+  const turn = async (on: boolean) => {
+    if (!(await attempt(() => ask(nothing, '/api/wifi', { method: 'POST', body: { on } })))) return;
+    again();
+    onTurned();
+  };
+  return (
+    <div className="reach">
+      <p className="leaf-words">{t(`settings.devices.wifi.${state}`, { address, words })}</p>
+      {trouble}
+      {state === 'on' && children}
+      <div className="leaf-acts">
+        {state === 'off' && <Button label={t('settings.devices.wifi.open')} onPress={() => turn(true)} />}
+        {(state === 'on' || state === 'failed') && <Button kind="bare" label={t('settings.devices.wifi.close')} onPress={() => turn(false)} />}
+        {(state === 'no-network' || state === 'not-known' || state === 'failed') && <Button label={t('settings.devices.checkAgain')} onPress={again} />}
+      </div>
+    </div>
+  );
+}
+
 /** A phone that follows such a link only finds itself. */
 export const opensOnlyHere = (link: string) => /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])/.test(link);
 
 /** The picture is for a phone, so it is there only when a phone can follow it. */
 export function CodeShown({ code: { code, until, link, picture }, children }: { code: Code; /** Who can open it. */ children?: ReactNode }) {
   const isHere = opensOnlyHere(link);
+  // It holds more than the code, which alone opens nothing there: so there is nothing to type.
+  const isScanned = link.includes('&with=');
   return (
     <div className="code-here">
       {!isHere && <img src={`data:image/svg+xml,${encodeURIComponent(picture)}`} alt={t('settings.devices.codeName')} />}
       <div>
-        <bdi className="code-text" dir="ltr">{code}</bdi>
-        <p>{t(isHere ? 'settings.devices.codeNoteHere' : 'settings.devices.codeNote', { time: moment(until) })}</p>
-        <Code text={link} />
+        {!isScanned && <bdi className="code-text" dir="ltr">{code}</bdi>}
+        <p>{t(isHere ? 'settings.devices.codeNoteHere' : isScanned ? 'settings.devices.wifi.scan' : 'settings.devices.codeNote', { time: moment(until) })}</p>
+        {!isScanned && <Code text={link} />}
         {children}
       </div>
     </div>
@@ -88,7 +116,7 @@ export function CodeShown({ code: { code, until, link, picture }, children }: { 
 }
 
 /** A code only on a press: whoever sees the screen can use it. It goes away when it ends, or when a device came in with it. */
-function CodeHere({ devices, look }: { devices: Device[]; look: () => void }) {
+function CodeHere({ devices, look, way }: { devices: Device[]; look: () => void; /** Left out: the best way that is open. */ way?: 'wifi' }) {
   const [shown, setShown] = useState<{ code: Code; before: string[] } | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   const cameIn = shown && devices.find(({ id }) => !shown.before.includes(id));
@@ -105,7 +133,7 @@ function CodeHere({ devices, look }: { devices: Device[]; look: () => void }) {
 
   const show = async () => {
     setTrouble(null);
-    await ask(CodeSchema, '/api/codes', { method: 'POST' }).then(
+    await ask(CodeSchema, '/api/codes', { method: 'POST', body: { way } }).then(
       (code) => setShown({ code, before: devices.map(({ id }) => id) }),
       (error: Error) => setTrouble(error.message),
     );
@@ -115,13 +143,37 @@ function CodeHere({ devices, look }: { devices: Device[]; look: () => void }) {
       {isOpen ? (
         <CodeShown code={shown.code}>{opensOnlyHere(shown.code.link) && <p>{t('settings.devices.codeHere')}</p>}</CodeShown>
       ) : (
-        <div className="leaf-acts"><Button label={t('settings.devices.showCode')} onPress={show} /></div>
+        <div className="leaf-acts"><Button label={t(way ? 'settings.devices.wifi.code' : 'settings.devices.showCode')} onPress={show} /></div>
       )}
       {cameIn && <Notice level="info" onClose={() => setShown(null)}>{t('settings.devices.cameIn', { device: cameIn.name })}</Notice>}
       {trouble && <Notice level="trouble">{trouble}</Notice>}
     </>
   );
 }
+
+/** Two ways for a phone, and the person takes either or both: what each is good for stands beside it. */
+function PhoneWays(its: { devices: Device[]; look: () => void }) {
+  const reach = useAsked(ReachSchema, '/api/reach');
+  const wifi = useAsked(WifiSchema, '/api/wifi');
+  const [turns, setTurns] = useState(0);
+  const onTurned = () => setTurns((count) => count + 1);
+  return (
+    <>
+      <Way name={t('settings.devices.net.name')} note={t('settings.devices.net.note')}><ReachHere asked={reach} onTurned={onTurned} /></Way>
+      <Way name={t('settings.devices.wifi.name')} note={t('settings.devices.wifi.note')}>
+        <WifiHere asked={wifi} onTurned={onTurned}>{!isOverWifi() && <CodeHere key={turns} way="wifi" {...its} />}</WifiHere>
+      </Way>
+      {isOverWifi() ? <p className="leaf-words">{t('settings.devices.codeThere')}</p> : <CodeHere key={turns} {...its} />}
+    </>
+  );
+}
+const Way = ({ name, note, children }: { name: string; note: string; children: ReactNode }) => (
+  <section className="way">
+    <h3>{name}</h3>
+    <p>{note}</p>
+    {children}
+  </section>
+);
 
 function DeviceLine({ device: { id, name, seenAt, here, rings, self }, look, onRemove }: { device: Device; look: () => void; onRemove: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -155,7 +207,6 @@ export function Devices() {
   const [leaving, setLeaving] = useState<Device | 'others' | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   /** A code shown before the address changed leads to the old one, so it goes. */
-  const [turns, setTurns] = useState(0);
   const devices = value ?? [];
   const guest = useGuest();
   const remove = async () => {
@@ -172,8 +223,7 @@ export function Devices() {
   return (
     <Leaf name={t('settings.devices.name')}>
       <Part name={t('settings.devices.phone')}>
-        {!guest && <ReachHere onTurned={() => setTurns((count) => count + 1)} />}
-        {value && <CodeHere key={turns} devices={devices} look={again} />}
+        {value && (guest ? <CodeHere devices={devices} look={again} /> : <PhoneWays devices={devices} look={again} />)}
         {!guest && <AtLoginOffer devices={devices.length} />}
       </Part>
       <RingsHere />

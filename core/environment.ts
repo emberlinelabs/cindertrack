@@ -154,7 +154,7 @@ export function environmentRoutes({ store, environments, news, isFixed = () => f
   const FileSchema = EnvironmentTakeWishSchema.pick({ project: true, file: true });
   return [
     { method: 'GET', path: '/api/settings/environment', for: 'device', run: ({ query }) => ({ body: answer(scopeOf(check(ScopeSchema, Object.fromEntries(query)))) }) },
-    { method: 'POST', path: '/api/settings/environment', for: 'device', takes: 1024 * 1024, run: ({ body }) => ({ body: change(check(EnvironmentWishSchema, body)) }) },
+    { method: 'POST', path: '/api/settings/environment', for: 'device', secret: true, takes: 1024 * 1024, run: ({ body }) => ({ body: change(check(EnvironmentWishSchema, body)) }) },
     {
       method: 'GET',
       path: '/api/settings/environment/file',

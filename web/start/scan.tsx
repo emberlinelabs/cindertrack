@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
-import { codeIn } from './code.ts';
+import { codeIn, noteScanned } from './code.ts';
 
 /** Reads codes in the browser itself; only some have it, and TypeScript does not know it yet. */
 interface Reader { detect(from: HTMLVideoElement): Promise<{ rawValue: string }[]> }
@@ -19,7 +19,10 @@ export function useCanScan(): boolean {
 }
 
 /** Any other code that comes before the camera is none of ours. */
-const linkCode = (text: string) => (text.includes('#in=') ? codeIn(text) : null);
+const linkCode = (text: string) => {
+  noteScanned(text);
+  return text.includes('#in=') ? codeIn(text) : null;
+};
 const pause = 150;
 
 /** What the camera sees, until there is a code of ours in it. */

@@ -53,7 +53,7 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 
 ### スマートフォンだけで足りる
 
-進み具合を読む、質問に答える、画像を選ぶ、コマンドを許可する、タスクを取り込む。スマートフォンは、あなた専用のプライベートネットワークである[Tailscale](https://tailscale.com)でコンピュータにつながり、間に私たちのサーバーは入りません。
+進み具合を読む、質問に答える、画像を選ぶ、コマンドを許可する、タスクを取り込む。スマートフォンは、あなた専用のプライベートネットワークである[Tailscale](https://tailscale.com)でコンピュータにつながり、間に私たちのサーバーは入りません。何もインストールしたくなければ、自宅の同じWi-Fiでも使えます。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

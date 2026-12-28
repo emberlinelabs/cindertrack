@@ -53,7 +53,7 @@ Her sohbetin kendi süreci vardır. Pencereyi kapatın, CinderTrack'i güncelley
 
 ### Telefonunuz yeter
 
-Olanı biteni okuyun, bir soruyu yanıtlayın, bir resim seçin, bir komuta izin verin, bir görevi alın. Telefon bilgisayarınıza [Tailscale](https://tailscale.com) ile, yani size ait özel bir ağ üzerinden ulaşır; arada bize ait bir sunucu yoktur.
+Olanı biteni okuyun, bir soruyu yanıtlayın, bir resim seçin, bir komuta izin verin, bir görevi alın. Telefon bilgisayarınıza [Tailscale](https://tailscale.com) ile, yani size ait özel bir ağ üzerinden ulaşır; arada bize ait bir sunucu yoktur. Hiçbir şey kurmak istemiyorsanız evde aynı Wi-Fi ağı da yeter.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

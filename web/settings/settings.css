@@ -227,6 +227,8 @@
   .agent-sign-in:has(+ .agent-to-do) { margin-block: var(--space-16) 0; }
   .agent-to-do, .reach { display: grid; gap: var(--space-10); margin-block-start: var(--space-16); > div:not(.code) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); padding: 0; } }
   .reach { margin-block-start: 0; > details > summary { color: var(--soft); border-radius: var(--corner); } > details > .code { margin-block-start: var(--space-8); } }
+  /* the two ways for a phone: what each is good for, then how it stands */
+  .way { display: grid; gap: var(--space-4); padding-block: var(--space-16); border-block-end: 1px solid var(--line); > h3 { font-weight: 500; } > p { color: var(--soft); text-wrap: pretty; } > .reach { margin-block-start: var(--space-8); } }
   /* what a computer waits for stands under its name, not under its mark */
   .machine-waits {
     display: grid; gap: var(--space-8); padding-inline-start: calc(var(--icon) + var(--space-10)); padding-block-end: var(--space-10); color: var(--soft); text-wrap: pretty;

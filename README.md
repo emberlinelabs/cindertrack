@@ -53,7 +53,7 @@ Each chat has a process of its own. Close the window, update CinderTrack or let 
 
 ### Your phone is enough
 
-Read along, answer a question, choose a picture, allow a command, land a goal. The phone reaches your computer over [Tailscale](https://tailscale.com), a private network of your own, with no server of ours in between.
+Read along, answer a question, choose a picture, allow a command, land a goal. The phone reaches your computer over [Tailscale](https://tailscale.com), a private network of your own, with no server of ours in between. Nothing to install? Then open it for the Wi-Fi you are both in, at home.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/phones-night.webp">

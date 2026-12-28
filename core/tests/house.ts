@@ -54,7 +54,7 @@ export async function until(holds: () => boolean, what = holds.toString()): Prom
   }
 }
 
-export async function openHouse(options: { mostUpload?: number; askOnce?: AskOnce; act?: Ports['act']; run?: Run; goalLines?: (ids?: string[]) => Lists['goals']; surfaces?: (store: Store) => Ports['surfaces']; ports?: (ports: Ports) => Ports; post?: Post; openIn?: (real: string, line: number, isShown: boolean, program?: string) => Promise<void>; addresses?: string[]; services?: Partial<ServicesPorts>; more?: (store: Store) => More; /** The built web app, where a test opens it. */ webFolder?: string } = {}) {
+export async function openHouse(options: { mostUpload?: number; askOnce?: AskOnce; act?: Ports['act']; run?: Run; networkNow?: Parameters<typeof createDoor>[0]['networkNow']; goalLines?: (ids?: string[]) => Lists['goals']; surfaces?: (store: Store) => Ports['surfaces']; ports?: (ports: Ports) => Ports; post?: Post; openIn?: (real: string, line: number, isShown: boolean, program?: string) => Promise<void>; addresses?: string[]; services?: Partial<ServicesPorts>; more?: (store: Store) => More; /** The built web app, where a test opens it. */ webFolder?: string } = {}) {
   const folder = mkdtempSync(path.join(tmpdir(), 'cindertrack-door-'));
   const webFolder = options.webFolder ?? path.join(folder, 'web');
   mkdirSync(path.join(folder, 'home'));
@@ -76,7 +76,7 @@ export async function openHouse(options: { mostUpload?: number; askOnce?: AskOnc
   const trust = trustOn({ store, grounds: groundsOfOwner(path.join(folder, 'home')), environment: () => process.env, ownPlaces: () => [], news: services.news });
   const shells = createShells({ home: folder, folderOf: folderOf(store), insistLine: trust.insistLine, agentsMayRead: () => store.settings.get('all', 'agents-read-shells') === true });
   const more = options.more?.(store);
-  const door = createDoor({ http, ports, webFolder, keys: keysIn(folder), shells, services, home: path.join(folder, 'home'), systemBin: async () => false, openIn: options.openIn, mostUpload: options.mostUpload, askOnce: options.askOnce, trust, addresses: options.addresses, run: options.run ?? (async () => null), post: options.post ?? noPost, more: { ...more, routes: [...(more?.routes ?? []), ...trust.routes] } });
+  const door = createDoor({ http, ports, webFolder, keys: keysIn(folder), shells, services, home: path.join(folder, 'home'), systemBin: async () => false, openIn: options.openIn, mostUpload: options.mostUpload, askOnce: options.askOnce, trust, addresses: options.addresses, run: options.run ?? (async () => null), networkNow: options.networkNow, post: options.post ?? noPost, more: { ...more, routes: [...(more?.routes ?? []), ...trust.routes] } });
   const address = `http://127.0.0.1:${port}`;
 
   /** Without `origin` it speaks as a program does. */

@@ -46,6 +46,30 @@ test('while the door is asked, nothing goes out with the old proof, and it is as
   expect(asked.map(({ proof }) => proof)).toEqual(Array(2).fill(right('door two')));
 });
 
+test('where others can listen each request has a proof of its own, and a line too', async () => {
+  vi.stubGlobal('location', { origin: 'http://192.168.1.5:3003', protocol: 'http:', hostname: '192.168.1.5' });
+  key.keepKey('the key');
+  await key.meet();
+  await key.toCore('/api/a file?of=é', { method: 'POST' });
+  await key.toCore('/api/a file?of=é', { method: 'POST' });
+  const proofs = asked.map(({ proof }) => proof!);
+  expect(new Set(proofs).size).toBe(proofs.length);
+  for (const one of proofs) {
+    const [at, word, mac] = one.split('.');
+    expect(Math.abs(Number(at) - Date.now())).toBeLessThan(60_000);
+    expect(mac).toBe(right(`once one ${at} ${word} POST /api/a%20file?of=%C3%A9`));
+    expect(one).not.toContain(right('door one'));
+  }
+  const opened: unknown[][] = [];
+  vi.stubGlobal('WebSocket', class { constructor(...its: unknown[]) { opened.push(its); } });
+  key.lineToCore('/live');
+  const [address, [, shown]] = opened[0] as [string, string[]];
+  expect(address).toBe('ws://192.168.1.5:3003/live');
+  const [at, word, mac] = shown!.split('.');
+  expect(mac).toBe(right(`once one ${at} ${word} GET /live`));
+  vi.unstubAllGlobals();
+});
+
 test('the answer the page asked for while its files came is taken once; one that was lost is asked for again', async () => {
   key.keepKey('the key');
   Object.assign(globalThis, { askedDoor: Promise.resolve(Response.json({ door: 'early', now: 0 })) });

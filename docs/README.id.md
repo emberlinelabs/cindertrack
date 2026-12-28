@@ -53,7 +53,7 @@ Setiap chat punya prosesnya sendiri. Tutup jendelanya, perbarui CinderTrack, ata
 
 ### Cukup dengan ponsel
 
-Ikuti pekerjaannya, jawab pertanyaan, pilih gambar, izinkan perintah, masukkan tugas. Ponsel menghubungi komputer Anda lewat [Tailscale](https://tailscale.com), jaringan pribadi milik Anda, tanpa server kami di antaranya.
+Ikuti pekerjaannya, jawab pertanyaan, pilih gambar, izinkan perintah, masukkan tugas. Ponsel menghubungi komputer Anda lewat [Tailscale](https://tailscale.com), jaringan pribadi milik Anda, tanpa server kami di antaranya. Tidak mau memasang apa pun? Di rumah, cukup lewat Wi-Fi yang sama.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

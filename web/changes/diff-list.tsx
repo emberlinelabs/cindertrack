@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, ChevronsUpDown, Ellipsis, UnfoldVertical } f
 import { FileSign } from '../parts/file-sign.tsx';
 import { useEffect, useImperativeHandle, useMemo, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import type { Listed } from '../../protocol/git.ts';
+import { newId } from '../../protocol/ids.ts';
 import { visible } from '../../protocol/visible.ts';
 import { confirmsWord } from '../files/match.ts';
 import { Button } from '../parts/button.tsx';
@@ -190,7 +191,7 @@ export function DiffList(props: DiffListProps) {
       const run = (from >= 0 && from !== at && runOf(rows, from, at)) || runOf(rows, at, at);
       if (!run) return now;
       const { side, first: begin, last, rows: [, bottom] } = run;
-      const id = open?.id ?? crypto.randomUUID().slice(0, 8);
+      const id = open?.id ?? newId();
       picked.current = id;
       return [...now.filter((one) => one !== open), { id, path, side, first: begin, last, text: '', code: (rows[bottom] as Row & { kind: 'kept' }).text }];
     });

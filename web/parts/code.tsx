@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { visible } from '../../protocol/visible.ts';
 import { t } from '../words/words.ts';
 import { Button } from './button.tsx';
+import { copy } from './copy-text.ts';
 import type { CodePiece } from './code-pieces.ts';
 import { highlight } from './highlight.ts';
 import './code.css';
@@ -30,7 +31,7 @@ export function Code({ text, language, wraps }: { text: string; language?: strin
   return (
     <div className="code" data-one={shown.includes('\n') ? undefined : ''} data-wraps={wraps || undefined} dir="ltr">
       <pre tabIndex={0}><code>{lines ? lines.map((pieces, index) => <span key={index}><Pieces pieces={pieces} />{index < lines.length - 1 && '\n'}</span>) : shown}</code></pre>
-      <Button icon={copied ? Check : Copy} hint={copied ? t('frame.copied') : t('frame.copy')} onPress={async () => { await navigator.clipboard.writeText(text); setCopied(true); }} />
+      <Button icon={copied ? Check : Copy} hint={copied ? t('frame.copied') : t('frame.copy')} onPress={async () => setCopied(await copy(text))} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const signs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const minute = 60_000;
@@ -11,6 +11,8 @@ interface Code<For> {
   tries: number;
   /** The device it was made on, null for the computer itself. */
   madeBy: string | null;
+  /** For a way on which others listen: it stands only in the picture that is scanned, and is never sent. The code alone opens nothing then. */
+  shared: string | null;
 }
 
 export type Pairing<For = null> = ReturnType<typeof createPairing<For>>;
@@ -28,17 +30,17 @@ export function createPairing<For = null>({ minutes = 5, made }: { minutes?: num
   }
 
   return {
-    make(madeBy: string | null, what = null as For): { code: string; until: number } {
+    make(madeBy: string | null, what = null as For, isShared = false): { code: string; until: number; shared: string | null } {
       clear();
       let name = half();
       while (codes.has(name)) name = half();
-      const code = { secret: half(), until: Date.now() + minutes * minute, tries: 0, madeBy, what };
+      const code = { secret: half(), until: Date.now() + minutes * minute, tries: 0, madeBy, what, shared: isShared ? randomBytes(32).toString('base64url') : null };
       codes.set(name, code);
       made?.(name, code.until);
-      return { code: `${name}-${code.secret}`, until: code.until };
+      return { code: `${name}-${code.secret}`, until: code.until, shared: code.shared };
     },
     /** Finds the code and spends it in one step. When `letIn` throws, the code is still good. Null: no such code. */
-    spend<T>(text: string, letIn: (what: For) => T): T | null {
+    spend<T>(text: string, letIn: (what: For, key?: string) => T, { proof = '', isOverheard = false } = {}): T | null {
       clear();
       const typed = typedIn(text);
       const name = nameOf(text);
@@ -49,7 +51,8 @@ export function createPairing<For = null>({ minutes = 5, made }: { minutes?: num
         if (code.tries >= mostTries) codes.delete(name);
         return null;
       }
-      const result = letIn(code.what);
+      if (code.shared !== null ? !isSame(proof, keyed(code.shared, `pair ${typed}`)) : isOverheard) return null;
+      const result = letIn(code.what, code.shared === null ? undefined : keyed(code.shared, 'key'));
       codes.delete(name);
       return result;
     },
@@ -62,6 +65,8 @@ export function createPairing<For = null>({ minutes = 5, made }: { minutes?: num
   };
 }
 
+const keyed = (shared: string, text: string) => createHmac('sha256', shared).update(text).digest('hex');
+const isSame = (given: string, right: string) => given.length === right.length && timingSafeEqual(Buffer.from(given), Buffer.from(right));
 const typedIn = (text: string) => (text.match(/#in=([^&\s]*)/)?.[1] ?? text).toUpperCase().replace(/[^A-Z0-9]/g, '');
 /** The half of a code that names it, out of whatever was typed or opened. */
 export const nameOf = (text: string): string => typedIn(text).slice(0, 4);

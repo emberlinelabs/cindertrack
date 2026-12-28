@@ -19,6 +19,7 @@ import { wayBeside } from '../live/machines.ts';
 import { isLoose } from '../live/loose.ts';
 import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
+import { copy } from '../parts/copy-text.ts';
 import { Dialog } from '../parts/dialog.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Stop } from '../parts/stop.ts';
@@ -45,12 +46,8 @@ const FurtherFolders = lazy(() => late(() => import('../start/further-folders.ts
 const linkTo = (chatId: string) => new URL(addressOf({ view: 'chat', chatId }), location.href).href;
 
 async function copyLink(chatId: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(linkTo(chatId));
-    tell(() => t('list.did.copy'));
-  } catch {
-    tell(() => t('list.notCopied'));
-  }
+  const isThere = await copy(linkTo(chatId));
+  tell(() => t(isThere ? 'list.did.copy' : 'list.notCopied'));
 }
 
 async function branchOff(chatId: string, ownFolder?: true): Promise<void> {

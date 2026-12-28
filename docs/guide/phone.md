@@ -9,7 +9,11 @@ Read along, answer questions, allow commands and approve goals from your phone. 
 
 ## Connect it
 
-A phone reaches your computer over [Tailscale](https://tailscale.com), a private network of your own.
+There are two ways. Take the first if you can: it works from anywhere, is encrypted, and lets the phone ring.
+
+### Over Tailscale
+
+[Tailscale](https://tailscale.com) is a private network of your own.
 
 1. Install Tailscale on the computer and on the phone, and sign in to the same account on both.
 2. On the computer open **Settings**, **Devices and people**, and press **Open it for the phone**.
@@ -20,6 +24,15 @@ A code works once and for a few minutes. The same from a terminal:
 ```sh
 npx cindertrack pair
 ```
+
+### On the same Wi-Fi
+
+Nothing has to be installed, but it works only near the computer, without rings, and what goes over it is not encrypted. Open it only at home, or where you trust everybody.
+
+1. On the computer open **Settings**, **Devices and people**, and press **Open it in this Wi-Fi**.
+2. Press **Show the code for this Wi-Fi** and scan it with the camera of the phone, which has to be in the same Wi-Fi.
+
+In every other network it stays closed. If the router gives your computer another address one day, scan a new code. [SECURITY.md](../../SECURITY.md#the-way-in-over-wi-fi) says what somebody in your Wi-Fi could do.
 
 ## Have it ring
 
