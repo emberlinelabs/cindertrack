@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- After an update, everything new in the terminals works at once, also while terminals from before it are still open. Those go on untouched, and you need not close any.
 - Open the agent's own terminal beside a chat with Claude or Codex, on the same conversation: type there or here, answer a question on either side, and close it whenever you like. It takes the place of the copy; other agents still open one.
 - Press an HTML file in a chat and it opens as a page in the browser of the app. In the settings you can choose the browser of your computer instead, and the menu of the browser opens the file there once.
 - In the layout with the line, the light that runs down while an agent works no longer stops above the message box: it turns into it and goes on along its rim.

@@ -2,7 +2,7 @@
 // Each window has a connection of its own, so a slow one holds up nobody's keys. A newer core may meet an older process: words only gain fields.
 
 import { randomBytes } from 'node:crypto';
-import { chmodSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createConnection, createServer, type Server, type Socket } from 'node:net';
 import path from 'node:path';
 import type { ShellLine } from '../protocol/shells.ts';
@@ -13,6 +13,20 @@ export interface Note {
   pid: number;
 }
 
+/**
+ * The place of a process of ours: `shells`, and beside one of an earlier version, which stays until its last shell is closed, `shells/2` and so on.
+ */
+export const folderAt = (home: string, place: number) => path.join(home, 'shells', ...(place === 1 ? [] : [String(place)]));
+/** All that are there, the first one also when it is not. */
+export function foldersIn(home: string): string[] {
+  let more: number[] = [];
+  try {
+    more = readdirSync(folderAt(home, 1), { withFileTypes: true }).filter((one) => one.isDirectory() && /^\d+$/.test(one.name)).map(({ name }) => Number(name));
+  } catch {
+    // Nobody has opened a shell yet.
+  }
+  return [1, ...more.sort((a, b) => a - b)].map((place) => folderAt(home, place));
+}
 export const socketIn = (folder: string) => path.join(folder, 'sock');
 export const noteIn = (folder: string) => path.join(folder, 'note.json');
 
@@ -23,10 +37,17 @@ export interface Run {
   environment: Record<string, string>;
 }
 
+/**
+ * What this process can do, said in its first word to the core. The core gives new shells only to one that says at least its own number, and starts
+ * another beside one of before, which says less or nothing. Raise it with every new wish or field below, and with a new word of a window (`ShellAskSchema`).
+ */
+export const generation = 2;
+
 /** What the core asks for. Each is answered under its number, with `value` or `error`. */
 export type Wish =
   | { do: 'open'; projectId: string | null; folder: string; byAgent: boolean; name?: string; line?: string; run?: Run; /** Of the project: over the person's own, and written down nowhere. */ environment?: Record<string, string>;
-      /** The chat whose agent it is, and the terminal it has had before: the program then runs in that one. A process of before knows of neither. */ chatId?: string; in?: string }
+      /** The chat whose agent it is, and the terminal it has had before: the program then runs in that one. A process of before knows of neither. */ chatId?: string; in?: string;
+      /** The names of the shells that other processes have of this project: they count, and none is given twice. */ others?: string[] }
   /** Keys for the program of a chat, as they are. */
   | { do: 'press'; id: string; keys: string }
   /** Keeps the keys of its windows back, for a few seconds at most, or only those it has kept so far, or lets them go. */

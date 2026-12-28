@@ -8,6 +8,7 @@ import type { ShellLine } from '../../../protocol/shells.ts';
 import { openWorld, until } from '../../chats/tests/world.ts';
 import { folderOf } from '../../live/from-store.ts';
 import { createShells, type Shells } from '../../shells/shells.ts';
+import { keeperOfBefore } from '../../shells/tests/help.ts';
 
 async function open(t: TestContext, script: Script = {}, more: Parameters<typeof openWorld>[2] = {}) {
   const world = await openWorld(t, script, more);
@@ -68,6 +69,23 @@ test('one press opens the terminal on the same conversation, the chat goes on, a
   await world.send(chatId, 'without it');
   await world.turns(chatId, 3);
   assert.equal(world.startOf(chatId).inTerminal, undefined);
+});
+
+test('it opens beside a terminal that is still open from before an update, and the chat goes on in both', async (t) => {
+  const it = await open(t);
+  const { world } = it;
+  await keeperOfBefore(world.home, 0, [{ projectId: 'other', name: 'of before', folder: world.home }]);
+  let known = await it.shells.list();
+  it.shells.onList((all) => (known = all));
+  const chatId = await world.begin('hello');
+  await world.turns(chatId, 1);
+  await it.terminal(chatId);
+  const beside = await until('its terminal', () => known.find((shell) => shell.chatId === chatId && shell.state === 'running'));
+  await world.send(chatId, 'from the chat');
+  await world.turns(chatId, 2);
+  for (const end = Date.now() + 20_000; !(await it.shells.textForAgent(beside.id)).includes('from the chat'); ) assert.ok(Date.now() < end, 'never shown in the terminal');
+  await it.terminal(chatId, false);
+  await until('only the old one', () => known.map(({ name, state }) => `${name} ${state}`).join() === 'of before running');
 });
 
 test('it opens once the turn that runs is over, and does not disturb it', async (t) => {

@@ -33,9 +33,11 @@ export function nodeNow(): string {
 /** The command that starts a core by its program, as `start.mjs` does and for its reasons. */
 export const coreBy = (program = programAt('core/main')): string[] => [nodeNow(), ...process.execArgv.filter((flag) => flag !== '--optimize-for-size'), '--optimize-for-size', program];
 
+export const updated = () => new Refusal(503, 'updated', 'CinderTrack was updated and has to start again before anything new can begin.');
+
 /** What starts one of our programs now, as `spawn` takes it. */
 export function startOf(name: Parameters<typeof programAt>[0]): { node: string; file: string } {
-  if (isReplaced()) throw new Refusal(503, 'updated', 'CinderTrack was updated and has to start again before anything new can begin.');
+  if (isReplaced()) throw updated();
   return { node: nodeNow(), file: programAt(name) };
 }
 

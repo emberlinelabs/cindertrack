@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { spawn } from 'node-pty';
-import { whyNot } from '../core/shells/shells.ts';
+import { whyNot } from '../core/shells/keeper.ts';
 import { mendHelper } from '../shells/pty.ts';
 
 test('node-pty brings its program for macOS, Linux and Windows along: nobody needs a compiler for a terminal', () => {

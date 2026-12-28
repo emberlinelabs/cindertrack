@@ -8,7 +8,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { newId } from '../protocol/ids.ts';
 import type { ShellPlace } from '../protocol/shells.ts';
 import { readShell, Shell } from './shell.ts';
-import { listenIn, noteIn, Pipe, socketIn, type Fault, type Lines, type Reply, type Wish } from './socket.ts';
+import { generation, listenIn, noteIn, Pipe, socketIn, type Fault, type Lines, type Reply, type Wish } from './socket.ts';
 
 const mostInProject = 8;
 const aloneAtFirst = 10_000;
@@ -105,7 +105,7 @@ function welcome(pipe: Pipe): void {
     if (isTelling) tellChanged();
     pipe.tell(reply);
   };
-  pipe.tell({ type: 'hello' });
+  pipe.tell({ type: 'hello', generation });
 }
 
 async function carryOut(wish: Wish): Promise<unknown> {
@@ -158,7 +158,7 @@ function insistOnChat({ line }: Shell): void {
   if (line.chatId === undefined) throw noShell();
 }
 
-async function open({ projectId, folder: where, byAgent, name, line, run, environment, chatId, in: before }: Extract<Wish, { do: 'open' }>) {
+async function open({ projectId, folder: where, byAgent, name, line, run, environment, chatId, in: before, others: elsewhere = [] }: Extract<Wish, { do: 'open' }>) {
   const had = before === undefined ? undefined : shells.get(before);
   if (had && had.line.chatId === chatId && run) {
     isThere(where);
@@ -168,10 +168,10 @@ async function open({ projectId, folder: where, byAgent, name, line, run, enviro
     return had.shown;
   }
   // Those of a chat go with it, and take no room from the person's own.
-  const others = [...shells.values()].map((shell) => shell.line).filter((other) => other.projectId === projectId && other.chatId === undefined);
+  const others = [...elsewhere, ...[...shells.values()].map((shell) => shell.line).filter((other) => other.projectId === projectId && other.chatId === undefined).map((other) => other.name)];
   if (chatId === undefined && others.length >= mostInProject) throw new Refused('too-many', `This project has ${mostInProject} shells already. Close one first.`);
   isThere(where);
-  const names = new Set(others.map((other) => other.name));
+  const names = new Set(others);
   const free = Array.from({ length: mostInProject }, (_, index) => (index === 0 ? 'Shell' : `Shell ${index + 1}`)).find((one) => !names.has(one))!;
   const id = newId();
   const shell = new Shell(

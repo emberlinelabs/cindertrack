@@ -1,12 +1,15 @@
 // A home of its own for real shells, and a window that behaves as the web app has to.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { WebSocket } from 'ws';
 import type { ShellAsk, ShellPlace, ShellTell } from '../../../protocol/shells.ts';
-import { noteIn, type Note } from '../../../shells/socket.ts';
+import { foldersIn, noteIn, type Note } from '../../../shells/socket.ts';
 import { until } from '../../tests/house.ts';
+import type { Given } from './keeper-of-before.ts';
 
 /** Shells started from here on read their start files from this folder and write their history there, and see what a core may be started with. */
 export function newHome(): string {
@@ -23,12 +26,25 @@ export function noteOf(home: string): Note {
   return JSON.parse(readFileSync(noteIn(path.join(home, 'shells')), 'utf8'));
 }
 
-/** Ends the process that keeps the shells of this data folder, and with it all of them. */
+/** Starts a process as an earlier version did, with these shells in it. `number`: of another version, 0 for one that says none. */
+export async function keeperOfBefore(home: string, number: number, given: Given[]): Promise<number> {
+  const folder = path.join(home, 'shells');
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const its = spawn(process.execPath, [path.join(import.meta.dirname, 'keeper-of-before.ts'), folder, String(number), JSON.stringify(given)], { detached: true, stdio: ['ignore', 'pipe', 'inherit'] });
+  await once(its.stdout, 'data');
+  its.stdout.destroy();
+  its.unref();
+  return its.pid!;
+}
+
+/** Ends the processes that keep the shells of this data folder, and with them all of them. */
 export function endShells(home: string): void {
-  try {
-    process.kill(noteOf(home).pid, 'SIGTERM');
-  } catch {
-    // It is gone already, or never was.
+  for (const folder of foldersIn(home)) {
+    try {
+      process.kill(JSON.parse(readFileSync(noteIn(folder), 'utf8')).pid, 'SIGTERM');
+    } catch {
+      // It is gone already, or never was.
+    }
   }
 }
 

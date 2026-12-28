@@ -149,6 +149,8 @@ Take the first kind that would have gone red:
 
 **A column or a table.** A new step at the end of `core/store/steps.ts` · its kind in the `tableOf` of its file · a test that opens a file from before the step.
 
+**A wish to the process of the shells, or a word of a window.** `Wish` in `shells/socket.ts`, or `ShellAskSchema` · its case in `shells/main.ts` or `shells/shell.ts` · `generation` beside `Wish` raised by one, so that a process from before an update is not asked for it and one of ours starts beside it · a line for that number in `shells/tests/generation.test.ts` [test].
+
 **What one version leaves for another.** After an update that does not hold, the version before opens the same data again: a step only adds, and what nobody uses goes one release later (`readableFrom` in `core/store/steps.ts` [test]). JSON in a column only gains, as what a runner says does. `versions/note.json`, `versions/state` and the line of `cindertrack try-out` are read by versions older and newer than this one: a name in them stays for good.
 
 **Something that lives.** `createX` with `close` · made and closed in `core/core.ts` · a test that nothing goes on after `close`.

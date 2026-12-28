@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { signal } from '../../../adapters/processes.ts';
+import { noteIn } from '../../../shells/socket.ts';
 import type { DoorNote } from '../../main.ts';
 import type { ShellLine } from '../../../protocol/shells.ts';
 import { until } from '../../tests/house.ts';
-import { endShells, newHome, noteOf, Window } from './help.ts';
+import { endShells, keeperOfBefore, newHome, noteOf, Window } from './help.ts';
 
 const home = newHome();
 const data = path.join(home, 'data');
@@ -75,6 +77,28 @@ test('a program goes on while the core is killed; the same shells are there agai
   // Two of them never work with the same data, so the next test could not begin its own.
   second.core.kill('SIGKILL');
   await once(second.core, 'exit');
+});
+
+test('after an update shells of before go on beside new ones, also when the core is killed in between', async () => {
+  // The core of the test before is gone, and with it the process of its last shell.
+  await until(() => !existsSync(noteIn(path.join(data, 'shells'))), 'nobody keeps shells');
+  const pid = await keeperOfBefore(data, 0, [{ projectId: null, name: 'of before', folder: home }]);
+  const first = await startCore();
+  const fresh = (await first.ask('/api/shells', 'POST', { projectId: null, name: 'new' })) as ShellLine;
+  first.core.kill('SIGKILL');
+  const { ask, address } = await startCore();
+  const both = (await ask('/api/shells')) as ShellLine[];
+  assert.deepEqual(both.map(({ name, state }) => `${name} ${state}`), ['of before running', 'new running']);
+  assert.deepEqual([both[1]!.id, both[1]!.pid, noteOf(data).pid], [fresh.id, fresh.pid, pid]);
+  for (const { id, name } of both) {
+    const seen = new Window(address, token, id);
+    await seen.joined();
+    seen.type(`echo "${name}"-$((1+1))\r`);
+    await seen.shows(`${name}-2`);
+    await seen.leave();
+    await ask(`/api/shells/${id}?force=1`, 'DELETE');
+  }
+  await until(() => !signal(pid, 0), 'the process of before is gone');
 });
 
 const memoryOf = (pid: number) => Number(execFileSync('ps', ['-o', 'rss=', '-p', String(pid)]).toString()) / 1024;
