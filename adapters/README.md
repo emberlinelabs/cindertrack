@@ -66,6 +66,7 @@ go the first way here, to begin your own from. The least one:
 | `seen: "words"` | does not see what was changed or run, except in Git |
 | `seen: "terminal"` | gets no goals, no queue, no helpers, no reckoning of tokens |
 | `meters` | sees no limits, and a budget cannot stop it |
+| `nativeGoal` | does not see a goal that was set with the agent's own `/goal` |
 | `ownHelpers: "always-on"` | cannot switch its helpers off |
 
 ## Agents and their ways
@@ -90,6 +91,30 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Amp | 2, `cards/amp.json` | | no | it cannot be held back; model and effort stay as the chat began; threads lie on Amp's servers |
 | Aider | 3, `cards/aider.json` | | no | sees only answers; it remembers nothing; pictures |
 | Continue | 3, `cards/continue.json` | 2 (`--format json`: one answer, no events) | no | sees only answers; it remembers nothing; pictures; long messages (a command line holds 120 KB) |
+
+### Goals of their own
+
+An agent that tells of its own `/goal` says how it stands in one word of `StandsSchema`; its adapter has the map from the agent's words. "Tells us" is what was seen to come, not what its screen shows.
+
+| Agent | Has a goal of its own | Tells us | Looked up |
+|---|---|---|---|
+| Claude | `/goal` | yes; opened again it says nothing until the goal ends | run, 2.1.358, 2026-12-28 |
+| Codex | `/goal`, `pause`, `resume`, `clear` | yes, also when a chat is opened again | run, 0.180.0, 2026-12-28 |
+| OpenCode | `/goal`, `pause`, `resume`, `clear` | yes; opened again it says nothing until the goal changes | run, 2.6.7, 2026-12-28 |
+| DSH | tools of its model; `/goal` is only words to it over ACP | yes, by the answers of those tools; that its rounds are used up only with the next of them | run, 0.4.0-rc.1, 2026-12-28 |
+| Antigravity | `/goal` | no: over ACP it carries the goal out in one turn and says nothing of it | run, 1.6.4, 2026-12-28 |
+| Pi | none found | | installed files, 1.11.0, 2026-12-28 |
+| OMP (not taken in yet) | `/goal`, `pause`, `resume`, `drop` | its `goal_updated` would | installed program, 19.8.11, 2026-12-28 |
+| Hermes (not taken in yet) | `/goal`, `pause`, `resume`, `clear` | nothing found on its ACP side but words | source, 1.1.2, 2026-12-28 |
+| Cursor | `/goal`, "rolling out" | not known | documents, 2026-12-28 |
+| Grok | `/goal`, `pause`, `resume` | not known | documents, 2026-12-28 |
+| GitHub Copilot | `/goal`, the same as `/autopilot` | not known | documents, 2026-12-28 |
+| Qwen Code | yes | its ACP side has updates for it, which nobody has run here | source, 0.33.1, 2026-12-28 |
+| Kilo | `/goal` | nothing found on its ACP side | documents and source, 7.11.3, 2026-12-28 |
+| Cline | `/goal` in its source | not known | source, 4.1.30, 2026-12-28 |
+| Droid | missions; no `/goal` found | not known | documents, 2026-12-28 |
+| Gemini CLI, Goose, Crush, Kimi CLI, Aider, Continue | none found | | source, 2026-12-28 |
+| Amp | not looked up | | |
 
 Many more speak ACP by the [list of the protocol](https://agentclientprotocol.com/get-started/agents), such as Auggie (`auggie --acp`), Junie (`junie --acp true`), Mistral Vibe (`vibe-acp`), OpenHands (`openhands acp`) and
 Qoder (`qoder --acp`). Each needs a card of a few lines:
