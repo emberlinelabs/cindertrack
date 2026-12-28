@@ -190,6 +190,16 @@ test('a chat that rests or asks does not say that its agent thinks', () => {
   expect(screen.queryByText('Thinking')).toBeNull();
 });
 
+test('what a person quotes in a message stands apart from their answer, without its signs', () => {
+  const it = writer();
+  it.turn();
+  it.asks('> Shall I merge it?\n>\n> And push?\n\nok, if a > b\n>_<\n\n> Now?\n\nyes');
+  shows(it.rows);
+  const words = document.querySelector('.head-words p')!;
+  expect([...words.querySelectorAll('[role="blockquote"]')].map((quote) => quote.textContent)).toEqual(['Shall I merge it?\n\nAnd push?', 'Now?']);
+  expect(words.textContent).toBe('Shall I merge it?\n\nAnd push?ok, if a > b\n>_<Now?yes');
+});
+
 test('while an agent works its chat is not taken back or branched', () => {
   const { it } = finished();
   it.turn({ how: 'running' });

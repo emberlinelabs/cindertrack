@@ -33,6 +33,18 @@ export interface Asked {
   at: number;
 }
 
+/** Lines that begin with "> ", as "Quote" puts them into the box. */
+const quotes = /((?:^>(?: .*)?(?:\n|$))+)/m;
+/** Words of a person with what they quote set apart. A `blockquote` may not stand in a paragraph. */
+function WithQuotes({ text }: { text: string }) {
+  return text.split(quotes).map((piece, at, all) => {
+    if (at % 2) return <span key={at} role="blockquote">{piece.trimEnd().replace(/^> ?/gm, '')}</span>;
+    // The empty lines around a quote are its margin.
+    const words = piece.replace(at > 0 ? /^\n/ : '', '').replace(at < all.length - 1 ? /\n{1,2}$/ : '', '');
+    return words && <span key={at}>{at === 0 ? <WithCommand text={words} /> : words}</span>;
+  });
+}
+
 /** Plain text of a person, as they wrote it, cut to a few lines until they want all of it. */
 function Written({ text, onCut }: { text: string; onCut?(isCut: boolean): void }) {
   const words = useRef<HTMLParagraphElement>(null);
@@ -45,7 +57,7 @@ function Written({ text, onCut }: { text: string; onCut?(isCut: boolean): void }
   }, [text, isWhole]);
   return (
     <>
-      <p ref={words} className="wrote" dir="auto" data-cut={!isWhole || undefined}><WithCommand text={text} /></p>
+      <p ref={words} className="wrote" dir="auto" data-cut={!isWhole || undefined}><WithQuotes text={text} /></p>
       {isLong && (
         <button type="button" className="all" aria-expanded={isWhole} onClick={() => (setWhole(!isWhole), onCut?.(isWhole))}>
           {t(isWhole ? 'chat.less' : 'chat.more')}

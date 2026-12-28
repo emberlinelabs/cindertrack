@@ -1,6 +1,6 @@
 import { placesOf } from '../../protocol/plain.ts';
 
-const blocks = 'p, li, td, th, h2, h3, h4, dd, dt, button, summary, .ln, pre, [data-row]';
+const blocks = 'p, li, td, th, h2, h3, h4, dd, dt, button, summary, .ln, pre, [role="blockquote"], [data-row]';
 
 /** Where these words stand in what is drawn of a row, across bold words and links, but not from one paragraph into the next. */
 export function rangesIn(row: Element, words: string): Range[] {

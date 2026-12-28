@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- What you quote in a message stands apart from your answer once it is sent, with a line beside it like a quote of the agent, and no longer with its `>` signs.
 - Work with OMP (oh-my-pi) as with any other agent: allow what it wants to change or run, speak into its turn, stop it, compact it, and go on with the chats you began in its terminal. It is new here, so it is started only once you press Try in the settings.
 - Work with Hermes Agent of Nous Research beside the others, with **Ask first**, **Edit files** or **Never ask**, and go on with the chats you made in Hermes itself. Nobody has run it here yet: press Try on its page in the settings first.
 - After an update, everything new in the terminals works at once, also while terminals from before it are still open. Those go on untouched, and you need not close any.

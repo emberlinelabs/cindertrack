@@ -32,6 +32,7 @@
 
   :is(.head-words, .said-words) {
     & p { font-size: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; max-width: var(--measure); }
+    & [role="blockquote"] { display: block; margin-block: var(--space-8); padding-inline-start: var(--space-12); border-inline-start: 1px solid var(--line-strong); color: var(--soft); &:first-child { margin-block-start: 0; } &:last-child { margin-block-end: 0; } }
     & [data-cut] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 12; overflow: hidden; }
     & .all { display: block; min-height: 24px; color: var(--faint); font-size: var(--size-small); font-weight: 400; }
     @media (hover: hover) { & .all:hover { color: var(--ink); } }
