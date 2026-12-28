@@ -124,12 +124,12 @@ export const Head = memo(function Head({ item, asked, isComplete, isPinned, late
   );
 });
 
-/** What was just sent, until the agent takes it up. `isSent`: the core has said that it has it. */
-export function OnItsWay({ message, isSent }: { message: Outgoing; isSent: boolean }) {
+/** What was just sent, until the agent takes it up. `starts`: the core has it, and the process of the agent has to start for it. */
+export function OnItsWay({ message, starts }: { message: Outgoing; starts: boolean }) {
   const { agent, chatId } = useChatPlace();
   const { text, files } = message;
   const hasFiles = files.length > 0;
-  const step = <div className="step"><span className="on-its-way" role="status">{isSent ? t('chat.onItsWay', { agent }) : t('chat.sending')}</span><span className="more on-its-way"><Button icon={Undo2} hint={t('box.takeBack')} onPress={() => takeBack(chatId, message)} /></span></div>;
+  const step = <div className="step"><span className="on-its-way" role="status">{starts ? t('chat.onItsWay', { agent }) : t('chat.sending')}</span><span className="more on-its-way"><Button icon={Undo2} hint={t('box.takeBack')} onPress={() => takeBack(chatId, message)} /></span></div>;
   // The same rows as once it is taken up, so that nothing moves then.
   return (
     <>

@@ -21,6 +21,7 @@ What a person can do with each release. The newest stands first.
 - Something is missing after all? Press **Reopen goal** where the chat says that the goal ended, write what, and the same goal goes on.
 - Choose who commits when you land a goal: CinderTrack as one commit, or the agent in its own words, before CinderTrack merges and pushes. The arrow at the button changes it for the project, and the sentence over the button always says which it is.
 - Let an API key pay for Claude with a switch on its page in the settings. It is off at first, as before, and a key in your shell that is left out is named there.
+- A chat says that its agent is starting only when it is. While the agent is still there, what you send stands as “Sending…” until it is taken up.
 
 ## 0.1.1 (2026-12-28)
 

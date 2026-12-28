@@ -40,6 +40,8 @@ export const ChatLineSchema = z.object({
   options: AgentOptionsSchema,
   /** `resting`: nothing runs. `lost`: its runner went away in a turn. */
   state: z.enum(['resting', 'working', 'asking', 'lost']),
+  /** The process of its agent is there and takes the next message. Left out: one has to start first. */
+  isUp: z.literal(true).optional(),
   /** The helper's or goal's chat this one belongs to. */
   parentChatId: z.string().nullable(),
   doing: DoingSchema.nullable(),

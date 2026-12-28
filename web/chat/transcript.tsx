@@ -49,7 +49,7 @@ function OfChat({ chatId }: { chatId: string }) {
 }
 
 type View = ChatView & { loadOlder(most?: number): void };
-type About = Pick<ChatLine, 'adapter' | 'folder' | 'projectId'> & Partial<Pick<ChatLine, 'background' | 'doing' | 'unread' | 'state' | 'queue' | 'queueHeld'>>;
+type About = Pick<ChatLine, 'adapter' | 'folder' | 'projectId'> & Partial<Pick<ChatLine, 'background' | 'doing' | 'unread' | 'state' | 'queue' | 'queueHeld' | 'isUp'>>;
 
 /** The same for rows that are only read, and nothing is done with them. `name`: under which its folds and the place are kept. */
 export const OnlyRead = (props: { name: string; chat: About; view: View; part?: PartOf }) => <Page key={props.name} chatId="" {...props} />;
@@ -197,7 +197,7 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
               <Room height={page.bottom} />
               {drawn.to === list.length && (
                 <div data-row="last" className="last">
-                  {going && <OnItsWay key={going.id} message={going} isSent={kept !== null || mine?.state === 'accepted'} />}
+                  {going && <OnItsWay key={going.id} message={going} starts={(kept !== null || mine?.state === 'accepted') && !chat?.isUp} />}
                   {entries.length === 0 && isComplete && !part && !going && !(isCut && waiting.length > 0) && <Blank agent={agent} projectId={projectId} />}
                   {chat?.doing?.kind === 'fold' && <MarkLine icon={FoldVertical} hint={chat.doing.since !== undefined && <Clock since={chat.doing.since} />}>{t('chat.folding')}</MarkLine>}
                   {isSilent && <div className="mark-line"><Mark state="working" /><p>{t('chat.thinking')}<span><Clock since={newestEntry!.turn.row?.at ?? newestEntry!.turn.items[0]!.at} /></span></p></div>}

@@ -770,6 +770,18 @@ test('what was sent to an agent at rest stands there as sent until its row comes
   expect(screen.queryByText('Claude is starting')).toBeNull();
 });
 
+test('an agent whose process is there is not said to be starting', async () => {
+  shows([]);
+  acts(() => FakeSocket.last.greets([chatLine(chat, { adapter: 'claude', isUp: true })]));
+  acts(() => void act({ type: 'send', chatId: chat, message: { id: 'm1', text: 'Make it faster', files: [] } }));
+  await acts(async () => void FakeSocket.last.says({ type: 'did', id: FakeSocket.last.of('do').at(-1)!.id }));
+  expect(screen.getByText('Sending…')).toBeTruthy();
+  expect(screen.queryByText('Claude is starting')).toBeNull();
+  // It went to rest just then.
+  acts(() => FakeSocket.last.greets([chatLine(chat, { adapter: 'claude' })]));
+  expect(screen.getByText('Claude is starting')).toBeTruthy();
+});
+
 test('a picture stands under the words from the moment they are sent, not only once the agent takes them up', async () => {
   const files = [{ path: '/x/files/chatchatchat/shotshotshot.png', name: 'shot.png', mime: 'image/png', bytes: 1 }, { path: '/p/notes.txt', name: 'notes.txt', mime: 'text/plain', bytes: 1 }];
   shows([]);

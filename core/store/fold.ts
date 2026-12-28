@@ -311,7 +311,10 @@ export function foldingOf(base: Base) {
     },
     /** The runner is gone and its file is in the rows to the last event. Its id stays, so that nobody takes its folder for a new one. */
     endRun(chatId: string): void {
-      inOne(() => sql('UPDATE chats SET run_over = 1, run_stale = 0 WHERE id = ?').run(chatId));
+      inOne(() => {
+        sql('UPDATE chats SET run_over = 1, run_stale = 0 WHERE id = ?').run(chatId);
+        base.tell({ chats: [chatId] });
+      });
     },
     /** A word of the core itself, between those of the runner. */
     say(chatId: string, said: { itemId: string; level: 'info' | 'warning'; text: string; more?: string }, at: number): Folded {

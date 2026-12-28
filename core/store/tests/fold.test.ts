@@ -373,6 +373,23 @@ test('a later run counts its file from 1 again; the seqs of the rows go on', (t)
   assert.deepEqual(rows(store).map((item) => item.firstSeq), [1, 2, 3]);
 });
 
+test('a page hears whether the process of the agent is there: once it has said something, until it ends or has to begin anew', (t) => {
+  const store = freshStore(t);
+  const isUp = () => store.chats.lines(['c'])[0]!.isUp;
+  assert.equal(isUp(), undefined, 'it is only starting');
+  tell(store, began(), over());
+  assert.equal(isUp(), true);
+  store.chats.change('c', { runStale: true });
+  assert.equal(isUp(), undefined);
+  store.chats.change('c', { runStale: false });
+  let isTold = false;
+  store.onChange(({ chats }) => { isTold ||= chats?.includes('c') ?? false; });
+  store.endRun('c');
+  assert.deepEqual([isUp(), isTold], [undefined, true]);
+  store.beginRun('c', 'run-2');
+  assert.equal(isUp(), undefined);
+});
+
 test('a runner that is gone leaves nothing open', (t) => {
   const store = freshStore(t);
   const background: AgentEvent = { type: 'background', items: [{ id: 'b', kind: 'command', title: 'ls', since: 1, canStop: true, itemId: 'a1' }] };
