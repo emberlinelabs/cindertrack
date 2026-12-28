@@ -2,8 +2,9 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.0 (2026-12-29)
 
+- Download the app for your desktop, for macOS, Windows or Linux, from the [releases](https://github.com/emberlinelabs/cindertrack/releases/latest). It is not signed, so your system asks once whether you mean it.
 - **Reply** under an answer, or in the menu of your own message, answers that very message without sending it again: its agent gets one line that names it, however long it is. Only where the agent no longer has it, because its context was compacted or another agent came, does all of it go along, a long one as a file. Over your message stands what it answers, and leads there. In `ct` it stands in the menu of a message.
 - After **Quote in the message** you write on at once, behind the quote, without pressing the message box first; in a new chat too the caret stands behind the quote and no longer before it.
 - **Close the agent's terminal** takes it from the panel at once, also while the agent works: the turn goes on in the chat, and what stood in the panel before comes back.
