@@ -71,8 +71,8 @@ test('what has landed is taken back with a word of what that does; then it is wo
 
   now = goal('a', { state: 'done', landed: { ...landed, what: { ...what, back: { commit: 'c2', at: 2 } } }, takesBack: null });
   page.tells([goalLine('a', { state: 'done', back: 'done' })]);
-  await userEvent.click(await screen.findByRole('button', { name: 'Work on it again…' }));
-  await userEvent.type(screen.getByRole('textbox', { name: 'Work on it again…' }), 'Tone it down');
+  await userEvent.click(await screen.findByRole('button', { name: 'Reopen…' }));
+  await userEvent.type(screen.getByRole('textbox', { name: 'Reopen…' }), 'Tone it down');
   await press(/^Send/);
   expect(page.actions().at(-1)).toEqual({ type: 'goal-send-back', goalId: 'a', round: 1, text: 'Tone it down' });
 });

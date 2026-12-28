@@ -42,6 +42,7 @@
     "merge": "{branch} branch'ini {into} branch'ine merge eder.",
     "commitPush": "{branch} branch'ine commit eder ve {server} sunucusuna push eder.",
     "mergePush": "{branch} branch'ini {into} branch'ine merge eder ve {server} sunucusuna push eder.",
+    "pushes": "{server} sunucusuna push eder.",
     "pullRequest": "İşi push eder ve {into} branch'ine pull request açar.",
     "thenRuns": "Ardından {command} çalıştırılır.",
     "others": { "one": "Bu göreve ait olmayan {count} eski commit de birlikte gider.", "other": "Bu göreve ait olmayan {count} eski commit de birlikte gider." },

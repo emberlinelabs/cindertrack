@@ -42,6 +42,7 @@
     "merge": "Mergt {branch} in {into}.",
     "commitPush": "Committet auf {branch} und pusht zu {server}.",
     "mergePush": "Mergt {branch} in {into} und pusht zu {server}.",
+    "pushes": "Pusht zu {server}.",
     "pullRequest": "Pusht die Arbeit und öffnet einen Pull Request nach {into}.",
     "thenRuns": "Führt dann {command} aus.",
     "others": { "one": "{count} früherer Commit, der nicht zu dieser Aufgabe gehört, geht mit.", "other": "{count} frühere Commits, die nicht zu dieser Aufgabe gehören, gehen mit." },

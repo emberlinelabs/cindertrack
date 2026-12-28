@@ -576,7 +576,8 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
       // On a branch of its own there may be commits that take each other back.
       const isNothing = !sight.isBlind && sight.own.length === 0 && (goal.branch === null || (await count(top, 'HEAD', ...(goal.base ? ['--not', goal.base] : []))) === 0);
       const files = sight.isBlind || isNothing || goal.state !== 'ready' ? 0 : (await openOf(goal, top, asLanding(goal, top, sight).files)).length;
-      const commits = files > 0 && { commits: { files, by: committerOf(goal), agent: await canCommit(goal.leadChatId) } };
+      const agent = files > 0 && (await canCommit(goal.leadChatId));
+      const commits = files > 0 && { commits: { files, by: agent ? committerOf(goal) : 'app', agent, then: words().willDo(its, true) } };
       return { ...its, text: words().willDo(its), seen, ...(isNothing && { nothing: words().endsOnly(sight.stayed) }), ...commits };
     } catch (error) {
       // Its folder may just have gone with the landing.

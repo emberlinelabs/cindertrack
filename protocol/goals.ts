@@ -189,8 +189,8 @@ export const GoalSchema = GoalLineSchema.extend({
    * there is nothing to press, or it cannot be known now. Of a goal that is done: its code is still on its own branch alone, and this would merge it.
    */
   lands: z.object({ key: z.string(), values: z.record(z.string(), z.union([z.string(), z.number()])), text: z.string(), /** Stands for all of this, to be sent with the press. */ seen: z.string(), /** Nothing of the goal differs: what is said in place of `text` as long as the person takes no file along. A press then only ends it. */ nothing: z.string().optional(),
-    /** So many files are not committed yet, and who does it as the project has it (`Landing.commits`). `agent`: its agent can be asked. Left out: there are none. */
-    commits: z.object({ files: z.number().int(), by: CommitterSchema, agent: z.boolean() }).optional() }).nullable(),
+    /** So many files are not committed yet, and who does it as the project has it (`Landing.commits`). `agent`: its agent can be asked; else it is the app. `then`: what comes after, '' for nothing. Left out: there are none. */
+    commits: z.object({ files: z.number().int(), by: CommitterSchema, agent: z.boolean(), then: z.string() }).optional() }).nullable(),
   /**
    * Ready, and its worktree goes with the landing: files in it that Git ignores, so that they are not in the commit. While there are `files`, `more`
    * than these counted, the worktree stays, unless the person wants them brought into the project's folder. `again` can be made again and goes.

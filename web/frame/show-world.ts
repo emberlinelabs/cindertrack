@@ -72,7 +72,10 @@ const wholeGoal = (line: GoalLine): Goal => ({
   ],
   holds: { proof: 'p2', state: 'done', whole: 'held', took: 90_000, pieces: [{ path: 'src/home/sleep.ts', from: 12, to: 15, added: 4, removed: 3, held: false }, { path: 'src/home/ring.tsx', from: 40, to: 80, added: 41, removed: 19, held: true }] },
   ...(line.decidedAlone && { decided: [{ id: 'd1', question: 'With nobody touching it, how long before the fire ring rests?', answer: 'After 60 seconds', options: ['After 60 seconds', 'After 10 seconds', 'It never rests'], at: at(200) }] }),
-  lands: { key: 'goal.lands', values: {}, text: 'Merge into custom, push, build, then clean up the worktree.', seen: 'x' }, apart: [], ignored: null, stuck: null, landed: null, takesBack: null,
+  lands: {
+    key: 'land.merge-push', values: { branch: 'ring', into: 'custom', server: 'origin/custom' }, text: 'Merges ring into custom and pushes to origin/custom.', seen: 'x',
+    commits: { files: 3, by: 'app', agent: true, then: 'Merges ring into custom and pushes to origin/custom.' },
+  }, apart: [], ignored: null, stuck: null, landed: null, takesBack: null,
   ...(line.state === 'done' && {
     lands: null, landed: { what: { how: 'merge-push', commit: 'c0ffee', commits: 3, leftOut: [], branch: 'ring', into: 'custom', server: 'origin/custom', here: null, after: null, worktree: null, request: null }, text: 'Landed in custom and pushed to origin/custom.' },
     takesBack: { commits: 3, into: 'custom', server: 'origin/custom', others: 2, seen: 'x' },

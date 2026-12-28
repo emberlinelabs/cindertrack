@@ -124,8 +124,8 @@ export function look(it: Matter, { chat, goal, screens, isMuted }: World, now: n
   const goesOn = chat?.state === 'working' || chat?.state === 'asking';
   if (!asks && !it.goalId && !it.waits && goesOn) return { do: 'drop' };
 
-  // It lands by itself, or was pressed and waits its turn: what comes of that is told, not that it was ready.
-  if (it.kind === 'ready' && (goal?.landsAt !== undefined || goal?.waitsToLand !== undefined)) return wait(Math.max(0, (goal.landsAt ?? 0) - now) + forAnswers);
+  // It lands by itself, or was pressed and waits its turn or for its agent's commit: what comes of that is told, not that it was ready.
+  if (it.kind === 'ready' && (goal?.landsAt !== undefined || goal?.waitsToLand !== undefined || goal?.commitsFirst)) return wait(Math.max(0, (goal.landsAt ?? 0) - now) + forAnswers);
   // The computer slept or the core was away: what is known of the screens is as old as that.
   if (now - it.due > muchTooLate && !it.again) return wait(forAnswers, { again: true });
 

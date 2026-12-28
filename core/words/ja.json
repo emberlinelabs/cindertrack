@@ -41,6 +41,7 @@
     "merge": "{branch}を{into}にマージします。",
     "commitPush": "{branch}にコミットし、{server}にプッシュします。",
     "mergePush": "{branch}を{into}にマージし、{server}にプッシュします。",
+    "pushes": "{server}にプッシュします。",
     "pullRequest": "作業をプッシュし、{into}へのプルリクエストを作成します。",
     "thenRuns": "その後、{command}を実行します。",
     "others": { "other": "このタスク以外の以前のコミット{count}件も含まれます。" },

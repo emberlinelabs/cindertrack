@@ -41,6 +41,7 @@
     "merge": "{branch} 브랜치를 {into} 브랜치에 머지해요.",
     "commitPush": "{branch} 브랜치에 커밋하고 {server}에 푸시해요.",
     "mergePush": "{branch} 브랜치를 {into} 브랜치에 머지하고 {server}에 푸시해요.",
+    "pushes": "{server}에 푸시해요.",
     "pullRequest": "작업 내용을 푸시하고 {into} 브랜치로 풀 리퀘스트를 열어요.",
     "thenRuns": "그다음 명령을 실행해요: {command}.",
     "others": { "other": "이 작업의 것이 아닌 이전 커밋 {count}개도 함께 반영돼요." },

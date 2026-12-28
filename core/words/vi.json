@@ -41,6 +41,7 @@
     "merge": "Merge {branch} vào {into}.",
     "commitPush": "Commit trên {branch} rồi push lên {server}.",
     "mergePush": "Merge {branch} vào {into} rồi push lên {server}.",
+    "pushes": "Push lên {server}.",
     "pullRequest": "Push code và tạo PR vào {into}.",
     "thenRuns": "Sau đó chạy {command}.",
     "others": { "other": "Đi kèm {count} commit trước đó không thuộc việc này." },

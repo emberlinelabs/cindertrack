@@ -41,6 +41,7 @@
     "merge": "把 {branch} 合併到 {into}。",
     "commitPush": "在 {branch} 上 commit，並 push 到 {server}。",
     "mergePush": "把 {branch} 合併到 {into}，並 push 到 {server}。",
+    "pushes": "Push 到 {server}。",
     "pullRequest": "Push 程式碼，並建立併入 {into} 的 PR。",
     "thenRuns": "然後執行 {command}。",
     "others": { "other": "還會帶上 {count} 個更早的、不屬於這個任務的 commit。" },

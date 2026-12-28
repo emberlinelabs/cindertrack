@@ -1,0 +1,15 @@
+@layer parts {
+  .split {
+    /* the ground between them is the hairline */
+    display: inline-flex; gap: 1px; max-width: 100%;
+    > .button:first-child { flex: 1 1 auto; min-width: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+    /* its arrow is as high as the act beside it, and never a round tool */
+    & .button[data-tool] {
+      width: 36px; height: var(--tall); border-start-start-radius: 0; border-end-start-radius: 0;
+      &:not([data-kind="main"], [data-kind="bare"]) { background: var(--lift); &:not([aria-disabled]) { color: var(--soft); } }
+      &[data-kind="main"][aria-expanded="true"] { background: var(--fire-press); color: var(--on-fire); }
+      > svg { --icon: 14px; }
+      @media (pointer: coarse) { width: 44px; }
+    }
+  }
+}

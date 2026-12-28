@@ -104,6 +104,9 @@ export function Projects() {
             {answer.values.landing.how === 'merge' && <p className="leaf-sum">{t('settings.projects.mergeNote')}</p>}
             {answer.values.landing.how !== 'commit' && <TextLine label={t('settings.projects.into')} note={t('settings.projects.intoNote')} value={answer.values.landing.into ?? ''} faultOf={(into) => (into === '' || isBranchName(into) ? undefined : t('settings.projects.noBranch'))} onKeep={(into) => land({ into: into || null })} />}
             {(answer.values.landing.how === 'merge' || answer.values.landing.how === 'merge-push') && <TextLine label={t('settings.projects.after')} value={answer.values.landing.after ?? ''} onKeep={(after) => land({ after: after || null })} />}
+            <Line name={t('goal.committer')} note={t('settings.projects.committerNote')}>
+              <Choice name={t('goal.committer')} value={answer.values.landing.commits ?? 'app'} options={[{ value: 'app', label: t('goal.appCommits') }, { value: 'agent', label: t('settings.projects.agentCommits') }]} onChange={(commits) => land({ commits })} />
+            </Line>
             <div className="leaf-switch">
               <Switch label={t('settings.projects.credits')} hint={withSource(t('settings.projects.creditsNote'), sourceOf(answer, ['creditLines']))} on={answer.values.creditLines} onChange={(creditLines) => change({ set: { creditLines } })} />
               <GiveBack settings={settings} names={['creditLines']} />

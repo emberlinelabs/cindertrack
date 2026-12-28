@@ -42,6 +42,7 @@
     "merge": "Faz merge de {branch} em {into}.",
     "commitPush": "Faz commit em {branch} e push para {server}.",
     "mergePush": "Faz merge de {branch} em {into} e push para {server}.",
+    "pushes": "Faz push para {server}.",
     "pullRequest": "Faz push do trabalho e abre um pull request para {into}.",
     "thenRuns": "Depois executa {command}.",
     "others": { "one": "Vai junto {count} commit anterior que não é desta tarefa.", "other": "Vão junto {count} commits anteriores que não são desta tarefa." },

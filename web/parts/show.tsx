@@ -17,6 +17,7 @@ import { Fuse } from './fuse.tsx';
 import { Logo } from './logo.tsx';
 import { Mark, type MarkState } from './mark.tsx';
 import { Menu, type MenuItem } from './menu.tsx';
+import { Split } from './split.tsx';
 import { Notice } from './notice.tsx';
 import { PageTabs } from './page-tabs.tsx';
 import { Row } from './row.tsx';
@@ -37,6 +38,10 @@ const later = () => new Promise<void>((done) => setTimeout(done, 1200));
 const models: MenuItem[] = ['Opus 5.6', 'Sonnet 5.6', 'Haiku 5', 'Fable 5', 'Opus 5.5', 'Sonnet 5.5', 'GPT-6', 'GPT-6 mini', 'Gemini 4 Neon', 'Gemini Helium', 'Grok 5', 'DeepSeek V4.1'].map((label, index) => ({
   label, fact: `${index + 1}.2%`, icon: <Logo of={['claude', 'claude', 'claude', 'claude', 'claude', 'claude', 'codex', 'codex', 'gemini', 'antigravity', 'grok', 'dsh'][index]!} />, on: index === 0, onPress: () => {},
 }));
+const committers: MenuItem[] = [
+  { label: 'CinderTrack commits', about: 'One commit, named after the goal. Costs nothing', on: true },
+  { label: 'Claude commits', about: 'In its own words and parts. Takes a turn', on: false },
+];
 const acts: (MenuItem | 'line')[] = [
   { label: 'Rename', icon: Pencil, fact: 'F2', onPress: () => {} },
   { label: 'Copy the path of the folder being worked in', icon: Copy, onPress: () => {} },
@@ -100,6 +105,8 @@ function Show() {
       </Part>
       <Part name="Menu"><Line>
         <Menu button={<Button label="More…" />} items={acts} />
+        {[true, false].map((isMain) => <Split key={String(isMain)} button={<Button {...(isMain && { kind: 'main' })} label="Merge into main and push" />} choose="Who commits" items={committers} />)}
+        <Split button={<Button label="Merge into main and push" off />} choose="Who commits" items={committers} />
         <Menu button={<Button kind="bare" label="Opus 5.6" />} items={models} find />
         <Menu button={<Button kind="bare" label="Font" />} items={faces.filter((face) => face.for.includes('app')).map(({ id, name }) => ({ label: name, font: familyOf(id), on: id === 'geist', onPress: () => {} }))} />
         <Menu button={<Button kind="bare" label="Level: Thorough" />} items={models.slice(0, 3)} />

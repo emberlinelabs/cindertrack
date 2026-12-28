@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { GoalLine } from '../../../protocol/goals.ts';
@@ -8,7 +8,8 @@ import { here } from '../../live/here.ts';
 import { placeNow } from '../../frame/place.ts';
 import type { Agents } from '../../../protocol/services.ts';
 import { draftKey } from '../../schedules/draft.ts';
-import { settings } from '../../settings/tests/help.ts';
+import { forgetAnswers } from '../../live/answers.ts';
+import { agent, keepsSettings, settings, values } from '../../settings/tests/help.ts';
 import { GoalMention } from '../goal-line.tsx';
 import { GoalMenu } from '../goal-menu.tsx';
 import { GoalBody } from '../goal-page.tsx';
@@ -585,4 +586,51 @@ test('what no test would miss stands first; tests that do not notice the change 
   expect(screen.getByRole('status').textContent).toBe('Trying what the tests hold, 0 of 2');
   rerender(<ProofList goal={{ ...opened, holds: { ...holds, state: 'cannot', why: 'not-in-a-copy', whole: null, pieces: [] } }} />);
   expect(screen.getByText(/do not run in a copy/)).toBeTruthy();
+});
+
+test('who commits is said over the button and chosen in the menu at it; a choice lands nothing, and stays for the project', async () => {
+  const user = userEvent.setup();
+  const its = { ...lands, commits: { files: 3, by: 'app' as const, agent: true, then: lands.text } };
+  const kept = keepsSettings();
+  const sent = page.core([{ ...opened, message: 'Mend it', lands: its }], { '/api/settings?project=p': kept['/api/settings'], 'POST /api/settings': kept['POST /api/settings'], '/api/agents': { agents: [agent('scripted', 'Claude')], first: null } });
+  render(<LandBar goalId="ready" />);
+  page.shows([ready]);
+  expect(await screen.findByText(`CinderTrack commits 3 files as one commit. ${lands.text}`)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Commit message/ })).toBeTruthy();
+  await press('Who commits');
+  expect(screen.getAllByRole('menuitemradio', { hidden: true }).map((one) => [one.textContent, one.getAttribute('aria-checked')])).toEqual([
+    ['CinderTrack commitsOne commit, named after the goal. Costs nothing', 'true'], ['Claude commitsIn its own words and parts. Takes a turn', 'false'],
+  ]);
+  await user.click(screen.getByRole('menuitemradio', { name: /^Claude commits/, hidden: true }));
+  expect(await screen.findByText(`Claude commits 3 files in its own words. Then CinderTrack takes over. ${lands.text}`)).toBeTruthy();
+  expect(sent.map(({ body }) => body)).toEqual([{ project: 'p', set: { landing: { ...values.landing, commits: 'agent' } } }]);
+  expect(page.actions()).toEqual([]);
+  // Its message is the agent's to write.
+  expect(screen.queryByRole('button', { name: /^Commit message/ })).toBeNull();
+  await press('Merge into custom and push');
+  expect(page.actions()).toMatchObject([{ type: 'goal-land', goalId: 'ready', seen: 'as it stands', commits: 'agent' }]);
+  expect(page.actions()[0]).not.toHaveProperty('commitMessage');
+
+  // Pressed: what is left to say is no.
+  await page.answers();
+  page.tells([{ ...ready, commitsFirst: true }]);
+  expect(screen.getByRole('status').textContent).toBe('Claude commits first');
+  expect(screen.queryByRole('button', { name: 'Merge into custom and push' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Who commits' })).toBeNull();
+  await press('Not yet');
+  expect(page.actions().at(-1)).toEqual({ type: 'goal-not-yet', goalId: 'ready' });
+});
+
+test('there is nothing to choose where all is committed, or its agent cannot; and who commits is said all the same', async () => {
+  page.core([{ ...opened, lands: { ...lands, commits: { files: 1, by: 'app', agent: false, then: '' } } }]);
+  render(<LandBar goalId="ready" />);
+  page.shows([ready]);
+  expect(await screen.findByText('CinderTrack commits 1 file as one commit.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Who commits' })).toBeNull();
+  cleanup();
+  forgetAnswers();
+  page.core([{ ...opened, lands }]);
+  render(<LandBar goalId="ready" />);
+  expect(await screen.findByText(lands.text)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Who commits' })).toBeNull();
 });

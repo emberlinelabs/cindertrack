@@ -43,6 +43,7 @@
     "merge": "מיזוג {branch} לתוך {into}.",
     "commitPush": "קומיט על {branch} ופוש אל {server}.",
     "mergePush": "מיזוג {branch} לתוך {into} ופוש אל {server}.",
+    "pushes": "פוש אל {server}.",
     "pullRequest": "פוש של העבודה ופתיחת PR אל {into}.",
     "thenRuns": "אחר כך תרוץ הפקודה {command}.",
     "others": { "one": "יצטרף גם קומיט קודם אחד שלא שייך למשימה.", "two": "יצטרפו גם שני קומיטים קודמים שלא שייכים למשימה.", "other": "יצטרפו גם {count} קומיטים קודמים שלא שייכים למשימה." },

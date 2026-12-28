@@ -38,7 +38,7 @@ async function goalOf(t: TestContext, script: Script, more: { land?: Parameters<
 
 test('what the agent commits lands, in its own words and parts, and nothing of ours beside it', async (t) => {
   const g = await goalOf(t, whenAsked(inTwo));
-  assert.deepEqual((await g.page()).lands!.commits, { files: 2, by: 'agent', agent: true });
+  assert.deepEqual((await g.page()).lands!.commits, { files: 2, by: 'agent', agent: true, then: (await g.page()).lands!.text });
   await g.press(g.goalId);
   assert.equal(g.state(g.goalId).commitsFirst, true);
   assert.equal((await g.looked()).state, 'done');
@@ -57,7 +57,7 @@ test('left out, or chosen for this once, CinderTrack commits as it always did', 
   assert.equal(g.asked().length, 0);
 
   const other = await goalOf(t, whenAsked(inTwo), { land: { commits: undefined } });
-  assert.deepEqual((await other.page()).lands!.commits, { files: 2, by: 'app', agent: true });
+  assert.deepEqual((await other.page()).lands!.commits, { files: 2, by: 'app', agent: true, then: (await other.page()).lands!.text });
   assert.equal((await other.land(other.goalId)).state, 'done');
   assert.equal(log(other.folder)[0], 'the goal');
 });
@@ -74,7 +74,7 @@ test('with nothing left to commit nobody is asked, and it lands at once', async 
 test('an agent that may only read or plan is not asked', async (t) => {
   const g = await goalOf(t, whenAsked(inTwo));
   g.w.store.chats.change(g.chatId, { options: { ...g.w.line(g.chatId).options, permission: 'plan' } });
-  assert.equal((await g.page()).lands!.commits!.agent, false);
+  assert.deepEqual([(await g.page()).lands!.commits!.agent, (await g.page()).lands!.commits!.by], [false, 'app']);
   assert.equal((await g.land(g.goalId)).state, 'done');
   assert.deepEqual([log(g.folder)[0], g.asked().length], ['the goal', 0]);
 });

@@ -454,6 +454,9 @@ test('text of a project is kept when one leaves the field, and empty means none'
   await press('Merge and push', 'radio');
   await userEvent.type(await screen.findByLabelText('Into the branch'), 'custom{Enter}');
   await waitFor(() => expect(sent.at(-1)!.body).toEqual({ set: { landing: { how: 'merge-push', into: 'custom', after: null } } }));
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'CinderTrack commits' }).checked, 'as it always did').toBe(true);
+  await press('The agent commits', 'radio');
+  await waitFor(() => expect(sent.at(-1)!.body).toEqual({ set: { landing: { how: 'merge-push', into: 'custom', after: null, commits: 'agent' } } }));
 });
 
 test('agents nobody can work with yet stand folded in the list, and are found by their name all the same', async () => {

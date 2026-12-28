@@ -70,7 +70,7 @@ export const workingSince = (chat: ChatLine) =>
   chat.state === 'resting' && chat.background.length > 0 ? Math.min(...chat.background.map(({ since }) => since)) : (chat.since ?? chat.helper?.beganAt ?? chat.changedAt);
 
 /** Ready, and nobody has said yet that it is to land: it was not pressed, and does not land by itself. */
-const isToReview = ({ state, waitsToLand, landsAt }: GoalLine) => state === 'ready' && waitsToLand === undefined && landsAt === undefined;
+const isToReview = ({ state, waitsToLand, landsAt, commitsFirst }: GoalLine) => state === 'ready' && waitsToLand === undefined && landsAt === undefined && !commitsFirst;
 
 const newestFirst = (a: ChatLine, b: ChatLine) => b.changedAt - a.changedAt || (a.id < b.id ? -1 : 1);
 

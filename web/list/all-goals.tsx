@@ -13,6 +13,7 @@ import { Mark, type MarkState } from '../parts/mark.tsx';
 import { ProjectName, type Marked } from '../parts/project-mark.tsx';
 import { LandAll, pressable } from '../goals/land-all.tsx';
 import { courseOf } from '../goals/goal-line.tsx';
+import { useNames } from '../goals/names.ts';
 import { act } from '../live/act.ts';
 import { machineOf } from '../../protocol/machines.ts';
 import { Row } from '../parts/row.tsx';
@@ -34,10 +35,11 @@ const groups: { name: WordKey; mark: MarkState; states: GoalLine['state'][]; /**
 
 function Goal({ goal, asker, mark, name, project, chat }: { goal: GoalLine; asker: ChatLine | undefined; mark: MarkState; name: string; project: Marked | undefined; chat: string | undefined }) {
   const since = useClock((now) => (mark === 'done' ? ago(goal.changedAt, now) : goneFor(now - (mark === 'working' ? (goal.since ?? goal.startedAt) : goal.changedAt))));
+  const course = courseOf(goal, useNames());
   return (
     <Row
       lead={<Mark state={mark} label={name} />} name={goal.title} href={addressOf({ view: 'goal', goalId: goal.id })} end={<time>{since}</time>}
-      under={<>{project && <ProjectName of={project} />}{chat && <bdi>{chat}</bdi>}{courseOf(goal) && <span>{courseOf(goal)}</span>}{goal.state === 'needs-you' && goal.question && <bdi className="asked">{visible(goal.question.text)}</bdi>}{goal.state === 'ready' && goal.decidedAlone !== undefined && <span>{t('goal.decidedAlone', { count: goal.decidedAlone })}</span>}{asker && <bdi className="asked">{t('crew.asksYouToo', { name: asker.title })}</bdi>}</>}
+      under={<>{project && <ProjectName of={project} />}{chat && <bdi>{chat}</bdi>}{course && <span>{course}</span>}{goal.state === 'needs-you' && goal.question && <bdi className="asked">{visible(goal.question.text)}</bdi>}{goal.state === 'ready' && goal.decidedAlone !== undefined && <span>{t('goal.decidedAlone', { count: goal.decidedAlone })}</span>}{asker && <bdi className="asked">{t('crew.asksYouToo', { name: asker.title })}</bdi>}</>}
     />
   );
 }

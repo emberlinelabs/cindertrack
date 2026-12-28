@@ -99,6 +99,7 @@ function OwnHelper({ of: { chatId, adapter }, one: { title, since, itemId } }: {
 export function GoalBody({ goalId, inList = false }: { goalId: string; /** It stands among the other goals, so it keeps itself short. */ inList?: boolean }) {
   const { value: goal, error, again } = useGoalPage(goalId);
   const asker = useAsker(goalId);
+  const nameOf = useNames();
   const trouble = error && (
     <Notice level="trouble">
       {t('goal.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} />
@@ -107,6 +108,7 @@ export function GoalBody({ goalId, inList = false }: { goalId: string; /** It st
   if (!goal) return <div className="goal-body" aria-busy={!error}>{trouble ?? <p className="goal-loading">{t('goal.loading')}</p>}</div>;
   const { title, state, round, used, paid, wish, turns, byKey } = goal;
   const shown = asker ? 'needs-you' : state;
+  const course = courseOf(goal, nameOf);
   return (
     <div className="goal-body">
       <header>
@@ -115,7 +117,7 @@ export function GoalBody({ goalId, inList = false }: { goalId: string; /** It st
         {!inList && <GoalMenu goalId={goalId} />}
         <p>
           <span>{stateName(shown)}{round > 1 && `, ${t('goal.round', { round })}`}</span>
-          {courseOf(goal) && <span>{courseOf(goal)}</span>}
+          {course && <span>{course}</span>}
           {used !== null && <span>{t('goal.share', { share: share(used) })}</span>}
           {paid != null && <span>{t('goal.paid', { price: moneyOf(paid) })}</span>}
         </p>

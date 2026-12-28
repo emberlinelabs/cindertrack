@@ -32,7 +32,8 @@ export function stateName(state: GoalLine['state']): string {
   }
 }
 /** What is to come of a goal that is ready, or became of its landing; null: its state says it all. */
-export function courseOf({ landsAt, waitsToLand, back }: GoalLine): string | null {
+export function courseOf({ landsAt, waitsToLand, commitsFirst, adapter, back }: GoalLine, nameOf: ReturnType<typeof useNames>): string | null {
+  if (commitsFirst) return t('goal.waits.commit', { agent: nameOf({ adapter, model: null }) });
   if (landsAt !== undefined) return t('goal.waits.soon');
   if (waitsToLand !== undefined) return waitsToLand === 1 ? t('goal.waits.next') : t('goal.waits.after', { count: waitsToLand - 1 });
   return back === 'doing' ? t('goal.back.doing') : back === 'done' ? t('goal.back.done') : null;
@@ -52,7 +53,7 @@ function Facts({ goal }: { goal: GoalLine }) {
   const [answered] = useAnswered(goal.id);
   const isLeft = useIsLeft(goal);
   const { state, doing } = goal;
-  const course = courseOf(goal);
+  const course = courseOf(goal, nameOf);
   if (course) return <span>{course}</span>;
   if (state === 'ready' || state === 'done') return <span>{knownOf(goal)}</span>;
   if (state === 'landing' && goal.step === 'test') return <span>{t('goal.steps.test')}</span>;

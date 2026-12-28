@@ -43,6 +43,7 @@
     "merge": "Mergne {branch} do {into}.",
     "commitPush": "Commitne na {branch} a pushne na {server}.",
     "mergePush": "Mergne {branch} do {into} a pushne na {server}.",
+    "pushes": "Pushne na {server}.",
     "pullRequest": "Pushne práci a otevře pull request do {into}.",
     "thenRuns": "Potom spustí {command}.",
     "others": { "one": "Vezme s sebou i {count} dřívější commit, který k úkolu nepatří.", "few": "Vezme s sebou i {count} dřívější commity, které k úkolu nepatří.", "other": "Vezme s sebou i {count} dřívějších commitů, které k úkolu nepatří." },

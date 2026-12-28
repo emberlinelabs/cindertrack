@@ -41,6 +41,7 @@
     "merge": "Me-merge {branch} ke {into}.",
     "commitPush": "Commit di {branch} lalu push ke {server}.",
     "mergePush": "Me-merge {branch} ke {into} lalu push ke {server}.",
+    "pushes": "Push ke {server}.",
     "pullRequest": "Push hasil kerja dan membuka pull request ke {into}.",
     "thenRuns": "Setelah itu menjalankan {command}.",
     "others": { "other": "{count} commit sebelumnya yang bukan bagian tugas ini ikut masuk." },

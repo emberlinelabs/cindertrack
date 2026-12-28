@@ -76,3 +76,41 @@ test.each([['phone', 'inline', 'he'], ['phone', 'beside', 'de'], ['desk', 'inlin
   await expect.poll(() => acts(goal)).toContainEqual({ type: 'goal-take-back', goalId: 'heavy', seen: 'x' });
   await goal.context().close();
 });
+
+test.each([['phone', 'inline', 'he'], ['phone', 'beside', 'de'], ['desk', 'inline', 'de'], ['desk', 'beside', 'he']] as const)('who commits is chosen at the button on a %s in %s and %s, and the button stays one', { timeout: 60_000 }, async (on, layout, language) => {
+  const its = { de: { arrow: 'Wer committet', agent: /^Claude( Code)? committet/, says: /Danach übernimmt CinderTrack/ }, he: { arrow: 'מי עושה קומיט', agent: /^קומיט של .*Claude/, says: /אחר כך CinderTrack ממשיך/ } }[language];
+  const page = await open('/goal/ring', on, layout, language);
+  const arrow = page.locator('.land-bar').getByRole('button', { name: its.arrow }).filter({ visible: true }).first();
+  await arrow.waitFor();
+  const parts = await arrow.evaluate((one) => {
+    const [first, second] = [...one.closest('.split')!.querySelectorAll<HTMLElement>(':scope .button')].map((button) => ({ box: button.getBoundingClientRect(), its: getComputedStyle(button) }));
+    const isTurned = document.documentElement.dir === 'rtl';
+    const inner = (its: CSSStyleDeclaration, end: boolean) => (end === isTurned ? its.borderTopLeftRadius : its.borderTopRightRadius);
+    return {
+      isOneHeight: Math.abs(first!.box.height - second!.box.height) < 1 && Math.abs(first!.box.top - second!.box.top) < 1,
+      gap: Math.round(isTurned ? first!.box.left - second!.box.right : second!.box.left - first!.box.right), corners: [inner(first!.its, true), inner(second!.its, false)], isSame: first!.its.backgroundColor === second!.its.backgroundColor,
+      touch: Math.min(second!.box.width, second!.box.height),
+    };
+  });
+  expect(parts).toMatchObject({ isOneHeight: true, gap: 1, corners: ['0px', '0px'], isSame: true });
+  if (on === 'phone') expect(parts.touch).toBeGreaterThanOrEqual(43.5);
+  expect(await outside(page)).toEqual([0]);
+  if (on === 'phone') await arrow.tap();
+  else {
+    // The keyboard alone.
+    await arrow.focus();
+    await page.keyboard.press('Enter');
+  }
+  const agent = page.getByRole('menuitemradio', { name: its.agent });
+  await agent.waitFor();
+  expect(await outside(page)).toEqual([0]);
+  if (on === 'phone') await agent.tap();
+  else {
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+  }
+  await page.locator('.land-bar p:visible', { hasText: its.says }).first().waitFor();
+  expect((await acts(page)).filter((action) => 'type' in action && action.type === 'goal-land')).toEqual([]);
+  expect(await outside(page)).toEqual([0]);
+  await page.context().close();
+});

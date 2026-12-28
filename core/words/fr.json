@@ -42,6 +42,7 @@
     "merge": "Fusionne {branch} dans {into}.",
     "commitPush": "Commite sur {branch} et pousse vers {server}.",
     "mergePush": "Fusionne {branch} dans {into} et pousse vers {server}.",
+    "pushes": "Pousse vers {server}.",
     "pullRequest": "Pousse le travail et ouvre une pull request vers {into}.",
     "thenRuns": "Exécute ensuite {command}.",
     "others": { "one": "{count} commit antérieur étranger à cette tâche part avec.", "other": "{count} commits antérieurs étrangers à cette tâche partent avec." },

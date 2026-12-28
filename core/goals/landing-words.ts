@@ -14,18 +14,20 @@ export const landingWords = (say: Say) => {
   const weighed = (all: { path: string; bytes: number | null }[]) =>
     all.map(({ path, bytes }) => (bytes === null ? path : say('landing.weighed', { path, size: bytes < 1e7 ? bytes / 1e6 : Math.round(bytes / 1e6) })));
   /** One sentence after the other; Japanese and Chinese have no space between them. */
-  const together = (...all: (string | false | null | undefined | 0)[]) => (all.filter(Boolean) as string[]).reduce((first, next) => say('together', { first, next }));
+  const together = (...all: (string | false | null | undefined | 0)[]) => (all.filter(Boolean) as string[]).reduce((first, next) => (first ? say('together', { first, next }) : next), '');
   /** What Git has not finished. */
   const half = (busy: string) => say(`landing.half.${busy as 'merge'}`);
   const its = {
     half,
-    willDo({ key, values: { branch, into, server, after, others } }: ReturnType<typeof sentence>): string {
+    /** `isAfter`: only what comes once all is committed. '': nothing does. */
+    willDo({ key, values: { branch, into, server, after, others } }: ReturnType<typeof sentence>, isAfter = false): string {
       const how = key.split('.')[1]!;
       const values = { branch: branch ?? '', into: into ?? '', server: server ?? '' };
       const inPlace = branch === into;
       const does = how === 'pull-request' ? say('landing.pullRequest', values)
-        : how === 'merge-push' ? say(inPlace ? 'landing.commitPush' : 'landing.mergePush', values)
-        : say(how === 'commit' || inPlace ? 'landing.commit' : 'landing.merge', values);
+        : how === 'merge-push' ? say(!inPlace ? 'landing.mergePush' : isAfter ? 'landing.pushes' : 'landing.commitPush', values)
+        : how === 'merge' && !inPlace ? say('landing.merge', values)
+        : !isAfter && say('landing.commit', values);
       return together(does, after && say('landing.thenRuns', { command: after }), others && say('landing.others', { count: Number(others) }));
     },
     /** Over the button of a goal of which nothing differs. `stayed`: what does differ in the folder, and not by the goal. */

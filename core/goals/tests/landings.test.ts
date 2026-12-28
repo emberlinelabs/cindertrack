@@ -193,7 +193,7 @@ test('in the person\'s own checkout only the files of the goal are committed, no
   await prove(goalId);
   const page = await w.core.goal(goalId);
   const { seen, ...lands } = page!.lands!;
-  assert.deepEqual(lands, { key: 'land.commit', values: { branch: 'main' }, text: 'Commits this goal\'s changes on main.' });
+  assert.deepEqual(lands, { key: 'land.commit', values: { branch: 'main' }, text: 'Commits this goal\'s changes on main.', commits: { files: 2, by: 'app', agent: true, then: '' } });
   assert.deepEqual([page!.files.map(({ path }) => path), page!.apart], [['a.txt', 'new.txt'], []], 'what was there before and has not changed is not named');
   assert.equal((await land(goalId)).state, 'done');
   assert.deepEqual(sh(folder, 'show', '--name-only', '--format=%B').split('\n').filter(Boolean), ['the goal', 'Make it', 'a.txt', 'new.txt']);

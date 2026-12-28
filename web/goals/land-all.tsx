@@ -11,7 +11,7 @@ import { t } from '../words/words.ts';
 import './land-all.css';
 
 /** Those of one project that nobody has pressed yet. */
-export const pressable = (goals: GoalLine[]): GoalLine[] => goals.filter(({ state, waitsToLand }) => state === 'ready' && waitsToLand === undefined);
+export const pressable = (goals: GoalLine[]): GoalLine[] => goals.filter(({ state, waitsToLand, commitsFirst }) => state === 'ready' && waitsToLand === undefined && !commitsFirst);
 
 /** Several ready goals of one project, landed with one press. `project`: its name, where goals of others stand beside them. */
 export function LandAll({ goals, project }: { goals: GoalLine[]; project?: string }) {

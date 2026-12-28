@@ -9,7 +9,9 @@ import { useChat, useLists } from '../live/use-store.ts';
 import { useLineTo } from '../live/machines.ts';
 import { Button } from '../parts/button.tsx';
 import { Notice } from '../parts/notice.tsx';
+import { Split } from '../parts/split.tsx';
 import { t } from '../words/words.ts';
+import { useCommitter } from './committer.tsx';
 import { nameOfAct } from './land-bar.tsx';
 import './land-bar.css';
 
@@ -24,13 +26,14 @@ function Ways({ chatId, isBusy, stamp, name }: { chatId: string; isBusy: boolean
   const { value, again } = useAsked(ChatHomeSchema, `/api/chats/${encodeURIComponent(chatId)}/home`, stamp);
   const isAway = useLineTo(chatId).is !== 'on';
   const [trouble, setTrouble] = useState<string | null>(null);
+  const committer = useCommitter(useChat(chatId), value?.ways[0]?.lands ?? null);
   if (!value || value.ways.length === 0) return null;
   const off = isAway || isBusy;
   const press = async ({ how, lands }: (typeof value.ways)[number]) => {
     const goalId = idBeside(chatId, newId());
     setTrouble(null);
     try {
-      await act({ type: 'goal-home', goalId, chatId, how, seen: lands.seen });
+      await act({ type: 'goal-home', goalId, chatId, how, seen: lands.seen, ...(committer && { commits: committer.by }) });
       if (name === undefined) openGoal(goalId);
     } catch (error) {
       setTrouble((error as Error).message);
@@ -38,16 +41,16 @@ function Ways({ chatId, isBusy, stamp, name }: { chatId: string; isBusy: boolean
       again();
     }
   };
+  const first = <Button label={name ?? nameOfAct(value.ways[0]!.lands)} off={off} onPress={() => press(value.ways[0]!)} />;
   return (
     <footer className="land-bar">
-      <p><bdi>{value.ways[0]!.lands.text}</bdi></p>
+      <p><bdi>{committer?.says ?? value.ways[0]!.lands.text}</bdi></p>
       {/* What a mouse reads by resting on the other buttons. */}
       {value.ways.slice(1).map(({ how, lands }) => <p key={how} className="land-bar-other"><bdi>{lands.text}</bdi></p>)}
       {trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{trouble}</Notice>}
       <div className="land-bar-acts">
-        {value.ways.toReversed().map((way, index, { length }) => (
-          <Button key={way.how} kind={index === length - 1 ? 'plain' : 'bare'} label={index === length - 1 && name !== undefined ? name : nameOfAct(way.lands)} hint={index === length - 1 ? undefined : way.lands.text} off={off} onPress={() => press(way)} />
-        ))}
+        {value.ways.slice(1).toReversed().map((way) => <Button key={way.how} kind="bare" label={nameOfAct(way.lands)} hint={way.lands.text} off={off} onPress={() => press(way)} />)}
+        {committer?.items ? <Split button={first} choose={t('goal.committer')} items={committer.items} /> : first}
       </div>
     </footer>
   );

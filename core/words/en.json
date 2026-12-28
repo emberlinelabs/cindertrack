@@ -42,6 +42,7 @@
     "merge": "Merges {branch} into {into}.",
     "commitPush": "Commits on {branch} and pushes to {server}.",
     "mergePush": "Merges {branch} into {into} and pushes to {server}.",
+    "pushes": "Pushes to {server}.",
     "pullRequest": "Pushes the work and opens a pull request into {into}.",
     "thenRuns": "Then runs {command}.",
     "others": { "one": "{count} earlier commit that is not this goal's goes along.", "other": "{count} earlier commits that are not this goal's go along." },

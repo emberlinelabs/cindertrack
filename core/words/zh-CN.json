@@ -41,6 +41,7 @@
     "merge": "把 {branch} 合并到 {into}。",
     "commitPush": "在 {branch} 上提交，并推送到 {server}。",
     "mergePush": "把 {branch} 合并到 {into}，并推送到 {server}。",
+    "pushes": "推送到 {server}。",
     "pullRequest": "推送代码，并创建合入 {into} 的 PR。",
     "thenRuns": "然后运行 {command}。",
     "others": { "other": "还会带上 {count} 个更早的、不属于此任务的提交。" },
