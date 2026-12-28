@@ -50,7 +50,9 @@
         &:not([data-fills]) { padding: var(--space-6); }
         > input[type="search"] { top: calc(-1 * var(--space-6)); width: calc(100% + 2 * var(--space-6)); height: 2.5rem; margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) var(--space-6); padding-inline: var(--space-16); border-color: var(--line); }
       }
-      [role^="menuitem"] { border-radius: calc(var(--corner-tray) - var(--space-6)); &:focus { background: var(--wash); } }
+      [role^="menuitem"] { border-radius: calc(var(--corner-tray) - var(--space-6)); &:focus:not([aria-disabled]) { background: var(--wash); } }
+      /* what rolls by behind it is not to shine through */
+      [role^="menuitem"].back:focus { background: linear-gradient(var(--wash) 0 0) var(--over); }
       hr { margin-block: var(--space-6); }
     }
     .notice { border-radius: var(--corner-tray); background: var(--wash); &[data-named] { border-color: transparent; } }

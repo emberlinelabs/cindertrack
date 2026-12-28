@@ -1,5 +1,5 @@
-import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
-import { isValidElement, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { Check, ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import { isValidElement, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 import { tellFailed } from '../list/way-back.ts';
 import { isUnderThumb } from '../frame/width.ts';
 import { t } from '../words/words.ts';
@@ -22,14 +22,14 @@ export interface MenuItem {
   /** Set on every item of a choice: the one that holds has a tick, in the place of its drawing or, where that is a mark of its own, at the end. */
   on?: boolean;
   danger?: boolean;
-  /** Why it cannot be pressed now, in the place of `fact`. It stays where it is and can be reached. */
+  /** Why it cannot be pressed now: under the label, for a sentence has no room beside it, and no `fact` stands then. It stays where it is and can be reached. */
   off?: string | false | undefined;
   /** Its words are written in this `font-family`, to choose a font by. */
   font?: string;
   /** A promise that fails is told to the person, as with a button. */
   onPress?: () => unknown;
-  /** Pressed, it shows these instead, under its name. */
-  items?: MenuItem[];
+  /** Pressed, it shows these instead, under its name, which leads back. */
+  items?: (MenuItem | 'line')[];
   /** Pressed, it shows these below itself. They are looked through with all the others, also while they are folded. */
   folded?: MenuItem[];
 }
@@ -63,22 +63,35 @@ type Look = (text: string) => Promise<MenuItem[]>;
 
 /** What stands in a menu, for one that opens in another way than from a button. */
 export function Items({ items: first, find, look, close }: { items: (MenuItem | 'line')[]; find: false | string; look?: Look | undefined; close: () => void }) {
-  const [inside, setInside] = useState<MenuItem | null>(null);
+  /** The lines that led in, one for each step, and where each of them stood. */
+  const [way, setWay] = useState<{ item: MenuItem; at: number }[]>([]);
+  const inside = way.at(-1)?.item;
   const items = inside?.items ?? first;
-  const heading = useRef<HTMLHeadingElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLElement>(null);
+  /** Which line gets the focus once the next step is drawn: the first, and on the way back the one that led in. */
+  const next = useRef(0);
+  const goBack = () => {
+    next.current = way.at(-1)!.at;
+    setWay(way.slice(0, -1));
+  };
   useEffect(() => {
-    if (inside) heading.current!.parentElement!.querySelector<HTMLElement>('[role^="menuitem"]')!.focus();
-  }, [inside]);
+    if (back.current) box.current = back.current.parentElement;
+    box.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(.back)')[next.current]?.focus();
+  }, [way]);
   const [wanted, setWanted] = useState('');
   const looked = useLooked(wanted.trim(), look);
   const words = plain(wanted).split(/\s+/).filter(Boolean);
   const [isUnfolded, setUnfolded] = useState(false);
   const all = items.flatMap((item) => (item === 'line' || !item.folded ? [item] : words.length > 0 ? item.folded : [item, ...(isUnfolded ? item.folded : [])]) as (MenuItem | 'line')[]);
   const shown = tidy([...all.filter((item) => item === 'line' || item.stays || words.every((word) => plain(`${item.before ?? ''} ${item.label} ${item.fact ?? ''} ${item.about ?? ''}`).includes(word))), 'line', ...looked.items]);
-  const hasLead = items.some((item) => item !== 'line' && (item.icon || item.on !== undefined));
+  const hasLead = inside !== undefined || items.some((item) => item !== 'line' && (item.icon || item.on !== undefined));
   const choose = (item: MenuItem) => {
     if (item.off) return;
-    if (item.items) return setInside(item);
+    if (item.items) {
+      next.current = 0;
+      return setWay([...way, { item, at: shown.filter((one) => one !== 'line').indexOf(item) }]);
+    }
     if (item.folded) return setUnfolded(!isUnfolded);
     close();
     void Promise.resolve(item.onPress?.()).catch(tellFailed);
@@ -94,6 +107,7 @@ export function Items({ items: first, find, look, close }: { items: (MenuItem | 
     setWaiting(false);
     chooseFirst();
   }, [isWaiting, looked.isLooking]);
+  const toMouse = (event: PointerEvent<HTMLElement>) => { if ((!find || inside) && event.pointerType === 'mouse') event.currentTarget.focus({ preventScroll: true }); };
   const list = shown.map((item, index) => {
     if (item === 'line') return <hr key={`line ${index}`} aria-hidden="true" />;
     const { icon: Icon } = item;
@@ -101,18 +115,27 @@ export function Items({ items: first, find, look, close }: { items: (MenuItem | 
       <button
         key={`${item.before} ${item.label} ${item.fact} ${item.whole}`} type="button" tabIndex={-1} role={item.on === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.on} aria-expanded={item.folded && isUnfolded} title={item.whole}
         data-danger={item.danger || undefined} aria-disabled={Boolean(item.off) || undefined} data-first={!find && index === 0 ? '' : undefined} onClick={() => choose(item)}
-        onPointerMove={(event) => { if (!find && event.pointerType === 'mouse') event.currentTarget.focus({ preventScroll: true }); }}
+        onPointerMove={toMouse}
       >
         {hasLead && <span className="lead">{isValidElement(Icon) ? Icon : item.on ? <Check /> : Icon ? <Icon /> : null}</span>}
         {item.before && <small className="before" dir="auto">{item.before}</small>}
-        {item.about ? <span className="told"><bdi>{item.label}</bdi><small title={item.about}><bdi>{item.about}</bdi></small></span> : <bdi style={item.font ? { fontFamily: item.font } : undefined}>{item.label}{item.items && '…'}</bdi>}
-        {(item.off || item.fact) && <small>{item.off || item.fact}</small>}
+        {item.about || item.off ? <span className="told"><bdi>{item.label}</bdi>{item.about && <small title={item.about}><bdi>{item.about}</bdi></small>}{item.off && <small>{item.off}</small>}</span> : <bdi style={item.font ? { fontFamily: item.font } : undefined}>{item.label}{item.items && '…'}</bdi>}
+        {!item.off && item.fact && <small>{item.fact}</small>}
         {item.on && isValidElement(Icon) && <Check />}
         {item.folded && <ChevronRight className="small" />}
       </button>
     );
   });
-  if (!find || inside) return <>{inside && <h3 ref={heading}>{inside.label}</h3>}{list}</>;
+  if (!find || inside) return (
+    <>
+      {inside && (
+        <button ref={back} type="button" className="back" tabIndex={-1} role="menuitem" aria-label={`${t('frame.back')}: ${inside.label}`} onClick={goBack} onPointerMove={toMouse}>
+          <span className="lead"><ChevronLeft className="small" /></span><bdi>{inside.label}</bdi>
+        </button>
+      )}
+      {list}
+    </>
+  );
   return (
     <>
       <input
@@ -145,6 +168,7 @@ export function move(event: KeyboardEvent<HTMLElement>, find: boolean): void {
   const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
   const at = all.indexOf(document.activeElement as HTMLElement);
   const inField = event.target instanceof HTMLInputElement;
+  if (!inField && event.key === (document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft')) return event.currentTarget.querySelector<HTMLElement>('.back')?.click();
   const step = steps[event.key];
   let next: HTMLElement | null | undefined;
   if (step && !(inField && (event.key === 'Home' || event.key === 'End'))) {

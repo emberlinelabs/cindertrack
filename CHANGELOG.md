@@ -5,6 +5,8 @@ What a person can do with each release. The newest stands first.
 ## Next
 
 - Press **Check again** on the page of any agent in the settings, also one you added yourself, and its models, version and sign-in are read anew at once instead of within the hour. Of Hermes it reads the list Hermes has saved; `/model --refresh`, typed in Hermes itself, has it fetch that anew.
+- **Open the agent's terminal** stands in the first menu of the open chat, no longer under **More…**; in `ct` in the first menu of every chat.
+- What opens under **More…** stands in groups, and its name on top leads back to the menu before, as the left arrow does. Why something cannot be pressed now stands under its name, so that neither is squeezed.
 - In the layout with the line, the light that runs down while an agent works passes behind the rings of what you asked, and no longer through them.
 - Open a command that runs in the background and read what it prints while it runs, also when it writes into a file or only waits for a log: the file is then named. Codex and DSH tell some of it only once the command has ended, and the app says so. In `ct` it stands in the menu of the command.
 - What you quote in a message stands apart from your answer once it is sent, with a line beside it like a quote of the agent, and no longer with its `>` signs.

@@ -1,7 +1,7 @@
 @layer parts {
   .over-of { display: inline-flex; min-width: 0; anchor-name: --over; anchor-scope: --over; }
   .over {
-    min-width: 180px; max-width: min(360px, calc(100vw - var(--space-16))); max-height: min(520px, 70dvh); padding: var(--space-4);
+    min-width: 180px; max-width: min(360px, calc(100vw - var(--space-16))); max-height: min(600px, 70dvh); padding: var(--space-4);
     overflow: hidden auto; overscroll-behavior: contain;
     border: 0; border-radius: var(--corner-tray); background: var(--over); color: var(--ink); box-shadow: var(--over-shadow);
     font-size: var(--size-app); line-height: var(--lead-app); font-weight: 400; text-align: start; white-space: normal;

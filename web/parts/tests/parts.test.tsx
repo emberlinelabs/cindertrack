@@ -154,13 +154,52 @@ test('an entry that opens others shows them in its place, by keys too, and is it
   render(<Menu button={<Button label="More" />} items={[...items('Rename'), saves]} />);
   button('More').focus();
   await userEvent.keyboard('{Enter}{ArrowDown}{Enter}');
-  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Page', 'Text']);
-  expect(screen.getByRole('heading', { name: 'Save' })).toBeTruthy();
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Save', 'Page', 'Text']);
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Page' }));
   await userEvent.keyboard('{ArrowDown}{Enter}');
   expect(pressed).toHaveBeenLastCalledWith('Text');
   expect(screen.queryByRole('menu')).toBeNull();
   await userEvent.click(button('More'));
   expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Rename', 'Save…']);
+});
+
+test('the name over what an entry opened leads back to that entry, by a press and by the arrow', async () => {
+  const saves = { label: 'Save', items: [{ label: 'Page', onPress: () => pressed('Page') }] };
+  render(<Menu button={<Button label="More" />} items={[...items('Rename', 'line'), saves, ...items('Archive')]} />);
+  await userEvent.click(button('More'));
+  for (const goBack of [() => userEvent.click(screen.getByRole('menuitem', { name: 'Back: Save' })), () => userEvent.keyboard('{ArrowLeft}')]) {
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Save…' }));
+    await goBack();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Rename', 'Save…', 'Archive']);
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Save…' }));
+  }
+});
+
+test('of three steps each way back leads to the one before, and the keys go on from there', async () => {
+  const saves = { label: 'Save', items: items('Page', 'Text') as MenuItem[] };
+  render(<Menu button={<Button label="Actions" />} items={[...items('Rename'), { label: 'More', items: [...items('Copy', 'line'), saves] }]} />);
+  await userEvent.click(button('Actions'));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'More…' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Save…' }));
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['More', 'Copy', 'Save…']);
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Save…' }));
+  await userEvent.keyboard('{ArrowUp}');
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Copy' }));
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Rename', 'More…']);
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'More…' }));
+});
+
+test('why an entry cannot be pressed now stands under its name, and in the place of its fact', async () => {
+  render(<Menu button={<Button label="More" />} items={[{ label: 'Compact', fact: '42%', off: 'When this turn is over', onPress: () => pressed('Compact') }]} />);
+  await userEvent.click(button('More'));
+  const item = screen.getByRole('menuitem', { name: /Compact/ });
+  expect(item.querySelector('.told')!.textContent).toBe('CompactWhen this turn is over');
+  expect(item.textContent).not.toContain('42%');
+  pressed.mockClear();
+  await userEvent.click(item);
+  expect(pressed).not.toHaveBeenCalled();
 });
 
 test('the same press on the button opens a menu and closes it', async () => {

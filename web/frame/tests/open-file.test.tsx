@@ -84,9 +84,10 @@ test('a changed file opens in the program one picks; one that is gone or lies on
   const acts = (projectId: string) => renderHook(() => useFileActs({ projectId, chatId: 'c' }, { top: '/shop', within: '' })).result;
   const pick = (of: ReturnType<typeof acts>, how = 'edit') => of.current({ path: 'src/a.ts', how }).find(({ label }) => label === t('file.openIn'));
   const [here, far] = [acts('p'), acts(farId('abcdefghijkl', 'p'))];
-  await waitFor(() => expect(pick(here)?.items?.map(({ label }) => label)).toEqual(['VS Code', 'Zed']));
+  const inside = () => (pick(here)?.items ?? []).filter((item) => item !== 'line');
+  await waitFor(() => expect(inside().map(({ label }) => label)).toEqual(['VS Code', 'Zed']));
   expect([pick(here, 'delete'), pick(far)]).toEqual([undefined, undefined]);
-  await act(async () => void (await pick(here)!.items![1]!.onPress!()));
+  await act(async () => void (await inside()[1]!.onPress!()));
   expect(sent).toEqual([{ method: 'POST', where, body: { path: 'src/a.ts', program: 'zed' } }]);
 });
 

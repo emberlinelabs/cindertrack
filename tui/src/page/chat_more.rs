@@ -78,6 +78,10 @@ impl App {
         }
     }
 
+    /// A subagent answers to its chat, what is typed in a terminal stands behind no fence, and one of another computer has its terminals there.
+    pub fn may_share_terminal(&self, line: &ChatLine) -> bool {
+        self.abilities_of(line).shares_terminal && line.helper.is_none() && line.options.permission != Permission::Fenced && machine_of(&line.id).is_empty()
+    }
     pub fn open_chat_more(&mut self, id: &str) {
         let Some(line) = self.store.chats.get(id).cloned() else { return };
         let of = |act: fn(&mut App, &str)| { let id = id.to_string(); move |app: &mut App| act(app, &id) };
@@ -100,11 +104,7 @@ impl App {
             items.push(item(t!("file.openIn"), of(App::open_folder_in)));
         }
         items.push(item(t!("list.quiet.session"), of(App::copy_session)));
-        // A subagent answers to its chat, what is typed in a terminal stands behind no fence, and one of another computer has its terminals there.
-        let can = self.abilities_of(&line);
-        if can.shares_terminal && line.helper.is_none() && line.options.permission != Permission::Fenced && machine_of(id).is_empty() {
-            items.push(item(t!(if line.in_terminal { "list.quiet.shareClose" } else { "list.quiet.shareOpen" }), of(App::share_terminal)));
-        } else if can.copy_in_terminal.is_some() {
+        if !self.may_share_terminal(&line) && self.abilities_of(&line).copy_in_terminal.is_some() {
             items.push(item(t!("list.quiet.terminal"), of(App::ask_copy_in_terminal)));
         }
         self.open_menu(Menu::new(clean::line(&line.title), items));

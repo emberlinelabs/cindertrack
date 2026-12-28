@@ -72,6 +72,9 @@ impl App {
         if list::is_at_work(&line) {
             items.push(item(t!("chat.stop"), does(json!({ "type": "stop", "chatId": id }))));
         }
+        if self.may_share_terminal(&line) {
+            items.push(item(t!(if line.in_terminal { "list.quiet.shareClose" } else { "list.quiet.shareOpen" }), of(App::share_terminal)));
+        }
         items.push(item(t!("list.menu.rename"), of(App::ask_name)).fact("r"));
         if line.helper.is_none() {
             let id = id.to_string();

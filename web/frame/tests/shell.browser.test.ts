@@ -286,6 +286,35 @@ test('N leads to what has waited longest, J and K from goal to goal, but not whi
 const title = (page: Page) => page.evaluate(() => document.querySelector('.app > .talk[data-focus] h1')?.textContent ?? null);
 const chatsAt = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.app > .talk h1')].map((it) => it.textContent));
 
+test('a step further in a menu that rolls: the way back hides no line the keys go to, and only what can be pressed lights up', { timeout: 60_000 }, async () => {
+  const low = [[chrome, { viewport: { width: 1440, height: 420 } }], [safari, { viewport: { width: 375, height: 500 }, hasTouch: true, isMobile: true }]] as const;
+  for (const [browser, options] of low) {
+    const page = await open(browser, '/chat/e2e', { ...options, reducedMotion: 'reduce' });
+    await page.locator('.app > .talk .chat-menu button').first().click();
+    await page.getByRole('menuitem', { name: 'More…' }).click();
+    await page.keyboard.press('End');
+    for (let left = await page.locator('.over [role^="menuitem"]').count() - 2; left > 0; left--) {
+      await page.keyboard.press('ArrowUp');
+      expect(await page.evaluate(() => document.activeElement!.getBoundingClientRect().top - document.querySelector('.over > .back')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(-0.5);
+    }
+    await page.context().close();
+  }
+  for (const shape of ['cinder', 'affect', 'assistant', 'kokonut', 'shadcn', 'cult', 'pierre', 'aion']) {
+    const page = await open(chrome, '/chat/e2e', { ...desk, reducedMotion: 'reduce' }, `inline&shape=${shape}`);
+    await page.waitForFunction((wanted) => wanted === 'cinder' || document.documentElement.dataset.shape === wanted, shape);
+    await page.locator('.app > .talk .chat-menu button').first().click();
+    await page.getByRole('menuitem', { name: 'More…' }).click();
+    const looks = (what: string) => page.locator(what).evaluate((it) => { const { backgroundColor, backgroundImage, boxShadow } = getComputedStyle(it); return [backgroundColor, backgroundImage, boxShadow].join(); });
+    const [off, back] = ['.over [aria-disabled="true"]', '.over > .back'];
+    const [offBefore, backBefore] = [await looks(off), await looks(back)];
+    await page.locator(off).hover();
+    expect(await looks(off), shape).toBe(offBefore);
+    await page.locator(back).hover();
+    expect(await looks(back), shape).not.toBe(backBefore);
+    await page.context().close();
+  }
+});
+
 test('two chats stand side by side, each with its own box; the keys go to the one that was touched', { timeout: 90_000 }, async () => {
   for (const browser of [chrome, safari]) {
     const page = await open(browser, '/chat/smooth', desk);

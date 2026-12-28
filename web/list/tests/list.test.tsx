@@ -561,7 +561,28 @@ test('the menu of the open chat: what is done often, under a finger without keys
   const often = names();
   expect(often).toEqual(['Find in this chat…', 'Rename', 'Pin', 'Mark as unread', 'Notifications…', 'Snooze…', 'Archive', 'More…', 'Delete for good…']);
   await userEvent.click(screen.getByRole('menuitem', { name: 'More…' }));
-  expect(names()).toEqual(['Ask a side question…', 'Let the agent name it', 'Move to another project…', 'Further folders…', 'Branch into a new chat', 'Branch into a folder of its own', 'Quick commands…', 'Tie to an issue…', 'Copy link', ...(matchMedia('(hover: hover)').matches ? ['Open in another window'] : []), 'Copy the agent\'s session id', 'Save to a file…', 'Read a chat from a file…']);
+  expect(names()).toEqual(['More', 'Ask a side question…', 'Branch into a new chat', 'Branch into a folder of its own', 'Let the agent name it', 'Tie to an issue…', 'Move to another project…', 'Further folders…', 'Quick commands…', 'Copy link', ...(matchMedia('(hover: hover)').matches ? ['Open in another window'] : []), 'Copy the agent\'s session id', 'Save to a file…', 'Read a chat from a file…']);
+  expect(document.querySelectorAll('.over hr'), 'four groups').toHaveLength(3);
+});
+
+test("the agent's own terminal stands in the first step of the open chat, and further in where the menu is that of a line", async () => {
+  const user = userEvent.setup();
+  answer = (address) => (address.startsWith('/api/agents') ? { agents: [{ ...agents[0]!, abilities: { ...agents[0]!.abilities, sharesTerminal: true } }], first: 'claude', presets: [] } : { items: [], epoch: 0, agents: [] });
+  const names = () => screen.getAllByRole('menuitem').map((item) => item.querySelector('bdi')!.textContent);
+  const { unmount } = render(<ChatMenu chatId="a" button={<button type="button">Menu</button>} />);
+  inReact(() => FakeSocket.last.opens());
+  says({ type: 'lists', whole: true, projects, chats: [chatLine('a', { title: 'Parent', adapter: 'claude' })], goals: [], gone: [] });
+  await user.click(screen.getByRole('button', { name: 'Menu' }));
+  await waitFor(() => expect(names().slice(0, 3)).toEqual(['Find in this chat…', "Open the agent's terminal", 'Rename']));
+  await user.click(screen.getByRole('menuitem', { name: 'More…' }));
+  expect(names()).not.toContain("Open the agent's terminal");
+  unmount();
+
+  render(<ChatList />);
+  const press = await menuOf('Parent');
+  expect(names()).not.toContain("Open the agent's terminal");
+  await press('More');
+  expect(names()).toContain("Open the agent's terminal");
 });
 
 test('chats that belong to no project stand under a head of their own, and are nowhere offered as a project', async () => {

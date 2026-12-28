@@ -160,8 +160,8 @@ function DeleteQuestion({ chat, onClose }: { chat: ChatLine; onClose: () => void
 
 const stopAll = (chatId: string) => stopHelpers(chatId).then(() => tell(() => t('crew.did.stopAll')), (error) => tell(() => failed(error)));
 
-/** What is done often, and one step further the rest: of a chat at rest nine stand in the first step, More and Delete among them (DESIGN.md). `inList`: the menu of its line, which is a link itself: the browser opens that elsewhere. */
-function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again }: ReturnType<typeof useWhenDone>, inList: boolean, canName: boolean, { copyInTerminal: copies, sharesTerminal }: Terminals, openIn: MenuItem[]): { often: (MenuItem | 'line')[]; rest: MenuItem[] } {
+/** What is done often, and one step further the rest: of a chat at rest nine stand in the first step, More and Delete among them, and `terminal` where the agent shares one (DESIGN.md). `inList`: the menu of its line, which is a link itself: the browser opens that elsewhere. */
+function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again }: ReturnType<typeof useWhenDone>, inList: boolean, canName: boolean, { copyInTerminal: copies, sharesTerminal }: Terminals, openIn: MenuItem[]): { terminal: MenuItem[]; often: (MenuItem | 'line')[]; rest: (MenuItem | 'line')[] } {
   const { id } = chat;
   // They hold while the line has the focus (`list.tsx`); under a finger there are none, and no second window either.
   const hasMouse = matchMedia('(hover: hover)').matches;
@@ -173,7 +173,7 @@ function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again 
     ...(hasMouse ? [{ label: t('list.menu.newWindow'), icon: ExternalLink, onPress: () => void window.open(linkTo(id), `chat-${id}`, 'popup,width=760,height=900') }] : []),
   ];
   if (chat.archivedAt !== null) {
-    return { rest: [], often: [
+    return { terminal: [], rest: [], often: [
       ...several,
       { label: t('list.menu.restore'), icon: ArchiveRestore, onPress: () => void restore(id) },
       ...link, 'line',
@@ -186,7 +186,9 @@ function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again 
   // A subagent answers to its chat, and what is typed in a terminal stands behind no fence: of those there is only a copy.
   const mayShare = sharesTerminal && !chat.helper && chat.options.permission !== 'fenced';
   const isOpen = bothNow()?.includes(id) || ('chatId' in place && place.chatId === id);
-  return { often: [
+  const shared: MenuItem[] = mayShare ? [{ label: t(chat.inTerminal ? 'list.quiet.shareClose' : 'list.quiet.shareOpen'), icon: SquareTerminal, onPress: () => shareTerminal(id, !chat.inTerminal) }] : [];
+  // The open chat has it in the first step, a line of the list further in.
+  return { terminal: inList ? [] : shared, often: [
     ...(isUnderWay(chat) || chat.state === 'working' || chat.state === 'asking' ? [{ label: t(chat.helper ? 'crew.stop' : 'keys.does.stop'), icon: Stop, onPress: () => void stop(id) }, 'line' as const] : []),
     ...(atWork > 0 ? [{ label: t('crew.stopAll', { count: atWork }), icon: Stop, onPress: () => void stopAll(id) }, 'line' as const] : []),
     { label: t('list.menu.rename'), icon: Pencil, ...key(keyWords(keyOf('keys.does.rename'))), onPress: () => onPage('name') },
@@ -204,26 +206,31 @@ function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again 
     isAsleep ? { label: t('list.menu.wake'), icon: Sun, onPress: () => void sleep(id, null) } : { label: t('list.menu.sleep'), icon: Moon, onPress: () => onPage('sleep') },
     { label: t('list.menu.archive'), icon: Archive, ...key(keyWords(keyOf('keys.does.archive'))), onPress: () => (atWork > 0 ? onPage('away') : void archive(id)) },
   ], rest: [
-    ...(roomForTwo.matches && !isOpen ? [{ label: t('frame.openBeside'), icon: Columns2, onPress: () => openBeside(id) }] : []),
-    ...openIn,
+    // Four groups: the talk itself, what branches off it, what the chat is and works on, and where else it can be opened or taken.
+    // Only of an agent that has told how long its cache lives.
+    ...(chat.warmUntil !== null && !chat.helper ? [{ label: t('early.menu'), icon: FoldVertical, on: !chat.keepsWhole, onPress: () => void foldEarly(id, chat.keepsWhole === true) }] : []),
+    ...(chat.context !== null && !chat.helper && chat.state === 'resting' ? [{ label: t('afresh.menu'), icon: Sunrise, onPress: () => void afresh(id) }] : []),
+    'line',
+    { label: t('list.menu.branch'), icon: Split, onPress: () => void branchOff(id) },
+    ...(isLoose(chat.projectId) ? [] : [{ label: t('chat.branchOwn'), icon: FolderGit2, onPress: () => void branchOff(id, true) }]),
+    ...(chat.branch && chat.cutFrom && !chat.helper && !here().store.lists().goals.some((goal) => goal.leadChatId === id && goal.state !== 'dropped') ? [{ label: t('home.menu', { into: chat.cutFrom }), icon: GitMerge, onPress: () => go({ view: 'changes', chatId: id }) }] : []),
+    'line',
     // A helper is called as its parent calls it.
     ...(chat.helper || !canName ? [] : [{ label: t('crew.rename.menu'), icon: Tag, onPress: () => void nameAnew(id) }]),
-    ...(chat.branch && chat.cutFrom && !chat.helper && !here().store.lists().goals.some((goal) => goal.leadChatId === id && goal.state !== 'dropped') ? [{ label: t('home.menu', { into: chat.cutFrom }), icon: GitMerge, onPress: () => go({ view: 'changes', chatId: id }) }] : []),
+    // Another one is chosen at the head of the chat.
+    ...(chat.issue || isLoose(chat.projectId) ? [] : [{ label: t('change.issues.tie'), icon: CircleDot, onPress: () => onPage('issue') }]),
     // One in a folder of its own is brought home first, and a helper belongs where its parent is.
     ...(!chat.helper && !chat.branch ? [{ label: t('move.menu'), icon: FolderOutput, onPress: () => onPage('move') }] : []),
     { label: t('further.menu'), icon: Folders, onPress: () => onPage('folders') },
-    { label: t('list.menu.branch'), icon: Split, onPress: () => void branchOff(id) },
-    ...(isLoose(chat.projectId) ? [] : [{ label: t('chat.branchOwn'), icon: FolderGit2, onPress: () => void branchOff(id, true) }]),
-    { label: t('list.menu.commands'), icon: Play, onPress: () => onPage('commands') },
-    ...(chat.context !== null && !chat.helper && chat.state === 'resting' ? [{ label: t('afresh.menu'), icon: Sunrise, onPress: () => void afresh(id) }] : []),
-    // Only of an agent that has told how long its cache lives.
-    ...(chat.warmUntil !== null && !chat.helper ? [{ label: t('early.menu'), icon: FoldVertical, on: !chat.keepsWhole, onPress: () => void foldEarly(id, chat.keepsWhole === true) }] : []),
-    // Another one is chosen at the head of the chat.
-    ...(chat.issue || isLoose(chat.projectId) ? [] : [{ label: t('change.issues.tie'), icon: CircleDot, onPress: () => onPage('issue') }]),
-    ...link,
-    { label: t('list.quiet.session'), icon: Fingerprint, onPress: () => copySession(id) },
-    ...(mayShare ? [{ label: t(chat.inTerminal ? 'list.quiet.shareClose' : 'list.quiet.shareOpen'), icon: SquareTerminal, onPress: () => shareTerminal(id, !chat.inTerminal) }] : copies ? [{ label: t('list.quiet.terminal'), icon: SquareTerminal, onPress: () => copyIntoTerminal(chat, copies) }] : []),
     ...(hadOwnFolder(chat, here().store.chat(chat.parentChatId ?? '')) ? [{ label: t('crew.folder.remove'), icon: FolderX, onPress: () => onPage('folder') }] : []),
+    { label: t('list.menu.commands'), icon: Play, onPress: () => onPage('commands') },
+    'line',
+    ...(roomForTwo.matches && !isOpen ? [{ label: t('frame.openBeside'), icon: Columns2, onPress: () => openBeside(id) }] : []),
+    ...openIn,
+    ...link,
+    ...(inList ? shared : []),
+    ...(!mayShare && copies ? [{ label: t('list.quiet.terminal'), icon: SquareTerminal, onPress: () => copyIntoTerminal(chat, copies) }] : []),
+    { label: t('list.quiet.session'), icon: Fingerprint, onPress: () => copySession(id) },
   ] };
 }
 
@@ -245,11 +252,11 @@ export function ChatMenuOf({ button, chat, page, onPage, first }: ChatMenuProps)
   const close = () => onPage(null);
   const whenDone = useWhenDone(chat.id);
   const openIn = useOpenIn({ projectId: chat.projectId, chatId: chat.id })('');
-  const { often, rest } = itemsOf(chat, onPage, whenDone, !first, useCanName(chat), useTerminals(chat), openIn);
+  const { terminal, often, rest } = itemsOf(chat, onPage, whenDone, !first, useCanName(chat), useTerminals(chat), openIn);
   const more = [...(first?.rest ?? []), ...rest, ...(first?.last ?? [])];
   return (
     <>
-      <Menu button={button} items={[...(first?.often ?? []), 'line', ...often, 'line', ...(more.length > 0 ? [{ label: t('list.menu.more'), icon: Ellipsis, items: more }] : []), ...lastOf(chat, onPage)]} />
+      <Menu button={button} items={[...(first?.often ?? []), ...terminal, 'line', ...often, 'line', ...(more.length > 0 ? [{ label: t('list.menu.more'), icon: Ellipsis, items: more }] : []), ...lastOf(chat, onPage)]} />
       {page === 'name' && <NamePage chat={chat} onClose={close} />}
       {page === 'sleep' && <SleepPage chat={chat} onClose={close} />}
       {page === 'away' && <AwayQuestion chat={chat} onClose={close} />}
@@ -286,6 +293,6 @@ export function useItemsOf(chatId: string): (MenuItem | 'line')[] {
   const openIn = useOpenIn({ projectId: chat?.projectId ?? '', chatId })('');
   if (!chat) return [];
   const onPage = (page: MenuPage) => openPage(chatId, page);
-  const { often, rest } = itemsOf(chat, onPage, whenDone, false, canName, copies, openIn);
-  return [...first, ...often, ...near, ...rest, ...last, ...lastOf(chat, onPage)];
+  const { terminal, often, rest } = itemsOf(chat, onPage, whenDone, false, canName, copies, openIn);
+  return [...first, ...terminal, ...often, ...near, ...rest, ...last, ...lastOf(chat, onPage)];
 }

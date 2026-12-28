@@ -370,11 +370,12 @@ fn the_agents_own_terminal_is_opened_and_closed_from_the_menu_and_a_copy_only_wh
     assert!(labels(&app).contains(&t!("list.quiet.terminal")));
     app.known.agents.get_mut("p").unwrap().agents[0].abilities.shares_terminal = true;
     app.open_chat_more("rest");
-    assert!(!labels(&app).contains(&t!("list.quiet.terminal")));
+    assert!(!labels(&app).contains(&t!("list.quiet.terminal")) && !labels(&app).contains(&t!("list.quiet.shareOpen")));
+    app.open_chat_menu("rest");
     choose(&mut app, &t!("list.quiet.shareOpen"));
     assert_eq!(told(&app, "terminal")[0]["on"], true);
     lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "inTerminal": true }))]);
-    app.open_chat_more("rest");
+    app.open_chat_menu("rest");
     choose(&mut app, &t!("list.quiet.shareClose"));
     assert_eq!(told(&app, "terminal")[1]["on"], false);
 }
