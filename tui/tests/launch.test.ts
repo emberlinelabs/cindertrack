@@ -19,7 +19,7 @@ function installed(t: TestContext, withProgram = true) {
   const [bin, its] = [path.join(top, 'bin'), path.join(top, 'lib/node_modules/cindertrack')];
   mkdirSync(bin);
   mkdirSync(its, { recursive: true });
-  for (const file of ['cindertrack.mjs', 'built.mjs']) copyFileSync(path.join(root, file), path.join(its, file));
+  for (const file of ['cindertrack.mjs', 'built.mjs', 'newest.mjs']) copyFileSync(path.join(root, file), path.join(its, file));
   chmodSync(path.join(its, 'cindertrack.mjs'), 0o755);
   symlinkSync('../lib/node_modules/cindertrack/cindertrack.mjs', path.join(bin, 'cindertrack'));
   const beside = path.join(its, 'node_modules', `cindertrack-ct-${process.platform}-${process.arch}`);
