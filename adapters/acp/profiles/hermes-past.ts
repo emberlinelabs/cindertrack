@@ -11,6 +11,7 @@ import { inline } from '../../pictures.ts';
 import type { Happening, Used } from '../events.ts';
 import { fieldsOf, trouble, type Fields, type Profile } from '../profile.ts';
 import { answeredWith, calledWith, receipts } from './hermes-calls.ts';
+import { modelsSetUp } from './hermes-settings.ts';
 
 /**
  * What Hermes keeps in `state.db`, read as version 1.0.8 writes it, and never written. Its makers promise nobody the form of it; over the protocol
@@ -100,8 +101,8 @@ export const isFromHermes = (session: string, environment: NodeJS.ProcessEnv): b
   reading(environment, (db) => (sessionsIn(db).get(session)?.source ?? 'acp') !== 'acp') ?? false;
 
 /**
- * The models its own list was last made of, and those it has worked with. Hermes writes the file each time somebody opens that list. One that is gone since
- * is refused in words when it is chosen.
+ * The models its own list was last made of, those of its settings, and those it has worked with. Hermes writes the file each time somebody opens that list.
+ * One that is gone since is refused in words when it is chosen.
  */
 export function modelsIn(environment: NodeJS.ProcessEnv): { provider: string; model: string }[] {
   let listed: Fields = {};
@@ -115,7 +116,7 @@ export function modelsIn(environment: NodeJS.ProcessEnv): { provider: string; mo
   const used = reading(environment, (db) => db.prepare(`
     SELECT DISTINCT billing_provider AS provider, model FROM sessions WHERE model != '' AND billing_provider NOT IN ('', 'custom') ORDER BY provider, model`).all() as unknown as typeof told) ?? [];
   // It has another name where it is chosen.
-  const all = [...told, ...used].map(({ provider, model }) => ({ provider: provider === 'ollama' ? 'custom:ollama' : provider, model }));
+  const all = [...told, ...modelsSetUp(homeOf(environment)), ...used].map(({ provider, model }) => ({ provider: provider === 'ollama' ? 'custom:ollama' : provider, model }));
   return [...new Map(all.map((one) => [`${one.provider}:${one.model}`, one])).values()];
 }
 

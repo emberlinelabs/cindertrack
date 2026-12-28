@@ -81,6 +81,83 @@ test('looking for it asks only its version: neither its models nor whether it is
   assert.deepEqual(await adapter.models({ ...environment, HERMES_HOME: newFolder() }), []);
 });
 
+test('models of a provider the person has set up in the settings of Hermes are there too, by the name Hermes takes', async () => {
+  const { adapter, environment } = world();
+  mkdirSync(environment.HERMES_HOME, { recursive: true });
+  const settings = (text: string) => writeFileSync(path.join(environment.HERMES_HOME, 'config.yaml'), text);
+  const told = async () => (await adapter.models(environment)).map(({ id }) => id);
+  settings(`model:
+  default: "go/one"
+providers:   # one's own
+  My Console:
+    name: Console
+    key_cmd: "print models:"
+    extra_headers:
+      models: no
+    default_model: go/main
+    models:
+      # the first
+      go/one:
+        context_length: 1000
+        models: 3
+      "qwen:8b #2": {}
+      __explicit_model_allowlist__: true
+
+      'it''s': {context_length: 5}
+    api: https://x.example/v1#here
+  custom:listed:
+    base_url: "https://x.example"
+    models:
+    - plain   # a note
+    - name: Shown
+      id: named
+    -
+      name: later
+    - context_length: 5
+  only-main: {}
+  main:
+    url: https://x.example
+    model: alone
+  anthropic:
+    models:
+      tuned:
+        timeout_seconds: 600
+  off:
+    enabled: "No"
+    api: https://x.example
+    models:
+      gone: {}
+  odd:
+    api: https://x.example
+    models: |
+      Authorization: Bearer secret
+  brackets:
+    api: https://x.example
+    models: [
+      a,
+    ]
+custom_providers:
+- name: Older One
+  base_url: https://x.example
+  model: old
+  api_key: secret
+secrets:
+  other:
+    api: https://x.example
+    models:
+      no: {}
+`);
+  assert.deepEqual(await told(), [
+    'custom:older-one:old', ...['go/main', 'go/one', 'qwen:8b #2', 'it\'s'].map((id) => `custom:my-console:${id}`), ...['plain', 'named', 'later'].map((id) => `custom:listed:${id}`), 'custom:main:alone',
+  ]);
+  for (const none of ['providers: {}\r\n', 'providers:', '', `providers:\n${' '.repeat(200_000)}x`]) {
+    settings(none);
+    assert.deepEqual(await told(), []);
+  }
+  settings('\uFEFFproviders:\r\n  x:\r\n    api: y\r\n    models:\r\n      one: {}\r\n');
+  assert.deepEqual(await told(), ['custom:x:one']);
+});
+
 test('one that is too old is told of with the way to a newer one', async () => {
   const { adapter, environment } = world();
   assert.equal((await adapter.find({ ...environment, STAND_IN_VERSION: '0.19.0' })).toDo?.address, hermes.home);

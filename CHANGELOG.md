@@ -6,6 +6,7 @@ What a person can do with each release. The newest stands first.
 
 - Each chat keeps its own panel: go to another chat and back, and the terminal, the file or the page you had open stands there as you left it, without being loaded again. What you open beside one chat changes nothing beside another.
 - Press **Check again** on the page of any agent in the settings, also one you added yourself, and its models, version and sign-in are read anew at once instead of within the hour. Of Hermes it reads the list Hermes has saved; `/model --refresh`, typed in Hermes itself, has it fetch that anew.
+- Choose the models of a provider you have set up in the settings of Hermes yourself, such as OpenCode through its plugin: they were missing from the list.
 - **Open the agent's terminal** stands in the first menu of the open chat, no longer under **More…**; in `ct` in the first menu of every chat.
 - What opens under **More…** stands in groups, and its name on top leads back to the menu before, as the left arrow does. Why something cannot be pressed now stands under its name, so that neither is squeezed.
 - What an agent did no longer sticks to the words over it: in every style it has more room there, more still before the next words, and begins on their edge whether it runs, failed or went well.
