@@ -66,3 +66,28 @@ test('another terminal chosen beside the talk is what this chat was left at, and
   await userEvent.click(screen.getByRole('menuitemradio', { name: /Two/ }));
   expect([location.pathname, history.length - steps, panelOf('c')?.path]).toEqual(['/chat/c', 0, 'Two']);
 });
+
+test('closed while its agent works it is no longer among the terminals, though its program ends only with the turn', async () => {
+  shells = [shell('Shell'), shell('Claude', { isAgent: true, chatId: 'c' })];
+  chatIs({ state: 'working', since: 5 });
+  render(<Terminal chatId="c" path="chat" />);
+  await userEvent.click(await screen.findByRole('button', { name: /Shell/ }));
+  expect(screen.getAllByRole('menuitemradio').map(({ textContent }) => textContent)).toEqual([expect.stringContaining('Shell')]);
+  // Whoever wants it again meanwhile has it at once.
+  chatIs({ state: 'working', since: 5, inTerminal: true });
+  expect(screen.getAllByRole('button', { name: /Claude/ })).toHaveLength(1);
+});
+
+test('one that was picked from the list goes the same way when it is closed; another terminal that is looked at stays', async () => {
+  shells = [shell('Shell'), shell('Claude', { isAgent: true, chatId: 'c' })];
+  for (const [path, after] of [['Claude', { open: true, tab: 'files' }], ['Shell', { open: true, tab: 'terminal', path: 'Shell' }]] as const) {
+    chatIs({ inTerminal: true });
+    history.replaceState(null, '', `/chat/c/terminal?path=${path}`);
+    keepPanel('c', { open: true, tab: 'terminal', path, under: { open: true, tab: 'files' } });
+    const { unmount } = render(<Terminal chatId="c" path={path} />);
+    await screen.findByRole('button', { name: new RegExp(path) });
+    chatIs({});
+    expect([location.pathname, panelOf('c')]).toEqual([path === 'Claude' ? '/chat/c' : '/chat/c/terminal', expect.objectContaining(after)]);
+    unmount();
+  }
+});

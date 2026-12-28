@@ -8,8 +8,8 @@ import { Panel } from '../frame/panel-area.tsx';
 import { onWorn } from '../frame/look.ts';
 import { openFile } from '../frame/open-file.ts';
 import { isQuiet } from '../frame/shown.ts';
-import { turnPanel } from '../frame/open-tabs.ts';
-import { go, isTalk, placeNow } from '../frame/place.ts';
+import { leavePage, turnPanel } from '../frame/open-tabs.ts';
+import { go, isTalk, placeNow, talkOf } from '../frame/place.ts';
 import type { FilesOf } from '../live/looks.ts';
 import { act } from '../live/act.ts';
 import { useOnScreen } from '../live/on-screen.ts';
@@ -77,9 +77,11 @@ export function OneShell({ id }: { id: string }) {
 
 function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; named: string | undefined }) {
   const all = useShells(of.projectId);
-  // A terminal that is the talk with an agent stands in the place of that talk, but for the one that goes on beside this chat.
-  const shells = all?.filter(({ projectId, isAgent, chatId }) => projectId === of.projectId && (!isAgent || chatId === of.chatId));
   const chat = useChat(of.chatId);
+  const isShared = chat?.inTerminal === true;
+  // A terminal that is the talk with an agent stands in the place of that talk, but for the one that goes on beside this chat.
+  // Closed in the middle of a turn that one is gone for the person, while its program still ends the turn.
+  const shells = all?.filter(({ projectId, isAgent, chatId }) => projectId === of.projectId && (!isAgent || (isShared && chatId === of.chatId)));
   const [lastId, setLast] = useKept<string | null>(`terminal ${of.chatId}`, null);
   // A chat that has shown none yet begins with the one looked at last in its project, and stays there.
   const [firstId] = useState(() => keptNow<string | null>(`terminal ${of.projectId}`, null));
@@ -94,8 +96,19 @@ function Shells({ of, folder, named }: { of: Required<FilesOf>; folder: string; 
   };
   const beside = shells?.find((one) => one.chatId === of.chatId);
   /** It is on its way: its agent has to end what it is at, or is just beginning. */
-  const isComing = shownId === besideChat && !beside && chat?.inTerminal === true;
+  const isComing = shownId === besideChat && !beside && isShared;
   const shell = shells && !isComing ? ((shownId === besideChat ? beside : undefined) ?? shells.find(({ id }) => id === shownId) ?? shells.find((one) => one.folder === folder && one !== beside) ?? shells[0]) : undefined;
+  const isOnScreen = useOnScreen();
+  // The page is here a moment before the core has told that the terminal comes, so only one that stood here can go.
+  const stoodHere = useRef(false);
+  const standsHere = isComing || (shell !== undefined && shell === beside);
+  useEffect(() => {
+    const isGone = stoodHere.current && !isShared;
+    stoodHere.current = standsHere;
+    if (!isGone) return;
+    leavePage(of.chatId);
+    if (isOnScreen && !isTalk(placeNow())) go(talkOf(of.chatId), { replace: true });
+  }, [isShared, standsHere]);
   const [isNaming, setNaming] = useState(false);
   const [question, setQuestion] = useState<Question | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);

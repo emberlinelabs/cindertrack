@@ -47,7 +47,7 @@ The computer has to stay on. CinderTrack keeps it awake while agents work, but a
 
 Claude Code, Codex, OpenCode and Antigravity can run in a terminal beside their chat, on the same conversation. In the menu with the three dots of the open chat, choose **Open the agent's terminal**. What you type there stands in the chat, and what you send in the chat stands there. A question can be answered on either side, and closes on the other. Close the terminal whenever you like: the chat goes on.
 
-- It opens, and closes, once the turn that runs is over. It stays when you close the browser, and when CinderTrack starts anew.
+- It opens once the turn that runs is over. Closed in the middle of a turn, it goes from the screen at once, and its program ends with the turn. It stays when you close the browser, and when CinderTrack starts anew.
 - Model, effort and permission hold on both sides. For Claude and Antigravity, another model, effort or permission chosen in the chat begins the program anew, with what stands in its box.
 - What Claude's program shows only itself, such as `/config` or a sign-in, you answer there; the chat says so.
 - What a subagent of Claude or Antigravity asks stands in the chat alone. Work that Claude does behind its turn is stopped in the terminal, with `/tasks`.

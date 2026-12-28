@@ -101,6 +101,21 @@ test('it opens once the turn that runs is over, and does not disturb it', async 
   assert.deepEqual(world.of(chatId, 'turn').map(({ body }) => body.how), ['done']);
 });
 
+test('closed in the middle of a turn it lets the turn end, and goes then', async (t) => {
+  const it = await open(t, { long: [{ type: 'turn-began', turnId: 'turn-{n}' }, { step: 'person' }, { step: 'await', command: 'steer' }, { step: 'person' }, { type: 'turn-over', turnId: 'turn-{n}', how: 'done' }] });
+  const { world } = it;
+  const chatId = await it.begin();
+  await world.send(chatId, 'long');
+  await until('its turn', () => world.chat(chatId).turnId);
+  const pid = await world.pidOf(chatId);
+  await it.terminal(chatId, false);
+  // Told at once, so that whoever closed it sees it go.
+  assert.deepEqual([world.line(chatId).inTerminal, it.line()?.state, await world.pidOf(chatId)], [undefined, 'running', pid]);
+  await world.act({ type: 'steer', chatId, message: { id: 'steeredhere2', text: 'enough', files: [] } });
+  await until('no terminal', () => it.line() === undefined);
+  assert.deepEqual(world.of(chatId, 'turn').map(({ body }) => body.how), ['done', 'done']);
+});
+
 test('whoever ends the program in the terminal closes it, and the next message works without it', async (t) => {
   const it = await open(t);
   const { world } = it;

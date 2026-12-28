@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import type { ClientFrame, ServerFrame } from '../../protocol/wire.ts';
 import { App } from '../app.tsx';
 import { go } from '../frame/place.ts';
-import { answers, socketOf } from '../frame/show-world.ts';
+import { answers, chats, socketOf } from '../frame/show-world.ts';
 import { closeLive, openLive } from '../live/here.ts';
 
 const world = () => (window as unknown as { world: { did: ClientFrame[]; cut(): void; say(frame: ServerFrame): void } }).world;
@@ -206,4 +206,34 @@ test('one press shuts the panel also in a page that began with the address of a 
   await act(async () => within(panel()!).getByRole('button', { name: 'Close the panel' }).click());
   await waitFor(() => expect(location.pathname).toBe('/chat/smooth'));
   expect(panel()).toBeNull();
+});
+
+test('the terminal of the agent goes from the panel as soon as it is closed, also while its agent still works, and what stood there before comes back', async () => {
+  wide(1440);
+  localStorage.setItem('cindertrack.panel', JSON.stringify({ open: true, tab: 'changes' }));
+  history.replaceState(null, '', '/chat/pounds');
+  open('');
+  await screen.findByRole('complementary', { name: 'Panel' });
+  const line = chats.find(({ id }) => id === 'pounds')!;
+  const shared = (inTerminal?: true) => act(async () => world().say({ type: 'lists', whole: false, projects: [], chats: [{ ...line, state: 'working', since: 1, ...(inTerminal && { inTerminal }) }], goals: [], gone: [] }));
+  const before = standing();
+  const openIt = async () => {
+    await act(async () => go({ view: 'terminal', chatId: 'pounds', path: 'chat' }));
+    // The page is there a moment before the core has told that the terminal comes.
+    expect(standing()).toBe('Terminal');
+    await waitFor(() => expect(panel()!.querySelector('.terminal-page')).not.toBeNull());
+    await shared(true);
+    expect(standing()).toBe('Terminal');
+  };
+  await openIt();
+  await shared();
+  expect([standing(), location.pathname]).toEqual([before, '/chat/pounds']);
+
+  // Closed while one is at another chat, it moves nobody; back again it is gone.
+  await openIt();
+  await to('tags');
+  await shared();
+  expect(location.pathname).toBe('/chat/tags');
+  await to('pounds');
+  expect(standing()).toBe(before);
 });

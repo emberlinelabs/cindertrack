@@ -59,6 +59,11 @@ export function turnPanel(chatId: string, to: Place): void {
   const page = pageAt(to);
   if (page) keepPanel(chatId, { open: true, ...panelOf(chatId), path: undefined, under: undefined, ...page });
 }
+/** What the page the panel stands at showed is gone: what was there before comes back, and without that the panel shuts. */
+export function leavePage(chatId: string): void {
+  const { tab, path, under } = panelOf(chatId) ?? {};
+  keepPanel(chatId, under && (under.tab !== tab || under.path !== path) ? under : { open: false, tab: 'changes' });
+}
 const begunAs = new Map<string, string>();
 /** What a chat was called before it was there. */
 export const nameBefore = (chatId: string): string | undefined => begunAs.get(chatId);

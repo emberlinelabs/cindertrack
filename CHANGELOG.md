@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- **Close the agent's terminal** takes it from the panel at once, also while the agent works: the turn goes on in the chat, and what stood in the panel before comes back.
 - Each chat keeps its own panel: go to another chat and back, and the terminal, the file or the page you had open stands there as you left it, without being loaded again. What you open beside one chat changes nothing beside another.
 - Press **Check again** on the page of any agent in the settings, also one you added yourself, and its models, version and sign-in are read anew at once instead of within the hour. Of Hermes it reads the list Hermes has saved; `/model --refresh`, typed in Hermes itself, has it fetch that anew.
 - Choose the models of a provider you have set up in the settings of Hermes yourself, such as OpenCode through its plugin: they were missing from the list.
