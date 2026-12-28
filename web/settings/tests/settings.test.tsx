@@ -313,6 +313,17 @@ test('a row that was changed says so, and gives it back in place', async () => {
   expect(sent.at(-1)!.body).toEqual({ giveBack: ['colours'] });
 });
 
+test('for all projects the page says at its top where the browser and what else belongs to one project is set', async () => {
+  open('projects', { ...keepsSettings(), '/api/settings?project=p': settings(), '/api/agents?project=p': agentsOf(claude), '/api/settings/environment?project=p': nothingSet, '/api/settings/servers?project=p': { agents: [] } });
+  const hint = await screen.findByText(/^Choose one project above .*browser/);
+  expect(hint.compareDocumentPosition(await screen.findByText('Landing the code')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await press('All projects');
+  await press('cindertrack', 'menuitemradio');
+  await waitFor(() => expect(screen.queryByText(/^Choose one project above/)).toBe(null));
+  await press('cindertrack');
+  await press('All projects', 'menuitemradio');
+});
+
 test('a project says what is its own and what comes from all; agents are not named in commits unless it is switched on', async () => {
   const all = { ...values, checkMinutes: 20 };
   const sent = open('projects', { ...keepsSettings(settings({ values: { ...values, landing: { how: 'merge', into: null, after: null } } })), '/api/settings?project=p': settings({ values: { ...all, tests: 'npm test' }, all, own: ['creditLines'] }), '/api/agents?project=p': agentsOf(claude), '/api/settings/environment?project=p': nothingSet, '/api/settings/servers?project=p': { agents: [] }, 'POST /api/settings': { ...settings({ values: all, all }), moved: null } });

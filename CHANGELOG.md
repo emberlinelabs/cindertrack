@@ -8,6 +8,7 @@ What a person can do with each release. The newest stands first.
 - Press an HTML file in a chat and it opens as a page in the browser of the app. In the settings you can choose the browser of your computer instead, and the menu of the browser opens the file there once.
 - In the layout with the line, the light that runs down while an agent works no longer stops above the message box: it turns into it and goes on along its rim.
 - Let your phone in over the Wi-Fi you are both in, without installing anything: open it for that network under Devices and people and scan the picture. It is off at first, stays closed in every other network, and is not encrypted; Tailscale stays the better way.
+- Under Projects in the settings, the line that asks you to choose one project stands at the top, and says that its browser is set there too.
 
 ## 0.1.1 (2026-12-28)
 

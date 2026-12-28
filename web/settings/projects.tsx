@@ -90,7 +90,7 @@ export function Projects() {
   const project = projects.find(({ id }) => id === scope);
   const land = (part: Partial<Landing>) => change(({ landing }) => ({ set: { landing: { ...landing, ...part } } }));
   return (
-    <Leaf name={t('settings.projects.name')} aside={<ScopeMenu />} note={projects.length === 0 ? t('settings.projects.none') : undefined}>
+    <Leaf name={t('settings.projects.name')} aside={<ScopeMenu />} note={projects.length === 0 ? t('settings.projects.none') : project ? undefined : t('settings.projects.chooseOne')}>
       <Troubles settings={settings} />
       {project && <Itself key={project.id} project={project} settings={settings} />}
       {answer && (
@@ -137,9 +137,7 @@ export function Projects() {
               {simulator?.there && <SimulatorSwitch key={`simulator ${project.id}`} projectId={project.id} />}
             </Part>
           )}
-          {project
-            ? <><EnvironmentPart key={project.id} of={{ project: project.id }} /><ServersPart project={project.id} /></>
-            : projects.length > 0 && <p className="leaf-sum">{t('settings.projects.chooseOne')}</p>}
+          {project && <><EnvironmentPart key={project.id} of={{ project: project.id }} /><ServersPart project={project.id} /></>}
         </Fragment>
       )}
       {scope === null && <GoneProjects />}
