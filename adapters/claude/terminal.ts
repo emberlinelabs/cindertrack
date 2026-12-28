@@ -416,6 +416,8 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
     try {
       const draft = await box.read();
       await beside.end();
+      // Nobody would end what is begun now.
+      if (isClosed) throw trouble('agent-gone', 'This chat is closed');
       Object.assign(options, wanted);
       if (options.permission !== 'plan') beforePlan = options.permission;
       model = effort = null;

@@ -258,6 +258,22 @@ test('whoever ends the program ends the turn, and nothing is left when the chat 
   assert.deepEqual(processesBelow(process.pid).length, 0);
 });
 
+test('a chat that closes while the person has their editor open over there leaves nothing', async (t) => {
+  const it = await open(t);
+  it.terminal.type('\x07');
+  await it.until('their editor', () => processesBelow(it.terminal.pid!).length > 0);
+  await it.agent.close();
+  assert.deepEqual(processesBelow(process.pid), []);
+});
+
+test('a chat that closes while its program is being begun anew does not begin it any more', async (t) => {
+  const it = await open(t);
+  const change = assert.rejects(it.agent.change!({ effort: 'high' }), { code: 'agent-gone' });
+  await it.agent.close();
+  await change;
+  assert.deepEqual(processesBelow(process.pid), []);
+});
+
 test('what is sent while Claude works is read in the same turn, once, and under its own id', async (t) => {
   const it = await open(t);
   await it.type('run: touch began.txt; sleep 2');

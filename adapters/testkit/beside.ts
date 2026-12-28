@@ -39,8 +39,12 @@ export function terminalBeside(folder: string, size = { cols: 110, rows: 40 }) {
       if (how === 'go') for (const keys of kept.splice(0)) pty?.write(keys);
     },
     async end() {
-      pty?.kill('SIGHUP');
+      const its = pty;
+      its?.kill('SIGHUP');
+      // As `shells/pty.ts` does: Claude does not go while an editor stands before it.
+      const force = setTimeout(() => its?.kill('SIGKILL'), 3_000);
       await ended;
+      clearTimeout(force);
     },
   };
   return {
