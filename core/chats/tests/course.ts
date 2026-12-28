@@ -133,7 +133,7 @@ async function talkOnce(remote: Remote, name: string, chatId: string, round: num
 function endingOf({ rows, line }: Look, root: string): Ending {
   const ids = new Map<string, string>();
   const plain = (value: unknown, name = ''): unknown => {
-    if (/^(at|endedAt|firstSeq|lastSeq|since|warmUntil|createdAt|changedAt|answeredAt|cursor|folder)$/.test(name)) return undefined;
+    if (/^(at|endedAt|firstSeq|lastSeq|since|warmUntil|isUp|createdAt|changedAt|answeredAt|cursor|folder)$/.test(name)) return undefined;
     if (typeof value === 'string' && /^(id|chatId|itemId|turnId|parent|askId|actId|messageId)$/.test(name)) return ids.get(value) ?? (ids.set(value, `id-${ids.size + 1}`), ids.get(value));
     // Chats branch off side by side, and which one is first is chance.
     if (typeof value === 'string') return value.replaceAll(root, 'ROOT').replace(/^Branch \d+: /, 'Branch: ');

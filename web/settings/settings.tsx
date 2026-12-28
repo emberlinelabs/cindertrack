@@ -40,7 +40,7 @@ interface Entry {
   isOpen?: boolean;
 }
 /** What stands on the page of every agent. */
-const ofAgent: WordKey[] = ['settings.habits.style', 'settings.habits.reserve', 'settings.habits.foldAt', 'settings.habits.sandbox', 'settings.habits.auto', 'settings.habits.excluded', 'settings.habits.summary', 'settings.habits.checkup', 'frame.as', 'settings.agent.start', 'settings.agent.rules', 'settings.agent.model', 'settings.agent.effort', 'settings.agent.permission', 'settings.agent.models.name', 'settings.agent.models.add', 'settings.limits.name', 'settings.limits.ask', 'settings.versions.name', 'settings.env.name', 'settings.env.args'];
+const ofAgent: WordKey[] = ['settings.habits.style', 'settings.habits.reserve', 'settings.habits.foldAt', 'settings.habits.sandbox', 'settings.habits.auto', 'settings.habits.excluded', 'settings.habits.summary', 'settings.habits.checkup', 'frame.as', 'settings.agent.start', 'settings.agent.rules', 'settings.agent.model', 'settings.agent.effort', 'settings.agent.permission', 'settings.agent.models.name', 'settings.agent.models.add', 'settings.limits.name', 'settings.limits.ask', 'settings.versions.name', 'settings.env.name', 'settings.env.byKey', 'settings.env.args'];
 
 const foundIn = (holds: WordKey[], wanted: string) => [...new Set(holds.map((key) => t(key)))].filter((text) => plain(text).includes(wanted)).slice(0, 5);
 
