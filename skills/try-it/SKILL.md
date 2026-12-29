@@ -48,3 +48,8 @@ Finish with three short lists: what you did and saw, what is wrong, and **what y
 what to look at themselves. If this work belongs to a goal, show it there as `tried`, with the number of faults found and how many are mended.
 
 Stop only the programs you started, and leave the place as you found it.
+
+## Leave the way behind
+
+If it took more than a few steps to find out how this project is opened, end with an offer to write that down as `.agents/skills/verify/SKILL.md`, which then replaces this skill.
+Half a page: the rules of this one in short, commands that worked, made-up data, what to try for each part. Write it only after their yes.
