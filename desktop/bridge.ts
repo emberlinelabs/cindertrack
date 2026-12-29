@@ -1,10 +1,13 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron';
 import path from 'node:path';
 import { z } from 'zod';
+import type { AppUpdate } from '../web/frame/desktop.ts';
 import { isOwn } from './links.ts';
+import type { Wish } from './update.ts';
 
 const NoteSchema = z.object({ title: z.string().max(200), body: z.string().max(500), place: z.string().max(500).regex(/^\/(?!\/)/).optional() });
 const CountSchema = z.number().int().min(0).max(100_000);
+const WishSchema: z.ZodType<Wish | undefined> = z.enum(['fetch', 'restart', 'by-itself', 'by-hand']).optional();
 const PathSchema = z.string().min(1).max(4096).refine((one) => path.isAbsolute(one) && !one.includes('\0'));
 
 export interface Acts {
@@ -13,6 +16,8 @@ export interface Acts {
   count(count: number): void;
   /** Whether this app rings by itself. With a word it is changed; answers how it stands then. */
   rings(on?: boolean): boolean;
+  /** Null: this app cannot bring a newer version by itself. */
+  update(wish?: Wish): Promise<AppUpdate | null>;
   openFolder(path: string): void;
   chooseFolder(): Promise<string | null>;
 }
@@ -32,6 +37,7 @@ export function answerBridge(ipc: Pick<IpcMain, 'handle'>, parts: { core(): stri
   on('notify', NoteSchema, acts.notify);
   on('rings', z.boolean().optional(), acts.rings);
   on('count', CountSchema, acts.count);
+  on('update', WishSchema, acts.update);
   on('open-folder', PathSchema, acts.openFolder);
   on('choose-folder', z.undefined(), acts.chooseFolder);
 }

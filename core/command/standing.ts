@@ -17,6 +17,8 @@ export interface Standing {
   address: string;
   home: string;
   pid: number;
+  /** Whether the desktop app has started it, with its own programs. */
+  inApp: boolean;
   /** Of the person, null until they chose one. */
   language: string | null;
   /** Chats in which an agent or something it began is at work. */
@@ -52,7 +54,7 @@ export function standingOf(store: Store, place: Pick<Standing, 'address' | 'home
     return [{ what, chatId: goal.leadChatId, goalId: goal.id, ...of(goal), text: goal.question && plain(goal.question.text, 200), since: goal.changedAt }];
   });
   return {
-    name: 'cindertrack', version, ...place, pid: process.pid,
+    name: 'cindertrack', version, ...place, pid: process.pid, inApp: Boolean(process.env.CINDERTRACK_IN_APP),
     language: (store.settings.get('all', 'push-manner') as { language?: string } | null)?.language ?? null,
     working: [...chats.values()].filter(({ state, background }) => state === 'working' || background.length > 0).map((chat) => ({ chatId: chat.id, ...of(chat) })),
     last: [...chats.values()].filter(({ parentChatId }) => parentChatId === null).sort((a, b) => b.changedAt - a.changedAt).slice(0, mostLast).map((chat) => ({ chatId: chat.id, ...of(chat) })),

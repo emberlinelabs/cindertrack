@@ -13,6 +13,7 @@ import { Switch } from '../parts/switch.tsx';
 import { copy } from '../chat/copy.tsx';
 import { notHeld, useRestart } from '../start/newer.tsx';
 import { moment, number, said, t } from '../words/words.ts';
+import { AppByItself, NewerApp, useAppUpdate, type AppWish } from './app-update.tsx';
 import { useSettings } from './ask.ts';
 import { Line, Part, Troubles, useAttempt } from './pieces.tsx';
 import { sizeOf } from './size.ts';
@@ -109,8 +110,10 @@ const NotHeld = ({ failed }: { failed: NonNullable<Restart['failed']> }) => (fai
 export function NewerVersion() {
   const { value } = useRestart();
   const settings = useSettings(null);
+  const app = useAppUpdate();
   const { trouble, attempt } = useAttempt();
   const { newer, press = false, under = null, failed = null, before = null } = value ?? {};
+  const askApp = async (wish?: AppWish) => void (await attempt(() => app!.ask(wish)));
   const go = (to: 'newer' | 'before') => async () => void (await attempt(() => ask(z.unknown(), '/api/update', { method: 'POST', body: { to } })));
   return (
     <Part name={t('settings.newer.name')}>
@@ -119,11 +122,12 @@ export function NewerVersion() {
       ) : (
         <>
           {failed && <NotHeld failed={failed} />}
-          {newer && (
+          {app && <NewerApp now={app.now} ask={askApp} page={newer?.page ?? null} />}
+          {newer && (press || newer.command || !app?.now.next) && (
             <>
               <Line name={t('settings.newer.out', { version: newer.version })} note={press && t('settings.newer.comesBack')}>
                 <a className="leaf-link" href={newer.page} target="_blank" rel="noreferrer">{t('settings.newer.page')}</a>
-                {press && (failed?.version === newer.version ? <Button label={t('state.tryAgain')} onPress={go('newer')} /> : <Button kind="main" label={t('settings.newer.update')} onPress={go('newer')} />)}
+                {press && (failed?.version === newer.version ? <Button label={t('state.tryAgain')} onPress={go('newer')} /> : <Button kind={app?.now.next ? 'plain' : 'main'} label={t('settings.newer.update')} onPress={go('newer')} />)}
               </Line>
               {!press && newer.command && <Code text={newer.command} />}
             </>
@@ -134,6 +138,7 @@ export function NewerVersion() {
       {trouble}
       <Troubles settings={settings} />
       {settings.answer && <div className="leaf-switch"><Switch label={t('settings.newer.tell')} hint={t('settings.newer.tellNote')} on={settings.answer.values.tellNewer} onChange={(tellNewer) => settings.change({ set: { tellNewer } })} /></div>}
+      {app && settings.answer?.values.tellNewer && <AppByItself now={app.now} ask={askApp} />}
     </Part>
   );
 }

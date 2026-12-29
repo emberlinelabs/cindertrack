@@ -46,12 +46,12 @@ export function restartOn({ news, restart, isQuiet, newer, updates }: { news(top
   }
 
   const routes: Route[] = [
-    // The command line asks both too.
+    // The command line and the desktop app ask both too.
     { method: 'GET', path: '/api/restart', for: 'computer', run: () => ({ body: now() }) },
     {
       method: 'POST',
       path: '/api/restart',
-      for: 'device',
+      for: 'computer',
       async run({ body }) {
         if (!can) throw new Refusal(409, 'cannot', 'On this system CinderTrack has to be ended and started by hand.');
         const { when } = check(RestartWishSchema, body ?? {});

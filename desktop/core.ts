@@ -7,6 +7,7 @@ import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { reachCore, type Reached } from '../core/command/reach.ts';
 import { isHeld } from '../core/hold.ts';
+import type { Restart } from '../protocol/more-settings.ts';
 
 export interface Programs {
   /** A Node that can run the core. */
@@ -59,6 +60,20 @@ export async function freePort(first = firstPort): Promise<number> {
     return port;
   }
   return first;
+}
+
+/** Has a core whose files were replaced go on out of the new ones. False: they are not of this version, or it is too old to be asked. */
+export async function goesOver(core: Reached, version: string): Promise<boolean> {
+  try {
+    if (!(await core.call<Restart>('GET', '/api/restart')).needed) return false;
+    await core.call('POST', '/api/restart', { when: 'now' });
+    for (const giveUp = Date.now() + 60_000; Date.now() < giveUp; await pause(200)) {
+      if ((await reachCore(core.standing.home).catch(() => null))?.standing.version === version) return true;
+    }
+  } catch (error) {
+    console.error('The core does not go over:', error);
+  }
+  return false;
 }
 
 /** Runners go on; the next core takes them up. */

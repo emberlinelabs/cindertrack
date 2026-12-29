@@ -1,4 +1,4 @@
-import { app, dialog, ipcMain, Menu, Notification, powerMonitor, powerSaveBlocker, shell, type OpenDialogOptions } from 'electron';
+import { app, dialog, ipcMain, Menu, net, Notification, powerMonitor, powerSaveBlocker, shell, type OpenDialogOptions } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { reachCore } from '../core/command/reach.ts';
@@ -6,11 +6,14 @@ import type { Standing } from '../core/command/standing.ts';
 import { shellEnvironment } from '../core/shell-environment.ts';
 import { readStartOptions } from '../core/start-options.ts';
 import { answerBridge, type Acts } from './bridge.ts';
+import { isOlder } from '../newest.mjs';
 import { elsewhereOn } from './elsewhere.ts';
-import { bringCore, endCore, type Brought, type Programs } from './core.ts';
+import { bringCore, endCore, goesOver, type Brought, type Programs } from './core.ts';
 import { placeOfLink } from './links.ts';
 import { menuOf } from './menu.ts';
 import { short, trayOn } from './tray.ts';
+import { updateOn } from './update.ts';
+import { wayHere } from './ways.ts';
 import { windowOn } from './window.ts';
 import { wordsIn } from './words.ts';
 
@@ -59,6 +62,7 @@ app.on('before-quit', (event) => {
 let page: ReturnType<typeof windowOn>;
 let tray: ReturnType<typeof trayOn>;
 let elsewhere: ReturnType<typeof elsewhereOn>;
+let update: ReturnType<typeof updateOn> | null = null;
 const acts: Acts = {
   signIn: async () => (await brought!.core.call<{ code: string }>('POST', '/api/codes')).code,
   notify({ title, body, place }) {
@@ -78,6 +82,10 @@ const acts: Acts = {
   },
   /** shortcut: Windows has no number on an icon, only a small picture; the menu says it there. */
   count: (count) => void app.setBadgeCount(count),
+  async update(wish) {
+    const its = update && await update.wish(wish);
+    return its && { ...its, endsWork: its.endsWork && hasOwn() };
+  },
   // Shown, not opened: on a Mac an app is a folder too, and opening it would start it.
   openFolder: (folder) => shell.showItemInFolder(folder),
   async chooseFolder() {
@@ -92,9 +100,14 @@ void app.whenReady().then(async () => {
   // A computer that is shut down waits for no answer.
   powerMonitor.on('shutdown', () => (isLeaving = true));
   page = windowOn({ boundsFile: path.join(app.getPath('userData'), 'window.json') });
-  tray = trayOn({ words, open, start: open, quit: () => app.quit(), update: ({ page }) => void shell.openExternal(page) });
+  tray = trayOn({ words, open, start: open, quit: () => app.quit() });
   elsewhere = elsewhereOn({ file: path.join(app.getPath('userData'), 'elsewhere.json'), words, changed: setMenu });
   answerBridge(ipcMain, { core: () => brought?.core.standing.address ?? null, isOurs: ({ sender }) => page.isOurs(sender), acts });
+  const way = wayHere({ leave: (endsWork) => endAll(endsWork ? 'updateEnds' : null), stay: () => { isLeaving = false; void begin(); } });
+  update = way && updateOn({
+    ours: app.getVersion(), home: app.getPath('userData'), way, say: (key) => words()(key), now: Date.now,
+    from: process.env.CINDERTRACK_TEST_RELEASES ?? 'https://github.com/emberlinelabs/cindertrack', ask: (where, how) => net.fetch(String(where), how),
+  });
   tray.show(null, null);
   await begin();
   setInterval(() => void look(), lookEvery);
@@ -133,7 +146,14 @@ async function begin(): Promise<void> {
 async function takeCore(): Promise<void> {
   try {
     const { home } = readStartOptions(process.env);
-    brought = await bringCore({ programs, environment: () => shellEnvironment(process.env, programs.node), home, log });
+    const bring = () => bringCore({ programs, environment: () => shellEnvironment(process.env, programs.node), home, log });
+    brought = await bring();
+    // Of this app when it was older. One that it left when it was killed makes room for ours; one that the system started at login stays that. Agents go on.
+    const { inApp, version } = brought.core.standing;
+    if (isOlder(version, app.getVersion())) {
+      if (inApp) await endCore(brought.core);
+      if (inApp || (await goesOver(brought.core, app.getVersion()))) brought = await bring();
+    }
   } catch (error) {
     const say = words();
     const { response } = await dialog.showMessageBox({ type: 'error', message: say('failed'), detail: (error as Error).message, buttons: [say('leave'), say('log')] });
@@ -176,6 +196,7 @@ async function look(): Promise<void> {
   }
   if (standing) ({ language } = standing);
   tray.show(standing, standing?.newer ?? null);
+  if (standing) update?.hear(standing.newer?.version ?? null);
   setMenu();
   keepAwake((standing?.working.length ?? 0) > 0);
   acts.count(standing?.waiting.length ?? 0);
@@ -205,20 +226,29 @@ function keepAwake(isAtWork: boolean): void {
 }
 
 async function leave(): Promise<void> {
-  if (isAsking) return;
+  if (await endAll('quit')) app.quit();
+}
+
+/** Whether the core is one of this app. A start of it that was killed has left its core to the next. */
+const hasOwn = () => Boolean((brought?.child && brought.child.exitCode === null) || standing?.inApp);
+
+/** Ends the core if it is ours, so that this app can go. False: agents are at work, and the person was asked and stays. `asks` null: they go on anyway. */
+async function endAll(asks: 'quit' | 'updateEnds' | null): Promise<boolean> {
+  if (isAsking) return false;
   isAsking = true;
   await look();
-  const own = brought?.child && brought.child.exitCode === null ? brought.core : null;
   const count = standing?.working.length ?? 0;
-  if (count > 0) {
+  if (count > 0 && (asks === 'quit' || (asks && hasOwn()))) {
     const say = words();
-    const how = { type: 'question' as const, message: say('quitName', { count }), detail: say(own ? 'quitOwn' : 'quitOther'), buttons: [say('stay'), say('leave')], defaultId: 0, cancelId: 0 };
+    const [detail, yes] = asks === 'quit' ? [say(hasOwn() ? 'quitOwn' : 'quitOther'), say('leave')] : [say(asks), say('updateYes')];
+    const how = { type: 'question' as const, message: say('quitName', { count }), detail, buttons: [say('stay'), yes], defaultId: 0, cancelId: 0 };
     const { response } = await (page.here ? dialog.showMessageBox(page.here, how) : dialog.showMessageBox(how));
-    if (response === 0) return void (isAsking = false);
+    if (response === 0) return (isAsking = false);
   }
+  isAsking = false;
   isLeaving = true;
-  if (own) await endCore(own).catch((error) => console.error('The core could not be ended:', error));
-  app.quit();
+  if (brought && hasOwn()) await endCore(brought.core).catch((error) => console.error('The core could not be ended:', error));
+  return true;
 }
 
 let menuShown = '';

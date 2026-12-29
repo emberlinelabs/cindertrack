@@ -7,6 +7,7 @@ const bridge: Desktop = {
   notify: (note) => ipcRenderer.invoke('notify', note),
   count: (count) => ipcRenderer.invoke('count', count),
   rings: (on) => ipcRenderer.invoke('rings', on),
+  update: (wish) => ipcRenderer.invoke('update', wish),
   openFolder: (path) => ipcRenderer.invoke('open-folder', path),
   chooseFolder: () => ipcRenderer.invoke('choose-folder'),
 };

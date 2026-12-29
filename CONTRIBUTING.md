@@ -107,7 +107,8 @@ For the owner. The number of the version stands in `package.json`, `desktop/pack
 1. `npm run test:all`, then `npm run test:deep`.
 2. `npm pack`, and try the file in an empty home: `npx ./cindertrack-<version>.tgz start --open`.
 3. `npm publish ./cindertrack-<version>.tgz`. It takes npm ten minutes and more until the file can be fetched.
-4. Then a release on GitHub with the tag `v<version>`. Only from there an installed app learns that there is a newer version.
+4. Then a release on GitHub with the tag `v<version>`, as a draft until all its files are there: the installers, the two `.zip` of the Mac, and `SHA256SUMS.txt` with the sum of each. Installed apps look for a newer version there, and the desktop app downloads these files by their names, so none may be missing or called something else.
+5. Whether the desktop app really changes over is tried on GitHub: Actions, `update`, Run workflow. It installs a build, offers it a newer one, and looks whether that comes up.
 
 The Mac app is signed and checked by Apple when the build knows a certificate and a sign-in: `CSC_NAME="<name> (<team>)" APPLE_KEYCHAIN_PROFILE=<profile> npm run build mac` in `desktop/`, with a certificate of the kind Developer ID Application and a profile of `xcrun notarytool store-credentials`. Without them it is built all the same, signed by nobody. `spctl -a -vv` has to say `source=Notarized Developer ID`.
 

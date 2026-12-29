@@ -49,6 +49,7 @@ jobs:
           name: ${{ matrix.system }}
           path: |
             desktop/out/*.dmg
+            desktop/out/*.zip
             desktop/out/*.exe
             desktop/out/*.AppImage
             desktop/out/*.deb
@@ -87,6 +88,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with: { path: files, merge-multiple: true }
+      # The desktop app holds what it downloads against these.
+      - run: cd files && sha256sum CinderTrack-* > SHA256SUMS.txt
       - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "CinderTrack ${GITHUB_REF_NAME#v}" --generate-notes files/*
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,70 @@
+# Whether the desktop app really brings its own newer version, on each system. By hand, before a release.
+name: update
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, system: mac, how: '' }
+          - { os: macos-latest, system: mac, how: login }
+          - { os: windows-latest, system: win, how: '' }
+          - { os: ubuntu-latest, system: linux, how: '' }
+          - { os: ubuntu-latest, system: linux, how: deb }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - { working-directory: desktop, run: npm ci }
+      - name: This version, and one that is newer
+        # Such a build takes its newer version from where the trial says.
+        env: { CINDERTRACK_TRY: 1 }
+        run: |
+          cd desktop
+          npm run build -- ${{ matrix.system }} ${{ matrix.system == 'mac' && 'arm64' || 'x64' }}
+          mkdir ../builds && mv out/CinderTrack-* ../builds/
+          cd ..
+          node desktop/tests/as-version.mjs 99.0.0
+          cd desktop
+          npm run build -- ${{ matrix.system }} ${{ matrix.system == 'mac' && 'arm64' || 'x64' }}
+          mv out/CinderTrack-* ../builds/
+      - if: matrix.system == 'mac'
+        name: Both signed by one maker, for a Mac takes a newer app from no other
+        run: |
+          cd "$RUNNER_TEMP"
+          keys="$RUNNER_TEMP/try.keychain-db"
+          printf '[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=Try\n[ext]\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n' > try.cnf
+          /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -config try.cnf -keyout try.key -out try.crt
+          /usr/bin/openssl pkcs12 -export -inkey try.key -in try.crt -out try.p12 -passout pass:try
+          security create-keychain -p try "$keys"
+          security unlock-keychain -p try "$keys"
+          security import try.p12 -k "$keys" -P try -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k try "$keys" > /dev/null
+          security list-keychains -d user -s "$keys" $(security list-keychains -d user | tr -d '"')
+          for zip in "$GITHUB_WORKSPACE"/builds/*.zip; do
+            rm -rf app && ditto -xk "$zip" app && rm "$zip"
+            codesign --force --deep --keychain "$keys" --sign Try app/CinderTrack.app
+            ditto -ck --keepParent app/CinderTrack.app "$zip"
+          done
+      - if: matrix.system == 'linux'
+        name: What a desktop has and this computer lacks
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb libfuse2t64 polkitd pkexec dbus-x11 imagemagick
+          echo 'polkit.addRule(function () { return polkit.Result.YES; });' | sudo tee /etc/polkit-1/rules.d/01-nobody-to-ask.rules
+      - run: ${{ matrix.system == 'linux' && 'xvfb-run -a ' || '' }}node desktop/tests/try-update.ts builds "$(git show HEAD:package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')" 99.0.0 ${{ matrix.how }}
+        timeout-minutes: 10
+      - if: always()
+        name: What the core said
+        run: for folder in "$APPDATA" "$HOME/Library/Application Support" "$HOME/.config"; do cp "$folder/CinderTrack/core.log" try-update/ 2>/dev/null && tail -40 try-update/core.log; done; tail -40 "$HOME/.cindertrack/shells/log"; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'try-${{ matrix.system }}${{ matrix.how }}', path: try-update/, if-no-files-found: ignore }

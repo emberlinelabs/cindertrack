@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Page } from 'playwright-core';
 import { newId } from '../../protocol/ids.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
+import type { AppUpdate } from '../../web/frame/desktop.ts';
 import { asked } from './told.ts';
 import { openWorld, type World } from './world.ts';
 import { until } from '../../core/chats/tests/world.ts';
@@ -53,6 +54,19 @@ const plain = (project: string, isGoal = false): Screen => ({
     if (isGoal) await page.locator('.as-goal').waitFor();
   },
 });
+/** As in the window of the desktop app, which brings its own newer version; only this address is given its bridge. */
+const inApp = (next: Partial<NonNullable<AppUpdate['next']>>, endsWork = false): Screen => ({
+  at: () => '/settings/server', waits: '.leaf h1', isTall: true,
+  async then(page) {
+    const now: AppUpdate = { byItself: true, endsWork, next: { version: '1.0.0', step: 'ready', share: 0, why: null, ...next } };
+    await page.addInitScript((now) => {
+      if (location.search !== `?${now.next!.step}`) return;
+      Object.assign(window, { cindertrack: { update: async () => now, rings: async () => true, count: async () => {}, notify: async () => {} } });
+    }, now);
+    await page.goto(new URL(`/settings/server?${now.next!.step}`, page.url()).href);
+    await page.getByText('1.0.0').first().waitFor();
+  },
+});
 const beside = (title: string, view: string, waits: string, file?: string): Screen => ({ at: ({ chat }) => `/chat/${chat(title)}/${view}${file ? `?path=${encodeURIComponent(file)}` : ''}`, waits });
 
 export const settingsPages = ['work', 'look', 'chat', 'projects', 'keys', 'skills', 'servers', 'instructions', 'helpers', 'plugins', 'hooks', 'commands', 'copies', 'agent-claude', 'agent-codex', 'machines', 'devices', 'people', 'outside', 'space', 'api', 'webhooks', 'server'];
@@ -93,6 +107,9 @@ export const screens: Record<string, Screen> = {
   'limit-goes-on': stoppedByLimit('bare'),
   'sign-in': { at: () => '/', waits: '.sign-in', how: 'out' },
   empty: { at: () => '/', waits: 'h1', how: 'bare' },
+  'app-fetching': inApp({ step: 'fetching', share: 0.42 }),
+  'app-ready': inApp({ step: 'ready' }, true),
+  'app-failed': inApp({ step: 'failed', why: 'SHA256SUMS.txt: 404 Not Found' }),
   away: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', how: 'away' },
   ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
 };

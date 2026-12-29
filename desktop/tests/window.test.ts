@@ -91,7 +91,7 @@ test('it starts the core by itself, is signed in, and closing the window leaves 
   const core = await reachable(home);
   assert.equal(new URL(window.url()).origin, core.standing.address);
   assert.equal(await window.evaluate(() => typeof (globalThis as any).require + typeof (globalThis as any).process), 'undefinedundefined', 'the page has no Node');
-  assert.deepEqual(await window.evaluate(() => Object.keys((globalThis as any).cindertrack).sort()), ['chooseFolder', 'count', 'notify', 'openFolder', 'rings', 'signIn']);
+  assert.deepEqual(await window.evaluate(() => Object.keys((globalThis as any).cindertrack).sort()), ['chooseFolder', 'count', 'notify', 'openFolder', 'rings', 'signIn', 'update']);
 
   const { goalId } = await wish(core, home.replace(/data$/, 'work'));
   await working(core, 1);
@@ -148,6 +148,23 @@ test('quitting asks when agents work and says what goes on; then the core ends, 
   await until('the end of the turn is in the rows', () => store.olderRows(leadChatId, Number.MAX_SAFE_INTEGER, 50).items.some((row) => row.kind === 'turn' && row.body.how === 'done'));
 });
 
+test('a core that a killed start of the app has left is its own again, and ends with it', async (t) => {
+  const { home, open } = place(t);
+  const app = await open();
+  await app.firstWindow();
+  const { pid } = (await reachable(home)).standing;
+  const gone = once(app.its, 'exit');
+  app.its.kill('SIGKILL');
+  await gone;
+  const next = await open();
+  await next.firstWindow();
+  assert.equal((await reachable(home)).standing.pid, pid);
+  const over = once(next.its, 'exit');
+  await next.evaluate(({ app }) => app.quit()).catch(() => {});
+  await over;
+  assert.equal(isHeld(home), false);
+});
+
 test('a core that is there already is used, and still runs when the app has gone', async (t) => {
   const { home, open, startCore } = place(t);
   const { core, reached } = await startCore();
@@ -162,14 +179,33 @@ test('a core that is there already is used, and still runs when the app has gone
   assert.equal((await state(reached)).pid, core.pid);
 });
 
-test('a core of another version is told of and left alone', async (t) => {
-  const { home, open, startCore } = place(t);
-  const { core } = await startCore();
+/** This app as it will be one day. */
+function laterApp(home: string): string {
   const later = path.join(path.dirname(home), 'later');
   mkdirSync(later);
   for (const part of ['dist', 'icons']) symlinkSync(path.join(here, part), path.join(later, part), 'junction');
   writeFileSync(path.join(later, 'package.json'), JSON.stringify({ name: 'later', version: '9.9.9', type: 'module', main: 'dist/main.js' }));
-  const app = await open(later);
+  return later;
+}
+
+test('a newer app takes the place of the core that it left when it was older and was killed', async (t) => {
+  const { home, open } = place(t);
+  const app = await open();
+  await app.firstWindow();
+  const { pid } = (await reachable(home)).standing;
+  const gone = once(app.its, 'exit');
+  app.its.kill('SIGKILL');
+  await gone;
+  const next = await open(laterApp(home));
+  await (await next.firstWindow()).getByText('Earlier chat').first().waitFor();
+  assert.notEqual((await reachable(home)).standing.pid, pid);
+  assert.equal((await kept(next)).length, 0, 'nobody is asked about it');
+});
+
+test('a core of another version is told of and left alone', async (t) => {
+  const { home, open, startCore } = place(t);
+  const { core } = await startCore();
+  const app = await open(laterApp(home));
   while ((await kept(app)).length === 0);
   const [told] = await kept(app);
   assert.match(told!.message, /Another version is already running/);

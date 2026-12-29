@@ -8,7 +8,7 @@ const isMac = process.platform === 'darwin';
 const mostNamed = 8;
 
 /** The mark in the menu bar: what works and what waits, also while no window is open. */
-export function trayOn(parts: { words(): Words; open(place?: string): void; start(): void; quit(): void; update(release: Release): void }) {
+export function trayOn(parts: { words(): Words; open(place?: string): void; start(): void; quit(): void }) {
   const icon = nativeImage.createFromPath(path.join(import.meta.dirname, '../icons', isMac ? 'barTemplate.png' : 'tray.png'));
   const tray = new Tray(icon);
   if (!isMac) tray.on('click', () => parts.open());
@@ -34,7 +34,7 @@ export function trayOn(parts: { words(): Words; open(place?: string): void; star
         { label: sum, enabled: false },
         ...named(working, ({ chatId }) => `/chat/${chatId}`),
         line,
-        ...(release ? [{ label: words('newer', { version: release.version }), click: () => parts.update(release) }] : []),
+        ...(release ? [{ label: words('newer', { version: release.version }), click: () => parts.open('/settings/server') }] : []),
         standing ? { label: words('open'), click: () => parts.open() } : { label: words('start'), click: () => parts.start() },
         { label: words('quit'), click: parts.quit },
       ]));

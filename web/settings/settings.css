@@ -52,7 +52,7 @@
   .leaf-part {
     /* a heading and its rows on the sheet, each with a line over it but the first */
     margin-block-start: var(--space-32);
-    > :is(header + :not(.desk-find), :first-child:not(header)) { border-block-start-color: transparent; }
+    > :is(header + :not(.desk-find, .notice), :first-child:not(header, .notice)) { border-block-start-color: transparent; }
     > :is(p, .leaf-words, .leaf-list, .choice, .leaf-area, .code, .small-pictures) { margin-block: var(--space-12); }
     > header {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-16); min-block-size: 40px; padding-block: var(--space-4); border-block-end: 1px solid var(--line);

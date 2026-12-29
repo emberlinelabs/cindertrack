@@ -40,7 +40,7 @@ test('the bridge hears only the page of the core, in the main frame of our windo
   let address: string | null = core;
   answerBridge({ handle: (name, answer) => void answers.set(name, answer) }, {
     core: () => address, isOurs: ({ sender }) => (sender as unknown) === 'ours',
-    acts: { signIn: async () => 'ABCD-EFGH', notify: act('notify'), count: act('count'), rings: (on = true) => on, openFolder: act('openFolder'), chooseFolder: async () => '/a' },
+    acts: { signIn: async () => 'ABCD-EFGH', notify: act('notify'), count: act('count'), rings: (on = true) => on, update: async () => null, openFolder: act('openFolder'), chooseFolder: async () => '/a' },
   });
   const from = (url: string, parent: unknown = null, sender = 'ours') => ({ senderFrame: { url, parent }, sender }) as unknown as IpcMainInvokeEvent;
   const own = from(`${core}/chat/x`);
@@ -53,7 +53,7 @@ test('the bridge hears only the page of the core, in the main frame of our windo
 
   for (const other of [from('https://a.example/'), from('about:srcdoc', {}), from(`${core}/`, {}), from(`${core}/`, null, 'other'), { senderFrame: null, sender: 'ours' } as unknown as IpcMainInvokeEvent])
     for (const name of answers.keys()) assert.throws(() => answers.get(name)!(other, undefined), /Only CinderTrack/);
-  for (const [name, given] of [['count', -1], ['count', '3'], ['notify', { title: 'A' }], ['notify', { title: 'A', body: 'b', place: '//a.example' }], ['open-folder', 'relative'], ['open-folder', '/a\0b'], ['choose-folder', { path: '/' }]] as const)
+  for (const [name, given] of [['update', 'now'], ['count', -1], ['count', '3'], ['notify', { title: 'A' }], ['notify', { title: 'A', body: 'b', place: '//a.example' }], ['open-folder', 'relative'], ['open-folder', '/a\0b'], ['choose-folder', { path: '/' }]] as const)
     assert.throws(() => answers.get(name)!(own, given), name);
   address = null;
   assert.throws(() => answers.get('count')!(own, 1), /Only CinderTrack/);

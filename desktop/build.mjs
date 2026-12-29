@@ -17,7 +17,8 @@ const stage = path.join(here, 'out/stage');
 const node = JSON.parse(fs.readFileSync(path.join(here, 'node.json'), 'utf8'));
 /** Each system: what Node and npm call it, and what is made for it. */
 const systems = {
-  mac: { node: 'darwin', os: 'darwin', archs: ['arm64', 'x64'], targets: ['dmg'] },
+  // The zip is what the app brings itself (`ways.ts`): a Mac takes no newer version out of a dmg.
+  mac: { node: 'darwin', os: 'darwin', archs: ['arm64', 'x64'], targets: ['dmg', 'zip'] },
   win: { node: 'win', os: 'win32', archs: ['x64'], targets: ['nsis'] },
   linux: { node: 'linux', os: 'linux', archs: ['x64'], targets: ['AppImage', 'deb'] },
 };
@@ -41,6 +42,8 @@ async function buildWindow() {
   const one = (entry, format, name, isFirst) => bundle({
     configFile: false, root: here, publicDir: false, logLevel: 'warn',
     ssr: { noExternal: true, external: ['electron'] },
+    // Only an app that is built to be tried takes its newer version from elsewhere than from GitHub (`tests/try-update.ts`).
+    define: process.env.CINDERTRACK_TRY ? {} : { 'process.env.CINDERTRACK_TEST_RELEASES': 'undefined' },
     plugins: [onlyOurs(next)],
     build: {
       ssr: true, target: 'node24', outDir: 'dist', emptyOutDir: isFirst, minify: false,
@@ -90,8 +93,8 @@ async function fetchNode(system, arch, folder) {
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder);
   fs.writeFileSync(path.join(stage, file), bytes);
-  // The `tar` of macOS and Windows reads a zip as well; on Linux it never gets one.
-  execFileSync('tar', ['-xf', path.join(stage, file), '-C', folder, '--strip-components=1', `${name}/${system === 'win' ? 'node.exe' : 'bin/node'}`, `${name}/LICENSE`]);
+  // The `tar` of macOS and Windows reads a zip as well; on Linux it never gets one. The one of Git for Windows reads none, and may come first.
+  execFileSync(process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32/tar.exe') : 'tar', ['-xf', path.join(stage, file), '-C', folder, '--strip-components=1', `${name}/${system === 'win' ? 'node.exe' : 'bin/node'}`, `${name}/LICENSE`]);
 }
 
 function configFor(system) {
@@ -111,6 +114,8 @@ function configFor(system) {
     electronFuses: { runAsNode: false, enableNodeOptionsEnvironmentVariable: false, enableNodeCliInspectArguments: false, onlyLoadAppFromAsar: true, grantFileProtocolExtraPrivileges: false, enableEmbeddedAsarIntegrityValidation: system !== 'linux' },
     mac: {
       category: 'public.app-category.developer-tools', icon: 'icons/mac.png', darkModeSupport: true, minimumSystemVersion: '13.0',
+      // Each file that is signed asks Apple for the time. What is no program is sealed with the app all the same.
+      signIgnore: ['\\.(br|gz|gif|icns|jpg|pak|png|wasm|webp|woff2)$'],
       // "-": signed by nobody, but whole. With a certificate it is signed for real.
       ...(process.env.CSC_NAME || process.env.CSC_LINK ? { hardenedRuntime: true } : { identity: '-', hardenedRuntime: false }),
     },

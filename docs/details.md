@@ -151,4 +151,15 @@ If you installed it with `-g`, also run `npm uninstall -g cindertrack`. Quit the
 
 It is the same app in a window of its own, with a Node of its own inside. [Download it](https://github.com/emberlinelabs/cindertrack/releases/latest): `.dmg` for macOS, `arm64` for Apple silicon and `x64` for Intel, `.exe` for Windows, `.AppImage` or `.deb` for Linux. Or [build it yourself](../CONTRIBUTING.md#build-it).
 
-On macOS it is signed and was checked by Apple: the first time, macOS only asks whether you want to open what came from the internet. On Windows it is not signed: press **More info**, then **Run anyway**. Up to 0.2.0 the Mac app was not signed either; there, open **System Settings**, **Privacy & Security**, and press **Open Anyway**. Nobody has tried the builds for Windows and Linux.
+On macOS it is signed and was checked by Apple: the first time, macOS only asks whether you want to open what came from the internet. On Windows it is not signed: press **More info**, then **Run anyway**. Up to 0.2.0 the Mac app was not signed either; there, open **System Settings**, **Privacy & Security**, and press **Open Anyway**. Nobody works with the builds for Windows and Linux yet: they were only started and updated on computers of GitHub. On Windows no terminal opens in it so far.
+
+It brings its own newer version. Once a day it hears whether one is out, downloads the file for your system, and offers **Restart to update** under **Version and space**. **Download new versions automatically** switches the download off; then a button is there instead. What happens to agents at work depends on the system:
+
+| System | How it changes over | Agents and terminals |
+|---|---|---|
+| macOS | The app is replaced where it lies, also when you only quit | Go on |
+| Windows | The installer runs without a window | End. The app asks first when agents are at work |
+| Linux, `.AppImage` | The file is replaced where it lies | Go on |
+| Linux, `.deb` | The package is installed, and the system asks for your password | Go on |
+
+A download that is not the published file is thrown away. If something fails, the app says why and stays as it is. Version 0.2.1 and older cannot do this: install a newer one by hand once.

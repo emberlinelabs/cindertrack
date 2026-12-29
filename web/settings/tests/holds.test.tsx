@@ -8,7 +8,7 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
 /** A heading of these stands there only at times, or says nothing to look for: with one agent, one key, one server or one skill open, or once something was put away. */
 const atTimes = [
-  'settings.newer.out', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.fast', 'settings.agent.command', 'settings.agent.own', 'settings.agent.found', 'settings.credits.name', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends',
+  'settings.newer.out', 'settings.newer.app', 'settings.newer.byItself', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.fast', 'settings.agent.command', 'settings.agent.own', 'settings.agent.found', 'settings.credits.name', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends',
   'desk.copies.would', 'desk.helpers.on', 'settings.scope', 'desk.field.for', 'desk.servers.form', 'desk.servers.of', 'desk.whoHas', 'desk.servers.folder', 'desk.skills.of', 'desk.leftBehind', 'desk.prompts.send', 'desk.where', 'desk.words',
   'settings.api.projects', 'settings.api.made', 'settings.people.gone', 'schedule.agent', 'settings.space.clearedName',
 ];
