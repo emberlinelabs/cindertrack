@@ -1,7 +1,7 @@
 /* Agent, model and effort: the button in the message box, and the sheet it opens. */
 @layer screens {
   .model-pick {
-    > .logo { --logo: 18px; }
+    > .logo { --logo: 18px; flex: none; }
     /* the name gives way first, and its level only when nothing is left of it */
     > span { flex: 0 1e6 auto; }
     > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: inherit; font-weight: 400; }

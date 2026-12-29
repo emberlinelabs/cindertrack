@@ -2,6 +2,11 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- In the style Mist on a phone, the buttons of the message box stand apart, their words have more room at the round ends, and Stop has the same ground as the others.
+- Where the message box is narrow, the mark of the agent beside its model is no longer cut.
+
 ## 0.2.1 (2026-12-29)
 
 - The Mac app is signed and checked by Apple. It opens with one question the first time, and no longer has to be let in under **Privacy & Security**.
