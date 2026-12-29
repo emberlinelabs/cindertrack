@@ -30,6 +30,8 @@ CinderTrack; Claude Code, Codex ve diğer kodlama ajanlarını kendi bilgisayar�
 
 [**İki dakikada başlayın**](#başlangıç) · [Kılavuzlar](guide/README.md) · [Önce bilmeniz gerekenler](#önce-bilmeniz-gerekenler)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Filmi oynatın, 24 saniye: bir görev CinderTrack'e prizmaya giren ışık gibi giriyor ve beş renge ayrılarak çıkıyor. Claude yönetiyor; Codex, Antigravity, OpenCode, DSH ve Pi birer parçayı yapıyor."></a>
+
 ## Burada farklı olan ne
 
 ### "Bitti" demek kanıt ister

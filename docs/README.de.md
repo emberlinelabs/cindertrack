@@ -30,6 +30,8 @@ CinderTrack lässt Claude Code, Codex und andere Coding-Agenten auf deinem eigen
 
 [**In zwei Minuten loslegen**](#loslegen) · [Anleitungen](guide/README.md) · [Was du vorher wissen solltest](#was-du-vorher-wissen-solltest)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Den Film abspielen, 24 Sekunden: Eine Aufgabe geht in CinderTrack hinein wie Licht in ein Prisma und kommt in fünf Farben heraus. Claude leitet, und Codex, Antigravity, OpenCode, DSH und Pi übernehmen je einen Teil."></a>
+
 ## Was hier anders ist
 
 ### „Fertig“ braucht einen Nachweis

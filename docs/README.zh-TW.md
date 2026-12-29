@@ -30,6 +30,8 @@ CinderTrack 在你自己的電腦上執行 Claude Code、Codex 和其他程式�
 
 [**兩分鐘上手**](#開始使用) · [指南](guide/README.md) · [先知道這些](#先知道這些)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="播放影片，24 秒：一個任務像光進入稜鏡一樣進入 CinderTrack，分成五種顏色出來。Claude 負責統籌，Codex、Antigravity、OpenCode、DSH 和 Pi 各做一部分。"></a>
+
 ## 有什麼不一樣
 
 ### 說「完成」要有依據

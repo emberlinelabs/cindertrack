@@ -30,6 +30,8 @@ CinderTrack 在你自己的电脑上运行 Claude Code、Codex 和其他编程 A
 
 [**两分钟上手**](#开始使用) · [指南](guide/README.md) · [使用前要知道的](#使用前要知道的)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="播放影片，24 秒：一个任务像光进入棱镜一样进入 CinderTrack，分成五种颜色出来。Claude 负责统筹，Codex、Antigravity、OpenCode、DSH 和 Pi 各做一部分。"></a>
+
 ## 有什么不一样
 
 ### 说“完成”要有依据

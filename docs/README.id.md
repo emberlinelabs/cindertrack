@@ -30,6 +30,8 @@ CinderTrack menjalankan Claude Code, Codex, dan agen coding lain di komputer And
 
 [**Mulai dalam dua menit**](#mulai) · [Panduan](guide/README.md) · [Yang perlu diketahui dulu](#yang-perlu-diketahui-dulu)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Putar film, 24 detik: satu tugas masuk ke CinderTrack seperti cahaya masuk ke prisma dan keluar dalam lima warna. Claude memimpin, dan Codex, Antigravity, OpenCode, DSH, serta Pi masing-masing mengerjakan satu bagian."></a>
+
 ## Apa yang berbeda di sini
 
 ### "Selesai" perlu bukti

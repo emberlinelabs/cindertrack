@@ -30,6 +30,8 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 
 [**2분 만에 시작하기**](#시작하기) · [가이드](guide/README.md) · [먼저 알아 둘 점](#먼저-알아-둘-점)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="영상 재생, 24초: 작업 하나가 프리즘에 들어가는 빛처럼 CinderTrack에 들어가 다섯 가지 색으로 나뉘어 나온다. Claude가 이끌고 Codex, Antigravity, OpenCode, DSH, Pi가 각각 한 부분을 맡는다."></a>
+
 ## 무엇이 다른가요
 
 ### "완료"에는 검증이 필요해요

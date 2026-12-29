@@ -30,6 +30,8 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 
 [**2分で始める**](#はじめる) · [ガイド](guide/README.md) · [最初に知っておいてほしいこと](#最初に知っておいてほしいこと)
 
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="動画を再生（24秒）。1つのタスクがプリズムに入る光のようにCinderTrackに入り、5つの色に分かれて出てくる。Claudeが全体をまとめ、Codex、Antigravity、OpenCode、DSH、Piがそれぞれ一部を受け持つ。"></a>
+
 ## ほかと違うところ
 
 ### 「完了」には検証が必要
