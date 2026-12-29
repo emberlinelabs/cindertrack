@@ -1005,6 +1005,8 @@
     "notDone": "Chưa làm được: {reason}",
     "away": "Tin bạn gửi bây giờ sẽ chờ ở đây, có kết nối lại thì tự đi.",
     "limit": "{agent} đã hết hạn mức, dùng tiếp được lúc {time}.",
+    "limitGoesOn": "{agent} đã hết hạn mức. Chat này tự chạy tiếp lúc {time}.",
+    "goOnThen": "Chạy tiếp lúc đó",
     "credits": "credits, {spent} trong {most}",
     "creditsWait": "Mức credits chỉ còn đủ cho một chat một lúc. Chat này chờ chat khác xong lượt.",
     "limitOpen": "{agent} đã hết hạn mức. Chưa biết khi nào dùng tiếp được.",

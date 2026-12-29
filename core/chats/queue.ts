@@ -115,13 +115,15 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
     });
   }
 
+  /** When all limits that hold this chat are over, as its agent told. Not finite: nobody knows, or none holds it. */
+  const opensAt = ({ limits }: Chat): number => Math.max(...(limits ?? []).filter(({ blocked }) => blocked).map(({ resetsAt }) => resetsAt ?? NaN));
+
   /** A limit ended the turn: it goes on by itself once that is over, if it is known when and no Stop came before. */
   function waitForReset(chat: Chat, error: Trouble | undefined, at: number): void {
     // That share is ours, and whoever pays goes on at once.
     if (outbox.isStopped(chat.id) || error?.code === 'budget_exhausted') return;
-    const blocked = (chat.limits ?? []).filter((limit) => limit.blocked).map((limit) => limit.resetsAt ?? NaN);
-    if (error?.code !== 'limit' && !blocked.some((resetsAt) => resetsAt > at)) return;
-    const resetsAt = Math.max(...blocked);
+    const resetsAt = opensAt(chat);
+    if (error?.code !== 'limit' && !(resetsAt > at)) return;
     const isOff = store.settings.get('all', goOnSetting) !== true;
     if (isOff || chat.goesOnTries >= mostGoesOn || !Number.isFinite(resetsAt) || resetsAt - at > day) return;
     const goesOnAt = resetsAt + minute;
@@ -153,6 +155,22 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
       outbox.hold(chatId, true);
       waitForReset(chats.get(chatId)!, { code: 'limit', text: '' }, at);
     }),
+    /**
+     * The person wants this chat to go on once the limit that holds it is over, this once and however far that is, or no longer. It is a later word than a Stop.
+     * Asked for a moment after the limit ended, it goes on at once. Where none holds it, or nobody knows until when, nothing changes, and nothing of a helper
+     * goes on by itself.
+     */
+    goOnAfterLimit(chatId: string, on: boolean): void {
+      store.inOne(() => {
+        const chat = chats.get(chatId)!;
+        const resetsAt = opensAt(chat);
+        if (!on && chat.goesOnAt !== null) return chats.change(chatId, { goesOnAt: null });
+        if (!on || !chat.queueHeld || chat.turnId || !Number.isFinite(resetsAt) || store.helpers.get(chatId)) return;
+        outbox.hold(chatId, false);
+        outbox.hold(chatId, true);
+        chats.change(chatId, { goesOnAt: resetsAt + minute, goesOnTries: 0 });
+      });
+    },
     /** Into the turn that runs, also for one that waits. Without a turn, or an agent that can take it, it is a message like others, or the next one. */
     steer,
     /** What did not come from the person's hand in this chat: a goal, a schedule, a parent, a surface. It sets the chat going like `steer`, but where Stop holds messages it stands behind them. */
@@ -279,7 +297,10 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
       // Who pressed Stop has held the queue already, and may have written since.
       if (isTrouble) outbox.hold(chatId, true);
       if (event.how === 'failed') waitForReset(chat, event.error, at);
-      if (event.how === 'done' && chat.goesOnTries > 0) chats.change(chatId, { goesOnTries: 0 });
+      if (event.how !== 'done') return;
+      // Somebody typed in the agent's own terminal: it goes on already, and so does what waited for the limit.
+      if (chat.goesOnAt !== null) outbox.hold(chatId, false);
+      if (chat.goesOnAt !== null || chat.goesOnTries > 0) chats.change(chatId, { goesOnTries: 0, goesOnAt: null });
     },
 
     /** What became of something the runner was told. */
@@ -337,6 +358,11 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
       store.inOne(() => {
         if (chat.sleepsUntil !== null && chat.sleepsUntil <= now()) chats.change(chat.id, { sleepsUntil: null, unread: true });
         if (chat.goesOnAt === null || chat.goesOnAt > now()) return;
+        if (chat.turnId) {
+          // It is at work already. What waits goes behind that turn.
+          outbox.hold(chat.id, false);
+          return void chats.change(chat.id, { goesOnAt: null });
+        }
         chats.change(chat.id, { goesOnTries: chat.goesOnTries + 1 });
         carryOn(chat.id, order('limitOver'));
       });

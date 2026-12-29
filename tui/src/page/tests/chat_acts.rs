@@ -459,6 +459,50 @@ fn the_foot_of_the_list_shows_the_plans_one_wants_there() {
 }
 
 #[test]
+fn a_chat_that_the_plan_stopped_goes_on_then_only_once_somebody_says_so() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let stopped = |more: Json, until: Option<f64>, held: bool| {
+        let mut app = with_line(more);
+        let meter = Meter { id: "w".into(), share: 1.0, blocked: true, resets_at: until, ..Meter::default() };
+        let held = if held { vec![HeldChat { chat_id: "rest".into(), until }] } else { vec![] };
+        app.known.plan = Some(Plan { agents: vec![PlanOf { adapter: "claude".into(), meters: vec![meter], held, ..PlanOf::default() }] });
+        app
+    };
+    /// Presses the line with these words, where there is one.
+    fn press_line(app: &mut App, words: &str) -> bool {
+        let Some((x, y)) = drawn(app, 100, 40).iter().zip(0..).find_map(|(line, y)| Some((width(line.split_once(words)?.0) as u16, y))) else { return false };
+        [Hand::Press, Hand::Release].into_iter().for_each(|hand| app.input(Input::Mouse { hand, x, y }));
+        true
+    }
+    let soon = Some((now() + 120 * MINUTE) as f64);
+    let (go_on, never_mind) = (t!("box.goOnThen"), t!("frame.leaveIt"));
+    let asked = |on: bool| json!({ "type": "go-on-after-limit", "chatId": "rest", "on": on });
+
+    let mut app = stopped(json!({ "queueHeld": true }), soon, true);
+    assert!(screen(&mut app).contains("It can be used again at"), "{}", screen(&mut app));
+    assert!(press_line(&mut app, &go_on));
+    assert_eq!(told(&app, "go-on-after-limit"), [asked(true)]);
+
+    lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "queueHeld": true, "goesOnAt": now() + 121 * MINUTE }))]);
+    assert!(screen(&mut app).contains("This chat goes on by itself at") && !screen(&mut app).contains(&go_on), "{}", screen(&mut app));
+    assert!(press_line(&mut app, &never_mind));
+    assert_eq!(told(&app, "go-on-after-limit").len(), 1, "the second press of two in a row lands there");
+    app.now += ask::GUARD;
+    assert!(press_line(&mut app, &never_mind));
+    assert_eq!(told(&app, "go-on-after-limit"), [asked(true), asked(false)]);
+
+    // Nothing would go on then: it was not stopped, nobody knows when, or its parent decides.
+    let helper = json!({ "queueHeld": true, "parentChatId": "other", "helper": { "state": "ended", "name": "Reads" } });
+    for (more, until, held) in [(json!({}), soon, false), (json!({ "queueHeld": true }), None, true), (helper, soon, true)] {
+        let mut app = stopped(more, until, held);
+        assert!(screen(&mut app).contains("has reached its limit") && !press_line(&mut app, &go_on), "{}", screen(&mut app));
+    }
+    // In the minute between the end of the limit and going on it is still said.
+    let mut app = with_line(json!({ "queueHeld": true, "goesOnAt": now() + MINUTE / 2 }));
+    assert!(screen(&mut app).contains("This chat goes on by itself at"), "{}", screen(&mut app));
+}
+
+#[test]
 fn a_reply_names_the_answer_in_one_line_and_every_place_shows_its_own_words_alone() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = with_line(json!({}));

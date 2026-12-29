@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import type { AgentEvent } from '../../../protocol/events.ts';
-import { began, freshStore, over, rows, tell } from '../../store/tests/help.ts';
+import { addChat, began, freshStore, over, rows, tell } from '../../store/tests/help.ts';
 import { changeHeldFor, queueOn } from '../queue.ts';
 
 const minute = 60_000;
@@ -308,6 +308,88 @@ test('it does not go on: a reset more than a day away, an unknown one, or the sw
   assert.equal(reach(3, clock.now + hour), null);
   store.settings.set('all', 'go-on-after-limit', null);
   assert.equal(reach(4, clock.now + hour), null, 'nobody has switched it on');
+});
+
+test('with the switch off the person lets this one go on after its limit, this once, however far that is, and can call it off', (t) => {
+  const { store, queue, told, carried, hear, line, clock, chat, said } = world(t);
+  store.settings.set('all', 'go-on-after-limit', null);
+  const reach = (n: number, resetsAt: number) => {
+    hear(began(`t${n}`), { type: 'limits', limits: [{ id: 'five_hour', share: 1, resetsAt: resetsAt - hour, blocked: true }, { id: 'week', share: 1, resetsAt, blocked: true }] });
+    hear({ type: 'turn-over', turnId: `t${n}`, how: 'failed', error: { code: 'limit', text: 'x' } });
+  };
+  const resetsAt = clock.now + 30 * hour;
+  reach(1, resetsAt);
+  assert.equal(line().goesOnAt, undefined);
+  // Pressed Stop before: this word is the later one.
+  queue.stop('c');
+  for (const _ of ['once', 'twice']) queue.goOnAfterLimit('c', true);
+  assert.deepEqual([line().goesOnAt, store.chats.nextAlarm(), told(), said()], [resetsAt + minute, resetsAt + minute, [], []]);
+  for (const _ of ['once', 'twice']) queue.goOnAfterLimit('c', false);
+  assert.deepEqual([line().goesOnAt, store.chats.nextAlarm(), line().queueHeld], [undefined, null, true]);
+
+  queue.goOnAfterLimit('c', true);
+  clock.now = resetsAt + minute;
+  queue.wake(chat());
+  const [id] = told();
+  carried(id!);
+  reach(2, clock.now + hour);
+  assert.equal(chat().goesOnAt, null, 'it was for that limit');
+});
+
+test('to go on after a limit is a word for a chat that one holds: late, or where nobody knows until when, it changes nothing', (t) => {
+  const { store, queue, hear, clock, chat } = world(t);
+  store.settings.set('all', 'go-on-after-limit', null);
+  const asked = () => { queue.goOnAfterLimit('c', true); return chat().goesOnAt; };
+  const isOver = (turnId: string) => hear({ type: 'turn-over', turnId, how: 'failed', error: { code: 'limit', text: 'x' } });
+  assert.equal(asked(), null, 'no limit');
+  hear(began('t1'), { type: 'limits', limits: [{ id: 'week', share: 1, resetsAt: null, blocked: true }] });
+  isOver('t1');
+  assert.equal(asked(), null, 'nobody knows');
+  hear(began('t2'), { type: 'limits', limits: [{ id: 'week', share: 1, resetsAt: clock.now + 48 * hour, blocked: true }] });
+  assert.equal(asked(), null, 'it works');
+  isOver('t2');
+  queue.goOn('c');
+  assert.equal(asked(), null, 'somebody has let it go on meanwhile');
+  hear(began('t3'));
+  isOver('t3');
+  addChat(store, 'parent');
+  store.helpers.add({ id: 'c', parentChatId: 'parent', goalId: null, name: 'h', role: null, ownFolder: false, task: 'x', asked: 'x', askedIn: null, run: 1, state: 'running', askedAt: 1 });
+  assert.equal(asked(), null, 'a subagent goes on when its parent says so');
+});
+
+test('pressed in the moment the limit ends, it goes on at once', (t) => {
+  const { store, queue, told, hear, clock, chat } = world(t);
+  store.settings.set('all', 'go-on-after-limit', null);
+  hear(began('t1'), { type: 'limits', limits: [{ id: 'week', share: 1, resetsAt: clock.now + hour, blocked: true }] });
+  hear({ type: 'turn-over', turnId: 't1', how: 'failed', error: { code: 'limit', text: 'x' } });
+  clock.now += hour + 2 * minute;
+  queue.goOnAfterLimit('c', true);
+  assert.ok(store.chats.nextAlarm()! <= clock.now);
+  queue.wake(chat());
+  assert.equal(told().length, 1);
+});
+
+test('whoever went on meanwhile in the terminal of the agent is not told to go on again, and what waited for the limit goes behind that', (t) => {
+  const { queue, told, carried, hear, clock, chat, waiting } = world(t);
+  /** With a message that was written while the turn still ran. */
+  const stopped = (n: number, ...read: AgentEvent[]) => {
+    hear(began(`t${n}`), ...read, { type: 'limits', limits: [{ id: 'week', share: 1, resetsAt: clock.now + hour, blocked: true }] });
+    queue.send('c', message(`m${n}`));
+    hear({ type: 'turn-over', turnId: `t${n}`, how: 'failed', error: { code: 'limit', text: 'x' } });
+    assert.notEqual(chat().goesOnAt, null);
+    assert.deepEqual(told(), []);
+  };
+  stopped(1);
+  hear(began('typed'), over('typed'));
+  assert.deepEqual([chat().goesOnAt, told()], [null, ['m1']], 'it went well');
+  carried('m1');
+  stopped(2, person('m1'));
+  hear(began('typed again'));
+  clock.now += 2 * hour;
+  queue.wake(chat());
+  assert.deepEqual([chat().goesOnAt, told(), waiting()], [null, [], ['m2']], 'it is at work');
+  hear(over('typed again'));
+  assert.deepEqual([told(), waiting()], [['m2'], []]);
 });
 
 test('a sleeping chat wakes at its time as news, and sooner for a question, a failure or a message', (t) => {

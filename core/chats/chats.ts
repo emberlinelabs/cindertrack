@@ -555,8 +555,10 @@ export function createChats(ports: ChatsPorts) {
     callOff = next === null ? () => {} : clock.at(next, () => {
       alarmAt = null;
       try {
-        for (const chat of store.chats.due(now())) queue.wake(chat);
+        const due = store.chats.due(now());
+        // First, so that a chat with a message for this moment goes on with that, and not with a word of ours as well.
         queue.ripen();
+        for (const chat of due) queue.wake(chat);
       } catch (error) {
         // Nobody catches what a timer throws: the core would end.
         console.error('A chat whose time has come could not be woken. It is tried again:', error);

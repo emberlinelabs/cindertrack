@@ -47,6 +47,12 @@ test('the newest word of each meter counts, one that has begun anew is empty, an
   assert.deepEqual((await plan())[0]!.held, [{ chatId: 'c', until: 6_000 }]);
   house.store.chats.change('c', { goesOnAt: null, queueHeld: true });
   assert.deepEqual((await plan())[0]!.held, [{ chatId: 'c', until: 5_000 }], 'also one that does not go on by itself');
+  const { limits: [short, week] } = limits(1, true) as { limits: Limit[] };
+  house.store.chats.change('c', { limits: [short!, { ...week!, blocked: true }] });
+  assert.deepEqual((await plan())[0]!.held, [{ chatId: 'c', until: null }], 'of two that hold it one ends nobody knows when');
+  house.store.outbox.hold('c', 'person');
+  assert.deepEqual((await plan())[0]!.held, [], 'what the person stopped, no limit holds');
+  house.store.chats.change('c', { limits: [short!, week!], queueHeld: true });
   now = 5_500;
   const [later] = await plan();
   assert.deepEqual([later!.held, later!.meters[0]!.share, later!.meters[0]!.blocked, later!.meters[0]!.at], [[], 0, false, 2_000]);

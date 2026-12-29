@@ -1006,6 +1006,8 @@
     "notDone": "沒有完成：{reason}",
     "away": "現在傳的訊息會在這裡等待，連線恢復後送出。",
     "limit": "{agent} 的額度已用完，{time} 恢復。",
+    "limitGoesOn": "{agent} 的額度已用完。這個對話會在 {time} 自動繼續。",
+    "goOnThen": "屆時繼續",
     "credits": "API 點數，已花費 {spent}，上限 {most}",
     "creditsWait": "API 點數的花費上限一次只夠一個對話使用。這個對話會等另一個對話的回合結束。",
     "limitOpen": "{agent} 的額度已用完，不知道何時恢復。",

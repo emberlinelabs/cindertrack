@@ -20,7 +20,7 @@ export interface Folded {
   items: Item[];
   grown: Grown[];
   /** The fields of the chat that changed; `cursor` whenever a row did. */
-  chat: Partial<Pick<Chat, 'agentSession' | 'model' | 'limits' | 'nativeGoal'> & ChatLine>;
+  chat: Partial<Pick<Chat, 'agentSession' | 'model' | 'limits' | 'nativeGoal' | 'goesOnAt'> & Omit<ChatLine, 'goesOnAt'>>;
   /** The events that make no row: `limits`, `identity`, `options`, `background`, `native-goal`. */
   native: AgentEvent[];
 }

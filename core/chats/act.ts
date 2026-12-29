@@ -247,6 +247,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
         const turns = store.turnsFrom(chatId, itemId);
         const { seq } = store.rewind(chatId, itemId);
         wayAgain.note(was, { step, turns, seq, earlier });
+        // What it would go on with is taken back.
+        queue.goOnAfterLimit(chatId, false);
         const isIts = isKnown && isOfItsTime(store, chatId, last!.itemId);
         takeUp(chatId, isIts ? (resumeFrom?.agentSession ?? agentSession) : null, last ?? undefined, abilities);
         if (back.length > 0) chats.say(chatId, 'info', (say) => say('chat.filesBack', { files: someOf(say, back) }));
@@ -320,8 +322,11 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
 
   function archive({ id, turnId, background }: Chat, archived: boolean): void {
     if (archived && (turnId || background.length > 0)) refuse('busy', 'The agent is at work. Stop it first.');
-    if (!archived) store.settings.set(id, askedBeside, null);
-    store.chats.change(id, { archivedAt: archived ? now() : null });
+    store.inOne(() => {
+      if (archived) queue.goOnAfterLimit(id, false);
+      else store.settings.set(id, askedBeside, null);
+      store.chats.change(id, { archivedAt: archived ? now() : null });
+    });
   }
 
   /** Words for later answer nothing before they go (`onGiven`), and those that come a second time must not answer what was asked since. */
@@ -426,6 +431,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
           await endRunner();
           store.inOne(() => {
             clearChat(store, chatId, now());
+            queue.goOnAfterLimit(chatId, false);
             forgetOthers(store, chatId);
           });
         });
@@ -456,6 +462,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
         return queue.takeBack(chatId, action.messageId);
       case 'queue-go-on':
         return queue.goOn(chatId);
+      case 'go-on-after-limit':
+        return queue.goOnAfterLimit(chatId, action.on);
       case 'draft':
         return takeDraft({ store, files, now, news }, chat, action);
       case 'name': {

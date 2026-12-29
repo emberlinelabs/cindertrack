@@ -1006,6 +1006,8 @@
     "notDone": "没有完成：{reason}",
     "away": "现在发送的消息会在这里等待，连接恢复后发出。",
     "limit": "{agent} 的额度已用完，{time} 恢复。",
+    "limitGoesOn": "{agent} 的额度已用完。此对话会在 {time} 自动继续。",
+    "goOnThen": "到时继续",
     "credits": "API 余额，已花费 {spent}，上限 {most}",
     "creditsWait": "API 余额的花费上限一次只够一个对话使用。此对话会等另一个对话的回合结束。",
     "limitOpen": "{agent} 的额度已用完，不知道何时恢复。",

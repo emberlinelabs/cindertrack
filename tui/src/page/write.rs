@@ -329,11 +329,25 @@ impl App {
             return Some(Block { text: t!("box.away"), waits: true, press: None });
         }
         let over: Vec<&Meter> = self.known.plan.iter().flat_map(|plan| &plan.agents).filter(|one| one.adapter == agent.id).flat_map(|one| &one.meters).filter(|meter| meter.blocked && meter.only.is_none() && meter.resets_at.is_none_or(|at| at > self.now as f64)).collect();
+        let asks = |line: &ChatLine, is_on: bool| {
+            let chat = line.id.clone();
+            // What takes it back comes in the place of the other one, and the second of two presses in a row is not for it.
+            on(move |app: &mut App| if app.now - app.answered_at >= super::ask::GUARD {
+                app.answered_at = app.now;
+                app.act(json!({ "type": "go-on-after-limit", "chatId": chat, "on": is_on }));
+            })
+        };
+        // It waits a little longer than the limit lasts.
+        if let Some((line, at)) = line.and_then(|line| Some((line, line.goes_on_at?))) {
+            return Some(Block { text: t!("box.limitGoesOn", agent = &agent.label, time = words::moment(at as i64, self.now)), waits: true, press: Some((t!("frame.leaveIt"), asks(line, false))) });
+        }
         if over.is_empty() {
             return None;
         }
         let until = over.iter().map(|meter| meter.resets_at).collect::<Option<Vec<f64>>>().and_then(|all| all.into_iter().reduce(f64::max));
-        Some(Block { text: until.map_or_else(|| t!("box.limitOpen", agent = &agent.label), |until| t!("box.limit", agent = &agent.label, time = words::moment(until as i64, self.now))), waits: true, press: None })
+        // Of a helper its parent decides what becomes of the rest.
+        let press = line.filter(|line| line.helper.is_none() && self.held(line).flatten().is_some()).map(|line| (t!("box.goOnThen"), asks(line, true)));
+        Some(Block { text: until.map_or_else(|| t!("box.limitOpen", agent = &agent.label), |until| t!("box.limit", agent = &agent.label, time = words::moment(until as i64, self.now))), waits: true, press })
     }
 
     fn is_working(&self) -> bool {

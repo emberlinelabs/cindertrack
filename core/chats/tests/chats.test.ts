@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 
 import { signal } from '../../../adapters/processes.ts';
 import type { Adapter } from '../../../adapters/contract.ts';
@@ -366,28 +366,63 @@ test('the computer goes down in a turn: the chat waits with its queue', async (t
   assert.deepEqual([w.of(chatId, 'turn')[0]!.body.how, w.line(chatId).queue.length, w.line(chatId).queueHeld], ['stopped', 1, true]);
 });
 
-test('a limit ends a turn: the chat goes on by itself after the reset, also when the core was away at that time', async (t) => {
-  const hour = 60 * 60_000;
+const hour = 60 * 60_000;
+/** Each turn of "work" ends at a limit that is over in an hour. What has its time by then comes when a test lets it `ring`. */
+async function worldWithLimit(t: TestContext) {
   const resetsAt = Date.now() + hour;
   const limited: Step[] = [
     began, person, { type: 'limits', limits: [{ id: 'five_hour', share: 1, resetsAt, blocked: true }] },
     { type: 'turn-over', turnId: 't{n}', how: 'failed', error: { code: 'limit', text: 'Limit reached' } },
   ];
   const alarms = new Map<() => void, number>();
-  let ahead = 0;
-  const now = () => Date.now() + ahead;
+  const clock = { ahead: 0 };
+  const now = () => Date.now() + clock.ahead;
   const at = (time: number, work: () => void) => { alarms.set(work, time); return () => void alarms.delete(work); };
   const ring = () => { for (const [work, time] of alarms) if (time <= now()) { alarms.delete(work); work(); } };
-  const w = await openWorld(t, { work: limited }, { clock: { now, at } });
+  return { w: await openWorld(t, { work: limited }, { clock: { now, at } }), resetsAt, alarms, clock, ring };
+}
+
+test('what waits for the end of a limit is called off when the chat is put away, cleared or taken back', async (t) => {
+  const { w } = await worldWithLimit(t);
+  const ways: [string, (chatId: string) => Promise<unknown>][] = [
+    ['archive', (chatId) => w.act({ type: 'archive', chatId, archived: true })],
+    ['clear', (chatId) => w.act({ type: 'clear', chatId })],
+    ['go back', (chatId) => w.act({ type: 'go-back', chatId, itemId: w.of(chatId, 'words')[0]!.itemId, files: false })],
+  ];
+  await Promise.all(ways.map(async ([name, act]) => {
+    const chatId = await w.begin('work');
+    await w.turns(chatId, 1);
+    assert.notEqual(w.chat(chatId).goesOnAt, null, name);
+    await act(chatId);
+    assert.equal(w.chat(chatId).goesOnAt, null, name);
+  }));
+});
+
+test('a message that waits for the plan to begin anew goes then, and no word of ours behind it', async (t) => {
+  const { w, resetsAt, clock, ring } = await worldWithLimit(t);
+  const chatId = await w.begin('work');
+  await w.turns(chatId, 1);
+  await w.act({ type: 'send', chatId, message: { ...message('and the rest'), later: { at: resetsAt + 60_000, plan: true } } });
+  assert.equal(w.chat(chatId).goesOnAt, resetsAt + 60_000);
+  clock.ahead = 2 * hour;
+  ring();
+  await w.turns(chatId, 2);
+  assert.deepEqual([w.said(chatId).filter((line) => line.startsWith('> ')), w.line(chatId).queue], [['> work', '> and the rest'], []]);
+});
+
+for (const isPressed of [false, true]) test(`a limit ends a turn: the chat goes on by itself after the reset${isPressed ? ', where only a press for it alone said so' : ''}, also when the core was away at that time`, async (t) => {
+  const { w, resetsAt, alarms, clock, ring } = await worldWithLimit(t);
+  if (isPressed) w.store.settings.set('all', 'go-on-after-limit', null);
   const [first, second] = [await w.begin('work'), await w.begin('work')];
   await Promise.all([first, second].map((id) => w.turns(id, 1)));
+  if (isPressed) for (const chatId of [first, first, second]) await w.act({ type: 'go-on-after-limit', chatId, on: true });
   await w.send(second, 'later');
   await w.turns(second, 2);
   assert.deepEqual([w.chat(first).goesOnAt, w.chat(second).goesOnAt], [resetsAt + 60_000, null], 'the second went on by hand');
   ring();
   assert.equal(w.line(first).queueHeld, true);
   alarms.clear();
-  await w.restart(() => void (ahead = 2 * hour));
+  await w.restart(() => void (clock.ahead = 2 * hour));
   ring();
   await w.turns(first, 2);
   assert.match(w.said(first).at(-1)!, /Go on where you were/);

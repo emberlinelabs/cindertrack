@@ -45,13 +45,14 @@ export function shownOf(base: Base) {
     lastAgent(projectId: string | null): string | null {
       return (sql(`SELECT adapter FROM chats WHERE ${mine} ORDER BY changed_at DESC LIMIT 1`).get(projectId)?.adapter as string) ?? null;
     },
-    /** Chats that a limit of their provider keeps from going on, and until when; null when nobody knows. */
+    /** Chats that a limit of their provider keeps from going on, and not a Stop, and until when; null when nobody knows. */
     held(now: number): { chatId: string; projectId: string; adapter: string; until: number | null }[] {
       return sql(`
         SELECT * FROM (
-          SELECT id AS chatId, project_id AS projectId, adapter, coalesce(goes_on_at, (SELECT max(value ->> '$.resetsAt') FROM json_each(limits) WHERE value ->> '$.blocked')) AS until,
-            goes_on_at IS NOT NULL OR (queue_held > 0 AND EXISTS (SELECT 1 FROM json_each(limits) WHERE value ->> '$.blocked')) AS waits
-          FROM chats WHERE archived_at IS NULL AND (goes_on_at IS NOT NULL OR (queue_held > 0 AND limits IS NOT NULL))
+          SELECT id AS chatId, project_id AS projectId, adapter,
+            coalesce(goes_on_at, (SELECT iif(count(*) = count(value ->> '$.resetsAt'), max(value ->> '$.resetsAt'), NULL) FROM json_each(limits) WHERE value ->> '$.blocked')) AS until,
+            goes_on_at IS NOT NULL OR EXISTS (SELECT 1 FROM json_each(limits) WHERE value ->> '$.blocked') AS waits
+          FROM chats WHERE archived_at IS NULL AND (goes_on_at IS NOT NULL OR (queue_held = 1 AND limits IS NOT NULL))
         ) WHERE waits AND (until IS NULL OR until > ?) ORDER BY until
       `).all(now).map(({ waits, ...chat }) => chat) as ReturnType<typeof this.held>;
     },

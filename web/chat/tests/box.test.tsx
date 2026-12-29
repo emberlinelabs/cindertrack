@@ -24,6 +24,7 @@ import { draftOf, forgetDrafts, writeDraft } from '../draft.ts';
 import { ModelMenu } from '../model-menu.tsx';
 import { fateOf, forgetRewrites, rewriteOf } from '../rewrite.ts';
 import * as smallerOne from '../smaller.ts';
+import { moment } from '../../words/words.ts';
 import { agents, askRow, asks as asksOf, chat, chatId, opencode, plan } from './scenes.ts';
 
 let answers: Record<string, unknown>;
@@ -433,6 +434,55 @@ test('a message that was on its way already does not come back, and it is said',
   await answersDid(-1, { code: 'not-waiting', text: 'It is on its way.' });
   expect(draftOf(chatId).text).toBe('');
   expect(screen.getByRole('alert').textContent).toContain('It is on its way.');
+});
+
+const goOnThen = 'Go on at that time';
+/** Claude's plan is used up until `until`, null: nobody knows. `held`: that stopped this chat. */
+const usedUp = (until: number | null, held = true) => {
+  const { agents: [claude, ...others] } = plan();
+  return { agents: [{ ...claude!, meters: [{ ...claude!.meters[0]!, share: 1, blocked: true, resetsAt: until }], held: held ? [{ chatId, until }] : [] }, ...others] };
+};
+
+test('when the plan is used up the box says when it can be used again; a chat it stopped goes on then only once somebody says so, and until they take it back', async () => {
+  const user = userEvent.setup();
+  const until = Date.now() + 2 * 3_600_000;
+  answers['/api/plan'] = usedUp(until);
+  await open({ queueHeld: true });
+  expect(screen.getByText(`Claude has reached its limit. It can be used again at ${moment(until)}.`)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: goOnThen }));
+  expect(did()).toEqual([{ type: 'go-on-after-limit', chatId, on: true }]);
+  await answersDid(-1);
+  lists(chat({ queueHeld: true, goesOnAt: until + 60_000 }));
+  expect(screen.getByText(`Claude has reached its limit. This chat goes on by itself at ${moment(until + 60_000)}.`)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: goOnThen })).toBeNull();
+  const neverMind = screen.getByRole('button', { name: 'Never mind' });
+  await user.click(neverMind);
+  expect(did().length, 'the second press of two in a row lands here').toBe(1);
+  await waitFor(() => expect(neverMind.getAttribute('aria-disabled')).toBeNull());
+  await user.click(neverMind);
+  expect(did().slice(1)).toEqual([{ type: 'go-on-after-limit', chatId, on: false }]);
+});
+
+test('there is no such button where nothing would go on then', async () => {
+  const until = Date.now() + 2 * 3_600_000;
+  for (const [answer, more, says] of [
+    [usedUp(until, false), {}, /can be used again/],
+    [usedUp(null), { queueHeld: true }, /Nobody knows until when/],
+    // Its parent decides what becomes of the rest.
+    [usedUp(until), { queueHeld: true, parentChatId: 'other', helper: { name: 'x' } as ChatLine['helper'] }, /can be used again/],
+  ] as const) {
+    answers['/api/plan'] = answer;
+    await open(more);
+    expect(await screen.findByText(says)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: goOnThen })).toBeNull();
+    anew();
+    forgetAnswers();
+  }
+});
+
+test('in the minute between the end of the limit and going on, the box still says that it goes on', async () => {
+  await open({ queueHeld: true, goesOnAt: Date.now() + 30_000 });
+  expect(screen.getByText(/This chat goes on by itself at/)).toBeTruthy();
 });
 
 test('a message the core refuses stands there with its reason and comes back into the box', async () => {

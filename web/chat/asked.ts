@@ -22,6 +22,9 @@ export function useMeters(adapter: string, beside: string): Meter[] {
   const plan = useAnswer(PlanSchema, wayBeside(beside, '/api/plan')).value;
   return plan?.agents.find((one) => one.adapter === adapter)?.meters ?? noMeters;
 }
+/** Until when a limit of the plan holds this chat. Null: nobody knows; undefined: none does. */
+export const useHeldUntil = (chatId: string): number | null | undefined =>
+  useAnswer(PlanSchema, wayBeside(chatId, '/api/plan')).value?.agents.flatMap(({ held }) => held).find((one) => one.chatId === chatId)?.until;
 export const useHome = (): string | undefined => useAnswer(HouseSchema, '/api/house').value?.computer.home;
 /** Whether what an agent thinks is shown, folded, or not at all. */
 export const useShowsThoughts = (): boolean => useAnswer(SettingsSchema, '/api/settings').value?.values.thoughts ?? true;

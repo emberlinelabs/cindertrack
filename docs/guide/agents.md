@@ -27,6 +27,8 @@ Ask for it: "Have two subagents look for mistakes in this, one of them Codex." T
 
 At the foot of the list stands how much of your plan is used. Open it for all agents, or **Usage** in the settings for the days before. Under **How it works** you can set a share of the week at which a goal or a chat stops and asks you.
 
+When the plan is used up, the message box says until when. Press **Go on at that time**, and the chat goes on by itself then. **Go on when a limit ends**, in the settings under **Chat**, does so for every chat, if the limit is over within a day.
+
 ## Two at a glance
 
 **Open a second chat beside this one** stands at the top of a chat. **All goals** shows those of every project, by who needs you.

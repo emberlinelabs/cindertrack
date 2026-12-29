@@ -29,13 +29,17 @@ When the goal is ready, you look at the changes and either ask for more or press
 
 At Nothing added the agent runs as it comes: CinderTrack gives it no goals or skills and says nothing before your first message. Subagents are the exception: they stay as you set them, and a new installation has them on. What has a switch of its own stays: the screens that agents build and the pages they open for you, until you switch them off, and tools you switched on yourself, such as the browser.
 
+Change one switch yourself, and the level reads Custom.
+
 A project has its level, and a new chat can have another one for itself alone. When nothing has checked a change, its card says so and offers a review by another agent first. Ask an agent at Frugal for subagents, and the app shows you what it wants to start; with your yes that chat changes to Balanced and they begin.
 
 More checking uses more of your plan. After three finished goals at a level with Claude, the app shows what such a goal typically costs you, as a share of your weekly plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.
 
 Your plan pays for Claude. An API key that stands in your shell is left out, unless you switch on **An API key may pay** on Claude's page in the settings; then each request is billed to it.
 
-When the plan is used up, a Claude chat can go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
+When the plan is used up, the message box says until when. A chat that was stopped by it goes on by itself then only if you say so: press **Go on at that time** for this one, or switch on **Go on when a limit ends** in the settings for all, which waits for a day at most.
+
+A Claude chat can also go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
 
 ## Agents go on without the app
 

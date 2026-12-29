@@ -423,7 +423,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
 
   const now = useClock((at) => Math.floor(at / minute)) * minute;
   const credits = useCreditsOf(chat && chatId, adapter);
-  const block: Block | null = blockOf({ line, folder: projectId === '' ? null : { path: chat?.folder ?? project?.path ?? '', missing: project?.missing ?? false }, agents: chat ? undefined : agents, agent, meters: credits ? [] : meters, at: now });
+  const block: Block | null = blockOf({ line, folder: projectId === '' ? null : { path: chat?.folder ?? project?.path ?? '', missing: project?.missing ?? false }, agents: chat ? undefined : agents, agent, meters: credits ? [] : meters, goesOnAt: chat?.goesOnAt, at: now });
   // To choose the agent is to want what it needs.
   const lacks = agent?.library?.state === 'missing' ? agent.id : null;
   useEffect(() => { if (lacks) void lookAgain(lacks, projectId).catch(() => {}); }, [lacks, projectId]);
@@ -661,7 +661,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
       {place && <div className="place">{place}</div>}
       {suggesting.list}
       {/* That the line is away stands over the box already; what becomes of a message matters once there is one. */}
-      {block && !(block.why === 'away' && isEmpty(draft)) && <Blocked block={block} beside={projectId} {...(chat && { onNewChat: () => go({ view: 'new' }) })} />}
+      {block && !(block.why === 'away' && isEmpty(draft)) && <Blocked block={block} chat={chat} beside={projectId} {...(chat && { onNewChat: () => go({ view: 'new' }) })} />}
       {chat?.archivedAt && <div className="blocked" role="status"><p>{t('box.archived')}</p><Button kind="bare" onPress={() => restore(chat.id)} label={t('list.menu.restore')} /></div>}
       {credits?.waits && <p className="blocked" role="status">{t('box.creditsWait')}</p>}
       {trouble && <div className="blocked trouble" role="alert"><p>{trouble}</p><Button kind="bare" onPress={() => onTrouble(null)} label={t('state.dismiss')} /></div>}

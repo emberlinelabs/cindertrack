@@ -11,7 +11,7 @@ import { tableOf } from './table.ts';
 type Told<Type extends AgentEvent['type']> = Omit<Extract<AgentEvent, { type: Type }>, 'type'>;
 
 /** A chat as its row holds it: the line of a list, without what stands in `outbox` and `drafts`, and what only the core needs. */
-export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal' | 'ownGoal' | 'isUp'> {
+export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal' | 'ownGoal' | 'isUp' | 'goesOnAt'> {
   /** For one with a worktree of its own: the branch that was cut from. */
   cutFrom: string | null;
   /** The agent's own id of the conversation, to resume it. */
@@ -181,6 +181,7 @@ export function chatsOf(base: Base) {
       ...(Boolean(row.is_muted) && { muted: true as const }),
       ...(Boolean(row.in_terminal) && { inTerminal: true as const }),
       ...(ownGoal && { ownGoal }),
+      ...(goesOnAt !== null && { goesOnAt }),
       // A stale one goes before the next message, unless something behind the turn still hangs on it.
       // shortcut: what an adapter says before its program is there counts too, such as that Claude's library is being fetched; the talk says that then.
       ...(!runOver && runnerSeq > 0 && (!runStale || shown.background.length > 0) && { isUp: true as const }),

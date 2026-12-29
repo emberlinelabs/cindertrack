@@ -103,6 +103,8 @@ export const ChatLineSchema = z.object({
   inTerminal: z.literal(true).optional(),
   /** The goal its agent keeps by itself. The app proves and lands nothing of it. Left out: none. */
   ownGoal: OwnGoalSchema.optional(),
+  /** When it goes on by itself, because the limit of the plan that stopped it is over then. Left out: it does not. */
+  goesOnAt: z.number().optional(),
 });
 export type ChatLine= z.infer<typeof ChatLineSchema>;
 
@@ -232,6 +234,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   typed('mute', { chatId: z.string(), muted: z.boolean() }),
   /** The agent's own program runs in a terminal beside the chat, on the same conversation (`abilities.sharesTerminal`), or no longer. A turn that runs comes to its end first. */
   typed('terminal', { chatId: z.string(), on: z.boolean() }),
+  /** Once the limit of the plan that holds this chat is over, it goes on by itself, this once; or no longer. `goOnAfterLimit` of the settings says so for all. */
+  typed('go-on-after-limit', { chatId: z.string(), on: z.boolean() }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
 export type ActionType = Action['type'];
