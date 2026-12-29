@@ -304,6 +304,10 @@ impl App {
         if self.restart().is_some_and(|restart| restart.can) {
             all.push(item(t!("frame.startAgain"), App::start_again));
         }
+        let newer = self.newer_agents();
+        if newer > 0 {
+            all.push(item(t!("settings.versions.out", count = newer), App::open_newer));
+        }
         if !self.project_id().is_empty() {
             let trust = self.trust().map(|trust| trust.state.clone()).filter(|state| state != "none");
             if let Some(state) = trust {

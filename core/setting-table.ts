@@ -241,6 +241,7 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
         const wish = check(SettingsWishSchema, body);
         const moved = change(wish);
         news('settings');
+        if (wish.set.tellNewer !== undefined || wish.giveBack.includes('tellNewer')) news('agents', 'restart');
         return { body: { ...(await answer(wish.project ?? null)), moved } };
       },
     },

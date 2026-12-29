@@ -39,3 +39,5 @@ Agents at work go on. If the new version breaks in its first minute, the one bef
 ```sh
 npx cindertrack update --back
 ```
+
+The first page also says, once a week at most, when your agents have newer versions. **Update all** under **Version and space** runs the commands that stand there, one after the other. Chats at work keep the old version until they start again.

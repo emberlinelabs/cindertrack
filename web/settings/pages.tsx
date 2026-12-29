@@ -139,7 +139,7 @@ export const pages: SettingsPage[] = [
     holds: ['settings.api.list', 'settings.api.add', 'settings.api.budget', 'settings.api.repositories', 'settings.api.push', 'settings.api.free', 'settings.api.example', 'settings.api.new', 'settings.api.end', 'settings.api.wait'],
   },
   { id: 'webhooks', group: 'machine', name: 'settings.webhooks.name', icon: Webhook, Page: Webhooks, holds: ['settings.webhooks.list', 'settings.webhooks.add', 'settings.webhooks.address', 'settings.webhooks.words', 'settings.webhooks.last'] },
-  { id: 'server', isOwners: true, group: 'machine', name: 'settings.server.name', icon: Info, Page: Server, holds: ['settings.running.name', 'settings.newer.name', 'settings.newer.update', 'settings.newer.goBack', 'settings.newer.tell', 'settings.restart.name', 'settings.server.atLogin', 'settings.awake.name', 'settings.report.name', 'settings.report.note', 'settings.server.log', 'settings.server.stop', 'settings.server.start', 'settings.server.licence'] },
+  { id: 'server', isOwners: true, group: 'machine', name: 'settings.server.name', icon: Info, Page: Server, holds: ['settings.running.name', 'settings.newer.name', 'settings.newer.update', 'settings.versions.agents', 'settings.versions.updateAll', 'settings.newer.goBack', 'settings.newer.tell', 'settings.restart.name', 'settings.server.atLogin', 'settings.awake.name', 'settings.report.name', 'settings.report.note', 'settings.server.log', 'settings.server.stop', 'settings.server.start', 'settings.server.licence'] },
 ];
 
 export interface SettingsHome {

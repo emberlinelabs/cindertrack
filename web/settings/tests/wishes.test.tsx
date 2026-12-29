@@ -47,6 +47,29 @@ test('an update that failed says that the old version still works', async () => 
   expect(await screen.findByText(/Not updated, the old version still works/)).toBeTruthy();
 });
 
+test('all agents with a newer version stand together, with the commands one press runs one after the other', async () => {
+  const of = (id: string, more = {}) => ({ id, version: '1.0.0', newest: '1.1.0', isOlder: true, command: `${id} update`, update: null, waits: null, ...more });
+  let now = [of('claude'), of('codex'), of('pi', { newest: '1.0.0', isOlder: false }), of('hermes', { command: null })];
+  const sent = open('server', { '/api/agents': agentsOf(claude, agent('codex', 'Codex'), agent('pi', 'Pi')), '/api/agents/versions': () => ({ agents: now }), 'POST /api/agents/versions': {} });
+  const its = await part('Versions of your agents');
+  expect(its.getAllByText('1.0.0 → 1.1.0')).toHaveLength(3);
+  expect(its.queryByText('Pi')).toBeNull();
+  expect(its.getAllByText(/Nobody can tell how this agent was installed/), 'only of the one no press can bring').toHaveLength(1);
+  expect(its.getByText(/claude update\s+codex update/)).toBeTruthy();
+  await userEvent.click(its.getByRole('button', { name: 'When nothing is at work' }));
+  const agents = [{ id: 'claude', command: 'claude update' }, { id: 'codex', command: 'codex update' }];
+  expect(sent.at(-1)).toEqual({ method: 'POST', where: '/api/agents/versions', body: { agents, when: 'quiet' } });
+  await userEvent.click(its.getByRole('button', { name: 'Update all' }));
+  expect(sent.at(-1)!.body).toEqual({ agents, when: 'now' });
+  now = [of('claude', { update: { shellId: 's', was: '1.0.0', state: 'running' } }), of('codex', { waits: 'quiet' })];
+  inReact(() => void FakeSocket.last.says({ type: 'changed', topics: ['agents'] }));
+  expect(await its.findByText(/Waits until nothing is at work/)).toBeTruthy();
+  expect(its.getByText(/Updating in the terminal “Update claude”/)).toBeTruthy();
+  expect(its.queryByRole('button', { name: /^Update/ })).toBeNull();
+  await userEvent.click(its.getByRole('button', { name: 'Not any more' }));
+  expect(sent.at(-1)!.body).toEqual({ agents: [], when: 'never' });
+});
+
 test('names are kept with their values hidden; what was typed is gone afterwards; it says from when it holds', async () => {
   let now = env({ living: 2 });
   const sent = open('agent-claude', {
@@ -248,7 +271,7 @@ test('what runs stands there with its memory, the heaviest first, and one of it 
   const sent = open('server', { '/api/running': running, 'POST /api/running/a/stop': {}, 'POST /api/running/b/stop': {}, 'DELETE /api/shells/s?force=1': {}, 'POST /api/projects/p/ports/stop?chat=b': {} });
   const its = await part('What runs');
   await its.findByText('Fix the login');
-  const names = [...document.querySelectorAll('.leaf-line bdi')].map(({ textContent }) => textContent);
+  const names = [...its.getByRole('heading', { name: 'What runs' }).closest('section')!.querySelectorAll('.leaf-line bdi')].map(({ textContent }) => textContent);
   expect(names.slice(0, 6)).toEqual(['CinderTrack', 'Fix the login', 'Tidy the docs', 'zsh 1', 'node', 'claude']);
   // The day stands there too, and its year once that is not this one.
   expect(its.getByText(/^at work · 410 MB · since Jan 2, (2026, )?02:05\sPM/)).toBeTruthy();

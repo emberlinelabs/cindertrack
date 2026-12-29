@@ -12,7 +12,7 @@ import { openInOn } from './open-in.ts';
 import { root } from './programs.ts';
 import { projectServers } from './project-servers.ts';
 import { toSystemBin } from './files/bin.ts';
-import { releasesOn } from './releases.ts';
+import { releasesOn, tellNewer } from './releases.ts';
 import { reportOn } from './report.ts';
 import { restartOn } from './restart.ts';
 import { runningOn } from './running.ts';
@@ -59,7 +59,6 @@ export function extrasOf({ core, shells, home, stop, restart, others, logEnd, ow
   const { store, services } = core;
   const { news } = services;
   const own = ownExtrasOf({ core, home, systemBin: toSystemBin });
-  const versions = versionsOf({ store, agents: services.agents, shells, environment: () => process.env, now: Date.now, news });
   const programs = openInOn({ system: process.platform, home: homedir(), environment: process.env });
   const awake = awakeOn({ store, news, onNews: services.onNews, environment: process.env, others });
   const atLogin = atLoginOn({
@@ -71,6 +70,7 @@ export function extrasOf({ core, shells, home, stop, restart, others, logEnd, ow
     const { chats, runs } = reasonsOf(store);
     return chats.length + runs.length + others() === 0 && !store.chats.lines().some(({ background }) => background.length > 0);
   };
+  const versions = versionsOf({ store, agents: services.agents, shells, environment: () => process.env, now: Date.now, news, isTold: () => store.settings.get('all', tellNewer) !== false, isQuiet });
   const updates = updatesOn({ data: home, news, restart, newer: releases.newer });
   const anew = restartOn({ news, restart, isQuiet, newer: releases.newer, updates });
   const routes: Route[] = [

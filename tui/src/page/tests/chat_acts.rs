@@ -551,3 +551,20 @@ fn what_another_device_wrote_comes_with_what_it_answers() {
     lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "draft": { "text": its.with("Half a"), "files": [], "at": 5 } }))]);
     assert_eq!((app.draft().field.text.clone(), app.draft().answers.clone()), ("Half a".to_string(), Some(its)));
 }
+
+#[test]
+fn the_updates_of_agents_say_what_runs_what_failed_and_what_a_press_would_run() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    let of = |id: &str, more: Json| json!({ "id": id, "isOlder": true, "command": format!("{id} update"), "waits": more["waits"], "update": more["update"], "why": more["why"] });
+    app.keep_answer::<settings::Versions>("/api/agents/versions", serde_json::from_value(json!({ "agents": [
+        of("claude", json!({ "update": { "state": "running" } })), of("codex", json!({ "update": { "state": "failed" } })), of("pi", json!({ "why": "Close one first." })), of("amp", json!({ "waits": "turn" })),
+    ] })).unwrap());
+    app.open_newer();
+    assert_eq!(labels(&app), ["Not any more", "Update all", "When nothing is at work"]);
+    let says = menu_text(&app).split_whitespace().collect::<Vec<_>>().join(" ");
+    for part in ["terminal “Update claude”", "The shell “Update codex” says why", "Close one first.", "Waits its turn", "codex update", "pi update"] {
+        assert!(says.contains(part), "{part}: {says}");
+    }
+    assert!(!says.contains("claude update") && !says.contains("amp update"), "{says}");
+}

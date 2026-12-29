@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { z } from 'zod';
-import { RestartSchema, type Restart } from '../../protocol/more-settings.ts';
+import { NewerAgentsSchema, RestartSchema, type Restart } from '../../protocol/more-settings.ts';
 import { useDevice } from '../frame/device.ts';
 import { go, usePlace } from '../frame/place.ts';
 import { useAnswer } from '../live/answers.ts';
@@ -75,11 +75,22 @@ function StartAgain({ can }: { can: boolean }) {
 /** Of a version that had taken over and was sent back. */
 export const notHeld = ({ version, isBare }: Pick<NonNullable<Restart['failed']>, 'version' | 'isBare'>): string => t(isBare ? 'settings.newer.notHeldBare' : 'settings.newer.notHeld', { version });
 
+const week = 7 * 24 * 60 * 60_000;
+/** Agents with a version of which this device has not heard, or null. At most once a week: some bring a new one every other day. */
+function useNewerAgents(isAsked: boolean): { count: number; hear(): void } | null {
+  const { value } = useAnswer(NewerAgentsSchema, isAsked ? '/api/agents/newer' : null);
+  const [heard, setHeard] = useDevice<{ at: number; all: string[] }>('newer-agents', { at: 0, all: [] });
+  const all = (value?.agents ?? []).map(({ id, version }) => `${id} ${version}`);
+  if (all.every((one) => heard.all.includes(one)) || Math.abs(Date.now() - heard.at) < week) return null;
+  return { count: all.length, hear: () => setHeard({ at: Date.now(), all }) };
+}
+
 /** Never by itself: somebody may be writing. */
 export function NewerPage() {
   const isNewer = useNewer();
   const guest = useGuest();
   const { value: core } = useRestart(!guest);
+  const agents = useNewerAgents(!guest);
   const [isHidden, setHidden] = useState(false);
   const place = usePlace();
   /** The version of which this device has heard. */
@@ -101,6 +112,13 @@ export function NewerPage() {
     return (
       <div className="newer-page">
         <Notice level="info" onClose={() => setHeard(out.version)} answers={<Button kind="bare" label={t('settings.newer.look')} onPress={() => { setHeard(out.version); go({ view: 'settings', page: 'server' }); }} />}>{t('settings.newer.out', { version: out.version })}</Notice>
+      </div>
+    );
+  }
+  if ((!isNewer || isHidden) && agents) {
+    return (
+      <div className="newer-page">
+        <Notice level="info" onClose={agents.hear} answers={<Button kind="bare" label={t('settings.newer.look')} onPress={() => { agents.hear(); go({ view: 'settings', page: 'server' }); }} />}>{t('settings.versions.out', { count: agents.count })}</Notice>
       </div>
     );
   }

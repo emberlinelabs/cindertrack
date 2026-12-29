@@ -93,12 +93,69 @@ struct VersionOf {
     newest: Option<String>,
     is_older: bool,
     command: Option<String>,
+    /// It is to be updated, once those before it are through or nothing is at work.
+    waits: Option<String>,
+    update: Option<Updating>,
+    /// Why its last update could not begin.
+    why: Option<String>,
+}
+impl VersionOf {
+    fn state(&self) -> &str {
+        self.update.as_ref().map_or("", |update| &update.state)
+    }
 }
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 #[serde(default)]
-struct Versions {
+struct Updating {
+    state: String,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+pub struct Versions {
     agents: Vec<VersionOf>,
+}
+impl Versions {
+    /// Those with a newer version a press can bring, each with its command.
+    fn due(&self) -> Vec<(Id, String)> {
+        self.agents.iter().filter(|one| one.is_older && one.waits.is_none() && one.state() != "running").filter_map(|one| Some((one.id.clone(), one.command.clone()?))).collect()
+    }
+    /// What the first of those waits for that are to be updated already.
+    fn waits(&self) -> Option<&str> {
+        self.agents.iter().find_map(|one| one.waits.as_deref())
+    }
+    /// How it goes with those that were pressed for, and how it went.
+    fn told(&self) -> Vec<(String, Style)> {
+        let mut all = Vec::new();
+        for one in self.agents.iter().filter(|one| one.waits.is_none()) {
+            let id = clean::line(&one.id);
+            match (one.state(), &one.why) {
+                ("running", _) => all.push((t!("settings.versions.runningIn", id = id), SOFT)),
+                (_, Some(why)) => all.push((t!("state.with", what = id, more = t!("chat.couldNot", why = words::said(why))), MINUS)),
+                ("failed", _) => all.push((t!("settings.versions.failed", id = id), MINUS)),
+                ("same", _) => all.push((t!("state.with", what = id, more = t!("settings.versions.same")), SOFT)),
+                _ => {}
+            }
+        }
+        all
+    }
+    /// What is asked of the core for these, with the commands that were shown.
+    fn wish(agents: &[(Id, String)], when: &str) -> Json {
+        json!({ "agents": agents.iter().map(|(id, command)| json!({ "id": id, "command": command })).collect::<Vec<_>>(), "when": when })
+    }
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+struct NewerAgent {
+    id: Id,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+struct NewerAgents {
+    agents: Vec<NewerAgent>,
 }
 
 /// One setting as a line: what it is, what holds, and what it does, which is said at the foot while the line is chosen.
@@ -484,6 +541,18 @@ impl App {
         let path = self.agents_path();
         let Ok(Some(agents)) = self.read::<Agents>(&path) else { return };
         sheet.rows.push(Row::one(t!("settings.groups.agents"), SOFT.with(BOLD)).indent(2));
+        if let Some(versions) = self.read::<Versions>("/api/agents/versions").ok().flatten() {
+            let (due, told) = (versions.due(), versions.told());
+            let says = match versions.waits() {
+                Some(what) => Some(t!(&format!("settings.versions.{what}"))),
+                None if !due.is_empty() => Some(t!("settings.versions.out", count = due.len())),
+                None => told.into_iter().next().map(|(says, _)| says),
+            };
+            if let Some(says) = says {
+                sheet.rows.push(Row::one(cut(&says, wide), INK).indent(2).press(on(App::open_newer)));
+                notes.push(String::new());
+            }
+        }
         let mut others = 0;
         for agent in &agents.agents {
             if !agent.installed && agent.state == "known" {
@@ -504,6 +573,39 @@ impl App {
             sheet.rows.push(Row::one(t!("settings.agent.others", count = others), SOFT).indent(2).press(on(App::open_others)));
             notes.push(String::new());
         }
+    }
+    /// How many of them are to be told: none where the person does not want to hear of new versions.
+    pub fn newer_agents(&mut self) -> usize {
+        self.read::<NewerAgents>("/api/agents/newer").ok().flatten().map_or(0, |all| all.agents.len())
+    }
+    pub fn open_newer(&mut self) {
+        if let Ok(Some(versions)) = self.read::<Versions>("/api/agents/versions") {
+            return self.show_versions(&versions);
+        }
+        self.get("/api/agents/versions".into(), |app, answer: Result<Versions, Refused>| match answer {
+            Ok(versions) => app.show_versions(&versions),
+            Err(why) => app.failed(&why),
+        });
+    }
+    fn show_versions(&mut self, versions: &Versions) {
+        let due = versions.due();
+        let go = |name: String, wish: Json| {
+            item(name, move |app: &mut App| app.post("/api/agents/versions".into(), wish.clone(), |app, answer: Result<Json, Refused>| if let Err(why) = answer { app.failed(&why) }))
+        };
+        let mut items = Vec::new();
+        let mut text: Vec<Row> = versions.told().iter().flat_map(|(says, style)| lines(says, *style, 60)).collect();
+        if let Some(what) = versions.waits() {
+            text.extend(lines(&t!(&format!("settings.versions.{what}")), SOFT, 60));
+            items.push(go(t!("settings.restart.never"), Versions::wish(&[], "never")));
+        }
+        if !due.is_empty() {
+            let is_one = due.len() == 1;
+            items.push(go(if is_one { t!("settings.versions.update") } else { t!("settings.versions.updateAll") }, Versions::wish(&due, "now")));
+            items.push(go(t!("settings.restart.quiet"), Versions::wish(&due, "quiet")));
+            text.extend(due.iter().flat_map(|(_, command)| lines(&clean::line(command), INK, 60)));
+            text.extend(lines(&if is_one { t!("settings.versions.runs") } else { t!("settings.versions.runsAll") }, SOFT, 60));
+        }
+        self.open_menu(Menu { text, ..Menu::new(t!("settings.versions.agents"), items) }.may_be_empty());
     }
     fn agents_path(&self) -> String {
         self.settings_project().map_or("/api/agents".into(), |id| format!("/api/agents?project={}", quoted(&id)))
@@ -584,7 +686,10 @@ impl App {
             items.push(item(t!("settings.versions.update"), {
                 let command = command.clone();
                 move |app| app.post(format!("/api/agents/{}/update", quoted(&id)), json!({ "command": command }), |app, answer: Result<Json, Refused>| match answer {
-                    Ok(said) => app.join_shell(&Shell::named(said["shellId"].as_str().unwrap_or_default())),
+                    Ok(said) => match said["shellId"].as_str() {
+                        Some(shell) => app.join_shell(&Shell::named(shell)),
+                        None => app.say(t!("settings.versions.turn"), false),
+                    },
                     Err(why) => app.failed(&why),
                 })
             }).note(clean::line(&command)).fact(t!("settings.versions.older", newest = newer.newest.as_deref().map(clean::line).unwrap_or_default())));
@@ -824,6 +929,23 @@ mod tests {
         examples::read::<Machines>("machines");
         examples::read::<Versions>("versions");
         examples::read::<Knocks>("knocks");
+        examples::read::<NewerAgents>("newerAgents");
+    }
+
+    #[test]
+    fn only_what_a_press_can_bring_is_due_and_goes_with_the_command_that_was_shown() {
+        let of = |id: &str, more: Json| {
+            let mut one = json!({ "id": id, "isOlder": true, "command": format!("{id} update") });
+            more.as_object().unwrap().iter().for_each(|(name, value)| one[name] = value.clone());
+            one
+        };
+        let versions: Versions = serde_json::from_value(json!({ "agents": [
+            of("codex", json!({})), of("pi", json!({ "isOlder": false })), of("hermes", json!({ "command": null })), of("amp", json!({ "waits": "quiet" })),
+            of("claude", json!({ "update": { "state": "running" } })), of("gemini", json!({ "update": { "state": "failed" } })),
+        ] })).unwrap();
+        assert_eq!(versions.waits(), Some("quiet"));
+        let wish = Versions::wish(&versions.due(), "quiet");
+        assert_eq!(wish, json!({ "agents": [{ "id": "codex", "command": "codex update" }, { "id": "gemini", "command": "gemini update" }], "when": "quiet" }));
     }
 
     #[test]

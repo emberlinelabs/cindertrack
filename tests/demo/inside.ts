@@ -1,9 +1,11 @@
 // Loaded first by the core of the made-up world and by its runners (`world.ts` says so in `NODE_OPTIONS`). It gives them the world's clock, and
 // puts the scripted agent in the place of the three with code of their own. Nothing of the app is changed for it.
-import { openSync, readSync } from 'node:fs';
+// How new the agents could be stands in `newest.json` beside the book, as {"@openai/codex": "9.0.0"}: without it nobody says it, for nobody outside is asked.
+import { openSync, readFileSync, readSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import path from 'node:path';
 
-const { CINDERTRACK_DEMO_CLOCK: file } = process.env;
+const { CINDERTRACK_DEMO_CLOCK: file, CINDERTRACK_DEMO_BOOK: book } = process.env;
 if (file) {
   // How far the world is from now, in milliseconds and 16 characters: so its chats can lie days back although it was made a moment ago.
   const clock = openSync(file, 'r');
@@ -23,3 +25,15 @@ registerHooks({
     return replaced.test(found.url) ? { ...found, url: new URL('./agents.ts', import.meta.url).href } : found;
   },
 });
+
+const outside = globalThis.fetch;
+globalThis.fetch = async (to, how) => {
+  const { host, pathname } = new URL(to instanceof Request ? to.url : to);
+  if (!['registry.npmjs.org', 'formulae.brew.sh', 'api.github.com'].includes(host)) return outside(to, how);
+  try {
+    const version = JSON.parse(readFileSync(path.join(path.dirname(book!), 'newest.json'), 'utf8'))[pathname.slice(1).replace(/\/latest$/, '')];
+    return version ? Response.json({ version }) : new Response(null, { status: 404 });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+};

@@ -2,7 +2,7 @@
 // everyday tests. Each path looks at what the person sees and at what is on the disk. A case marked `todo` shows a fault of the app that is known.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -313,4 +313,47 @@ onBoth('a message that was read waits no more', async (page) => {
   } finally {
     world.go('late-2');
   }
+});
+
+onBoth('newer versions of agents: one line, all of them with one press, one after the other, and the line stays away', async (page, device) => {
+  writeFileSync(path.join(world.folder, 'newest.json'), JSON.stringify({ '@anthropic-ai/claude-code': '9.1.0', '@openai/codex': '9.2.0', '@earendil-works/pi-coding-agent': '9.3.0' }));
+  // Agents are found once a page asks for them, and only those are looked at.
+  await page.locator('.app').waitFor();
+  for (let found = 0; found < 3;) found = (await world.ask<{ agents: { newest: string | null }[] }>('/api/agents/versions')).agents.filter(({ newest }) => newest).length;
+  await page.goto(world.address);
+  const line = page.getByText('Updates for 2 agents');
+  await line.waitFor();
+  await page.getByRole('button', { name: 'Have a look' }).click();
+  const part = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Versions of your agents' }) });
+  await part.getByText('1.8.0 → 9.2.0').waitFor();
+  await part.getByText('/usr/local/bin/claude update').waitFor();
+  const shells = async () => (await world.ask<{ id: string; name: string }[]>('/api/shells')).filter(({ name }) => name.startsWith('Update ')).map(({ id }) => id);
+  const before = await shells();
+  await part.getByRole('button', { name: 'Update all' }).click();
+  // These commands lead nowhere in the made-up world, so each of them fails, and the next one runs all the same.
+  while ((await shells()).filter((id) => !before.includes(id)).length < 2) await page.waitForTimeout(100);
+  await part.getByText(/The shell “Update pi” says why/).waitFor();
+  await part.getByText(/The shell “Update claude” says why/).waitFor();
+  await page.goto(world.address);
+  await page.locator('.list').first().waitFor();
+  await page.waitForLoadState('networkidle');
+  assert.equal(await line.count(), 0, `${device}: it was heard`);
+});
+
+onBoth('updates of agents that wait until nothing is at work wait on after the core was killed, and are called off', async (page) => {
+  writeFileSync(path.join(world.folder, 'newest.json'), JSON.stringify({ '@anthropic-ai/claude-code': '9.1.0', '@earendil-works/pi-coding-agent': '9.3.0' }));
+  await page.locator('.app').waitFor();
+  const waits = async () => (await world.ask<{ agents: { id: string; newest: string | null; waits: string | null }[] }>('/api/agents/versions')).agents;
+  while ((await waits()).filter(({ newest }) => newest).length < 2) await page.waitForTimeout(100);
+  await page.goto(`${world.address}/settings/server`);
+  const part = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Versions of your agents' }) });
+  await part.getByRole('button', { name: 'When nothing is at work' }).click();
+  await part.getByText('Waits until nothing is at work').nth(1).waitFor();
+  await world.kill('SIGKILL');
+  await world.begin();
+  await page.reload();
+  await part.getByText('Waits until nothing is at work').nth(1).waitFor();
+  await part.getByRole('button', { name: 'Not any more' }).click();
+  await part.getByRole('button', { name: 'Update all' }).waitFor();
+  assert.deepEqual((await waits()).filter((one) => one.waits), []);
 });

@@ -19,6 +19,7 @@ import { AsAll, Leaf, Line, Part, Troubles, useAttempt } from './pieces.tsx';
 import { guides } from './report-link.ts';
 import { ReportBug, ReportPage } from './report.tsx';
 import { NewerVersion, StartAnew, useRunning, WhatRuns } from './running.tsx';
+import { NewerAgents } from './versions.tsx';
 
 const where = '/api/at-login';
 const useAtLogin = () => useAnswer(AtLoginSchema, where);
@@ -122,6 +123,7 @@ function TheServer() {
   return (
     <Leaf name={t('settings.server.name')} note={house && <><span>{t('settings.server.version', { version: house.version })}</span><span>{t('settings.server.on', { computer })}</span><span><a className="leaf-link" href={guides} target="_blank" rel="noreferrer">{t('settings.server.guides')}</a></span></>}>
       <NewerVersion />
+      <NewerAgents />
       <WhatRuns />
       {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
       {value && (

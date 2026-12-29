@@ -17,11 +17,19 @@ export const AgentVersionSchema = z.object({
   command: z.string().nullable(),
   /** The last update since the core began. `done`: another version is there now; `same`: it ended well, and the version is the old one. */
   update: z.object({ shellId: z.string(), was: z.string().nullable(), state: z.enum(['running', 'done', 'same', 'failed']) }).nullable(),
+  /** It is to be updated: once those before it are through, or once nothing is at work. */
+  waits: z.enum(['turn', 'quiet']).nullable().default(null),
+  /** Why its last update could not begin; null: it could, or there was none. */
+  why: z.string().nullable().default(null),
 });
 export type AgentVersion = z.infer<typeof AgentVersionSchema>;
 export const AgentVersionsSchema = z.object({ agents: z.array(AgentVersionSchema) });
-/** `POST /api/agents/:id/update`: runs the command that was shown, in a shell the person sees. Answers `{ shellId }`. */
+/** `POST /api/agents/:id/update`: runs the command that was shown, in a shell the person sees. Answers `{ shellId }`; null: another agent is being updated, and this one waits its turn. */
 export const UpdateWishSchema = z.object({ command: z.string() });
+/** `POST /api/agents/versions`: runs these commands, which were shown, one after the other. `quiet`: each once nothing is at work. `never`: none that still waits. */
+export const UpdateAgentsWishSchema = z.object({ agents: z.array(UpdateWishSchema.extend({ id: z.string() })), when: z.enum(['now', 'quiet', 'never']).default('now') });
+/** `GET /api/agents/newer`: the newer versions a press can bring and nobody has pressed for. Empty too where the person does not want to hear of them. */
+export const NewerAgentsSchema = z.object({ agents: z.array(z.object({ id: z.string(), version: z.string() })) });
 
 /* Environment */
 
