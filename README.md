@@ -30,7 +30,7 @@ CinderTrack runs Claude Code, Codex and other coding agents on your own computer
 
 [**Start in two minutes**](#start) · [Guides](docs/guide/README.md) · [What to know first](#what-to-know-first)
 
-<a href="https://cindertrack.com/#film"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/film.webp" alt="Play the film, 24 seconds: one goal goes into CinderTrack like light into a prism and leaves it in five colours. Claude leads, and Codex, Antigravity, OpenCode, DSH and Pi each do a part."></a>
+<a href="https://cindertrack.com/#film"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/film.webp" alt="Play the film, 28 seconds: a board as in an airport lists 22 coding agents. Ten of them work on a goal each, one asks and gets its answer from a phone, and all ten land on main."></a>
 
 ## What is different here
 
