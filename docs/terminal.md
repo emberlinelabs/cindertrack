@@ -80,6 +80,7 @@ These open in the app, in your browser, with one press:
 - the browser of the app, the simulator, and pages an agent wrote in HTML
 - a page that an agent opens for you beside the chat, and a look it suggests
 - charts and pictures of a screen an agent made, beyond bars and lines
+- the small pictures under an answer that names them
 - the flow of a chat or goal
 - the files, tool servers, plugins and hooks of the agents, their environment, API keys, people, push messages to a phone, and the space on the disk
 - remarks on single lines of a change

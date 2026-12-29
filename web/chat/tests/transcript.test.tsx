@@ -11,7 +11,7 @@ import { setLanguage } from '../../words/words.ts';
 import { putAnswer, forgetAnswers } from '../../live/answers.ts';
 import { Box } from '../composer.tsx';
 import { draftOf, forgetDrafts, writeDraft } from '../draft.ts';
-import { Transcript } from '../transcript.tsx';
+import { OnlyRead, Transcript } from '../transcript.tsx';
 import { writer } from './rows.ts';
 
 let page: (chatId: string, before: number, most: number) => Promise<Page>;
@@ -422,6 +422,71 @@ test('pictures an agent made are shown, and one is large when pressed', async ()
   expect(within(large).getByRole('img').getAttribute('src')).toBe(`/api/projects/p/files/bytes?chat=${chat}&path=%2Fp%2Fone.png`);
   fireEvent.keyDown(large, { key: 'ArrowRight' });
   expect(screen.getByRole('dialog', { name: 'two.png' }).textContent).toContain('2/2');
+});
+
+test('pictures an answer names stand small under it once it is written, and one is large when pressed; one that is not there stays a link', async () => {
+  const it = writer();
+  it.turn();
+  it.asks('Draw it');
+  it.says('I drew `out/one.png` and `out/two.png`, not `out/gone.png`.');
+  const { container } = shows(it.rows);
+  fireEvent.error(container.querySelector('img[src*="gone.png"]')!);
+  expect([...container.querySelectorAll('.with-words img')].map((one) => new URL((one as HTMLImageElement).src).searchParams.get('path'))).toEqual(['out/one.png', 'out/two.png']);
+  expect(screen.getByRole('link', { name: 'out/gone.png' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'two.png' }));
+  expect(screen.getByRole('dialog', { name: 'two.png' }).textContent).toContain('2/2');
+});
+
+test('an answer names a picture where its words have a link to it: not in code, not one that is drawn there, and each once', () => {
+  const it = writer();
+  it.turn();
+  it.asks('Which?');
+  it.says([
+    '[One](out/one.png "The first"), `./out/one.png`, /p/out/one.png and [two](out/two(1).png)',
+    '![Three](./out/three.png "Drawn") lies at `out/three.png`',
+    '~~~\nopen out/four.png\n~~~', '    open out/five.png', 'A bare ``` and then `out/seven.png`',
+    '[![Eight](out/eight.png)](https://a.dev)', 'https://a.dev/x/nine.png',
+  ].join('\n\n'));
+  const { container } = shows(it.rows, { folder: '/p' });
+  expect([...container.querySelectorAll<HTMLElement>('.with-words button')].map(({ title }) => title)).toEqual(['out/one.png', 'out/two(1).png', 'out/seven.png']);
+});
+
+test('a picture that was not there is not asked for again when its words are drawn anew', () => {
+  const it = writer();
+  it.turn();
+  it.asks('Where is it?');
+  it.says('I removed `out/old.png`.');
+  const first = shows(it.rows);
+  fireEvent.error(first.container.querySelector('.with-words img')!);
+  first.unmount();
+  const { container } = render(<Transcript chatId={chat} />);
+  expect(screen.getByRole('link', { name: 'out/old.png' })).toBeTruthy();
+  expect(container.querySelector('.with-words')).toBeNull();
+});
+
+test('a chat begun in the program of its agent has no address for pictures, so none is tried', () => {
+  const it = writer();
+  it.turn();
+  it.asks('Draw it');
+  it.says('It is `out/one.png`.');
+  const { container } = render(<OnlyRead name="outside" chat={chatLine(chat, { adapter: 'claude' })} view={{ rows: it.rows, isLoaded: true, hasOlder: false } as never} />);
+  expect(screen.getByText('out/one.png')).toBeTruthy();
+  expect(container.querySelector('.with-words')).toBeNull();
+});
+
+test('of many pictures an answer names the last tile says how many more there are; words still being written have none', async () => {
+  const it = writer();
+  it.turn({ how: 'running' });
+  it.asks('Draw them');
+  const many = Array.from({ length: 9 }, (_, n) => `- \`out/${n + 1}.png\``).join('\n');
+  it.says(many);
+  const { container } = shows(it.rows, { state: 'working' });
+  expect(container.querySelector('.with-words')).toBeNull();
+  it.says('That is all');
+  gives(it.rows);
+  expect(container.querySelectorAll('.with-words img')).toHaveLength(5);
+  await userEvent.click(screen.getByRole('button', { name: '+4' }));
+  expect(screen.getByRole('dialog', { name: '6.png' }).textContent).toContain('6/9');
 });
 
 test('pictures of several acts stand once, small, under the one line of them, closed and open; behind a finished turn they stay away', async () => {

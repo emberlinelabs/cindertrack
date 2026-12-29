@@ -50,6 +50,15 @@ export const nameOf = (path: string): string => path.slice(path.lastIndexOf('/')
 export function within(path: string, folder: string | undefined): string {
   return folder && path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : path;
 }
+/** Tells whether two paths name one file, however they are written, and is no path to ask for: whose home "~" is, only the core knows. */
+export function onePlace(path: string, folder = ''): string {
+  const parts: string[] = [];
+  for (const part of (/^(?:[\\/~]|[a-z]:)/i.test(path) ? path : `${folder}/${path}`).replace(/^\/(?:Users|home)\/[^/]+(?=\/)/, '~').split('/')) {
+    if (part === '..') parts.pop();
+    else if (part !== '.') parts.push(part);
+  }
+  return parts.join('/');
+}
 /** False while the folder is not known: nothing is called strange on a guess. */
 export function isOutside(path: string, folder: string | undefined): boolean {
   if (!/^(?:[\\/~]|[a-z]:)/i.test(path)) return path.startsWith('../');

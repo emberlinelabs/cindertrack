@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- Pictures an answer names stand small under it, whether it names them by a path or a link: press one to see it large, and step through the others from there. Until now you had to open each file.
 - A file or a picture that an agent names with `~/`, such as `~/work/site/cover.png`, opens when you press it. Until now it was said not to be there. Names with letters such as `ả` or `é` can be pressed too, and so can a whole path with spaces in it, such as that of a screenshot, where it stands as code or a link.
 - Lines of work right under each other, such as three subagents, no longer stick together in the styles that frame them, nor do the pictures and the output under them.
 - The panel can be dragged wider and narrower again after you had one open beside another chat, also when an agent opened its browser or terminal there: it no longer jumps to its smallest width.

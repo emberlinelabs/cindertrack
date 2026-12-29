@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { fileAddress, fileIn, filesNamed, folderOf, languageOf, leadsTo, pathsInProse, within } from '../links.ts';
+import { fileAddress, fileIn, filesNamed, folderOf, languageOf, leadsTo, onePlace, pathsInProse, within } from '../links.ts';
 import { writer } from './rows.ts';
 
 test.each([
@@ -38,6 +38,14 @@ test('in prose a path needs a folder and an ending', () => {
   // No space parts the words of these languages from the path.
   expect(found('请看src/a.ts文件，src/b.ts를')).toEqual(['src/a.ts', 'src/b.ts']);
   expect(found('and/or, 24/12, https://a.dev/x/y.html, v1.2/3')).toEqual([]);
+});
+
+test('two ways to write the place of one file are told to be one', () => {
+  const same = (...paths: string[]) => new Set(paths.map((path) => onePlace(path, '/Users/x/work/site'))).size === 1;
+  expect(same('out/one.png', './out/one.png', 'out/../out/one.png', '~/work/site/out/one.png', '/Users/x/work/site/out/one.png')).toBe(true);
+  expect(same('../two.png', '~/work/two.png')).toBe(true);
+  expect(same('out/one.png', 'one.png')).toBe(false);
+  expect(onePlace('a/b.png', undefined)).toBe(onePlace('./a/b.png', undefined));
 });
 
 test('a path is said from the project on', () => {

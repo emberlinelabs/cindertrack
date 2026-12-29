@@ -70,6 +70,8 @@
     & img { display: block; width: 120px; height: 96px; object-fit: cover; }
     /* one alone is looked at, and shown whole; several are looked through */
     & button:only-of-type { min-width: 96px; > img { width: auto; max-width: 100%; height: var(--tall-one); margin-inline: auto; object-fit: scale-down; } }
+    /* says how many more there are */
+    & button:not(:has(img)) { align-self: stretch; min-width: 120px; min-height: 98px; color: var(--soft); }
     & .file { display: inline-flex; align-items: center; gap: var(--space-6); min-height: 32px; padding-inline: var(--space-10); color: var(--soft); > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
     @media (hover: hover) { & button:hover { border-color: var(--edge); } & .file:hover { background: var(--raised); color: var(--ink); } }
   }

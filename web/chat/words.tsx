@@ -1,22 +1,23 @@
 import { Brain, ChevronDown, ChevronUp, Copy, Ellipsis, File, Pencil, Reply, Undo2 } from 'lucide-react';
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Outgoing } from '../../protocol/commands.ts';
 import type { Attachment } from '../../protocol/events.ts';
 import type { ItemOf } from '../../protocol/items.ts';
 import { replyIn, wordsOf } from '../../protocol/reply.ts';
 import { toldAs } from '../crew/told-as.ts';
+import { keep, keptNow, useKept } from '../frame/kept.ts';
 import { keyOf, keyWords } from '../frame/keys.ts';
 import { tell } from '../list/way-back.ts';
 import { useChat } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Menu } from '../parts/menu.tsx';
-import { facts, moment, t } from '../words/words.ts';
+import { facts, moment, number, t } from '../words/words.ts';
 import { useBackHere } from './back-here.tsx';
 import { useChatPlace, type Shown } from './chat-place.tsx';
 import { useChanging } from './changing.tsx';
 import { WithCommand } from './command-tag.tsx';
 import { copy } from './copy.tsx';
-import { addressOfKept, fileAddress } from './links.ts';
+import { addressOfKept, fileAddress, nameOf, onePlace } from './links.ts';
 import { Prose } from './markdown.tsx';
 import { takeBack } from './queue.tsx';
 import { Answers, reply } from './reply.tsx';
@@ -215,8 +216,48 @@ function Attached({ files }: { files: Attachment[] }) {
   );
 }
 
+const ofPicture = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
+/** So many tiles stand under an answer; the pictures without one are behind the last of them. */
+const mostTiles = 6;
+const none: readonly string[] = [];
+/**
+ * The pictures an answer names, so that nobody has to open a file to see one. What cannot be shown is still the link in the words, and is not
+ * tried again when these are drawn anew: its empty place would move the page each time.
+ */
+function NamedPictures({ itemId, text, words }: { itemId: string; text: string; words: RefObject<HTMLDivElement | null> }) {
+  const place = useChatPlace();
+  const { chatId, named, folder } = place;
+  const [found, setFound] = useState(none);
+  const lost = `pictures not there ${chatId}/${itemId}`;
+  const [broken] = useKept(lost, none);
+  // Read from the words as they are drawn: what is a link there, and what is code or a picture already, is decided once.
+  useLayoutEffect(() => {
+    const titles = (which: string) => [...words.current!.querySelectorAll<HTMLElement>(which)].map(({ title }) => title);
+    const seen = new Set(titles('.shown[title]').map((path) => onePlace(path, folder)));
+    const paths = titles('a.path').filter((path) => ofPicture.test(path) && !seen.has(onePlace(path, folder)) && seen.add(onePlace(path, folder)));
+    setFound((before) => (before.join('\n') === paths.join('\n') ? before : paths));
+  }, [text, named, folder, words]);
+  const paths = found.filter((path) => !broken.includes(path));
+  // A chat begun in the program of its agent has no address for its files.
+  if (!chatId || paths.length === 0) return null;
+  // shortcut: a tile loads the whole file, when it comes near the view; pictures made small by the core, once that is felt on a slow line
+  const pictures = paths.map((path): Shown => ({ src: fileAddress(place, path), name: nameOf(path) }));
+  const seen = paths.length > mostTiles ? paths.slice(0, mostTiles - 1) : paths;
+  return (
+    <div className="with-words">
+      {seen.map((path, index) => (
+        <button key={path} type="button" aria-label={nameOf(path)} title={path} onClick={() => place.openPicture(pictures, index)}>
+          <img src={pictures[index]!.src} alt="" loading="lazy" decoding="async" onError={() => keep(lost, [...keptNow(lost, none), path])} />
+        </button>
+      ))}
+      {seen.length < paths.length && <button type="button" onClick={() => place.openPicture(pictures, seen.length)}><bdi dir="ltr">+{number(paths.length - seen.length)}</bdi></button>}
+    </div>
+  );
+}
+
 export const Answer = memo(function Answer({ item, grows }: { item: Words; grows: boolean }) {
-  return <Prose text={item.body.text} grows={grows} />;
+  const words = useRef<HTMLDivElement>(null);
+  return <><Prose ref={words} text={item.body.text} grows={grows} />{!grows && <NamedPictures itemId={item.itemId} text={item.body.text} words={words} />}</>;
 });
 
 /** What an agent thought, whole. A sign and quieter words tell it from what the agent says, and the name does for who listens. */

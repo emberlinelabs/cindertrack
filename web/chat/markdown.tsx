@@ -1,4 +1,4 @@
-import { createContext, memo, use, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, memo, use, useMemo, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { FileSign } from '../parts/file-sign.tsx';
@@ -127,7 +127,7 @@ function Picture({ src = '', alt = '' }: { src?: string; alt?: string }) {
   if (isBroken || (!strange && !inside && /^[a-z][\w+.-]*:/i.test(path))) return <span className="host">{t('chat.pictureFailed')}: {inside ? name : alt || path}</span>;
   const shown = strange?.href ?? (inside ? src : fileAddress(place, path));
   return (
-    <button type="button" className="shown" aria-label={name} onClick={() => place.openPicture([{ src: shown, name }], 0)}>
+    <button type="button" className="shown" aria-label={name} title={strange || inside ? undefined : path} onClick={() => place.openPicture([{ src: shown, name }], 0)}>
       <img src={shown} alt={name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
     </button>
   );
@@ -186,12 +186,12 @@ const Block = memo(function Block({ text, grows, fromFile }: { text: string; gro
 });
 
 /** Words in Markdown. Text that grows draws only its last block again. `fromFile`: its lines were only wrapped, those of a talk are meant. */
-export function Prose({ text, grows = false, fromFile = false }: { text: string; grows?: boolean; fromFile?: boolean }) {
+export function Prose({ text, grows = false, fromFile = false, ref }: { text: string; grows?: boolean; fromFile?: boolean; ref?: Ref<HTMLDivElement> }) {
   const blocks = useMemo(createBlocks, []);
   blocks.set(text);
   const all = blocks.read();
   return (
-    <div className="prose wrote">
+    <div ref={ref} className="prose wrote">
       {all.map((block, index) => {
         const isLast = grows && index === all.length - 1;
         return <GrowsContext key={index} value={isLast}><Block text={isLast ? tidy(block) : block} grows={isLast} fromFile={fromFile} /></GrowsContext>;
