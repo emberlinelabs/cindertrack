@@ -567,6 +567,19 @@ test('the message box with the caret in it has an edge that is seen, all around 
   }
 });
 
+test('the letters at the edge of the field are whole while one writes, also where a style has large corners', { timeout: 60_000 }, async () => {
+  await Promise.all(([[chrome, desk], [safari, iphone]] as const).map(async ([browser, options]) => {
+    const page = await open(browser, 'rest', options, '&shape=shadcn');
+    await page.locator('.composer textarea').fill('rrr\nÁdasd');
+    // What a round corner cuts off cannot be hit either.
+    expect(await page.locator('.composer textarea').evaluate((field) => {
+      const { left, right, top, bottom } = field.getBoundingClientRect();
+      return document.activeElement === field && [[left + 1, top + 1], [right - 1, top + 1], [left + 1, bottom - 1], [right - 1, bottom - 1]].every(([x, y]) => document.elementFromPoint(x!, y!) === field);
+    })).toBe(true);
+    await page.close();
+  }));
+});
+
 test('what lies behind the words of the field has lines as long as its own, in both layouts', { timeout: 60_000 }, async () => {
   for (const browser of [chrome, safari]) for (const layout of ['inline', 'beside']) {
     const page = await open(browser, 'rest', desk, `&layout=${layout}`);

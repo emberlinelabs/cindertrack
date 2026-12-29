@@ -41,6 +41,8 @@
   ::-webkit-search-cancel-button { appearance: none; width: var(--icon-small); height: var(--icon-small); background: var(--faint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain; cursor: pointer; }
   ::selection { background: var(--cord); color: var(--ink); }
   :focus-visible { outline: 2px solid var(--fire-text); outline-offset: 1px; border-radius: var(--corner); }
+  /* it rolls, so a round corner would cut the letters in it */
+  textarea:focus-visible { border-radius: 0; }
   svg { flex: none; }
   /* one line for every icon, however large it is drawn */
   .lucide {

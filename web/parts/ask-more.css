@@ -2,7 +2,7 @@
   .ask-more {
     display: grid; gap: var(--space-4); justify-items: end; width: 340px; max-width: 100%;
     textarea {
-      width: 100%; padding: var(--space-6) var(--space-8); border: 0; resize: none; field-sizing: content; min-height: 3lh; max-height: 10lh; outline-offset: -2px;
+      width: 100%; padding: var(--space-6) var(--space-8); border: 0; border-radius: var(--corner); resize: none; field-sizing: content; min-height: 3lh; max-height: 10lh; outline-offset: -2px;
       font-size: var(--size-read); line-height: var(--lead-read); overflow-y: auto;
     }
     p { width: 100%; padding-inline: var(--space-8); color: var(--minus); font-size: var(--size-small); overflow-wrap: anywhere; }
