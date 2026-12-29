@@ -117,6 +117,8 @@
           gap: var(--space-6); padding-block-start: var(--space-4); padding-inline: var(--space-6); .pick { padding-inline: var(--space-10); }
           /* what is not seen here takes no room between the others: the name of the model needs it */
           > .meters { margin-inline-end: calc(-1 * var(--space-6)); } > .memory { margin-inline-start: calc(-1 * var(--space-6)); }
+          /* the ring, once it is seen, brings its room along: before it as after it */
+          .context-word { padding-inline: var(--space-4) 0; @container (width < 3.3125rem) { display: none; } }
         }
         :is(.button, .send.stop:not(:active)):not(.over *, dialog *, [aria-expanded="true"]) { background: var(--wash); @media (hover: hover) { &:hover { background: var(--lift); } } }
       }
