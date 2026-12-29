@@ -6,7 +6,7 @@ import { LowRoom } from '../settings/low-room.tsx';
 import { Troubles } from '../settings/troubles.tsx';
 import { NewButton } from '../start/begin-in.tsx';
 import { NewerPage } from '../start/newer.tsx';
-import { t } from '../words/words.ts';
+import { facts, number, t } from '../words/words.ts';
 import { BrandHome } from './brand.tsx';
 import { useFinding } from './finding.ts';
 import { keyOf, keyWords } from './keys.ts';
@@ -23,12 +23,25 @@ function keepWhole(bar: HTMLElement, it: HTMLElement): () => void {
       if (it.scrollWidth <= it.clientWidth) break;
     }
   });
-  for (const part of [bar, ...bar.querySelectorAll('strong, .button, .usage-here, .new-here')]) watch.observe(part);
+  for (const part of [bar, ...bar.querySelectorAll('strong, .button, .usage-here, .new-here, .to-goals')]) watch.observe(part);
   return () => watch.disconnect();
 }
 /** The name of the app stays. */
 const keepName = (bar: HTMLElement) => keepWhole(bar, bar.querySelector('strong')!);
 const keepFoot = (foot: HTMLElement) => keepWhole(foot, foot);
+
+/** How many goals the person has to answer or to review. */
+const useWaiting = () => useLists().goals.filter(({ state }) => state === 'needs-you' || state === 'ready').length;
+
+function ToGoals() {
+  const count = useWaiting();
+  const name = t('frame.allGoals');
+  return (
+    <span className="to-goals">
+      <Button kind="bare" icon={CircleCheck} hint={name} {...(count > 0 && { label: number(count), name: facts(name, t('goal.waitingInChat', { count })) })} onPress={() => go({ view: 'all' })} />
+    </span>
+  );
+}
 
 /** The first area: the chats, with what leads to one or begins one. What one layout shows elsewhere or not at all stands in layouts/frame.css. */
 export function ListArea({ chatId, onFold }: { chatId: string | null; onFold: () => void }) {
@@ -44,7 +57,7 @@ export function ListArea({ chatId, onFold }: { chatId: string | null; onFold: ()
         <span className="on-desk"><Button icon={PanelLeft} hint={t('frame.hideList')} onPress={onFold} /></span>
         <span className="find-here"><Button icon={Search} hint={t('frame.find')} onPress={find} /></span>
         <span className="new-here"><NewButton label={t('frame.newShort')} hint={`${t('chat.new')} ${keyWords(keyOf('chat.new'))}`} /></span>
-        <span className="settings-here"><Button icon={CircleCheck} hint={t('frame.allGoals')} onPress={() => go({ view: 'all' })} /><Button icon={Settings} hint={t('frame.settings')} onPress={() => go({ view: 'settings' })} /></span>
+        <span className="settings-here"><ToGoals /><Button icon={Settings} hint={t('frame.settings')} onPress={() => go({ view: 'settings' })} /></span>
       </header>
       <div className="list-body"><Piece is="ChatList" /></div>
       {guest && <p className="whose">{t('frame.computerOf', { name: guest.of })}</p>}
@@ -53,6 +66,7 @@ export function ListArea({ chatId, onFold }: { chatId: string | null; onFold: ()
       <NewerPage />
       <footer className="ways" ref={keepFoot}>
         <Button icon={CalendarClock} hint={t('frame.schedules')} onPress={() => go({ view: 'schedules' })} />
+        <ToGoals />
         <span className="usage-here">{!isPhone && <Piece is="Usage" chatId={chatId} />}</span>
         <Button icon={Settings} hint={t('frame.settings')} onPress={() => go({ view: 'settings' })} />
       </footer>
@@ -67,8 +81,7 @@ export function ListArea({ chatId, onFold }: { chatId: string | null; onFold: ()
 
 /** On a phone in `beside`: the four places without a chat, always at the foot of them. */
 export function PlacesBar({ at }: { at: 'list' | 'all' | 'schedules' | 'settings' }) {
-  const { goals } = useLists();
-  const waiting = goals.filter(({ state }) => state === 'needs-you' || state === 'ready').length;
+  const waiting = useWaiting();
   const places = [
     { view: 'list', name: t('frame.chat'), icon: MessageSquareText, count: 0 },
     { view: 'all', name: t('goal.one'), icon: CircleCheck, count: waiting },

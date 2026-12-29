@@ -21,7 +21,7 @@ npx cindertrack goal "The list of orders opens in under a second" --wait
   <img src="../pictures/goal-day.webp" alt="A goal that is ready for review: what was asked, what proves it, what was not checked, who did what, the changed files, and a button that merges and pushes.">
 </picture>
 
-When it is ready, the chat stands under **Awaiting decision**. The card shows what you asked for, what proves it, and what nobody has checked. If the project has no tests, it says so.
+When it is ready, the chat stands under **Awaiting decision**, and the button **All goals** at the foot of the list, on a phone at its top or in the bar below, counts it. The card shows what you asked for, what proves it, and what nobody has checked. If the project has no tests, it says so.
 
 - Not right yet? Press **Request changes…** and say what is missing.
 - Right? Press the orange button. It says what it will do: commit, merge, push, or open a pull request. Its arrow chooses who commits.

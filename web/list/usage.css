@@ -14,8 +14,8 @@
     @media (hover: hover) { &:hover { background: var(--low-hover); } }
     &:active, &[aria-expanded="true"] { background: var(--low-hover); }
   }
-  /* where it has less room (frame/list-area.tsx): first the numbers alone, then of several only the fullest */
-  [data-tight]:not([data-tight="no"]) .usage-gauge .spare { display: none; }
-  [data-tight="a little"], [data-tight="very"] { .usage-gauge { gap: var(--space-8); padding-inline: var(--space-6); > .small { display: none; } > span { gap: var(--space-4); } } }
+  /* where it has less room (frame/list-area.tsx): first without the arrow and closer together, then the numbers alone, then of several only the fullest */
+  [data-tight]:not([data-tight="no"]) .usage-gauge { gap: var(--space-8); padding-inline: var(--space-6); > .small { display: none; } }
+  [data-tight="a little"], [data-tight="very"] { .usage-gauge > span { gap: var(--space-4); > .spare { display: none; } } }
   [data-tight="very"] .usage-gauge > span:not([data-fullest]) { display: none; }
 }

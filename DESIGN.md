@@ -95,6 +95,7 @@ A person reads "Style"; in the code it is a shape, as `style` is taken by HTML. 
 - Every colour comes from a name. [test] Text 4.5:1 on every ground, on `glow` too, `edge` and the ring of focus 3:1 (`fire` as a ground needs neither, its words do; a small mark takes `fire-text`), day and night, in every palette. [test]
 - **Orange may be**: the filled act that is due (one in a view [test: one a file]), the words of what waits for the person, the rim of a question, the ring of focus, heat, the picture of a new chat.
   **Never**: an icon, a link, a heading, what is chosen or open, a badge, a second button. When a permission is asked, the goal's button steps back.
+- The way to all goals has a number beside it as long as goals wait for the person, in `fire-text`: at the foot of the list, on a phone in its head, and in `beside` there among the four places at the foot. Where nothing waits it is a tool like those beside it.
 - Heat is always said by order and words as well: no state is told by colour alone.
 - Fifteen palettes set the same names, so no screen may need a name to be of a certain hue. A palette that is not made of coal has its heat in its own hue.
 - A field with the focus has an edge or a ring of 3:1 (`edge`, `fire-text`), also the message box and a field that has no edge at rest.

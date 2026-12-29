@@ -31,4 +31,4 @@ When the plan is used up, the message box says until when. Press **Go on at that
 
 ## Two at a glance
 
-**Open a second chat beside this one** stands at the top of a chat. **All goals** shows those of every project, by who needs you.
+**Open a second chat beside this one** stands at the top of a chat. **All goals**, at the foot of the list and on a phone at its top or behind **Goal** in the bar below, shows those of every project, by who needs you.

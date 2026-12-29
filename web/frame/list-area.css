@@ -10,7 +10,7 @@
   }
   .list {
     > .bar {
-      .button:not([data-tool]) { background: var(--raised); border-color: var(--line); }
+      .button:not([data-tool], [data-kind="bare"]) { background: var(--raised); border-color: var(--line); }
       padding-inline: var(--space-12) var(--space-8); border-color: transparent;
       > .brand-home:has(> strong) { flex: 1; }
       strong { flex: 1; min-width: 0; margin-inline-start: var(--space-4); font-size: var(--size-read); font-weight: 600; line-height: 1.25rem; overflow: hidden; white-space: nowrap; }
@@ -24,6 +24,8 @@
     > .whose { flex: none; padding: var(--space-6) var(--space-16); border-block-start: 1px solid var(--line); color: var(--soft); font-size: var(--size-small); overflow-wrap: anywhere; }
     > .ways { display: flex; align-items: center; flex: none; gap: var(--space-2); padding: var(--space-6) var(--space-8); border-block-start: 1px solid var(--line); > .usage-here { margin-inline-end: auto; } }
     .usage-here { flex: none; display: flex; }
+    /* how many wait for the person, as words of what waits; without one it is a tool like those beside it */
+    .to-goals { flex: none; display: flex; .button:not([data-tool]) { font-variant-numeric: tabular-nums; &:not(:hover) { color: var(--faint); } > span { color: var(--fire-text); font-weight: 500; } } }
     > .thumb { display: none; }
   }
   .places { display: none; }

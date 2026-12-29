@@ -1,8 +1,7 @@
-import { Archive, ChevronDown, CircleCheck, Search, TextAlignStart, WifiOff } from 'lucide-react';
+import { Archive, ChevronDown, Search, TextAlignStart, WifiOff } from 'lucide-react';
 import { useFinding } from '../frame/finding.ts';
 import { keyOf, keyWords } from '../frame/keys.ts';
 import { Piece } from '../frame/pieces.tsx';
-import { go } from '../frame/place.ts';
 import { useLineState, useLists, useOlder } from '../live/use-store.ts';
 import { Mark } from '../parts/mark.tsx';
 import { Menu } from '../parts/menu.tsx';
@@ -32,7 +31,6 @@ function Seek() {
             { label: t('list.byHeat'), on: by === 'heat', onPress: () => setBy('heat') },
             { label: t('list.byProject'), on: by === 'project', onPress: () => setBy('project') },
             'line',
-            { label: t('frame.allGoals'), icon: CircleCheck, onPress: () => go({ view: 'all' }) },
             { label: t('list.archive'), ...(state === 'all' && { fact: String(archivedOf(chats).length) }), icon: Archive, onPress: () => setAway(true) },
           ]}
         />
