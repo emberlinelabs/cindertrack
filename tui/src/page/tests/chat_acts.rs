@@ -478,13 +478,18 @@ fn a_chat_that_the_plan_stopped_goes_on_then_only_once_somebody_says_so() {
     let (go_on, never_mind) = (t!("box.goOnThen"), t!("frame.leaveIt"));
     let asked = |on: bool| json!({ "type": "go-on-after-limit", "chatId": "rest", "on": on });
 
-    let mut app = stopped(json!({ "queueHeld": true }), soon, true);
+    let queue = json!([{ "id": "m", "text": "And the footer", "files": [] }]);
+    let mut app = stopped(json!({ "queueHeld": true, "queue": queue }), soon, true);
     assert!(screen(&mut app).contains("It can be used again at"), "{}", screen(&mut app));
+    let sends = |app: &mut App| app.box_doings().iter().any(|item| item.label == t!("box.goOn"));
+    assert!(screen(&mut app).contains(&t!("box.goOn")) && sends(&mut app), "{}", screen(&mut app));
     assert!(press_line(&mut app, &go_on));
     assert_eq!(told(&app, "go-on-after-limit"), [asked(true)]);
 
-    lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "queueHeld": true, "goesOnAt": now() + 121 * MINUTE }))]);
+    lists(&mut app, vec![chat("rest", "Mend the tests", json!({ "queueHeld": true, "queue": queue, "goesOnAt": now() + 121 * MINUTE }))]);
     assert!(screen(&mut app).contains("This chat goes on by itself at") && !screen(&mut app).contains(&go_on), "{}", screen(&mut app));
+    // What waits goes then by itself.
+    assert!(screen(&mut app).contains("And the footer") && !screen(&mut app).contains(&t!("box.goOn")) && !sends(&mut app), "{}", screen(&mut app));
     assert!(press_line(&mut app, &never_mind));
     assert_eq!(told(&app, "go-on-after-limit").len(), 1, "the second press of two in a row lands there");
     app.now += ask::GUARD;

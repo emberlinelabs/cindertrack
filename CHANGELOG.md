@@ -19,6 +19,7 @@ What a person can do with each release. The newest stands first.
 - A goal you set has to pass the tests at the level **Custom** too. Until now it was enough to switch on one skill, such as **Try it**, and your goals had to show nothing.
 - When a subagent has said its last and only a command in the background keeps it from ending, the agent that gave it the task hears of it after two to three minutes, and that it may stop it.
 - What Antigravity runs in the background is listed in its chat, and can be stopped there when it went there alone.
+- Messages that wait in a chat that goes on by itself after its limit are no longer said to be held back until you send another one: they go at that time. To send them yourself, press **Never mind** first. In `ct` too.
 
 ## 0.2.0 (2026-12-29)
 

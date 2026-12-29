@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright-core';
+import { newId } from '../../protocol/ids.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import { asked } from './told.ts';
 import { openWorld, type World } from './world.ts';
@@ -111,6 +112,7 @@ export async function openFull(folder: string): Promise<Known> {
       '.claude/skills/plain-words/SKILL.md': skill('plain-words', 'Short sentences for signs and notices.'),
       '.codex/skills/timetable/SKILL.md': skill('timetable', 'How the timetable is read, which pier is which, and what a new row needs before it may be added.'),
       '.claude/agents/proof-reader.md': '---\nname: proof-reader\ndescription: Reads a text aloud and marks where one stumbles\nmodel: sonnet\n---\n\nRead slowly.\n',
+    await act({ type: 'send', chatId: full, message: { id: newId(), text: 'And those of the year before', files: [] } });
       '.claude/CLAUDE.md': '# How I like it\n\nSmall steps, and say what you left out.\n',
       '.codex/AGENTS.md': '# How I like it\n\nSmall steps.\n',
       '.claude.json': JSON.stringify({ mcpServers: servers }),

@@ -164,7 +164,8 @@ function Queue({ chat, canSteer, canNow, takesBack, listRef, onLeave, onTrouble 
 
   return (
     <section className="queue" aria-label={t('box.waiting')}>
-      {chat.queueHeld && queue.some(({ later }) => !later) && (
+      {/* Where it goes on by itself, the line over the box says when, and what waits goes then. */}
+      {chat.queueHeld && chat.goesOnAt === undefined && queue.some(({ later }) => !later) && (
         <p className="held">{t('box.held')} <Button onPress={() => void run(act({ type: 'queue-go-on', chatId }))} label={t('box.goOn')} /></p>
       )}
       <ul ref={listRef} aria-describedby={`${chatId}-queue-keys`}>

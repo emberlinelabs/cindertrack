@@ -1281,7 +1281,8 @@ impl App {
         if queue.is_empty() {
             return;
         }
-        if line.queue_held && queue.iter().any(|message| message.later.is_none()) {
+        // Where it goes on by itself, the line over the box says when, and what waits goes then.
+        if line.queue_held && line.goes_on_at.is_none() && queue.iter().any(|message| message.later.is_none()) {
             let chat = line.id.clone();
             above.push(Row::new(vec![span(t!("box.held"), SOFT), span(format!("  {}", t!("box.goOn")), INK)]).press(on(move |app| _ = app.act(json!({ "type": "queue-go-on", "chatId": chat })))));
         }
@@ -1370,7 +1371,7 @@ impl App {
         }
         let queue = self.queue();
         if let Some(line) = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).filter(|_| !queue.is_empty()) {
-            if line.queue_held {
+            if line.queue_held && line.goes_on_at.is_none() {
                 let chat = line.id.clone();
                 all.push(item(t!("box.goOn"), move |app| _ = app.act(json!({ "type": "queue-go-on", "chatId": chat }))));
             }
