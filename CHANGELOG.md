@@ -5,6 +5,7 @@ What a person can do with each release. The newest stands first.
 ## Next
 
 - Lines of work right under each other, such as three subagents, no longer stick together in the styles that frame them, nor do the pictures and the output under them.
+- The panel can be dragged wider and narrower again after you had one open beside another chat, also when an agent opened its browser or terminal there: it no longer jumps to its smallest width.
 
 ## 0.2.0 (2026-12-29)
 

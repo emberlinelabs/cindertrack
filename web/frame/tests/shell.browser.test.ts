@@ -184,6 +184,18 @@ test('areas are dragged, stay as they were left on this device, and go back with
   }
 });
 
+test('the panel is dragged also when that of another chat is kept unseen before it', { timeout: 60_000 }, async () => {
+  const page = await open(chrome, '/chat/smooth/files', desk);
+  await page.locator('.chat-line > a[href="/chat/pay"]').click();
+  await expect.poll(() => place(page)).toMatch(/^\/chat\/pay/);
+  await page.waitForSelector('.app > .panel[hidden] ~ .panel:not([hidden])');
+  const seen = () => page.locator('.app > .panel:not([hidden])').evaluate((one) => Math.round(one.getBoundingClientRect().width));
+  const before = await seen();
+  await drag(page, 'Width of the panel', -100);
+  expect(await seen()).toBe(before + 100);
+  await page.context().close();
+});
+
 test('the list folds away; the panel closes, comes back and takes the whole room', { timeout: 60_000 }, async () => {
   const page = await open(chrome, '/chat/smooth', desk);
   const press = (name: string) => page.getByRole('button', { name, exact: true }).click();

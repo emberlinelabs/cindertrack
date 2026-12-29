@@ -13,7 +13,8 @@ interface EdgeProps {
 /** Between two areas: dragged, or moved by the arrows; pressed twice, everything is as it was. */
 export function Edge({ name, area, app, onWidth }: EdgeProps) {
   const from = useRef<{ x: number; width: number; now: number; before: string } | null>(null);
-  const widthNow = () => app.current!.querySelector<HTMLElement>(`:scope > .${area}`)!.getBoundingClientRect().width;
+  // Those of the chats one was at before are kept there too, unseen and without a width.
+  const widthNow = () => app.current!.querySelector<HTMLElement>(`:scope > .${area}:not([hidden])`)!.getBoundingClientRect().width;
   /** To the right is wider for the list, and in a language that runs the other way for the panel. */
   const side = () => (area === 'list' ? 1 : -1) * (getComputedStyle(app.current!).direction === 'rtl' ? -1 : 1);
   const end = (isKept: boolean) => {
