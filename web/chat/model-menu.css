@@ -40,8 +40,11 @@
       > .lucide { flex: none; margin-inline-start: auto; }
       > .dear + .lucide { margin-inline-start: 0; }
       &[aria-checked="true"] { background: var(--lift); }
-      &[data-gone] { white-space: normal; > small { flex-shrink: 1; } }
-      @media (hover: hover) { &:hover { background: var(--lift); } }
+      &:is([data-gone], [aria-disabled]) { white-space: normal; > small { flex-shrink: 1; } }
+      /* the models of a preset with several give way, never its name */
+      &[data-several] > small { flex-shrink: 1e6; }
+      &[aria-disabled] { color: var(--faint); }
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
     }
     > .foot { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-8); flex: none; padding: var(--space-12); border-block-start: 1px solid var(--line); &:empty { display: none; } > .switch { align-self: stretch; min-height: 0; padding-block: 0; @media (pointer: coarse) { min-height: 44px; } } > p { color: var(--faint); font-size: var(--size-small); text-wrap: pretty; } }
     .style-chip {

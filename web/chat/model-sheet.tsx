@@ -2,7 +2,7 @@ import { Check, History, Plus, Search } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { stepsFor } from '../../protocol/efforts.ts';
-import { SettingsSchema, type Agent } from '../../protocol/services.ts';
+import { agentsIn, SettingsSchema, type Agent } from '../../protocol/services.ts';
 import { addressOf, go } from '../frame/place.ts';
 import { isUnderThumb } from '../frame/width.ts';
 import { useAnswer } from '../live/answers.ts';
@@ -20,6 +20,8 @@ import { KeepPreset } from './presets.tsx';
 
 interface Row {
   value: Chosen;
+  /** Of a preset with several agents: all of them, marked by one press. */
+  all?: Chosen[];
   name: string;
   /** Beside the name: its version, who serves it, its effort. */
   more?: string | undefined;
@@ -31,6 +33,8 @@ interface Row {
   hasLogo?: boolean;
   /** What it names is not there any more: a press leads to where it is mended. */
   isGone?: boolean;
+  /** Why it cannot be pressed now, in the place of `more`. */
+  off?: string | undefined;
   /** Finds it too, though it does not stand in its line. */
   also?: string;
 }
@@ -121,8 +125,13 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
       ...[...byMaker].map(([maker, some]) => ({ id: `${one.id} ${maker}`, head: <bdi>{maker}</bdi>, rows: some.map((its) => rowOf(one, its)) })),
     ];
   }
-  const mine: Row[] = presets.filter(({ adapter, gone }) => gone || agents.some((one) => one.id === adapter && mayGoOn(one))).map((one) => {
-    const { name, note, adapter, model: its, effort, permission, gone } = one;
+  // One with several agents is only for what can be asked of several.
+  const mine: Row[] = presets.filter(({ adapter, others, gone }) => gone || (others?.length ? several : agents.some((one) => one.id === adapter && mayGoOn(one)))).map((one) => {
+    const { name, note, adapter, model: its, effort, permission, others, gone } = one;
+    if (others?.length && !gone) {
+      const all = agentsIn(one).map(({ adapter: whose, model: which, ...rest }): Chosen => ({ adapter: whose, model: which, options: { ...rest, fast: false } }));
+      return { value: all[0]!, all, name, more: saysOf(one, agents), note, isOn: false, hasLogo: true, off: several?.cannot ?? undefined, also: note };
+    }
     const isOn = isSame(now, { adapter, model: its }) && effort === options.effort && permission === options.permission;
     return { value: { adapter, model: its, options: { effort, permission, fast: false } }, name, more: gone ? t(`box.presets.gone.${gone}`) : saysOf(one, agents, true), note, isOn: isOn && !gone, isGone: gone !== undefined, hasLogo: true, also: `${saysOf(one, agents)} ${note}` };
   });
@@ -149,10 +158,15 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
     ...(marked ? [] : [{ id: 'presets', head: t('box.presets.name'), aside: inBox && beside !== '' && <KeepPreset agent={agent} options={options} beside={beside} />, rows: mine, ...(mine.length === 0 && { empty: t('box.presets.none') }) }]),
   ];
 
-  function press({ value, isGone }: Row): void {
+  function press({ value, all, isGone, off }: Row): void {
+    if (off) return;
     if (isGone) {
       onClose();
       return go({ view: 'settings', page: 'presets' });
+    }
+    if (all) {
+      several!.onMark(all);
+      return onClose();
     }
     if (marked) {
       const others = marked.filter((one) => !isSame(one, value));
@@ -277,12 +291,12 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
   );
 }
 
-function Line({ row: { value, name, more, note, isDear, hasLogo, isGone }, isOn, isMany, onPress }: { row: Row; isOn: boolean; /** More than one may be marked. */ isMany: boolean; onPress(): void }): ReactNode {
+function Line({ row: { value, all = [value], name, more, note, isDear, hasLogo, isGone, off }, isOn, isMany, onPress }: { row: Row; isOn: boolean; /** More than one may be marked. */ isMany: boolean; onPress(): void }): ReactNode {
   return (
-    <button type="button" role={isMany ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={isOn} tabIndex={-1} title={note || undefined} data-is={idOf(value)} data-gone={isGone || undefined} onClick={onPress}>
-      {hasLogo && <Logo of={value.adapter} />}
+    <button type="button" role={isMany ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={isOn} tabIndex={-1} title={note || undefined} data-is={idOf(value)} data-gone={isGone || undefined} data-several={all.length > 1 || undefined} aria-disabled={off ? true : undefined} onClick={onPress}>
+      {hasLogo && [...new Set(all.map(({ adapter }) => adapter))].map((one) => <Logo key={one} of={one} />)}
       <bdi>{name}</bdi>{' '}
-      {more && <small>{more}</small>}
+      {(off ?? more) && <small>{off ?? more}</small>}
       {isDear && <small className="dear">{t('box.dear')}</small>}
       {isOn && <Check />}
     </button>

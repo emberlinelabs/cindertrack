@@ -9,6 +9,7 @@ import type { AgentEvent } from '../protocol/events.ts';
 import type { Goal, Level } from '../protocol/goals.ts';
 import { newId } from '../protocol/ids.ts';
 import { saidOfHub } from '../protocol/pulls.ts';
+import { agentsIn } from '../protocol/services.ts';
 import type { Action, ProjectLine } from '../protocol/wire.ts';
 import { ownAgentsOf } from './agent-files/own-agents.ts';
 import { lookAt } from './agent-files/places.ts';
@@ -285,7 +286,8 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   // Only what the settings of its project let help.
   const presets = ({ id, adapter, projectId }: Chat) => {
     const { how, providers } = settings.helpersOf(id, projectId);
-    return services.agents.presets().filter((one) => how === 'any' || (how === 'chosen' ? providers.some((its) => its.adapter === one.adapter) : one.adapter === adapter)).map((one) => ({ name: slugOf(one), note: one.note }));
+    const mayHelp = (wanted: string) => how === 'any' || (how === 'chosen' ? providers.some((its) => its.adapter === wanted) : wanted === adapter);
+    return services.agents.presets().filter((one) => agentsIn(one).every((its) => mayHelp(its.adapter))).map((one) => ({ name: slugOf(one), note: one.note, count: agentsIn(one).length }));
   };
   const desk = deskOf({ store, settings, goals, helpers, surfaces, moreTools, presets, pictures });
   const roleOf: StartPorts['roleOf'] = ({ adapter, projectId }, name) => {

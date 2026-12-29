@@ -1,6 +1,6 @@
 import type { AgentOptions } from '../../protocol/commands.ts';
 import { stepsFor } from '../../protocol/efforts.ts';
-import type { Agent, Preset } from '../../protocol/services.ts';
+import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import { facts, t, type WordKey } from '../words/words.ts';
 
 export type Model = Agent['models'][number];
@@ -26,8 +26,10 @@ export const nameOfChosen = ({ adapter, model }: Chosen, agents: Agent[]): strin
   const its = modelOf(agent, model);
   return (its ? nameOf(its) : model) ?? agent?.label ?? adapter;
 };
-/** What a preset begins with, in a line; `isShort`: its agent stands beside it. */
-export function saysOf({ adapter, model, effort, permission }: Pick<Preset, 'adapter' | 'model' | 'effort' | 'permission'>, agents: Agent[], isShort = false): string {
+/** What a preset begins with, in a line; `isShort`: its agent stands beside it. Of several agents only their models. */
+export function saysOf({ others = [], ...first }: PresetAgent & Pick<Preset, 'others'>, agents: Agent[], isShort = false): string {
+  if (others.length > 0) return facts(...agentsIn({ ...first, others }).map((one) => nameOfChosen(one, agents)));
+  const { adapter, model, effort, permission } = first;
   const agent = agents.find(({ id }) => id === adapter);
   const its = modelOf(agent, model);
   return facts(!isShort && (agent?.label ?? adapter), its ? nameOf(its) : model, effort !== null && effortWord(effort), t(`box.permissions.${permission}`));

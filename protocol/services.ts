@@ -231,20 +231,30 @@ export const signsInHere = ({ installed, signedIn, toDo }: Pick<Agent, 'installe
 /** Whether `POST /api/agents/:id/install` can put it on this computer: its maker gives a command, and it has no `<gap>`. */
 export const installsHere = ({ installed, state, toDo }: Pick<Agent, 'installed' | 'state' | 'toDo'>): boolean => !installed && state === 'known' && toDo?.command !== undefined && !/<\w/.test(toDo.command);
 
-/** An agent with all it is to begin with, under a name of the person's: for a chat, for a schedule, and for a helper of that name. */
-export const PresetSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  note: z.string(),
+const PresetAgentSchema = z.object({
   adapter: z.string(),
   /** Null: the agent's own. */
   model: z.string().nullable(),
   effort: z.string().nullable(),
   permission: PermissionSchema,
+});
+export type PresetAgent = z.infer<typeof PresetAgentSchema>;
+/** Each of them uses the plan for the same words. */
+export const mostInPreset = 5;
+/** An agent with all it is to begin with, under a name of the person's: for a chat, for a schedule, and for a helper of that name. */
+export const PresetSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  note: z.string(),
+  ...PresetAgentSchema.shape,
+  /** Those that get the same words beside the first: a new chat and a helper for each. Left out: it is one agent, as for a core that is older. */
+  others: z.array(PresetAgentSchema).max(mostInPreset - 1).optional(),
   /** What it names is not there any more. Nothing begins with it until the person has changed it. */
   gone: z.enum(['agent', 'model', 'effort', 'permission']).optional(),
 });
 export type Preset = z.infer<typeof PresetSchema>;
+/** All its agents, the first one first. */
+export const agentsIn = ({ adapter, model, effort, permission, others = [] }: PresetAgent & Pick<Preset, 'others'>): PresetAgent[] => [{ adapter, model, effort, permission }, ...others];
 /** `POST /api/agents/presets` makes one, `POST /api/agents/presets/:id` changes it, `DELETE` takes it away. All answer like `GET /api/agents`. */
 export const PresetWishSchema = PresetSchema.omit({ id: true, gone: true }).extend({ name: z.string().trim().min(1).max(40), note: z.string().trim().max(200).default('') });
 export type PresetWish = z.input<typeof PresetWishSchema>;

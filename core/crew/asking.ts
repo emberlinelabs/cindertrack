@@ -78,20 +78,20 @@ export function askingOn({ store, settings, now, language, follow, begin }: Aski
 
   return {
     /** Within a transaction. */
-    ask(parent: Chat, wish: Omit<Wanted, 'id'>): Answer {
+    ask(parent: Chat, wishes: Omit<Wanted, 'id'>[]): Answer {
       const { id } = parent;
       const { askId, wanted, refusedAt } = keptOf(id);
       if (refusedAt !== null && !store.personSince(id, refusedAt)) return { ok: false, text: 'The person does not want other agents to work here. Do this work yourself.' };
       const stands = askId !== null && store.asks.get(id, askId)?.state === 'open';
       const before = stands ? wanted : [];
-      const known = before.find(({ its }) => its.asked === wish.its.asked && its.askedIn === wish.its.askedIn);
-      const one = known ?? { ...wish, id: newId() };
-      if (!known) {
-        const next = { askId: stands ? askId : `${askPrefix}${newId()}`, wanted: [...before, one], refusedAt: null };
+      const known = before.filter(({ its }) => wishes.some((wish) => its.asked === wish.its.asked && its.askedIn === wish.its.askedIn));
+      const all = known.length > 0 ? known : wishes.map((wish) => ({ ...wish, id: newId() }));
+      if (known.length === 0) {
+        const next = { askId: stands ? askId : `${askPrefix}${newId()}`, wanted: [...before, ...all], refusedAt: null };
         store.asks.put(id, next.askId, question(parent, next.wanted), now());
         keep(id, next);
       }
-      return { ok: true, text: `"${one.name}" (${one.id}) has not begun: the person is asked first. If they agree it begins by itself, and its end comes to you as a message. Hand over what else there is, then end your turn. Do not do this work yourself meanwhile, and start no agent from your shell.` };
+      return { ok: true, text: `${all.map((one) => `"${one.name}" (${one.id})`).join(', ')} ${all.length === 1 ? 'has not begun: the person is asked first. If they agree it begins by itself, and its end comes' : 'have not begun: the person is asked first. If they agree they begin by themselves, and each end comes'} to you as a message. Hand over what else there is, then end your turn. Do not do this work yourself meanwhile, and start no agent from your shell.` };
     },
     /** What the person says to it. */
     answer(chatId: string, askId: string, given: Given, by: string): void {

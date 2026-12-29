@@ -1,7 +1,7 @@
 import type { Abilities } from '../../adapters/contract.ts';
 import type { AgentOptions } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
-import type { Agent, Preset } from '../../protocol/services.ts';
+import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import type { Action } from '../../protocol/wire.ts';
 import { workedIn } from '../../protocol/worked.ts';
 import { asName, goalOf, type Answer, type Helpers } from '../agent-tools/tools.ts';
@@ -144,11 +144,12 @@ export function createCrew(ports: CrewPorts) {
     }
   }
 
-  /** `wider`: the person has to allow this first; null: they have. */
-  async function chosenFor(parent: Chat, { name, ...given }: Pick<Input, 'name' | 'provider' | 'model' | 'effort'>, isCheck: boolean) {
+  /** The preset a name brings along. What the agent names itself stands before it. */
+  const presetFor = ({ name, provider, model, effort }: Input) => (name === undefined || provider || model || effort ? undefined : ports.presets?.().find((one) => slugOf(one) === name));
+
+  /** `preset`: one agent of it, under its name. `wider`: the person has to allow this first; null: they have. */
+  async function chosenFor(parent: Chat, given: Pick<Input, 'provider' | 'model' | 'effort'>, isCheck: boolean, preset?: PresetAgent & Pick<Preset, 'name'>) {
     const now = settings.helpersOf(parent.id, parent.projectId);
-    // What the agent names itself stands before what the name brings along.
-    const preset = name === undefined || given.provider || given.model || given.effort ? undefined : ports.presets?.().find((one) => slugOf(one) === name);
     const wish = preset ? { provider: preset.adapter, ...(preset.model !== null && { model: preset.model }), ...(preset.effort !== null && { effort: preset.effort }) } : given;
     const { provider } = wish;
     const some = await agentsFor(parent.projectId, [...new Set([parent.adapter, ...(now.how === 'chosen' ? now.providers.map((one) => one.adapter) : []), ...(provider ? [provider.trim().toLowerCase()] : [])])]);
@@ -167,22 +168,23 @@ export function createCrew(ports: CrewPorts) {
     return { chosen, wider, who };
   }
 
-  /** A goal at its budget begins nothing more; neither does one of which so little is left that a helper as the last ones would break it. */
-  function checkBudget(goalId: string | null): void {
+  /** A goal at its budget begins nothing more; neither does one of which so little is left that `count` helpers as the last ones would break it. */
+  function checkBudget(goalId: string | null, count = 1): void {
     if (goalId === null) return;
     const left = goals.left(goalId);
     if (left === Infinity) return;
     const used = rows.ofParent(goals.get(goalId).leadChatId).filter((one) => one.goalId === goalId && one.state === 'ended').map((one) => goals.usedBy(one.id));
     const usual = used.length > 0 ? used.reduce((sum, one) => sum + one, 0) / used.length : 0;
-    if (left > 0 && left >= usual) return;
+    if (left > 0 && left >= usual * count) return;
     const share = (value: number) => `${Number((value * 100).toFixed(2))}%`;
     throw new Refused('helper-budget', `No helper was begun: ${left <= 0 ? 'the budget of this goal is used up' : `${share(left)} of the week is left of the budget of this goal, and its helpers used ${share(usual)} each so far`}. Do the rest yourself.`);
   }
 
   // ---- Beginning
 
-  function nameFor(parentId: string, wanted: string | undefined, role: Role | null): string {
-    const taken = new Set(rows.ofParent(parentId).map((one) => one.name));
+  /** `also`: names given a moment ago, whose helpers are not there yet. */
+  function nameFor(parentId: string, wanted: string | undefined, role: Role | null, also: string[] = []): string {
+    const taken = new Set([...rows.ofParent(parentId).map((one) => one.name), ...also]);
     const first = wanted ?? role ?? 'helper';
     for (let n = 1; ; n++) {
       const name = n === 1 ? first : `${first}-${n}`;
@@ -373,8 +375,8 @@ export function createCrew(ports: CrewPorts) {
   // ---- The tool that begins
 
   /** The same call once more, after a restart had cut its answer off. Whoever was told of its end by now means a new task with the same words. */
-  const twin = (parent: Chat, asked: string) =>
-    rows.ofParent(parent.id).find((one) => one.asked === asked && one.askedIn === (parent.turnId ?? '') && (one.state !== 'ended' || rows.lastEnd(one.id)?.told === 'no'));
+  const twins = (parent: Chat, asked: string) =>
+    rows.ofParent(parent.id).filter((one) => one.asked === asked && one.askedIn === (parent.turnId ?? '') && (one.state !== 'ended' || rows.lastEnd(one.id)?.told === 'no'));
 
   function standing({ id, name, state, role, ownFolder }: HelperRow): string {
     const { adapter, options, helper } = lineOf(id);
@@ -385,31 +387,37 @@ export function createCrew(ports: CrewPorts) {
     return `${its} ${stands}. ${[adapter, options.model, options.effort && `effort ${options.effort}`].filter(Boolean).join(', ')}, mode "${options.permission}". ${where} Its end comes to you as a message, so do not ask for it: go on, or call helper_wait when nothing else is left to do.`;
   }
 
+  const standings = (all: HelperRow[]) => yes(all.map(standing).join('\n'));
+
   async function start(parentId: string, input: Input): Promise<Answer> {
     await ports.recovered;
     const parent = caller(parentId);
     const asked = JSON.stringify(input);
-    const twice = twin(parent, asked);
-    if (twice) return yes(standing(twice));
+    const twice = twins(parent, asked);
+    if (twice.length > 0) return standings(twice);
     if (input.to !== undefined && settings.helpersOf(parent.id, parent.projectId).how === 'off') return no('The person has switched helpers off. Do this work yourself.');
     if (input.to !== undefined) return goOn(parent, mine(parentId, input.to, ' To begin one leave "to" out; "provider" is its agent.'), input, asked);
 
     const { task, name, role = null, ownFolder = false } = input;
     const goalId = goalOf(store, parent)?.id ?? null;
     if (role && !goalId) return no(`A ${role} looks at the change of a goal, and this chat has none. Open one with goal_open, or leave the role out.`);
-    checkBudget(goalId);
+    const preset = presetFor(input);
+    const wanted = preset && agentsIn(preset);
+    checkBudget(goalId, wanted?.length);
     if (ownFolder && !role) {
       const spot = await spotOf(parent.folder);
       if (!spot || !(await commitOf(spot.top, 'HEAD'))) return no('A folder of its own is cut from the last commit, and there is no commit here. Nothing was begun: leave ownFolder out.');
     }
-    const { chosen, wider, who } = await chosenFor(parent, input, role !== null);
+    const all = await Promise.all(wanted ? wanted.map((one) => chosenFor(parent, {}, role !== null, { ...one, name: preset!.name })) : [chosenFor(parent, input, role !== null)]);
     return store.inOne(() => {
       // Sent side by side, the same call is still one.
-      const first = twin(parent, asked);
-      if (first) return yes(standing(first));
+      const first = twins(parent, asked);
+      if (first.length > 0) return standings(first);
       const its = { role, goalId, ownFolder: ownFolder && !role, task, asked, askedIn: parent.turnId ?? '' };
-      const called = nameFor(parentId, name, role);
-      return wider ? asking.ask(parent, { chosen, who, name: called, its }) : yes(standing(add(parent, chosen, { ...its, name: called })));
+      const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, name, role, given)], []);
+      // Together also where some of them might begin at once: the person decides about the whole.
+      if (all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
+      return standings(all.map(({ chosen }, at) => add(parent, chosen, { ...its, name: names[at]! })));
     });
   }
 

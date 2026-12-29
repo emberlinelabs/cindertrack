@@ -1,6 +1,6 @@
 import type { AgentOptions, Permission } from '../../protocol/commands.ts';
 import type { Way } from '../../protocol/goals.ts';
-import type { Agent, Preset } from '../../protocol/services.ts';
+import type { Agent, Preset, PresetAgent } from '../../protocol/services.ts';
 import type { Answer } from '../agent-tools/tools.ts';
 import { Refused } from '../goals/states.ts';
 import { goneOf } from '../presets.ts';
@@ -42,7 +42,7 @@ export const isNamed = (name: string, { id, label }: { id: string; label: string
 const isUsable = (agent: Agent | undefined) => agent !== undefined && agent.installed && agent.signedIn !== false;
 
 /** One that names what is not there any more is not used silently. Of an agent that may not help here `choose` says so. */
-export function insistOn(preset: Preset, agents: Agent[]): void {
+export function insistOn(preset: PresetAgent & Pick<Preset, 'name'>, agents: Agent[]): void {
   const its = agents.find(({ id }) => id === preset.adapter);
   const gone = its && goneOf(preset, its);
   const whatElse = 'The person has to mend it in the settings. Name provider and model yourself, or give the helper another name.';

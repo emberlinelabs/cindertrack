@@ -66,6 +66,8 @@
       /* the name of the model gives way, and the meters before it: what the agent may do is never the first to go */
       > .over-of:has(> .model-pick) { flex-shrink: 1e6; }
       .pick { height: var(--tool); min-width: 0; color: var(--ink); font-weight: 500; @media (pointer: coarse) { min-width: var(--tool); } }
+      /* in the place of the button for permissions, which would hold for none of these agents */
+      > .each-may { flex: 0 1e8 auto; min-width: 0; padding-inline: var(--space-6); overflow: hidden; color: var(--soft); font-size: var(--size-small); text-overflow: ellipsis; white-space: nowrap; }
       .lucide-square { width: var(--icon-small); height: var(--icon-small); fill: currentColor; }
     }
     .meters {

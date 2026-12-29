@@ -62,6 +62,19 @@ test('where helpers are off the person is asked once for all of them, and with t
   c.go('long');
 });
 
+test('the several agents of a preset are one question, and one yes begins them all', async (t) => {
+  const c = await frugal(t);
+  const its = { adapter: 'scripted', model: 'small', effort: null, permission: 'ask' as const };
+  c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', ...its, others: [{ ...its, model: 'big' }] }]);
+  const first = await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'review' });
+  assert.match(first.text, /^"review" \(\w{12}\), "review-2" \(\w{12}\) have not begun: the person is asked first/);
+  assert.equal((await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'review' })).text, first.text);
+  assert.match(c.text().text, /^The agent wants to call 2 subagents\n- review: Scripted, .*\n- review-2: Scripted/);
+  await c.say('yes');
+  assert.deepEqual(c.helpers(c.chatId).map(({ name, id }) => [name, c.w.chat(id).options.model]).sort(), [['review', 'small'], ['review-2', 'big']]);
+  c.go('lead');
+});
+
 test('a yes that was meant for fewer helpers than are wanted by now lets none begin', async (t) => {
   const c = await frugal(t);
   await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'reader' });

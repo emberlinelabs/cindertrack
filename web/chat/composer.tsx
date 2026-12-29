@@ -31,7 +31,7 @@ import { Switch } from '../parts/switch.tsx';
 import type { MenuItem } from '../parts/menu.tsx';
 import { Fuse } from '../parts/fuse.tsx';
 import { Stop } from '../parts/stop.ts';
-import { number, said, share, t } from '../words/words.ts';
+import { facts, number, said, share, t } from '../words/words.ts';
 import { openOf, useAsks, useOfWindow } from './asks.ts';
 import { putAside } from './asides.ts';
 import { lookAgain, useAgents, useBoxWays, useMeters, useSendWith } from './asked.ts';
@@ -297,8 +297,9 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
     }
   });
 
-  /** What another model begins with in place of the one that is shown: its own last choices, and as free as this one where it can be. */
-  function optionsFor({ adapter, model }: Chosen): AgentOptions {
+  /** What another model begins with in place of the one that is shown: as its preset says, or else its own last choices, and as free as this one where it can be. */
+  function optionsFor({ adapter, model, options: ofPreset }: Chosen): AgentOptions {
+    if (ofPreset) return { model, ...ofPreset };
     const its = agents!.find(({ id }) => id === adapter)!;
     const kept: AgentOptions = adapter === agent?.id ? options : { ...its.start, ...its.last };
     const permission = its.abilities.permissions.includes(options.permission) ? options.permission : kept.permission;
@@ -427,6 +428,9 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   const lacks = agent?.library?.state === 'missing' ? agent.id : null;
   useEffect(() => { if (lacks) void lookAgain(lacks, projectId).catch(() => {}); }, [lacks, projectId]);
   // One chat in a project, where a goal is proven and merged. An agent in its own terminal hears of it only as it begins.
+  // Each agent of a preset has a permission of its own, so what is chosen here holds for none of them.
+  const marked = several?.marked ?? [];
+  const ofPreset = marked.length > 1 && marked.some((one) => one.options) && facts(...new Set(marked.map((one) => t(`box.permissions.${one.options?.permission ?? options.permission}`))));
   const mayBeGoal = !change && (several?.marked?.length ?? 0) < 2 && agent !== undefined && (!chat || (agent.abilities.seen !== 'terminal' && !chat.parentChatId)) && projectId !== '' && !isLoose(projectId);
   // One that went on or was dropped elsewhere meanwhile is not reopened: then the words are words, and go to the goal as it is.
   const again = (mayBeGoal && draft.again && (!reopened || mayReopen(reopened, draft.again.round, goals)) && draft.again) || undefined;
@@ -718,7 +722,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
           inBox several={several} agents={agents ?? []} presets={presets} agent={agent} options={options} isKept={isKept} isNew={chat === null} hasGoal={hasGoal} beside={projectId} onPick={onPick} onChange={onChange}
           foot={<>{chat?.options.as && <p>{t('frame.as')}: <bdi>{chat.options.as}</bdi></p>}{later}</>}
         />
-        <PermissionMenu agent={agent} options={options} foot={<>{later}<Suspense><ForNew agent={agent} options={options} parts={['permission']} beside={projectId} /></Suspense></>} onChange={onChange} />
+        {ofPreset ? <span className="each-may" title={ofPreset}>{ofPreset}</span> : <PermissionMenu agent={agent} options={options} foot={<>{later}<Suspense><ForNew agent={agent} options={options} parts={['permission']} beside={projectId} /></Suspense></>} onChange={onChange} />}
         {credits ? <CreditsWord credits={credits} /> : <Meters meters={meters} agent={label} />}
         {isPhone && memory}
         {aside}

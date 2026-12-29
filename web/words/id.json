@@ -1052,7 +1052,7 @@
     "foldNot": "Batal",
     "lately": "Baru dipakai",
     "ownEffort": "Daya pikir bawaan",
-    "presets": { "name": "Preset", "keep": "Simpan yang ini…", "kept": "Disimpan sebagai {name}", "note": "Agen, model, daya pikir, dan izin di bawah satu nama. Pilih di balik jam pada menu model, juga untuk jadwal. Pembantu yang diberi nama itu dimulai dengan cara yang sama.", "none": "Belum ada preset", "about": "Untuk apa", "gone": { "agent": "Agennya sudah tidak ada. Tekan untuk mengubah", "model": "Modelnya sudah tidak tersedia. Tekan untuk mengubah", "effort": "Modelnya tidak punya daya pikir ini lagi. Tekan untuk mengubah", "permission": "Agennya tidak punya izin ini lagi. Tekan untuk mengubah" } },
+    "presets": { "name": "Preset", "keep": "Simpan yang ini…", "kept": "Disimpan sebagai {name}", "note": "Agen, model, daya pikir, dan izin di bawah satu nama. Pilih di balik jam pada menu model, juga untuk jadwal. Pembantu yang diberi nama itu dimulai dengan cara yang sama.", "none": "Belum ada preset", "about": "Untuk apa", "several": "Hingga {count} agen menerima kata-kata yang sama: berdampingan di chat baru, atau masing-masing sebagai subagen. Jadwal hanya menerima preset dengan satu agen.", "gone": { "agent": "Agennya sudah tidak ada. Tekan untuk mengubah", "model": "Modelnya sudah tidak tersedia. Tekan untuk mengubah", "effort": "Modelnya tidak punya daya pikir ini lagi. Tekan untuk mengubah", "permission": "Agennya tidak punya izin ini lagi. Tekan untuk mengubah" } },
     "toAgent": "{agent} melanjutkan chat ini dan diberi tahu apa yang ditulis, tetapi tidak yang dilihat {before} di file dan perintah.",
     "proposals": "Agen mengusulkan",
     "takeProposal": "Mulai chat baru dengan ini",

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { newId } from '../protocol/ids.ts';
-import { PresetSchema, PresetWishSchema, type Agent, type Preset } from '../protocol/services.ts';
+import { agentsIn, PresetSchema, PresetWishSchema, type Agent, type Preset } from '../protocol/services.ts';
 import { check, type Route } from './http.ts';
 import { Refusal } from './refusal.ts';
 import type { Store } from './store/open.ts';
@@ -74,5 +74,6 @@ export function presetsOn({ settings }: Pick<Store, 'settings'>, changed: () => 
       },
     ];
   }
-  return { all, routes, told: (agents: Agent[]): Preset[] => all().map((one) => ({ ...one, gone: goneOf(one, agents.find(({ id }) => id === one.adapter)) })) };
+  const goneIn = (preset: Kept, agents: Agent[]) => agentsIn(preset).map((one) => goneOf(one, agents.find(({ id }) => id === one.adapter))).find((gone) => gone !== undefined);
+  return { all, routes, told: (agents: Agent[]): Preset[] => all().map((one) => ({ ...one, gone: goneIn(one, agents) })) };
 }

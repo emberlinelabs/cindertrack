@@ -1052,7 +1052,7 @@
     "foldNot": "Cancelar",
     "lately": "Usados hace poco",
     "ownEffort": "Esfuerzo habitual",
-    "presets": { "name": "Preajustes", "keep": "Guardar este…", "kept": "Guardado como {name}", "note": "Agente, modelo, esfuerzo y permiso bajo un solo nombre. Se eligen tras el reloj del menú de modelos, también en una programación. Un ayudante que recibe ese nombre empieza igual.", "none": "Aún no hay preajustes", "about": "Para qué sirve", "gone": { "agent": "Su agente ya no está. Pulsa para cambiarlo", "model": "Su modelo ya no se ofrece. Pulsa para cambiarlo", "effort": "Su modelo ya no tiene ese esfuerzo. Pulsa para cambiarlo", "permission": "Su agente ya no tiene ese permiso. Pulsa para cambiarlo" } },
+    "presets": { "name": "Preajustes", "keep": "Guardar este…", "kept": "Guardado como {name}", "note": "Agente, modelo, esfuerzo y permiso bajo un solo nombre. Se eligen tras el reloj del menú de modelos, también en una programación. Un ayudante que recibe ese nombre empieza igual.", "none": "Aún no hay preajustes", "about": "Para qué sirve", "several": "Hasta {count} agentes reciben las mismas palabras: lado a lado en un chat nuevo, o cada uno como subagente. Una programación solo admite un preajuste con un solo agente.", "gone": { "agent": "Su agente ya no está. Pulsa para cambiarlo", "model": "Su modelo ya no se ofrece. Pulsa para cambiarlo", "effort": "Su modelo ya no tiene ese esfuerzo. Pulsa para cambiarlo", "permission": "Su agente ya no tiene ese permiso. Pulsa para cambiarlo" } },
     "toAgent": "{agent} sigue en este chat y recibe lo que se escribió, pero no lo que {before} vio en archivos y comandos.",
     "proposals": "El agente propone",
     "takeProposal": "Empezar un chat nuevo con esto",

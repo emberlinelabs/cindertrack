@@ -1052,7 +1052,7 @@
     "foldNot": "Cancel",
     "lately": "Used lately",
     "ownEffort": "Default effort",
-    "presets": { "name": "Presets", "keep": "Save this one…", "kept": "Saved as {name}", "note": "Agent, model, effort and permission under one name. Choose one behind the clock in the model menu, also in a schedule. A subagent that is given the name begins the same way.", "none": "No presets yet", "about": "What it is for", "gone": { "agent": "Its agent is not here any more. Press to change it", "model": "Its model is not offered any more. Press to change it", "effort": "Its model has no such effort any more. Press to change it", "permission": "Its agent has no such permission any more. Press to change it" } },
+    "presets": { "name": "Presets", "keep": "Save this one…", "kept": "Saved as {name}", "note": "Agent, model, effort and permission under one name. Choose one behind the clock in the model menu, also in a schedule. A subagent that is given the name begins the same way.", "none": "No presets yet", "about": "What it is for", "several": "Up to {count} agents get the same words: side by side in a new chat, and one subagent each. A schedule takes only a preset with one agent.", "gone": { "agent": "Its agent is not here any more. Press to change it", "model": "Its model is not offered any more. Press to change it", "effort": "Its model has no such effort any more. Press to change it", "permission": "Its agent has no such permission any more. Press to change it" } },
     "toAgent": "{agent} goes on in this chat and is told what was written, but not what {before} saw in files and commands.",
     "proposals": "The agent proposes",
     "takeProposal": "Begin a new chat with it",

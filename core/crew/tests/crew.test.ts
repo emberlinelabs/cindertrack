@@ -626,3 +626,30 @@ test('a helper with the name of a preset begins as it says, no further than its 
   assert.deepEqual([ok, /"Old" names a model that is not there any more/.test(text)], [false, true], text);
   assert.equal(c.helpers(chatId).length, 3);
 });
+
+test('the name of a preset with several agents begins one helper for each, as each is to begin; all of them or none', async (t) => {
+  const c = await crewWorld(t, { permission: 'edits' });
+  const { w } = c;
+  const [one, other] = [{ adapter: 'scripted', model: 'big', effort: 'low', permission: 'free' as const }, { adapter: 'scripted', model: 'small', effort: null, permission: 'read' as const }];
+  w.store.settings.set('all', 'presets', [
+    { id: 'p1', name: 'Review', note: 'Reads again', ...one, others: [other, one] }, { id: 'p2', name: 'Broken', note: '', ...one, others: [{ ...other, model: 'gone' }] }, { id: 'p3', name: 'Mixed', note: '', ...one, others: [{ ...other, adapter: 'claude' }] },
+  ]);
+  const chatId = await c.lead();
+  const { description } = w.core.desk.tools(chatId).find(({ name }) => name === 'helper_start')!.inputSchema.properties!.name as { description: string };
+  assert.match(description, /: review ×3 \(Reads again\), broken ×2\. ×n: n helpers get the task$/, 'and none with an agent that may not help here');
+
+  const broken = await c.call(chatId, 'helper_start', { task: 'quick', name: 'broken' });
+  assert.deepEqual([broken.ok, /"Broken" names a model that is not there any more/.test(broken.text), c.helpers(chatId).length], [false, true, 0], broken.text);
+
+  const { ok, text } = await c.call(chatId, 'helper_start', { task: 'long', name: 'review' });
+  assert.ok(ok, text);
+  const begun = c.helpers(chatId);
+  assert.deepEqual(begun.map(({ name }) => name), ['review', 'review-2', 'review-3']);
+  assert.deepEqual(begun.map(({ id }) => w.chat(id).options).map(({ model, permission }) => [model, permission]), [['big', 'edits'], ['small', 'read'], ['big', 'edits']]);
+  for (const { id, name } of begun) assert.ok(text.includes(`"${name}" (${id})`), text);
+  assert.equal((await c.call(chatId, 'helper_start', { task: 'long', name: 'review' })).text.match(/"review/g)?.length, 3, 'the same call once more is told of them');
+  assert.equal(c.helpers(chatId).length, 3, 'and begins none');
+  await c.start(chatId, { task: 'quick', name: 'review', model: 'small' });
+  assert.equal(c.helpers(chatId).length, 4, 'a model of its own makes it one');
+  for (const name of ['long', 'lead']) c.go(name);
+});

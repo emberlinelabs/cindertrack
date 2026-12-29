@@ -62,6 +62,9 @@ export interface Helpers {
   wait(chatId: string, input: z.infer<typeof HelperWaitSchema>, gone: AbortSignal): Promise<Answer>;
 }
 
+/** `count`: so many agents, and as many helpers. */
+interface NamedPreset { name: string; note: string; count: number }
+
 export interface Ports {
   store: Store;
   settings: Settings;
@@ -70,7 +73,7 @@ export interface Ports {
   surfaces: Pick<Surfaces, 'put' | 'change' | 'wait'>;
   pictures: Pick<Pictures, 'keep' | 'withShown'>;
   /** Names under which the person has an agent and a model ready for helpers. */
-  presets?(chat: Chat): { name: string; note: string }[];
+  presets?(chat: Chat): NamedPreset[];
   /** Tools of other parts that this chat has besides, such as those of the browser. Also a helper gets them. */
   moreTools?(chat: Chat): Tool[];
 }
@@ -240,9 +243,9 @@ const helperAsk: Tool = tool({
   run: ({ helpers, chat, input }) => helpers.start(chat.id, input),
 });
 /** The same with the names in it that bring an agent and a model of their own. */
-const withPresets = (presets: { name: string; note: string }[]): Tool => ({
+const withPresets = (presets: NamedPreset[]): Tool => ({
   ...helperStart,
-  shape: HelperStartSchema.extend({ name: HelperStartSchema.shape.name.describe(`One of these brings its own agent and model: ${presets.map(({ name, note }) => (note ? `${name} (${note.slice(0, 60)})` : name)).join(', ')}`) }),
+  shape: HelperStartSchema.extend({ name: HelperStartSchema.shape.name.describe(`One of these brings its own agent and model: ${presets.map(({ name, note, count }) => [name, count > 1 && `×${count}`, note && `(${note.slice(0, 60)})`].filter(Boolean).join(' ')).join(', ')}${presets.some(({ count }) => count > 1) ? '. ×n: n helpers get the task' : ''}`) }),
 });
 const helperTools: Tool[] = [
   helperStart,

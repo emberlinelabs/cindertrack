@@ -2166,6 +2166,42 @@ test('several models get the same words, each in a chat and a folder of its own,
   await waitFor(() => expect(location.pathname).toBe(`/compare/${begun[0]!.compared!.id}`));
 });
 
+test('a preset with several agents asks them all in a new chat, each as it says; without Git it says why not', async () => {
+  const user = userEvent.setup();
+  const team = { id: 'p1', name: 'Review', note: '', adapter: 'claude', model: 'sonnet', effort: 'low', permission: 'ask' as const, others: [{ adapter: 'codex', model: 'gpt-6-sol', effort: 'max', permission: 'read' as const }] };
+  answers['/api/agents'] = { agents, first: 'claude', presets: [team] };
+  socket().opens();
+  const { rerender } = render(<NewBox projectId="p" ownFolder={false} />);
+  inReact(() => void socket().says({ type: 'lists', whole: true, projects: [project], chats: [], goals: [], gone: [] }));
+  await user.click(await screen.findByRole('button', { name: /^Model/ }));
+  await pageOf(user, 'Used lately, and presets');
+  const line = () => screen.getByRole('menuitemradio', { name: /Review/ });
+  expect([line().getAttribute('aria-disabled'), line().textContent]).toEqual(['true', 'Review Only in a project with Git: each needs a folder of its own']);
+  await user.click(line());
+  expect(line(), 'nothing came of it').toBeTruthy();
+  rerender(<NewBox projectId="p" ownFolder={false} canSplit />);
+  expect(line().textContent).toBe('Review Sonnet 5.6, GPT-6 Sol');
+  await user.click(line());
+  expect(screen.getByRole('button', { name: /^Model: 2 models/ })).toBeTruthy();
+  expect(screen.getByText('Ask first, Read only'), 'what each may do, in place of one choice for all').toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Permission/ })).toBeNull();
+  await user.type(field(), 'read it again{Enter}');
+  const begun = of('chat-begin');
+  expect(begun.map(({ adapter, options }) => [adapter, options])).toEqual([
+    ['claude', { model: 'sonnet', effort: 'low', permission: 'ask', fast: false }], ['codex', { model: 'gpt-6-sol', effort: 'max', permission: 'read', fast: false }],
+  ]);
+  expect(new Set(begun.map(({ compared }) => compared!.id)).size).toBe(1);
+});
+
+test('in a chat that is there a preset with several agents is not offered', async () => {
+  const user = userEvent.setup();
+  answers['/api/agents'] = { agents, first: 'claude', presets: [{ ...presets[0], adapter: 'claude', model: 'sonnet' }, { ...presets[0], id: 'p3', name: 'Review', others: [presets[0]] }] };
+  await open();
+  await user.click(await screen.findByRole('button', { name: /^Model/ }));
+  await pageOf(user, 'Used lately, and presets');
+  expect(within(screen.getByRole('menu', { name: 'Presets' })).getAllByRole('menuitemradio').map((one) => one.querySelector('bdi')!.textContent)).toEqual(['Close read']);
+});
+
 test('a file that only has the name of a picture says that it goes as a file, and a large picture how large it goes', async () => {
   writeDraft('c', (now) => ({ ...now, files: [{ path: '/d/a.png', name: 'a.png', mime: 'image/png', bytes: 9 }, { path: '/d/b.png', name: 'b.png', mime: 'image/png', bytes: 9 }] }));
   render(<Attachments name="c" chatId="c" canSee agent="Claude" />);

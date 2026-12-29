@@ -1,7 +1,7 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { AgentOptions } from '../../protocol/commands.ts';
-import type { Agent, Agents, Preset } from '../../protocol/services.ts';
+import { agentsIn, mostInPreset, type Agent, type Agents, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import { ModelMenu } from '../chat/model-menu.tsx';
 import { saysOf } from '../chat/models.ts';
 import { PermissionMenu } from '../chat/permission-menu.tsx';
@@ -43,38 +43,55 @@ export function Presets() {
   );
 }
 
+const optionsOf = ({ model, effort, permission }: PresetAgent): AgentOptions => ({ model, effort, permission, fast: false });
+
 function PresetForm({ known: { agents, first }, was, onDone }: { known: Agents; was?: Preset; onDone: () => void }) {
   const [name, setName] = useState(was?.name ?? '');
   const [note, setNote] = useState(was?.note ?? '');
-  const [adapter, setAdapter] = useState(was?.adapter ?? first ?? '');
-  const agent: Agent | undefined = agents.find(({ id }) => id === adapter);
-  const [options, setOptions] = useState<AgentOptions>(() => ({ ...(agent?.start ?? { model: null, effort: null, permission: 'ask' }), ...(was && { model: was.model, effort: was.effort, permission: was.permission }), fast: false }));
+  const agentOf = (adapter: string): Agent | undefined => agents.find(({ id }) => id === adapter);
+  const begun = (adapter: string): PresetAgent => {
+    const { model = null, effort = null, permission = 'ask' } = agentOf(adapter)?.start ?? {};
+    return { adapter, model, effort, permission };
+  };
+  const [all, setAll] = useState<PresetAgent[]>(() => (was ? agentsIn(was) : [begun(first ?? '')]));
   const { trouble, attempt } = useAttempt();
-  const change = (part: Partial<AgentOptions>) => setOptions({ ...options, ...part, fast: false });
-  const isWhole = name.trim() !== '' && agent !== undefined;
+  const isWhole = name.trim() !== '' && all.every(({ adapter }) => agentOf(adapter));
+  const change = (at: number, part: Partial<PresetAgent>) => setAll(all.map((one, n) => (n === at ? { ...one, ...part } : one)));
+  /** Another provider first, for it sees what the others do not. */
+  const add = () => setAll([...all, begun(agents.find(({ id, installed, signedIn }) => installed && signedIn !== false && all.every(({ adapter }) => adapter !== id))?.id ?? all[0]!.adapter)]);
 
   async function save(): Promise<void> {
     if (!isWhole) return;
-    const { model, effort, permission } = options;
-    if (await attempt(() => changePreset('', was?.id ?? null, { name, note, adapter, model, effort, permission }))) onDone();
+    const [one, ...others] = all;
+    if (await attempt(() => changePreset('', was?.id ?? null, { name, note, ...one!, ...(others.length > 0 && { others }) }))) onDone();
   }
   return (
     <form className="desk-form framed" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <Field label={t('desk.field.name')} value={name} onChange={(next) => setName(next.slice(0, 40))} />
       <Field label={t('box.presets.about')} value={note} onChange={(next) => setNote(next.slice(0, 200))} />
-      <Line name={t('schedule.agent')}>
-        <ModelMenu
-          agents={agents} agent={agent} options={options} beside=""
-          onChange={change}
-          onPick={({ adapter: next, model, options: used }) => {
-            const its = agents.find(({ id }) => id === next)!;
-            const efforts = its.models.find(({ id }) => id === model)?.efforts;
-            setAdapter(next);
-            change({ model, ...(used ? { effort: used.effort } : options.effort && !efforts?.includes(options.effort) && { effort: null }), ...(!its.abilities.permissions.includes(options.permission) && { permission: its.start.permission }) });
-          }}
-        />
-        <PermissionMenu agent={agent} options={options} onChange={change} />
-      </Line>
+      {all.map((one, at) => {
+        const agent = agentOf(one.adapter);
+        const setOptions = ({ model = one.model, effort = one.effort, permission = one.permission }: Partial<AgentOptions>) => change(at, { model, effort, permission });
+        return (
+          <Line key={at} name={all.length > 1 ? `${t('schedule.agent')} ${at + 1}` : t('schedule.agent')}>
+            <ModelMenu
+              agents={agents} agent={agent} options={optionsOf(one)} beside=""
+              onChange={setOptions}
+              onPick={({ adapter, model, options: used }) => {
+                const its = agentOf(adapter)!;
+                const efforts = its.models.find(({ id }) => id === model)?.efforts;
+                change(at, { adapter, model, ...(used ? { effort: used.effort } : one.effort && !efforts?.includes(one.effort) && { effort: null }), ...(!its.abilities.permissions.includes(one.permission) && { permission: its.start.permission }) });
+              }}
+            />
+            <PermissionMenu agent={agent} options={optionsOf(one)} onChange={setOptions} />
+            {all.length > 1 && <Button kind="bare" icon={X} hint={t('box.remove', { name: `${t('schedule.agent')} ${at + 1}` })} onPress={() => setAll(all.filter((_, n) => n !== at))} />}
+          </Line>
+        );
+      })}
+      <div className="leaf-acts">
+        <Button icon={Plus} label={t('settings.agent.add')} off={all.length >= mostInPreset} onPress={add} />
+        <p className="leaf-words">{t('box.presets.several', { count: mostInPreset })}</p>
+      </div>
       {trouble}
       <div className="leaf-acts">
         <Button kind="main" label={t('desk.edit.save')} off={!isWhole} onPress={save} />

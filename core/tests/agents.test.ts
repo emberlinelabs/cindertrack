@@ -443,6 +443,14 @@ test('presets: made, changed and deleted by the person; one whose agent, model, 
   assert.equal((await send(`/api/agents/presets/${id}`, undefined, 'DELETE')).status, 200);
   assert.equal((await send(`/api/agents/presets/${id}`, undefined, 'DELETE')).status, 404);
   assert.equal(house.services.agents.presets().length, 5);
+
+  const its = { adapter: 'a', model: 'm1', effort: null, permission: 'read' };
+  const others = [its, its, its, its];
+  const several = await send('/api/agents/presets', { ...wish, name: 'Five', others });
+  assert.deepEqual(several.body.presets.find((one: { name: string }) => one.name === 'Five').others, others);
+  assert.equal((await send('/api/agents/presets', { ...wish, name: 'Six', others: [...others, its] })).status, 400, 'five at most');
+  const broken = await send('/api/agents/presets', { ...wish, name: 'Broken', others: [its, { ...its, model: 'm9' }] });
+  assert.equal(broken.body.presets.find((one: { name: string }) => one.name === 'Broken').gone, 'model', 'one that is gone holds up all');
 });
 
 test('models: one of the person\'s own by its id, some hidden, some first; what the agent tells of stays true', async (t) => {
