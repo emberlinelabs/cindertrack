@@ -72,6 +72,8 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
   let ahead = [start.prefaceTold === false && start.preface, start.told].filter(Boolean).join('\n\n');
   let standing: Standing | null = null;
   let isClosed = false;
+  /** From the first moment of closing: the farewell takes a while, and nothing is to be begun meanwhile. */
+  let closing: Promise<void> | null = null;
   /** Its program is being begun anew. */
   let isChanging = false;
   /** Another conversation is open over there. */
@@ -418,7 +420,7 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
       const draft = await box.read();
       await beside.end();
       // Nobody would end what is begun now.
-      if (isClosed) throw trouble('agent-gone', 'This chat is closed');
+      if (closing) throw trouble('agent-gone', 'This chat is closed');
       Object.assign(options, wanted);
       if (options.permission !== 'plan') beforePlan = options.permission;
       model = effort = null;
@@ -430,8 +432,8 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
     }
   }
 
-  async function close(): Promise<void> {
-    if (isClosed) return;
+  const close = (): Promise<void> => (closing ??= farewell());
+  async function farewell(): Promise<void> {
     asks.drop();
     await course.gone(true);
     isClosed = true;

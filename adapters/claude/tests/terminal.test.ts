@@ -274,6 +274,22 @@ test('a chat that closes while its program is being begun anew does not begin it
   assert.deepEqual(processesBelow(process.pid), []);
 });
 
+test('nor when it closes at the moment the program before it is gone', async (t) => {
+  const it = await open(t);
+  const { beside } = it.terminal;
+  const { end, show } = beside;
+  let closing: Promise<void> | undefined;
+  let begun = 0;
+  beside.show = (run) => (begun++, show(run));
+  beside.end = async () => {
+    await end();
+    closing ??= it.agent.close();
+  };
+  await assert.rejects(it.agent.change!({ effort: 'high' }), { code: 'agent-gone' });
+  await closing;
+  assert.deepEqual([begun, processesBelow(process.pid)], [0, []]);
+});
+
 test('what is sent while Claude works is read in the same turn, once, and under its own id', async (t) => {
   const it = await open(t);
   await it.type('run: touch began.txt; sleep 2');
