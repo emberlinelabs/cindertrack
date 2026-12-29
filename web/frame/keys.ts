@@ -144,7 +144,7 @@ export function useKey(key: Key, act: () => void | false, options: { inFields?: 
   const first = key.replace('mod+', '⌘');
   const what = ({ ...everywhere, ...onText } as Record<string, WordKey>)[first];
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (!isMine) return;
+    if (!isMine()) return;
     if (event.defaultPrevented || event.isComposing || event.repeat) return;
     const now = what ? keyOf(what) : first;
     const pressed = first === 'Escape' || first === '⌘Enter' ? named(event) : pressedAs(event);

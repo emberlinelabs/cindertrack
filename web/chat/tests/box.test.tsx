@@ -13,6 +13,7 @@ import { goalLine } from '../../goals/tests/help.ts';
 import { lastNote } from '../../list/way-back.ts';
 import { act } from '../../live/act.ts';
 import { closeLive, here, openLive } from '../../live/here.ts';
+import { Beside } from '../../live/on-screen.ts';
 import { settings, values } from '../../settings/tests/help.ts';
 import { FakeRequest, FakeSocket, openFake, row, words } from '../../live/tests/help.ts';
 import { Asks } from '../ask-card.tsx';
@@ -511,6 +512,21 @@ test('of two chats side by side a dropped file goes to the one it is dropped on'
   for (const at of [page[1]!, page[0]!, document.body]) fireEvent.drop(at, { dataTransfer: { types: ['Files'], files } });
   expect([mine.mock.calls.length, other.mock.calls.length]).toEqual([2, 1]);
   for (const it of page) it.remove();
+});
+
+test('a subagent in the panel takes only the files that are dropped on it', async () => {
+  const panel = Object.assign(document.createElement('div'), { id: 'its-panel' });
+  panel.setAttribute('data-chat', 'fox');
+  document.body.append(panel);
+  const [talk, its] = [vi.fn(), vi.fn()];
+  const Its = () => <>{useDrop(its, 'fox')}</>;
+  const Talk = () => <>{useDrop(talk, 'c')}</>;
+  // It was there first, so it hears of each file first.
+  render(<><Beside value><Its /></Beside><Talk /></>);
+  const files = [new File(['x'], 'a.txt')];
+  for (const at of [panel, document.body]) fireEvent.drop(at, { dataTransfer: { types: ['Files'], files } });
+  expect([talk.mock.calls.length, its.mock.calls.length]).toEqual([1, 1]);
+  panel.remove();
 });
 
 test('pictures come by paste and by drop, each can be taken away, and they go with the message', async () => {

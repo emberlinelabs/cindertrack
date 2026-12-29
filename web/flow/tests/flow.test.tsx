@@ -53,7 +53,7 @@ test('the log has everybody, the newest first, and every line leads to its place
   await screen.findByText('2 agents');
   const links = log('Everyone').getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
   expect(links).toEqual([
-    ['App is done', '/chat/c'], ['odd-days is done', '/chat/h'], ['odd-days: Edited ring.tsx', '/chat/h?at=edit'], ['odd-days: Asked by App', '/chat/h?at=t9'],
+    ['App is done', '/chat/c'], ['odd-days is done', '/chat/c/agent?path=h'], ['odd-days: Edited ring.tsx', '/chat/c/agent?path=h&at=edit'], ['odd-days: Asked by App', '/chat/c/agent?path=h&at=t9'],
     ['You answered: per screen', '/chat/c?at=ask%3Aq'], ['Got an error from cmd bad failed', '/chat/c?at=bad'], ['Ran cmd long', '/chat/c?at=long'], ['You asked: Measure the fire ring again', '/chat/c?at=t1'],
   ]);
   expect(entries('Everyone')[2]).toBe('odd-days: Edited ring.tsx+24 −1');
@@ -63,9 +63,10 @@ test('one without a chat leads to its own page, and so do its acts and the act t
   show({ acts: [act('own', 10, 60, { kind: 'helper', text: 'Looks around' }), act('in', 20, 30, { parent: 'own', kind: 'read', text: '/x/a.ts' })] });
   await screen.findByText('2 agents');
   const links = log('Everyone').getAllByRole('link').map((link) => link.getAttribute('href'));
-  expect(links).toEqual(['/chat/c', '/chat/c/agent/own', '/chat/c/agent/own?at=in', '/chat/c/agent/own', '/chat/c?at=t1']);
+  const its = '/chat/c/agent?path=act%3Aown';
+  expect(links).toEqual(['/chat/c', its, `${its}&at=in`, its, '/chat/c?at=t1']);
   await userEvent.click(screen.getByRole('button', { name: 'Looks around' }));
-  expect(log('Looks around').getByRole('link', { name: 'Open chat' }).getAttribute('href')).toBe('/chat/c/agent/own');
+  expect(log('Looks around').getByRole('link', { name: 'Open chat' }).getAttribute('href')).toBe(its);
 });
 
 test('a press on an agent shows its own log as it came, one filter narrows it, a second press shows everyone', async () => {
@@ -146,5 +147,5 @@ test('the flow of a goal has the chats that worked on it with their roles, and w
   expect(agents().map((line) => /read it/.test(line.textContent!))).toEqual([false, true]);
   expect(screen.getByRole('button', { name: /^Whole goal/ })).toBeTruthy();
   expect(screen.getByText(/2\.50/)).toBeTruthy();
-  expect(screen.getByText('cmd theirs').closest('a')!.getAttribute('href')).toBe('/chat/r?at=theirs');
+  expect(screen.getByText('cmd theirs').closest('a')!.getAttribute('href')).toBe('/chat/c/agent?path=r&at=theirs');
 });

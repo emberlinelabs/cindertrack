@@ -99,7 +99,7 @@ export function useQuickKeys<T extends { shortcut?: string }>(commands: T[], run
   // Of two chats side by side only the one with the focus runs it, or it would run twice.
   const isMine = useInFocus();
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (!isMine || event.defaultPrevented || event.isComposing || event.repeat) return;
+    if (!isMine() || event.defaultPrevented || event.isComposing || event.repeat) return;
     const pressed = shortcutOf(event);
     const command = pressed && commands.find(({ shortcut }) => shortcut === pressed);
     // The app's own come first, also where the person has laid one on it since.

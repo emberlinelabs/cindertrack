@@ -234,6 +234,7 @@ export const asked = {
   choose: 'Which colour shall the board have?',
   goal: { desk: 'Say good morning at the top of the page', phone: 'Say good night at the bottom of the page' },
   crew: 'Have two subagents look at the pages',
+  own: 'Which pier is the busiest?',
   named: '@boat-check look at the page',
   round: 'Count the boats of today',
   killed: 'Read me the timetable aloud',
@@ -260,6 +261,16 @@ const pieces = (name: string, ...parts: string[]): Line[] => {
   const itemId = id();
   return parts.flatMap((add, i): Line[] => [...(i > 0 ? [hold(`${name}-${i}`)] : []), { type: 'words', itemId, who: 'agent', add }]);
 };
+/** A subagent of the agent's own, which has no chat: what it did stands among the rows of the one that called it. */
+const calls = (title: string, wish: string, ...did: (Line | Line[])[]) => {
+  const item = id();
+  const called = (state: 'running' | 'ok'): Line => ({ type: 'act', itemId: item, act: { kind: 'helper', title, wish, agent: 'Explore' }, state });
+  return { title, item, lines: [called('running'), ...did.flat().map((line) => ({ ...line, parent: item }) as Line)], over: called('ok') };
+};
+const [reader, counter] = [
+  calls('How the rows are read', 'Read src/rows.js and src/departures.js. How often is the timetable read for one request?', reads('src/rows.js', 'src/departures.js'), say('Each request reads **1,200 rows** and sorts them again.\n\n- `nextDepartures`, once for each pier\n- `page`, once more for the heading')),
+  calls('What the bench counts', 'Run the bench and say which pier is asked for most.', { type: 'act', itemId: 'count-{n}', act: { kind: 'run', command: 'node bench/rows.js' }, state: 'running' }),
+];
 const when = (answer: string, lines: Line[]): Line[] => lines.map((line) => ({ ...line, if: answer }));
 /** A turn that a limit of the plan ends. */
 const stopped = (...lines: Parameters<typeof turn>): Line[] => [...turn(...lines).slice(0, -1), { type: 'turn-over', turnId: 'turn-{n}', how: 'failed', error: { code: 'limit', text: 'The limit of the plan is reached.' } }];
@@ -323,6 +334,11 @@ const paths: Book = {
   '/^The person agreed to this command/': turn(tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('The tests pass.')),
   [asked.crew]: turn(
     tool('helper_start', { task: 'Look at the page of the board.', name: 'page-look' }), tool('helper_start', { task: 'Ask which pier matters most.', name: 'pier-look' }), tool('helper_wait', { all: true }), say('Both have looked, and the pier is settled.')),
+  [asked.own]: turn(
+    reader.lines, counter.lines,
+    { type: 'background', items: [reader, counter].map(({ title, item }) => ({ id: `task-${item}`, kind: 'helper' as const, title, since: '{in 0}' as never, canStop: true, itemId: item })) },
+    tool('helper_start', { task: 'Look at the page of the board.', name: 'page-look' }), say('Two of my own look at the code, and a third one at the page.'),
+    { ...permission('node bench/rows.js', 'To see which pier is asked for most.'), itemId: 'count-{n}' } as Line, wait, reader.over, counter.over, { type: 'background', items: [] }, tool('helper_wait'), say('Pier A, by far.')),
   [asked.named]: turn(tool('helper_start', { task: 'Look at the page of the board.', name: 'boat-check' }), tool('helper_wait', { all: true }), say('Both agree on the page.')),
   '/^Look at the page of the board/': turn(reads('src/page.js'), say('The page has a title and a table.')),
   '/^Ask which pier matters most/': turn(permission('node bench/rows.js', 'To see which pier is asked for most.'), wait, when('yes', [say('Pier A matters most.')]), when('no', [say('Then nobody knows.')])),

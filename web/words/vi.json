@@ -886,6 +886,7 @@
     "chatsAndWhen": { "other": "{count} chat, {when}" },
     "browser": "Trình duyệt",
     "simulator": "Simulator",
+    "agent": "Agent phụ",
     "openBeside": "Mở bên cạnh",
     "findSecond": "Mở chat thứ hai bên cạnh",
     "closeOne": "Đóng chat này, chat kia ở lại",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Cất “{title}”?", "tells": { "other": "{count} agent phụ của chat này còn đang làm. Cất chat thì các agent này dừng." }, "keep": "Khoan cất", "do": "Dừng hết rồi cất" },
     "folder": { "remove": "Bỏ thư mục riêng…", "ask": "Bỏ thư mục riêng của “{name}”?", "tells": "Những thứ này sẽ mất, không lấy lại được:", "files": { "other": "{count} file chưa commit" }, "commits": { "other": "{count} commit chưa có ở nhánh nào khác" }, "repositories": { "other": "{count} repo nằm bên trong" }, "running": "Đang có chương trình chạy trong đó: {names}", "notMerged": "Nhánh của agent này chưa được merge, nên những gì nó đã commit chưa có ở chat mẹ.", "locked": "Git đang khóa thư mục này nên chưa bỏ được.", "more": "và {count} mục nữa", "changed": "Trong đó vừa có thay đổi. Đây là danh sách mới.", "keep": "Giữ lại", "do": "Bỏ luôn" },
     "details": "Chi tiết của {name}",
+    "choose": "Chọn agent phụ khác",
+    "toMiddle": "Mở ra giữa",
     "own": {
       "noBox": "Chỉ agent mẹ nhắn được cho agent phụ này",
       "bare": "Agent không cho biết agent phụ này đã làm những gì",

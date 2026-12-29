@@ -87,4 +87,6 @@ These open in the app, in your browser, with one press:
 
 A device that wants in from outside is asked about only on the page **Phone and devices**, and where a code is shown.
 
+A subagent with a chat of its own opens here in the place of the chat it works for, not beside it.
+
 It works with the app on this computer. To use it from another one, open an SSH connection and start it there.

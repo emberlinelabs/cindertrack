@@ -6,6 +6,7 @@ import { does, onLine } from '../frame/keys.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { addressOf, placeNow } from '../frame/place.ts';
 import { asksParent, asksPerson, isUnderWay, markOf, stateOf } from '../crew/state.ts';
+import { placeOfChat } from '../crew/where.ts';
 import type { Machine } from '../../protocol/machines.ts';
 import { useMachineOf } from '../live/machines.ts';
 import { useChat } from '../live/use-store.ts';
@@ -136,7 +137,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
       }}
     >
       <a
-        href={addressOf({ view: 'chat', chatId: chat.id })} draggable={false} data-line="" aria-current={isOn ? 'page' : undefined}
+        href={addressOf(placeOfChat(chat))} draggable={false} data-line="" aria-current={isOn ? 'page' : undefined}
         onClick={(event) => {
           if (press.current.isLong) return event.preventDefault();
           // Once some are marked a plain press marks too; without, it opens the chat as ever.

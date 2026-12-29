@@ -44,7 +44,7 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
   const now: OpenTab | null = tab === 'goals' || tab === 'surface' ? null : { view: tab, ...('path' in place && place.path && tab !== 'browser' && { path: place.path }) };
   const current = now && opened.find((one) => isSame(one, now));
   // Led there by an address: it has its tab like one that was opened with "+".
-  const isNew = now !== null && !current && !always.includes(now.view);
+  const isNew = now !== null && !always.includes(now.view) && (!current || (now.view === 'agent' && now.path !== current.path));
   useEffect(() => { if (isNew) openTab(chatId, now); }, [isNew, chatId, now?.view, now?.path]);
 
   const turnTo = useTurn(chatId);
@@ -77,6 +77,8 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
           const tab = { onClose: () => close(one), link: (name: ReactNode) => link({ ...one, chatId }, one === current, name) };
           const key = `${one.view} ${one.path}`;
           if (one.view === 'terminal' && one.path) return <ShellTab key={key} chatId={chatId} id={one.path} onGone={() => close(one, true)} {...tab} />;
+          // Which subagent it is says the page itself.
+          if (one.view === 'agent') return <OpenedTab key={one.view} name={nameOf(one.view)} {...tab} />;
           return <OpenedTab key={key} name={one.path?.split('/').at(-1) ?? nameOf(one.view)} path={one.path} {...tab} />;
         })}
         <SurfaceTabs chatId={chatId} now={place.view === 'surface' ? place.surfaceId : null} onShow={showSurface} />

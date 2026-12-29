@@ -2,6 +2,7 @@ import { Bot, ChevronRight } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import type { ItemOf } from '../../protocol/items.ts';
 import { movedOn, workedIn } from '../../protocol/worked.ts';
+import { ownBeside } from '../crew/where.ts';
 import { useClock } from '../list/clock.ts';
 import { stopInBackground } from '../list/own.ts';
 import type { Saying } from '../list/saying.ts';
@@ -25,7 +26,7 @@ type ActRow = ItemOf<'act'>;
 /** So long without a sign is worth a word. */
 export const quietAfter = 2 * 60_000;
 
-/** An agent that works for this one, without a chat: it leads to a page of its own, and opens to its course here. What it is at stands in the tray at the end of the talk (`Background`), and what came of it here. */
+/** An agent that works for this one, without a chat: it leads to its page beside the talk, and opens to its course here. What it is at stands in the tray at the end of the talk (`Background`), and what came of it here. */
 export const Helper = memo(function Helper({ entry, onOpen }: { entry: Extract<Entry, { kind: 'helper' }>; onOpen(): void }) {
   const { chatId, adapter, isPart } = useChatPlace();
   const chat = useChat(chatId);
@@ -45,7 +46,7 @@ export const Helper = memo(function Helper({ entry, onOpen }: { entry: Extract<E
   const isInTray = background !== undefined && !isPart;
   return (
     <HelperLook
-      look="line" inGroup={entry.inGroup} href={chatId ? addressOf({ view: 'helper', chatId, helperId: item.itemId }) : undefined}
+      look="line" inGroup={entry.inGroup} href={chatId ? addressOf(ownBeside(chatId, item.itemId)) : undefined}
       logo={adapter} title={made.title} gist={made.model ?? made.agent} isWrong={isWrong} isOpen={isOpen} onOpen={onOpen} mark={isLive ? (waits ? 'asks' : 'working') : isWrong ? 'failed' : 'done'}
       now={!isInTray && (
         <>

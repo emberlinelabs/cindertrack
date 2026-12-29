@@ -18,6 +18,7 @@ import { facts, said, t, took } from '../words/words.ts';
 import { FolderLeft } from './folder-left.tsx';
 import { useHelper, type HelperPage } from './helpers.ts';
 import { asksParent, asksPerson, atItSince, isAtWork, isUnderWay, markOf, stateOf } from './state.ts';
+import { placeOfChat } from './where.ts';
 import './helper-chat.css';
 
 /** What it does for the agent that called it, and what it runs on. */
@@ -41,7 +42,7 @@ export const HelperChat = memo(function HelperChat({ helperId, wanted, inGroup, 
   const isFailed = !isAtWork(chat) && (helper?.how === 'failed' || helper?.how === 'lost');
   return (
     <HelperLook
-      look="line" inGroup={inGroup} href={addressOf({ view: 'chat', chatId: helperId })}
+      look="line" inGroup={inGroup} href={addressOf(placeOfChat(chat))}
       mark={markOf(chat)} logo={chat.adapter} title={title} gist={runsOn(chat, nameOf)} isWrong={isFailed} isOpen={isOpen} onOpen={onOpen}
       now={!isInTray && <HelperNow chat={chat} result={firstLine(last?.words) || (last?.trouble && said(last.trouble)) || undefined} />} end={!isInTray && <HelperSince chat={chat} last={last} />}
       acts={!isInTray && isUnderWay(chat) && <StopHelper id={helperId} />}

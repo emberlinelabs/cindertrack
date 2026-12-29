@@ -43,19 +43,19 @@ import { Head, OnItsWay, WentWith, type Asked } from './words.tsx';
 import './transcript.css';
 import '../layouts/transcript.css';
 
-/** A chat being read: what was asked, what was done about it, and what came of it. */
-export function Transcript({ chatId }: { chatId: string }) {
-  return <OfChat key={chatId} chatId={chatId} />;
+/** A chat being read: what was asked, what was done about it, and what came of it. `row`: the one that is wanted, where the address is that of another chat. */
+export function Transcript(props: { chatId: string; row?: string | undefined }) {
+  return <OfChat key={props.chatId} {...props} />;
 }
-function OfChat({ chatId }: { chatId: string }) {
-  return <Page chatId={chatId} name={chatId} chat={useChat(chatId)} view={useChatRows(chatId)} />;
+function OfChat({ chatId, row }: { chatId: string; row?: string | undefined }) {
+  return <Page chatId={chatId} name={chatId} chat={useChat(chatId)} row={row} view={useChatRows(chatId)} />;
 }
 
 type View = ChatView & { loadOlder(most?: number): void };
 type About = Pick<ChatLine, 'adapter' | 'folder' | 'projectId'> & Partial<Pick<ChatLine, 'background' | 'doing' | 'unread' | 'state' | 'queue' | 'queueHeld' | 'isUp'>>;
 
 /** The same for rows that are only read, and nothing is done with them. `name`: under which its folds and the place are kept. */
-export const OnlyRead = (props: { name: string; chat: About; view: View; part?: PartOf }) => <Page key={props.name} chatId="" {...props} />;
+export const OnlyRead = (props: { name: string; chat: About; view: View; part?: PartOf }) => <Page key={props.name} chatId="" row={props.part?.row} {...props} />;
 /** The rows are a part of this chat of ours. `row`: the one the address names; `opened`: what is open until somebody closes it. */
 interface PartOf { chatId: string; row: string | undefined; opened: Opened }
 
@@ -72,7 +72,7 @@ const none: Opened = {};
 const atEnd: Kept = { follows: true, id: null, inRow: 0 };
 
 /** `chatId` is empty where there is no chat of ours. */
-function Page({ chatId, name, chat, part, view }: { chatId: string; name: string; chat: About | undefined; part?: PartOf; view: View }) {
+function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: string; chat: About | undefined; part?: PartOf; row: string | undefined; view: View }) {
   const { isLoaded, isComplete, older, loadOlder } = view;
   const atFirst = part?.opened ?? none;
   const [opened, setOpened] = useKept<Opened>(`opened:${name}`, atFirst);
@@ -156,7 +156,7 @@ function Page({ chatId, name, chat, part, view }: { chatId: string; name: string
   const latest = useRef(opened);
   latest.current = opened;
   const find = useFind({ chatId, box, hasThoughts: showsThoughts, seqNow: () => seqOf(place().id), news: chat?.state });
-  useJump({ chatId, row: part?.row, turns, isLoaded, isComplete, older, loadOlder, goTo, find, opens: (ids) => setOpened({ ...latest.current, ...Object.fromEntries(ids.map((id) => [id, true])) }) });
+  useJump({ chatId, row, turns, isLoaded, isComplete, older, loadOlder, goTo, find, opens: (ids) => setOpened({ ...latest.current, ...Object.fromEntries(ids.map((id) => [id, true])) }) });
 
   const step = (by: number) => {
     const { id } = place();
@@ -351,7 +351,7 @@ function useNamed(rows: Item[]): ReadonlyMap<string, string> {
 function useStepKeys(step: (by: number) => void): void {
   const isMine = useInFocus();
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (!isMine) return;
+    if (!isMine()) return;
     const by = does(event, 'chat.askedBefore') ? -1 : does(event, 'chat.askedAfter') ? 1 : 0;
     if (by === 0) return;
     if ((event.target as Element).closest('input, textarea, [contenteditable]') || document.querySelector('dialog:modal')) return;

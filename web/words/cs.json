@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} chat, {when}", "few": "{count} chaty, {when}", "other": "{count} chatů, {when}" },
     "browser": "Prohlížeč",
     "simulator": "Simulátor",
+    "agent": "Subagent",
     "openBeside": "Otevřít vedle",
     "findSecond": "Otevřít vedle tohoto druhý chat",
     "closeOne": "Zavřít tento chat, druhý zůstane",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Uklidit „{title}“ do archivu?", "tells": { "one": "{count} subagent tohoto chatu ještě pracuje. Když chat uklidíte, zastaví se.", "few": "{count} subagenti tohoto chatu ještě pracují. Když chat uklidíte, zastaví se.", "other": "{count} subagentů tohoto chatu ještě pracuje. Když chat uklidíte, zastaví se." }, "keep": "Teď ne", "do": "Zastavit je a chat uklidit" },
     "folder": { "remove": "Odstranit jeho složku…", "ask": "Odstranit složku subagenta „{name}“?", "tells": "Tohle by se nenávratně ztratilo:", "files": { "one": "{count} necommitnutý soubor", "few": "{count} necommitnuté soubory", "other": "{count} necommitnutých souborů" }, "commits": { "one": "{count} commit, který není v žádné jiné větvi", "few": "{count} commity, které nejsou v žádné jiné větvi", "other": "{count} commitů, které nejsou v žádné jiné větvi" }, "repositories": { "one": "{count} vnořený repozitář", "few": "{count} vnořené repozitáře", "other": "{count} vnořených repozitářů" }, "running": "Ještě v ní běží programy: {names}", "notMerged": "Jeho větev není mergnutá, takže jeho commity v chatu, pro který pracoval, nejsou.", "locked": "Git má tuto složku zamčenou, proto ji teď nejde odstranit.", "more": "a další: {count}", "changed": "Něco se v ní právě změnilo. Tady je nový seznam.", "keep": "Ponechat", "do": "Odstranit" },
     "details": "Podrobnosti: {name}",
+    "choose": "Vybrat jiného subagenta",
+    "toMiddle": "Otevřít uprostřed",
     "own": {
       "noBox": "Píše mu jen nadřazený agent",
       "bare": "Jeho agent neřekl, jak pracoval",

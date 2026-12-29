@@ -6,6 +6,7 @@ import { workedIn } from '../../protocol/worked.ts';
 import { lineOf } from '../chat/act-words.ts';
 import { isUnderWay } from '../crew/state.ts';
 import { toldAs } from '../crew/told-as.ts';
+import { ownBeside, placeOfChat } from '../crew/where.ts';
 import { addressOf } from '../frame/place.ts';
 import { stop, stopInBackground } from '../list/own.ts';
 import { useChat } from '../live/use-store.ts';
@@ -113,8 +114,8 @@ function EntryLine({ entry, now, isNamed }: { entry: Entry; now: number; isNamed
   return <li data-line=""><Told entry={entry} now={now} isNamed={isNamed} /></li>;
 }
 
-/** Where a row of this agent stands: one without a chat has a page of its own. */
-const wayTo = ({ act, chat: { chatId } }: Agent, itemId?: string) => addressOf({ ...(act ? { view: 'helper' as const, helperId: act.id } : { view: 'chat' as const }), chatId, ...(itemId && { itemId }) });
+/** Where a row of this agent stands. That of a subagent takes the place of this page, beside the chat it works for. */
+const wayTo = ({ act, chat: { chatId, parentChatId } }: Agent, itemId?: string) => addressOf(act ? ownBeside(chatId, act.id, itemId) : placeOfChat({ id: chatId, parentChatId }, itemId));
 
 function Told({ entry, now, isNamed }: { entry: Entry; now: number; isNamed: boolean }) {
   const { agent, at } = entry;
@@ -154,7 +155,7 @@ function ActLine({ act, agent, now, name }: { act: FlowAct; agent: Agent; now: n
   const lines = act.kind === 'change' && act.state === 'ok' ? [act.added && `+${number(act.added)}`, act.removed && `−${number(act.removed)}`].filter(Boolean).join(' ') : '';
   const end = act.state === 'running' ? t('flow.running') : act.state === 'refused' ? t('act.isRefused') : act.state === 'lost' ? t('act.isCut') : (lines && <bdi dir="ltr">{lines}</bdi>) || (time >= 1000 && lasted(time));
   return (
-    <Line at={act.from} icon={icons[act.kind as Act['kind']]} href={act.kind === 'helper' ? addressOf({ view: 'helper', chatId: act.chatId, helperId: act.id }) : wayTo(agent, act.id)} isWrong={isWrong} end={end}>
+    <Line at={act.from} icon={icons[act.kind as Act['kind']]} href={act.kind === 'helper' ? addressOf(ownBeside(act.chatId, act.id)) : wayTo(agent, act.id)} isWrong={isWrong} end={end}>
       {/* A command says itself what it is, beside its mark. */}
       {name}{act.kind === 'plan' ? t('act.plan') : act.kind === 'run' && isCode ? <><span className="unseen">{before}</span><code>{what}</code><span className="unseen">{after}</span></> : <>{before}{isCode ? <code>{what}</code> : <bdi>{what}</bdi>}{after}</>}
       {isWrong && <span className="unseen"> {t('act.failed')}</span>}

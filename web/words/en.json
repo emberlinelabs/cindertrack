@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} chat, {when}", "other": "{count} chats, {when}" },
     "browser": "Browser",
     "simulator": "Simulator",
+    "agent": "Subagent",
     "openBeside": "Open beside",
     "findSecond": "Open a second chat beside this one",
     "closeOne": "Close this chat, the other one stays",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Put “{title}” away?", "tells": { "one": "{count} subagent of this chat is still at work. It stops when the chat is put away.", "other": "{count} subagents of this chat are still at work. They stop when the chat is put away." }, "keep": "Not now", "do": "Stop them and put it away" },
     "folder": { "remove": "Remove its folder…", "ask": "Remove the folder of “{name}”?", "tells": "This would be lost for good:", "files": { "one": "{count} file not committed", "other": "{count} files not committed" }, "commits": { "one": "{count} commit that is on no other branch", "other": "{count} commits that are on no other branch" }, "repositories": { "one": "{count} repository inside", "other": "{count} repositories inside" }, "running": "Programs still run in it: {names}", "notMerged": "Its branch has not been merged, so what it committed is not in the chat it worked for.", "locked": "Git has locked this folder, so it cannot be removed now.", "more": "and {count} more", "changed": "Something in it has just changed. This is the new list.", "keep": "Keep it", "do": "Remove it" },
     "details": "Details of {name}",
+    "choose": "Choose another subagent",
+    "toMiddle": "Open in the middle",
     "own": {
       "noBox": "Only its parent agent writes to it",
       "bare": "Its agent did not tell how it worked",

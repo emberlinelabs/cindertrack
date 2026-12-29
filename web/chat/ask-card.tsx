@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { use, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { Answer, Ask } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { AsksParent } from '../crew/asks-parent.tsx';
 import { asksParent } from '../crew/state.ts';
+import { placeOfChat } from '../crew/where.ts';
+import { InPanel, useInFocus } from '../frame/in-focus.ts';
 import { addressOf } from '../frame/place.ts';
 import { useClock } from '../list/clock.ts';
 import { goneFor, warmthOf } from '../list/times.ts';
@@ -63,8 +65,9 @@ export function Asks({ chatId, forParent, only }: { chatId: string; forParent?: 
   const asks = only ? all.filter(({ itemId }) => only.has(itemId)) : all;
   const [open] = openOf(asks);
   const agents = useAgents(chat?.projectId ?? '');
+  const inPanel = use(InPanel);
   // One that its parent has to answer is not brought here: it is answered in a moment, mostly.
-  const helpers = useLists().chats.filter((one) => !forParent && !only && one.parentChatId === chatId && one.state === 'asking' && one.helper?.asks === 'person');
+  const helpers = useLists().chats.filter((one) => !forParent && !only && one.parentChatId === chatId && one.id !== inPanel && one.state === 'asking' && one.helper?.asks === 'person');
   const [seenHelpers, setSeenHelpers] = useState<string[]>([]);
   const news = helpers.filter(({ id }) => !seenHelpers.includes(id));
   if (news.length > 0) setSeenHelpers([...seenHelpers, ...news.map(({ id }) => id)]);
@@ -100,7 +103,7 @@ export function Asks({ chatId, forParent, only }: { chatId: string; forParent?: 
       {open && !forParent && asksParent(chat) && taken !== open.itemId ? <AsksParent row={open} chat={chat} agent={agent} onTake={() => take(open.itemId)} /> : open && forParent?.others !== null && (
         <AskCard key={open.itemId} row={open} chat={chat} agent={agent} more={openOf(asks).length - 1 + (forParent?.others ?? helpers.length)} isForParent={Boolean(forParent)} />
       )}
-      {seenHelpers.map((id) => <Asks key={id} chatId={id} forParent={{ others: id === turnOf && !open ? helpers.length - 1 : null }} />)}
+      {seenHelpers.filter((id) => id !== inPanel).map((id) => <Asks key={id} chatId={id} forParent={{ others: id === turnOf && !open ? helpers.length - 1 : null }} />)}
     </>
   );
 }
@@ -204,9 +207,10 @@ function AskCard({ row, chat, agent, more, isForParent }: { row: AskRow; chat: C
   const { mayAgree, more: below } = useWhole(card);
 
   // In the place of the box: the keys come here, but to no button, so that an Enter on its way allows nothing. Also when the pictures close.
+  const isMine = useInFocus();
   useEffect(() => {
-    if (!isForParent && !seeing.isOpen && document.activeElement === document.body) card.current!.focus({ preventScroll: true });
-  }, [isForParent, seeing.isOpen]);
+    if (!isForParent && isMine() && !seeing.isOpen && document.activeElement === document.body) card.current!.focus({ preventScroll: true });
+  }, [isForParent, isMine, seeing.isOpen]);
 
   async function answer(given: Answer, words = ''): Promise<void> {
     if (busy || !mayAnswer()) return;
@@ -300,7 +304,7 @@ function AskCard({ row, chat, agent, more, isForParent }: { row: AskRow; chat: C
         <div className="who">
           <h2 id={heading}>{headOf(row.body, agent)}</h2>
           {ask.kind === 'permission' && ask.helper && <span className="helper">{t('ask.helper', { name: ask.helper })}</span>}
-          {isForParent && <a className="helper" href={addressOf({ view: 'chat', chatId: chat.id })}>{t('ask.helper', { name: chat.helper?.name ?? chat.title })}</a>}
+          {isForParent && <a className="helper" href={addressOf(placeOfChat(chat))}>{t('ask.helper', { name: chat.helper?.name ?? chat.title })}</a>}
           <time>{waited}</time>
         </div>
         {row.turnId !== null && <Button kind="bare" icon={Stop} label={t('chat.stop')} hint={`${t('ask.stops')}${ask.kind === 'permission' ? '' : ' (Esc)'}`} off={!stop} onPress={() => stop?.()} />}

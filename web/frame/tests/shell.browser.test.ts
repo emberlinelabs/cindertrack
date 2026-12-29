@@ -1,11 +1,14 @@
 // @vitest-environment node
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { chromium, webkit, type Browser, type BrowserContextOptions, type Page } from 'playwright-core';
+import { chromium, webkit, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright-core';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
+import type { Item } from '../../../protocol/items.ts';
 import { languageTags } from '../../../protocol/languages.ts';
 import { ShapeSchema } from '../../../protocol/services.ts';
+import type { ChatLine } from '../../../protocol/wire.ts';
+import { chatLine, row } from '../../live/tests/help.ts';
 
 let vite: ViteDevServer;
 let chrome: Browser;
@@ -382,6 +385,121 @@ test('the finder puts what is chosen beside the open chat; where there is no roo
   expect(await chatsAt(page)).toEqual(['Add Apple Pay to the checkout']);
   expect(await page.getByRole('button', { name: 'Open a second chat beside this one' }).count()).toBe(0);
   await page.context().close();
+});
+
+/** A subagent of "A smoother app" with a chat of its own, told as the core tells it. */
+async function foxIn(page: Page, more: Partial<ChatLine> = {}, asks: 'person' | null = null, ...items: Item[]): Promise<void> {
+  const helper = { state: 'running' as const, place: null, beganAt: 1, asks, endedAt: null, how: null, name: 'fox', goalId: null, role: null };
+  const line = chatLine('fox', { projectId: 'cindertrack', title: 'Look for leaks', adapter: 'claude', parentChatId: 'smooth', state: 'working', since: Date.now(), changedAt: Date.now(), helper, ...more });
+  await page.evaluate(([line, items]) => {
+    const { say } = (window as unknown as { world: { say(frame: object): void } }).world;
+    say({ type: 'lists', whole: false, projects: [], chats: [line], goals: [], gone: [] });
+    if (items.length > 0) say({ type: 'rows', chatId: 'fox', cursor: { epoch: 0, seq: 90 }, reset: false, items });
+  }, [line, items] as const);
+}
+const whole = (page: Page) => page.evaluate(() => location.pathname + location.search);
+const hasFocus = (it: Locator) => it.evaluate((one) => one === document.activeElement);
+
+test('a subagent stands beside its chat with a box of its own; keys, files and questions go to the one of the two they are meant for', { timeout: 90_000 }, async () => {
+  for (const browser of [chrome, safari]) {
+    const page = await open(browser, '/chat/smooth', desk);
+    await foxIn(page);
+    await page.locator('.talk .background a', { hasText: 'Look for leaks' }).click();
+    await expect.poll(() => whole(page)).toBe('/chat/smooth/agent?path=fox');
+    const [talk, panel] = [page.locator('.app > .talk'), page.locator('.app > .panel:not([hidden])')];
+    const [box, its] = [talk.locator('.composer textarea'), panel.locator('.composer textarea')];
+    await its.waitFor();
+    expect(await chatsAt(page)).toEqual(['A smoother app']);
+    const isAt = () => page.evaluate(() => (window as unknown as { world: { did: { type: string; chatId: string }[] } }).world.did.findLast(({ type }) => type === 'visible')!.chatId);
+    expect(await isAt(), 'the person is at the chat, not at its subagent').toBe('smooth');
+
+    const press = async (key: string) => { await page.evaluate(() => (document.activeElement as HTMLElement).blur()); await page.keyboard.press(key); };
+    const unfolded = (area: Locator) => area.locator('.transcript [data-kind="fold"] [aria-expanded="true"]').count();
+    await press('m');
+    expect(await hasFocus(box)).toBe(true);
+    await its.fill('for the subagent');
+    await press('v');
+    await expect.poll(() => unfolded(panel)).toBeGreaterThan(0);
+    expect(await unfolded(talk)).toBe(0);
+    await press('m');
+    expect(await hasFocus(its)).toBe(true);
+    await box.fill('for the chat');
+    expect([await box.inputValue(), await its.inputValue()]).toEqual(['for the chat', 'for the subagent']);
+
+    // The bar over marked words has less room here. While the talk is on its way to its end, it hides again.
+    const bar = panel.locator('.quote:popover-open');
+    await expect.poll(async () => {
+      await panel.locator('.transcript .prose p').last().selectText();
+      const [stands, room] = [await bar.boundingBox({ timeout: 1000 }).catch(() => null), (await panel.boundingBox())!];
+      return stands && [stands.x >= room.x, stands.x + stands.width <= room.x + room.width];
+    }, { timeout: 20_000 }).toEqual([true, true]);
+    await bar.getByRole('button', { name: 'Quote in the message' }).click();
+    await expect.poll(() => its.inputValue()).toMatch(/^for the subagent\n\n> /);
+    expect([await box.inputValue(), await hasFocus(its)]).toEqual(['for the chat', true]);
+
+    const finds = async () => [await talk.locator('.find-bar').count(), await panel.locator('.find-bar').count()];
+    for (const [field, there] of [[its, [0, 1]], [box, [1, 0]]] as const) {
+      await field.press('ControlOrMeta+f');
+      await expect.poll(finds).toEqual(there);
+      await page.keyboard.press('Escape');
+      await expect.poll(finds).toEqual([0, 0]);
+    }
+
+    const drop = (area: Locator) => area.locator('.transcript').evaluate((it) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(['x'], 'a.txt', { type: 'text/plain' }));
+      it.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+    });
+    const files = async () => [await talk.locator('.attachments li').count(), await panel.locator('.attachments li').count()];
+    await drop(talk);
+    await expect.poll(files).toEqual([1, 0]);
+    await drop(panel);
+    await expect.poll(files).toEqual([1, 1]);
+
+    await its.fill('');
+    await panel.locator('.attachments li button').last().click();
+    const ask = { kind: 'question' as const, questions: [{ id: 'c', text: 'Which leak first?', options: [{ id: 'r', label: 'The small one' }], many: false, free: false }] };
+    await foxIn(page, { state: 'asking' }, 'person', row(80, 'ask', { askId: 'q', ask, answer: null, state: 'open', by: null }));
+    await panel.locator('.ask-card').waitFor();
+    expect(await talk.locator('.ask-card').count(), 'it stands once').toBe(0);
+
+    await panel.getByRole('button', { name: 'Open in the middle' }).click();
+    await expect.poll(() => whole(page)).toBe('/chat/fox');
+    await page.goBack();
+    await expect.poll(() => whole(page)).toBe('/chat/smooth/agent?path=fox');
+    expect(await chatsAt(page)).toEqual(['A smoother app']);
+    await page.context().close();
+  }
+});
+
+test('without the room beside the talk a subagent slides over it, and on a phone it has the whole screen and a way back', { timeout: 60_000 }, async () => {
+  const narrow = await open(chrome, '/chat/smooth', { viewport: { width: 1000, height: 800 } });
+  await foxIn(narrow);
+  await narrow.locator('.talk .background a', { hasText: 'Look for leaks' }).click();
+  await narrow.locator('.app[data-panel="drawer"] > .panel .composer').waitFor();
+  // The talk is covered: the keys are for what one sees, wherever the last press was.
+  await narrow.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await narrow.keyboard.press('m');
+  expect(await hasFocus(narrow.locator('.panel .composer textarea'))).toBe(true);
+  await narrow.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await narrow.keyboard.press('Escape');
+  await expect.poll(() => whole(narrow)).toBe('/chat/smooth');
+  await narrow.context().close();
+
+  const page = await open(safari, '/chat/smooth', phone);
+  await foxIn(page);
+  await page.locator('.talk .background a', { hasText: 'Look for leaks' }).tap();
+  await expect.poll(() => whole(page)).toBe('/chat/fox');
+  expect(await areas(page)).toEqual({ talk: [0, 390] });
+  await page.goBack();
+  await expect.poll(() => whole(page)).toBe('/chat/smooth');
+  await page.context().close();
+  // An address that a desk has given, of one with a chat and of one without.
+  for (const [at, there] of [['fox', '/chat/fox'], ['act:x', '/chat/smooth/agent/x']] as const) {
+    const sent = await open(safari, `/chat/smooth/agent?path=${encodeURIComponent(at)}`, phone);
+    await expect.poll(() => whole(sent)).toBe(there);
+    await sent.context().close();
+  }
 });
 
 const tabs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.panel:not([hidden]) .tabs > *')].map((it) => `${it.querySelector('a')!.textContent}${it.querySelector('[aria-current]') ? '*' : ''}`));

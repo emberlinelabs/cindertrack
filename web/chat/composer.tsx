@@ -8,6 +8,7 @@ import { idBeside } from '../../protocol/machines.ts';
 import { wordsOf } from '../../protocol/reply.ts';
 import type { Agent, Preset } from '../../protocol/services.ts';
 import type { Action, ChatLine, ProjectLine } from '../../protocol/wire.ts';
+import { placeOfChat } from '../crew/where.ts';
 import { useKept } from '../frame/kept.ts';
 import { does, keyOf, keyWords } from '../frame/keys.ts';
 import { late } from '../frame/late.ts';
@@ -592,7 +593,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
       if (change) return;
       const { chats, goals } = here().store.lists();
       const next = nextWaiting(chats, goals, chatId);
-      if (next) go('chatId' in next ? { view: 'chat', chatId: next.chatId } : { view: 'goal', goalId: next.goalId });
+      if (next) go('chatId' in next ? placeOfChat(chats.find(({ id }) => id === next.chatId)!) : { view: 'goal', goalId: next.goalId });
       return;
     }
     const deed = deedOf(event.nativeEvent, { isWorking, canSteer, canNow, isTouch: isUnderThumb(), composedAt: composedAt.current, sendWith });

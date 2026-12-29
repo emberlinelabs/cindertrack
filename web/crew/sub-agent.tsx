@@ -7,28 +7,33 @@ import { Clock } from '../chat/clock.tsx';
 import { quietAfter } from '../chat/helper-row.tsx';
 import { OnlyRead } from '../chat/transcript.tsx';
 import { addressOf, go, type Place } from '../frame/place.ts';
-import { Talk } from '../frame/shell.tsx';
+import { Panel, Talk } from '../frame/shell.tsx';
 import { effortWord } from '../chat/models.ts';
 import { useNames } from '../goals/names.ts';
 import { useClock } from '../list/clock.ts';
 import { stopInBackground } from '../list/own.ts';
 import { useChat, useChatRows } from '../live/use-store.ts';
+import { Nothing } from '../panels/head.tsx';
 import { Button } from '../parts/button.tsx';
 import { Logo } from '../parts/logo.tsx';
-import { Mark, type MarkState } from '../parts/mark.tsx';
+import { Mark } from '../parts/mark.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Tip } from '../parts/tip.tsx';
 import { AwayNotice, MachineNotice } from '../start/away.tsx';
 import { around, duration, facts, t, took } from '../words/words.ts';
-import { courseOf, howOf, type Called, type Course } from './course.ts';
+import { courseOf, howOf, marks, type Called, type Course } from './course.ts';
+import { pathOfAct } from './where.ts';
+import { Which } from './which.tsx';
 import './crew-line.css';
 
-const marks: Record<Course['how'], MarkState> = { running: 'working', done: 'done', failed: 'failed', lost: 'failed', stopped: 'unchecked' };
-
-/** An agent that works for the one of this chat and has no chat of its own, in the place of the talk: all it did, live, and only to be read. */
-export function SubAgent({ chatId, helperId, itemId }: { chatId: string; helperId: string; itemId?: string | undefined }) {
+/**
+ * An agent that works for the one of this chat and has no chat of its own: all it did, live, and only to be read. It stands in the place of the
+ * talk, or in the panel beside it; `alone`: there, and the talk is covered.
+ */
+export function SubAgent({ chatId, helperId, itemId, inPanel }: { chatId: string; helperId: string; itemId?: string | undefined; inPanel?: 'beside' | 'alone' }) {
   const chat = useChat(chatId)!;
+  const nameOf = useNames();
   const { rows, isLoaded, isComplete, older, isMissed, from = 0, loadOlder } = useChatRows(chatId, false);
   const isBehind = chat.background.some((one) => one.itemId === helperId);
   const course = useMemo(() => courseOf(rows, helperId, isBehind), [rows, helperId, isBehind]);
@@ -42,6 +47,7 @@ export function SubAgent({ chatId, helperId, itemId }: { chatId: string; helperI
   const only = useMemo(() => new Set(course?.rows.map((row) => row.itemId)), [course]);
 
   if (!course && isLoaded && isComplete) {
+    if (inPanel) return <Panel tab="agent"><Which chatId={chatId} path={pathOfAct(helperId)} name={t('frame.agent')} /><Nothing name={t('crew.own.gone')}>{t('crew.own.goneWhy')}</Nothing></Panel>;
     return (
       <Talk head={<div className="chat-name"><h1>{t('crew.own.gone')}</h1><p><Up to={{ view: 'chat', chatId }} name={chat.title} /></p></div>}>
         <p className="hollow">{t('crew.own.goneWhy')}</p>
@@ -49,16 +55,25 @@ export function SubAgent({ chatId, helperId, itemId }: { chatId: string; helperI
     );
   }
   const view = { rows: course?.rows ?? [], isLoaded: course !== null, isComplete: isComplete || (course !== null && from <= course.act.firstSeq), older, ...(isMissed && { isMissed }), loadOlder: (most = 200) => loadOlder(most) };
-  return (
-    <Talk
-      head={course && <Head chat={chat} course={course} />}
-      foot={<><AwayNotice /><MachineNotice beside={chatId} />{course && <Standing chat={chat} course={course} />}<Asks chatId={chatId} only={only} /></>}
-    >
-      {isFar && older === 'failed' ? <Notice level="trouble">{t('chat.olderFailed')} <Button kind="bare" label={t('state.tryAgain')} onPress={() => loadOlder(200)} /></Notice>
-        : <OnlyRead name={`agent ${chatId} ${helperId}`} chat={about} part={part} view={view} />}
-    </Talk>
-  );
+  const read = isFar && older === 'failed' ? <Notice level="trouble">{t('chat.olderFailed')} <Button kind="bare" label={t('state.tryAgain')} onPress={() => loadOlder(200)} /></Notice>
+    : <OnlyRead name={`agent ${chatId} ${helperId}`} chat={about} part={part} view={view} />;
+  const standing = course && <Standing chat={chat} course={course} />;
+  const asks = <Asks chatId={chatId} only={only} />;
+  if (inPanel) {
+    const its = course?.act.body.act;
+    return (
+      // What it asks stands under the talk beside it already.
+      <Panel tab="agent" name={its?.title} foot={<>{standing}{inPanel === 'alone' && asks}</>}>
+        {its && <Which chatId={chatId} path={pathOfAct(helperId)} name={its.title} about={runsOnOf(chat, its, nameOf)} />}
+        {read}
+      </Panel>
+    );
+  }
+  return <Talk head={course && <Head chat={chat} course={course} />} foot={<><AwayNotice /><MachineNotice beside={chatId} />{standing}{asks}</>}>{read}</Talk>;
 }
+
+const runsOnOf = ({ adapter }: ChatLine, { agent, model, effort }: Called['body']['act'], nameOf: ReturnType<typeof useNames>): string =>
+  facts(agent, nameOf({ adapter, model: model ?? null }), effort && effortWord(effort));
 
 function Up({ to, name }: { to: Place; name: string }) {
   const [before, after] = around('crew.of', 'name');
@@ -68,7 +83,7 @@ function Up({ to, name }: { to: Place; name: string }) {
 /** Who it is, whom it works for, and the others that were called with it. */
 function Head({ chat, course: { act, caller, beside, turn } }: { chat: ChatLine; course: Course }) {
   const nameOf = useNames();
-  const { title, agent, model, effort } = act.body.act;
+  const { title } = act.body.act;
   const chatId = chat.id;
   const up: Place = caller ? { view: 'helper', chatId, helperId: caller.itemId, itemId: act.itemId } : { view: 'chat', chatId, itemId: act.itemId };
   const markOf = (one: Called) => marks[chat.background.some(({ itemId }) => itemId === one.itemId) ? 'running' : howOf(one, turn)];
@@ -78,7 +93,7 @@ function Head({ chat, course: { act, caller, beside, turn } }: { chat: ChatLine;
         <Tip text={title}><h1><bdi>{title}</bdi></h1></Tip>
         <p>
           <Up to={up} name={caller?.body.act.title ?? chat.title} />
-          <span><Logo of={chat.adapter} /><bdi>{facts(agent, nameOf({ adapter: chat.adapter, model: model ?? null }), effort && effortWord(effort))}</bdi></span>
+          <span><Logo of={chat.adapter} /><bdi>{runsOnOf(chat, act.body.act, nameOf)}</bdi></span>
         </p>
       </div>
       {beside.length > 1 && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { boxHere } from '../chat/box-here.ts';
+import { placeOfChat } from '../crew/where.ts';
 import { tell } from '../list/way-back.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { useLists } from '../live/use-store.ts';
@@ -33,7 +34,7 @@ export function useWays(chatId: string | null, goalId: string | null, leave: (()
   useKey('M', () => (boxHere() ? boxHere()!.focus() : false));
   useKey('N', () => {
     const to = longestWaiting(chats, goals);
-    if (to) go('chatId' in to ? { view: 'chat', chatId: to.chatId } : { view: 'goal', goalId: to.goalId });
+    if (to) go('chatId' in to ? placeOfChat(chats.find(({ id }) => id === to.chatId)!) : { view: 'goal', goalId: to.goalId });
   });
   useDigits((digit) => {
     const id = chatAt(digit - 1);

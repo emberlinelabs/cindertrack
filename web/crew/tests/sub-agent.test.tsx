@@ -65,7 +65,7 @@ test('a sub agent has a page: what it was asked, what it did, how it stands, and
   expect(screen.queryByRole('button', { name: /Branch|Go on in a new chat/ })).toBeNull();
   expect(screen.getByRole('link', { name: 'subagent of Parent' }).getAttribute('href')).toBe(`/chat/p?at=${docs.itemId}`);
   // One it called itself has its page too, and leads back here.
-  expect(screen.getByRole('link', { name: /^Count words/ }).getAttribute('href')).toBe(`/chat/p/agent/${deep.itemId}`);
+  expect(screen.getByRole('link', { name: /^Count words/ }).getAttribute('href')).toBe(`/chat/p/agent?path=${encodeURIComponent(`act:${deep.itemId}`)}`);
 
   // The other one of the same turn takes its place.
   const steps = history.length;

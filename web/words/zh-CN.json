@@ -886,6 +886,7 @@
     "chatsAndWhen": { "other": "{count} 个对话，{when}" },
     "browser": "浏览器",
     "simulator": "模拟器",
+    "agent": "子 Agent",
     "openBeside": "在旁边打开",
     "findSecond": "在旁边打开第二个对话",
     "closeOne": "关闭此对话，保留另一个",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "归档“{title}”？", "tells": { "other": "此对话有 {count} 个子 Agent 还在工作。归档后它们会停止。" }, "keep": "暂不归档", "do": "停止它们并归档" },
     "folder": { "remove": "删除它的文件夹…", "ask": "删除“{name}”的文件夹？", "tells": "这些内容会永久丢失：", "files": { "other": "{count} 个文件未提交" }, "commits": { "other": "{count} 个不在其他分支上的提交" }, "repositories": { "other": "里面有 {count} 个仓库" }, "running": "里面还有程序在运行：{names}", "notMerged": "它的分支还没有合并，因此它提交的内容不在它所服务的对话里。", "locked": "Git 锁定了此文件夹，目前无法删除。", "more": "以及另外 {count} 项", "changed": "里面的内容刚刚有变化。这是新的清单。", "keep": "保留", "do": "删除" },
     "details": "{name} 的详情",
+    "choose": "选择其他子 Agent",
+    "toMiddle": "在中间打开",
     "own": {
       "noBox": "只有主 Agent 能给它发消息",
       "bare": "它的 Agent 没有说明它是怎么做的",

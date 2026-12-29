@@ -258,6 +258,33 @@ onBoth('helpers at work, and one that asks', async (page) => {
   assert.match((await kept(helpers.find(({ helper }) => helper!.name === 'pier-look')!.id)).words.at(-1)!, /Pier A matters most/);
 });
 
+onBoth('a subagent opened beside its chat: one of the agent’s own is read, one with a chat is written to, also after the core was killed', async (page, device) => {
+  const id = await begin(page, asked.own);
+  await page.locator('.ask-card').waitFor();
+  await page.locator('.background').getByRole('link', { name: /^How the rows are read/ }).click();
+  await page.getByText('once more for the heading').filter({ visible: true }).waitFor();
+  const at = () => new URL(page.url()).pathname;
+  assert.match(at(), device === 'phone' ? new RegExp(`^/chat/${id}/agent/.`) : new RegExp(`^/chat/${id}/agent$`));
+  if (device === 'phone') await page.goBack();
+  assert.equal(await page.locator('.ask-card').filter({ visible: true }).count(), 1, 'what the other one asks stands once');
+  await answer(page, 'Run it once');
+  await says(page, 'Pier A, by far.');
+  await world.atRest(id);
+  if (device === 'phone') return;
+  await page.getByRole('button', { name: 'How the rows are read, Choose another subagent' }).click();
+  await page.getByRole('menuitemradio', { name: /page-look/ }).click();
+  const panel = page.locator('.panel:not([hidden])');
+  await panel.getByText('The page has a title and a table.').waitFor();
+  await world.kill('SIGKILL');
+  await world.begin();
+  await panel.getByRole('combobox', { name: /^Message / }).fill(asked.round);
+  await panel.getByRole('button', { name: 'Send', exact: true }).click();
+  await panel.getByText('Twelve boats leave today.').waitFor();
+  const its = world.chats().find((chat) => chat.parentChatId === id)!;
+  await world.atRest(its.id);
+  assert.deepEqual(await Promise.all([its.id, id].map(async (one) => (await kept(one)).words.includes(`person: ${asked.round}`))), [true, false]);
+});
+
 onBoth('a preset named in a message, which two subagents then work by', async (page, device) => {
   const one = { adapter: 'claude', model: null, effort: null, permission: 'read' };
   // The second device finds it there.

@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} Chat, {when}", "other": "{count} Chats, {when}" },
     "browser": "Browser",
     "simulator": "Simulator",
+    "agent": "Subagent",
     "openBeside": "Daneben öffnen",
     "findSecond": "Einen zweiten Chat neben diesem öffnen",
     "closeOne": "Diesen Chat schließen, der andere bleibt",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "„{title}“ archivieren?", "tells": { "one": "{count} Subagent dieses Chats arbeitet noch. Er stoppt, wenn der Chat archiviert wird.", "other": "{count} Subagenten dieses Chats arbeiten noch. Sie stoppen, wenn der Chat archiviert wird." }, "keep": "Nicht jetzt", "do": "Stoppen und archivieren" },
     "folder": { "remove": "Eigenen Ordner entfernen…", "ask": "Den Ordner von „{name}“ entfernen?", "tells": "Das ginge endgültig verloren:", "files": { "one": "{count} Datei nicht committet", "other": "{count} Dateien nicht committet" }, "commits": { "one": "{count} Commit, der auf keinem anderen Branch ist", "other": "{count} Commits, die auf keinem anderen Branch sind" }, "repositories": { "one": "{count} Repository darin", "other": "{count} Repositorys darin" }, "running": "Darin laufen noch Programme: {names}", "notMerged": "Der Branch dieses Subagenten wurde nicht gemergt. Was er committet hat, fehlt also in dem Chat, für den er gearbeitet hat.", "locked": "Git hat diesen Ordner gesperrt, deshalb lässt er sich jetzt nicht entfernen.", "more": "und {count} weitere", "changed": "Darin hat sich gerade etwas geändert. Das ist die neue Liste.", "keep": "Behalten", "do": "Entfernen" },
     "details": "Details zu {name}",
+    "choose": "Anderen Subagenten wählen",
+    "toMiddle": "In der Mitte öffnen",
     "own": {
       "noBox": "Nur der übergeordnete Agent schreibt ihm",
       "bare": "Sein Agent hat nicht gesagt, wie er gearbeitet hat",

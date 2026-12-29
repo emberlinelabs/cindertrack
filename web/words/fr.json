@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} discussion, {when}", "other": "{count} discussions, {when}" },
     "browser": "Navigateur",
     "simulator": "Simulateur",
+    "agent": "Sous-agent",
     "openBeside": "Ouvrir à côté",
     "findSecond": "Ouvrir une deuxième discussion à côté",
     "closeOne": "Fermer cette discussion, l’autre reste",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Archiver « {title} » ?", "tells": { "one": "{count} sous-agent de cette discussion travaille encore. Il s’arrête si vous l’archivez.", "other": "{count} sous-agents de cette discussion travaillent encore. Ils s’arrêtent si vous l’archivez." }, "keep": "Pas maintenant", "do": "Tout arrêter et archiver" },
     "folder": { "remove": "Supprimer son dossier…", "ask": "Supprimer le dossier de « {name} » ?", "tells": "Ceci serait définitivement perdu :", "files": { "one": "{count} fichier non commité", "other": "{count} fichiers non commités" }, "commits": { "one": "{count} commit absent de toute autre branche", "other": "{count} commits absents de toute autre branche" }, "repositories": { "one": "{count} dépôt à l’intérieur", "other": "{count} dépôts à l’intérieur" }, "running": "Des programmes y tournent encore : {names}", "notMerged": "Sa branche n’a pas été fusionnée, ce qu’il a commité n’est donc pas dans la discussion pour laquelle il travaillait.", "locked": "Git a verrouillé ce dossier, il ne peut donc pas être supprimé maintenant.", "more": "et {count} de plus", "changed": "Quelque chose vient d’y changer. Voici la nouvelle liste.", "keep": "Le garder", "do": "Le supprimer" },
     "details": "Détails de {name}",
+    "choose": "Choisir un autre sous-agent",
+    "toMiddle": "Ouvrir au centre",
     "own": {
       "noBox": "Seul son agent parent lui écrit",
       "bare": "Son agent n’a pas dit comment il a travaillé",

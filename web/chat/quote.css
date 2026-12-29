@@ -1,8 +1,8 @@
 @layer screens {
   .quote {
     position: fixed; inset: 0 auto auto 0; margin: 0; padding: 0; gap: var(--space-2); border: 0; background: var(--over); color: var(--ink); border-radius: var(--corner); box-shadow: var(--over-shadow); &:popover-open { display: flex; }
-    /* one under the other where three do not fit beside each other */
-    @media (width < 760px) { flex-direction: column; > .button { justify-content: flex-start; } }
+    /* one under the other where three do not fit beside each other: French takes the most, 638 px */
+    @container talk-read (width < 660px) { flex-direction: column; > .button { justify-content: flex-start; } }
   }
   /* its sign, 8 px within it, stands on the edge of the words; `div`, or the box's own rule for what lies in it wins */
   .composer > div.quotes-here { margin-inline-start: var(--space-8); @media (width < 760px) { margin-inline-start: var(--space-4); } }

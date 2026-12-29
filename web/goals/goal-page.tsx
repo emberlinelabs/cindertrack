@@ -4,6 +4,7 @@ import type { BackgroundItem } from '../../protocol/events.ts';
 import { effortWord } from '../chat/models.ts';
 import { useAsker } from '../crew/helpers.ts';
 import { asksPerson, isAtWork, stateOf } from '../crew/state.ts';
+import { ownBeside, placeOfChat } from '../crew/where.ts';
 import { addressOf } from '../frame/place.ts';
 import { useClock } from '../list/clock.ts';
 import { goneFor } from '../list/times.ts';
@@ -71,7 +72,7 @@ function Worker({ turn, isAlone, isLead, isGoingOn, efforts }: { turn: Turn; isA
     <li title={turn.used === null ? undefined : t('goal.share', { share: share(turn.used) })}>
       {!isAlone && <Logo of={turn.adapter} />}
       <span className="goal-work-who">
-        {chat && !isLead ? <a href={addressOf({ view: 'chat', chatId: chat.id })}>{who}</a> : who}
+        {chat && !isLead ? <a href={addressOf(placeOfChat(chat))}>{who}</a> : who}
         {efforts && <small> {efforts}</small>}
         {chat?.helper && !chat.helper.role && <small> <bdi>{chat.title}</bdi></small>}
       </span>
@@ -88,7 +89,7 @@ function OwnHelper({ of: { chatId, adapter }, one: { title, since, itemId } }: {
   return (
     <li>
       <Logo of={adapter} />
-      <span className="goal-work-who"><a href={addressOf({ view: 'helper', chatId, helperId: itemId! })}><bdi>{title}</bdi></a></span>
+      <span className="goal-work-who"><a href={addressOf(ownBeside(chatId, itemId!))}><bdi>{title}</bdi></a></span>
       <span className="goal-work-now">{t('crew.works')}</span>
       <span>{time}</span>
     </li>

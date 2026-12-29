@@ -3,6 +3,12 @@
     > .bar { gap: 0; padding-inline: var(--space-12) var(--space-8); > h2 { flex: 1; font-size: var(--size-read); } }
     > .panel-body { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden auto; &[data-tab="goals"] { padding-block-end: var(--space-16); &:last-child { padding-block-end: calc(var(--space-16) + var(--safe-bottom)); } } }
     > .panel-foot { flex: none; padding-block-end: var(--safe-bottom); }
+    /* a subagent is a talk in the room of a page: the same words and the same box, on the ground of the panel and at its edges */
+    > [data-tab="agent"] {
+      --side: var(--space-16); --ground: var(--panel);
+      &.panel-body { overflow: hidden; }
+      &.panel-foot { container: talk-foot / inline-size; position: relative; display: flex; flex-direction: column; min-width: 0; &:has(> .ask-card) { flex-shrink: 1; min-height: 0; } }
+    }
     .open-more { display: flex; align-self: center; flex: none; margin-inline-start: var(--space-4); }
     .panel-tools { display: flex; align-self: center; margin-inline-start: auto; }
   }

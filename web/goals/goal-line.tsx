@@ -4,6 +4,7 @@ import type { GoalLine } from '../../protocol/goals.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { ownDoing } from '../chat/own-tools.ts';
 import { useAsker } from '../crew/helpers.ts';
+import { placeOfChat } from '../crew/where.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { addressOf, go } from '../frame/place.ts';
 import { useClock } from '../list/clock.ts';
@@ -82,7 +83,7 @@ function End({ goal }: { goal: GoalLine }) {
 const isPlain = (event: MouseEvent) => event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 /** The way to the helper that asks. */
-export const Asker = ({ chat: { id, title } }: { chat: ChatLine }) => <p className="goal-asker"><a href={addressOf({ view: 'chat', chatId: id })}>{t('crew.answer', { name: title })}</a></p>;
+export const Asker = ({ chat }: { chat: ChatLine }) => <p className="goal-asker"><a href={addressOf(placeOfChat(chat))}>{t('crew.answer', { name: chat.title })}</a></p>;
 
 /** A goal in the list of its chat. Pressed, it opens; `children` is what stands in it then. */
 export const GoalRow = memo(function GoalRow({ goal, asker, leads, isOpen = false, children }: { goal: GoalLine; /** The helper of it that asks the person. */ asker?: ChatLine | undefined; leads: boolean; isOpen?: boolean; children?: ReactNode }) {

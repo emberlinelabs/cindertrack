@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} sohbet, {when}", "other": "{count} sohbet, {when}" },
     "browser": "Tarayıcı",
     "simulator": "Simülatör",
+    "agent": "Alt ajan",
     "openBeside": "Yanda aç",
     "findSecond": "Bunun yanında ikinci bir sohbet aç",
     "closeOne": "Bu sohbeti kapat, diğeri kalsın",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "“{title}” arşivlensin mi?", "tells": { "one": "Bu sohbetin {count} alt ajanı hâlâ çalışıyor. Sohbet arşivlenince durur.", "other": "Bu sohbetin {count} alt ajanı hâlâ çalışıyor. Sohbet arşivlenince durur." }, "keep": "Şimdi değil", "do": "Durdur ve arşivle" },
     "folder": { "remove": "Klasörünü kaldır…", "ask": "“{name}” klasörü kaldırılsın mı?", "tells": "Bunlar kalıcı olarak kaybolur:", "files": { "one": "commit edilmemiş {count} dosya", "other": "commit edilmemiş {count} dosya" }, "commits": { "one": "başka hiçbir branch'te olmayan {count} commit", "other": "başka hiçbir branch'te olmayan {count} commit" }, "repositories": { "one": "içinde {count} repo", "other": "içinde {count} repo" }, "running": "İçinde hâlâ çalışan programlar: {names}", "notMerged": "Branch'i merge edilmedi, bu yüzden commit ettikleri, adına çalıştığı sohbette yok.", "locked": "Git bu klasörü kilitlemiş, bu yüzden şu anda kaldırılamaz.", "more": "ve {count} tane daha", "changed": "İçinde az önce bir şey değişti. Yeni liste bu.", "keep": "Kalsın", "do": "Yine de kaldır" },
     "details": "{name} ayrıntıları",
+    "choose": "Başka bir alt ajan seçin",
+    "toMiddle": "Ortada aç",
     "own": {
       "noBox": "Ona yalnızca ana ajanı yazar",
       "bare": "Ajanı nasıl çalıştığını bildirmedi",

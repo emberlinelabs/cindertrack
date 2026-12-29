@@ -6,7 +6,7 @@ import { world } from '../../goals/tests/world.tsx';
 import { chatLine, FakeSocket } from '../../live/tests/help.ts';
 import { closedOfChat, closeTab, openTab, tabsOfChat } from '../open-tabs.ts';
 import { wear } from '../look.ts';
-import { go, usePlace } from '../place.ts';
+import { go, placeNow, usePlace } from '../place.ts';
 import { TabRow } from '../tab-row.tsx';
 
 const page = world();
@@ -62,6 +62,16 @@ test('files a link brought into the browser share its one tab', async () => {
   show();
   for (const path of ['a.html', 'b.html']) inReact(() => go({ view: 'browser', chatId: 'c', path }));
   expect(tabsOfChat('c').map(({ view, path }) => [view, path])).toEqual([['browser', undefined]]);
+});
+
+test('subagents share one tab with one name; from another page it leads back to the last of them', async () => {
+  show();
+  for (const path of ['fox', 'act:7']) inReact(() => go({ view: 'agent', chatId: 'c', path }));
+  expect(screen.getAllByRole('link').filter((one) => one.textContent === 'Subagent')).toHaveLength(1);
+  inReact(() => go({ view: 'changes', chatId: 'c' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Subagent' }));
+  expect(placeNow()).toEqual({ view: 'agent', chatId: 'c', path: 'act:7' });
+  expect(screen.getByRole('link', { name: 'Subagent' }).getAttribute('aria-current')).toBe('page');
 });
 
 test('the tab of the goals counts the one the agent keeps by itself', async () => {

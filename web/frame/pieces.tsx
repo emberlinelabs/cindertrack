@@ -23,6 +23,7 @@ import type { PanelView } from './place.ts';
 interface Pieces {
   Transcript: { chatId: string };
   SubAgent: { chatId: string; helperId: string; itemId?: string | undefined };
+  AgentPage: { chatId: string; path: string | undefined; itemId: string | undefined; isAlone: boolean };
   Box: { chatId: string };
   NewBox: { projectId: string; ownFolder: boolean; from?: string; folder?: string; folders?: string[]; canSplit?: boolean; onOwnFolder?: ((isOwn: boolean) => void) | undefined; place?: ReactNode; aside?: ReactNode; onAddFolder?: () => void };
   Asks: { chatId: string };
@@ -101,6 +102,7 @@ const later: Record<Exclude<Name, keyof typeof atOnce>, () => Promise<Module>> =
   ChatStats: () => late(() => import('../stats/board/chat-stats.tsx')),
   OutsideChat: () => late(() => import('../outside/chat.tsx')),
   SubAgent: () => late(() => import('../crew/sub-agent.tsx')),
+  AgentPage: () => late(() => import('../crew/agent-page.tsx')),
   SurfaceView: () => late(() => import('../surfaces/surface.tsx')),
 };
 
@@ -123,8 +125,8 @@ const seldomThere: ReadonlySet<Name> = new Set(['Asks', 'Queued', 'QuotesHere', 
 export async function fetchAhead(): Promise<void> {
   await press().catch(() => {});
   await fetchTalk();
-  // They take the place of the whole view: on their way they would leave the window empty.
-  for (const name of ['Settings', 'SubAgent'] as const) await later[name]().then((its) => known.set(name, its[name]!), () => {});
+  // They take the place of the whole view, on their way they would leave the window empty; and a subagent is looked at in passing.
+  for (const name of ['Settings', 'SubAgent', 'AgentPage'] as const) await later[name]().then((its) => known.set(name, its[name]!), () => {});
 }
 /** At once, where the address asks for a chat. */
 export async function fetchTalk(): Promise<void> {
@@ -137,7 +139,7 @@ export async function fetchTrack(patience = 3000): Promise<void> {
 }
 
 /** The piece that draws each page of the panel. */
-export const pieceOf = { changes: 'Changes', files: 'Files', terminal: 'Terminal', browser: 'Browser', simulator: 'Simulator', flow: 'Flow', stats: 'ChatStats' } as const satisfies Record<PanelView, Name>;
+export const pieceOf = { changes: 'Changes', files: 'Files', terminal: 'Terminal', browser: 'Browser', simulator: 'Simulator', flow: 'Flow', stats: 'ChatStats', agent: 'AgentPage' } as const satisfies Record<PanelView, Name>;
 
 /** The button of a piece that is still on its way. A press on it is no lost one: the piece opens when it is there. */
 function Early({ button }: { button: ReactNode }) {

@@ -886,6 +886,7 @@
     "chatsAndWhen": { "other": "{count} chat, {when}" },
     "browser": "Browser",
     "simulator": "Simulator",
+    "agent": "Subagen",
     "openBeside": "Buka di samping",
     "findSecond": "Buka chat kedua di samping chat ini",
     "closeOne": "Tutup chat ini, yang satunya tetap",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Arsipkan “{title}”?", "tells": { "other": "{count} subagen chat ini masih bekerja. Semuanya berhenti kalau chat ini diarsipkan." }, "keep": "Jangan sekarang", "do": "Hentikan dan arsipkan" },
     "folder": { "remove": "Hapus foldernya…", "ask": "Hapus folder “{name}”?", "tells": "Ini akan hilang selamanya:", "files": { "other": "{count} file belum di-commit" }, "commits": { "other": "{count} commit yang tidak ada di branch lain" }, "repositories": { "other": "{count} repositori di dalamnya" }, "running": "Masih ada program berjalan di dalamnya: {names}", "notMerged": "Branch-nya belum di-merge, jadi yang sudah di-commit belum ada di chat induknya.", "locked": "Git mengunci folder ini, jadi sekarang tidak bisa dihapus.", "more": "dan {count} lagi", "changed": "Isinya baru saja berubah. Ini daftar yang baru.", "keep": "Pertahankan", "do": "Hapus" },
     "details": "Detail {name}",
+    "choose": "Pilih subagen lain",
+    "toMiddle": "Buka di tengah",
     "own": {
       "noBox": "Hanya agen induknya yang menulis kepadanya",
       "bare": "Agennya tidak memberi tahu cara kerjanya",

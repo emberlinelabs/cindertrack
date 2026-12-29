@@ -51,6 +51,17 @@ test('what was closed comes back in turn, the last first, also on a new page; wh
   expect(page.closedOfChat('c1').map(({ path }) => path)).toEqual(['a.ts']);
 });
 
+test('all subagents have one tab, which leads to the one that was read last', async () => {
+  const { openTab, closeTab, isSame, tabsOfChat, closedOfChat } = await load();
+  openTab('c1', { view: 'agent', path: 'fox' });
+  openTab('c1', { view: 'files', path: 'a.ts' });
+  openTab('c1', { view: 'agent', path: 'act:7' });
+  expect(tabsOfChat('c1')).toEqual([{ view: 'agent', path: 'act:7' }, { view: 'files', path: 'a.ts' }]);
+  expect(isSame({ view: 'agent', path: 'fox' }, { view: 'agent', path: 'act:7' })).toBe(true);
+  closeTab('c1', { view: 'agent', path: 'fox' });
+  expect([tabsOfChat('c1'), closedOfChat('c1').map(({ path }) => path)]).toEqual([[{ view: 'files', path: 'a.ts' }], ['act:7']]);
+});
+
 test('only the last twenty of a chat are kept', async () => {
   const { openTab, closeTab, closedOfChat } = await load();
   for (let n = 0; n < 25; n++) { openTab('c1', { view: 'files', path: `${n}.ts` }); closeTab('c1', { view: 'files', path: `${n}.ts` }); }

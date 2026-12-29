@@ -31,6 +31,7 @@ Where two of these pull apart, the upper one wins.
 | The app asks before it compacts a chat, except where somebody types `/compact` or has switched it on for long chats | What was left out is gone for the agent |
 | Thoughts and remarks of an agent stay in sight. Only what it ran, read and changed folds away | They are the reason for what it did |
 | Each chat keeps its own panel, untouched while one is at another | People go back and forth between chats all day |
+| A subagent opens in the panel of the chat it works for, in one tab for all of them. The middle of the window is one press further | Who looks at a part of the work does not want to lose sight of the whole |
 | All layouts, styles, colour themes and pictures of a new chat stay, and a change is drawn for each. A look changes only by the person's hand | It is their room |
 | At most eleven pages of settings [test], and nine lines in the menu of a chat at rest [test] | A long list is read by nobody |
 | The phone has a web page and no app from a store | It rings and stands on the Home Screen all the same, and desk and phone share one page, with no store in between |

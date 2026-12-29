@@ -1,8 +1,9 @@
 import { Expand, FileText, PenLine, Plus, RotateCw, Type, X } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 
 import { mostAttached, mostPicture, type Attachment } from '../../protocol/events.ts';
 import { late } from '../frame/late.ts';
+import { Beside } from '../live/on-screen.ts';
 import { useLineState } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { megabytes, number, share, t } from '../words/words.ts';
@@ -104,14 +105,15 @@ export const AddFiles = (of: { name: string; chatId: string }): ReactNode => (
   <FileField {...of}>{(choose) => <Button kind="bare" icon={Plus} hint={t('box.addFiles')} onPress={choose} />}</FileField>
 );
 
-/** Files may be dropped anywhere on the page: one that misses the box must not take the page away. Of two chats the one below them has them. */
+/** Files may be dropped anywhere on the page: one that misses the box must not take the page away. Of two chats the one below them has them; one in the panel none but those. */
 export function useDrop(onFiles: (files: File[]) => void, chatId: string): boolean {
   const [isOver, setOver] = useState(false);
+  const isBeside = use(Beside);
   useEffect(() => {
     const holds = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
     const isOther = ({ target }: DragEvent) => {
       const below = target instanceof Element ? target.closest<HTMLElement>('[data-chat]')?.dataset.chat : undefined;
-      return below !== undefined && below !== chatId;
+      return below === undefined ? isBeside : below !== chatId;
     };
     const over = (event: DragEvent) => {
       if (isOther(event)) return setOver(false);
@@ -136,6 +138,6 @@ export function useDrop(onFiles: (files: File[]) => void, chatId: string): boole
       removeEventListener('dragleave', leave);
       removeEventListener('drop', drop);
     };
-  }, [onFiles, chatId]);
+  }, [onFiles, chatId, isBeside]);
   return isOver;
 }

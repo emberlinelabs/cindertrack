@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { use, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { GoalLine } from '../../protocol/goals.ts';
 import type { SurfaceLine } from '../../protocol/surfaces.ts';
 import type { ChatLine, ListPart } from '../../protocol/wire.ts';
 import type { LineState } from './connection.ts';
 import { here } from './here.ts';
 import { projectOfNew } from './not-yet.ts';
+import { Beside, useOnScreen } from './on-screen.ts';
 import type { SurfaceNow } from './surfaces.ts';
 import type { ChatView, Lists, PartState, Store } from './store.ts';
 import type { Waiting } from './waiting.ts';
@@ -67,12 +68,23 @@ export function useOlder({ of, projectId }: ListPart, isLookedAt: boolean): { st
 }
 export const useWaiting = (chatId: string): Waiting[] => useStore((store) => store.waiting(chatId));
 
-/** Watches the chat as long as the component stands. Not `isShown`: only a part of it is read, and what is new in it stays unseen. */
+/** Watches the chat as long as the component stands and can be seen. Not `isShown`: only a part of it is read, and what is new in it stays unseen. */
 export function useChatRows(chatId: string, isShown = true): ChatView & { loadOlder(most?: number): void } {
   const { store } = here();
-  useEffect(() => store.watch(chatId, isShown), [store, chatId, isShown]);
+  const isOnScreen = useOnScreen();
+  useWatch(chatId, isShown);
+  // Out of sight it stays as it was left, also when the store lets go of its rows.
+  const last = useRef<ChatView | null>(null);
+  const view = useStore(() => (isOnScreen ? null : last.current) ?? store.view(chatId));
+  last.current = view;
   const loadOlder = useCallback((most?: number) => void store.loadOlder(chatId, most), [store, chatId]);
-  return { ...useStore(() => store.view(chatId)), loadOlder };
+  return { ...view, loadOlder };
+}
+/** `isShown`: the person is at this chat, unless it stands in the panel of another one. */
+export function useWatch(chatId: string, isShown: boolean): void {
+  const { store } = here();
+  const [isOnScreen, isBeside] = [useOnScreen(), use(Beside)];
+  useEffect(() => (isOnScreen ? store.watch(chatId, isShown && !isBeside) : undefined), [store, chatId, isShown, isBeside, isOnScreen]);
 }
 
 /** What came to this chat while the page was away is not here yet: its end may be another one. */

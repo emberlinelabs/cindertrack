@@ -886,6 +886,7 @@
     "chatsAndWhen": { "other": "{count} 個對話，{when}" },
     "browser": "瀏覽器",
     "simulator": "模擬器",
+    "agent": "子 Agent",
     "openBeside": "在旁邊開啟",
     "findSecond": "在旁邊開啟第二個對話",
     "closeOne": "關閉這個對話，保留另一個",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "封存「{title}」？", "tells": { "other": "這個對話有 {count} 個子 Agent 還在工作。封存後它們會停止。" }, "keep": "先不封存", "do": "停止它們並封存" },
     "folder": { "remove": "移除它的資料夾…", "ask": "移除「{name}」的資料夾？", "tells": "這些內容會永久遺失：", "files": { "other": "{count} 個檔案未 commit" }, "commits": { "other": "{count} 個不在其他分支上的 commit" }, "repositories": { "other": "裡面有 {count} 個儲存庫" }, "running": "裡面還有程式在執行：{names}", "notMerged": "它的分支還沒有合併，所以它 commit 的內容不在它所服務的對話裡。", "locked": "Git 鎖定了這個資料夾，目前無法移除。", "more": "以及另外 {count} 項", "changed": "裡面的內容剛剛有變化。這是新的清單。", "keep": "保留", "do": "移除" },
     "details": "{name} 的詳細資訊",
+    "choose": "選擇其他子 Agent",
+    "toMiddle": "在中間開啟",
     "own": {
       "noBox": "只有主 Agent 能傳訊息給它",
       "bare": "它的 Agent 沒有說明它是怎麼做的",

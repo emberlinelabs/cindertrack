@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vi
 import type { Ask } from '../../../protocol/events.ts';
 import type { GoalLine } from '../../../protocol/goals.ts';
 import type { ChatLine, HelperLine, ServerFrame } from '../../../protocol/wire.ts';
+import { ownBeside } from '../../crew/where.ts';
 import { fetchTalk } from '../../frame/pieces.tsx';
 import { go, placeNow, takeLinks } from '../../frame/place.ts';
 import { looseProject } from '../../../protocol/ids.ts';
@@ -319,14 +320,31 @@ test('a helper of the agent itself carries the logo of that agent, and leads to 
   await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
   expect(lineOf('Read the SDK').querySelector('[data-logo="claude"]')).toBeTruthy();
   const link = screen.getByRole('link', { name: /Read the SDK/ });
-  expect([link.getAttribute('href'), link.getAttribute('aria-current')]).toEqual(['/chat/a/agent/act%201', null]);
-  // While it is read its line is the one that is open, not that of the chat.
-  inReact(() => go({ view: 'helper', chatId: 'a', helperId: 'act 1' }));
-  expect([...document.querySelectorAll('[aria-current="page"]')].map((one) => one.getAttribute('href'))).toEqual(['/chat/a/agent/act%201']);
+  const its = '/chat/a/agent?path=act%3Aact%201';
+  expect([link.getAttribute('href'), link.getAttribute('aria-current')]).toEqual([its, null]);
+  // While it is read its line is the one that is open, not that of the chat: beside the talk and in the place of it.
+  for (const place of [ownBeside('a', 'act 1'), { view: 'helper', chatId: 'a', helperId: 'act 1' } as const]) {
+    inReact(() => go(place));
+    expect(opened(), place.view).toEqual([its]);
+  }
 });
 
+const opened = () => [...document.querySelectorAll('[aria-current="page"]')].map((one) => one.getAttribute('href'));
 const helper = (id: string, its: Partial<HelperLine> = {}, more: Partial<ChatLine> = {}) =>
   chatLine(id, { title: id, parentChatId: 'a', helper: { state: 'running', place: null, beganAt: 1, asks: null, endedAt: null, how: null, name: id, goalId: null, role: null, ...its }, ...more });
+
+test('a subagent with a chat opens beside its parent; its line is the open one there too, or its parent’s as long as it has none', async () => {
+  show([chatLine('a', { title: 'Parent', state: 'working', since: 1 }), helper('fox', {}, { state: 'working', since: 1 })]);
+  inReact(() => go({ view: 'agent', chatId: 'a', path: 'fox' }));
+  expect(opened()).toEqual(['/chat/a']);
+  await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
+  expect(screen.getByRole('link', { name: /^fox/ }).getAttribute('href')).toBe('/chat/a/agent?path=fox');
+  for (const place of [{ view: 'agent', chatId: 'a', path: 'fox' }, { view: 'chat', chatId: 'fox' }] as const) {
+    inReact(() => go(place));
+    expect(opened(), place.view).toEqual(['/chat/a/agent?path=fox']);
+  }
+});
+
 const over = { state: 'ended', how: 'done', endedAt: 5 } as const;
 
 test('resting on a helper tells its model and effort, whether it has a chat or not', async () => {

@@ -886,6 +886,7 @@
     "chatsAndWhen": { "other": "채팅 {count}개, {when}" },
     "browser": "브라우저",
     "simulator": "시뮬레이터",
+    "agent": "서브에이전트",
     "openBeside": "옆에 열기",
     "findSecond": "옆에 두 번째 채팅 열기",
     "closeOne": "이 채팅만 닫기",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "“{title}” 채팅을 보관할까요?", "tells": { "other": "이 채팅의 서브에이전트 {count}개가 아직 작업 중이에요. 채팅을 보관하면 중지돼요." }, "keep": "지금은 안 함", "do": "중지하고 보관" },
     "folder": { "remove": "전용 폴더 삭제…", "ask": "“{name}” 에이전트의 폴더를 삭제할까요?", "tells": "완전히 사라지는 것:", "files": { "other": "커밋하지 않은 파일 {count}개" }, "commits": { "other": "다른 브랜치에 없는 커밋 {count}개" }, "repositories": { "other": "안에 있는 저장소 {count}개" }, "running": "안에서 아직 실행 중인 프로그램: {names}", "notMerged": "브랜치가 머지되지 않아서, 커밋한 내용이 일을 맡긴 채팅에 들어가지 않았어요.", "locked": "Git에서 이 폴더를 잠가서 지금은 삭제할 수 없어요.", "more": "외 {count}개", "changed": "방금 안의 내용이 바뀌었어요. 새 목록이에요.", "keep": "그대로 두기", "do": "삭제하기" },
     "details": "{name} 세부 정보",
+    "choose": "다른 서브에이전트 선택",
+    "toMiddle": "가운데에서 열기",
     "own": {
       "noBox": "상위 에이전트만 메시지를 보낼 수 있어요",
       "bare": "에이전트가 작업 과정을 알려 주지 않았어요",

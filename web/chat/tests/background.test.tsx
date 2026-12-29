@@ -71,7 +71,7 @@ test('a helper says what it is at and leads to its page, a command leads nowhere
     { id: 'c', kind: 'command', title: 'npm run dev', since: 1, canStop: true, itemId: 'j' },
   ]);
   const [helper, command] = screen.getAllByRole('listitem');
-  expect(within(helper!).getByRole('link', { name: /^Read the docs/ }).getAttribute('href')).toBe(`/chat/${chatId}/agent/i`);
+  expect(within(helper!).getByRole('link', { name: /^Read the docs/ }).getAttribute('href')).toBe(`/chat/${chatId}/agent?path=act%3Ai`);
   expect(helper!.textContent).toContain('guide.md');
   expect(within(helper!).queryByRole('button')).toBeNull();
   expect(within(command!).queryByRole('link')).toBeNull();
@@ -216,7 +216,7 @@ test('helpers with a chat of their own are counted too, each with the mark of it
   expect(within(lines[1]!).getByText('asks you')).toBeTruthy();
   expect(within(lines[2]!).getByRole('img', { name: 'Codex' })).toBeTruthy();
   expect(within(lines[2]!).getByText('npm test')).toBeTruthy();
-  expect(within(lines[2]!).getByRole('link', { name: /^fox/ }).getAttribute('href')).toBe('/chat/fox');
+  expect(within(lines[2]!).getByRole('link', { name: /^fox/ }).getAttribute('href')).toBe(`/chat/${chatId}/agent?path=fox`);
   expect(within(lines[3]!).getByText(/in line/)).toBeTruthy();
   expect(lines[3]!.querySelector('time')).toBeNull();
   await user.click(within(lines[2]!).getByRole('button', { name: 'Stop' }));

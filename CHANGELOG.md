@@ -18,6 +18,7 @@ What a person can do with each release. The newest stands first.
 - Two windows of one browser no longer forget each other's open tabs and panels, a reply stays one when you type "/" and take it back, and a panel you do not see no longer asks for its goal or its changes.
 - A full disk no longer ends CinderTrack when an agent is slow to answer or a goal has just become ready.
 - On the usage page of a provider, a press anywhere on the line of a week or a month opens it, not only on its dates. On the curve itself a pointer or a finger reads that point: when it was, and how much was used.
+- A subagent opens in the panel, beside the chat it works for, and no longer takes the place of that chat. One with a chat of its own has its message box and its questions there; one that an agent called by itself shows what it was asked and all it does. Its name is a menu of all subagents of the chat, and **Open in the middle** shows it as before. On a phone it has the whole screen, as until now.
 
 ## 0.2.1 (2026-12-29)
 

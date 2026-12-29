@@ -51,6 +51,8 @@ test('what stands in the panel is kept as it is shown: the browser is one page, 
   expect(pageAt({ view: 'files', chatId: 'c1', path: 'a.ts' })).toEqual({ tab: 'files', path: 'a.ts' });
   expect(pageAt({ view: 'browser', chatId: 'c1', path: 'a.html' })).toEqual({ tab: 'browser' });
   expect([pageAt(goal), pageAt(chat)]).toEqual([{ tab: 'goals', path: 'g1' }, null]);
+  // Which row of a subagent the address led to belongs to the visit.
+  expect(pageAt({ view: 'agent', chatId: 'c1', path: 'c2', itemId: 'i9' })).toEqual({ tab: 'agent', path: 'c2' });
 });
 
 test('a phone begins with the list, and with that of the settings', () => {

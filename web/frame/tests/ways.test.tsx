@@ -7,6 +7,7 @@ import type { GoalLine } from '../../../protocol/goals.ts';
 import { showsChats } from '../../list/marked.ts';
 import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
 import { nextWaiting } from '../goal-steps.ts';
+import { handIsAt } from '../in-focus.ts';
 import { go, usePlace } from '../place.ts';
 import { useWays } from '../ways.ts';
 
@@ -35,6 +36,36 @@ test('M leads into the message box and C to a new chat, and in a field they are 
   expect(location.pathname, 'copying is copying').toBe('/chat/c');
   await userEvent.keyboard('c');
   expect(location.pathname).toBe('/new');
+});
+
+test('M leads to the box the hand is at, and that of a subagent in the panel is never taken for the one of the talk', async () => {
+  act(() => go({ view: 'chat', chatId: 'c' }));
+  function Both({ hasBox = true }) {
+    useWays('c', null, null);
+    return <>{hasBox && <form className="composer"><textarea aria-label="box" /></form>}<aside className="panel"><form className="composer"><textarea aria-label="its box" /></form></aside></>;
+  }
+  const { rerender } = render(<Both />);
+  const press = async () => {
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard('m');
+    return document.activeElement?.getAttribute('aria-label') ?? null;
+  };
+  expect(await press()).toBe('box');
+  handIsAt(screen.getByLabelText('its box'));
+  expect(await press()).toBe('its box');
+  handIsAt(screen.getByLabelText('box'));
+  expect(await press()).toBe('box');
+  // The talk may have none, such as while it asks something.
+  rerender(<Both hasBox={false} />);
+  expect(await press()).toBeNull();
+});
+
+test('N leads to a subagent that waits for the person beside the chat it works for', async () => {
+  FakeSocket.last.greets([chatLine('c'), chatLine('fox', { parentChatId: 'c', state: 'asking', since: 1, helper: { state: 'running', place: null, beganAt: 1, asks: 'person', endedAt: null, how: null, name: 'fox', goalId: null, role: null } })]);
+  act(() => go({ view: 'chat', chatId: 'c' }));
+  render(<Here hasBox={false} />);
+  await userEvent.keyboard('n');
+  expect(location.pathname + location.search).toBe('/chat/c/agent?path=fox');
 });
 
 test('one Escape never drops what was written in a form; what was sent, or is kept as a draft, holds nobody', async () => {

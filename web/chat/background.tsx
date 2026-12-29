@@ -8,6 +8,7 @@ import { HelperNow, HelperSince, runsOn, StopHelper } from '../crew/helper-chat.
 import { helpersOf, stopHelpers, useHelper } from '../crew/helpers.ts';
 import { asksPerson, atItSince, isUnderWay, markOf } from '../crew/state.ts';
 import { treeOf } from '../crew/tree.ts';
+import { ownBeside, placeOfChat } from '../crew/where.ts';
 import { useKept } from '../frame/kept.ts';
 import { addressOf } from '../frame/place.ts';
 import { useNames } from '../goals/names.ts';
@@ -79,7 +80,7 @@ export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
       ...base, agent: chat.adapter, waits,
       line: (isMany) => (
         <HelperGoing
-          keptAs={`${chat.id} ${id}`} isMany={isMany} href={itemId && addressOf({ view: 'helper', chatId: chat.id, helperId: itemId })}
+          keptAs={`${chat.id} ${id}`} isMany={isMany} href={itemId && addressOf(ownBeside(chat.id, itemId))}
           mark={waits ? 'asks' : 'working'} logo={chat.adapter} title={visible(item.title)} gist={facts(model && nameOf({ adapter: chat.adapter, model }), effort && effortWord(effort)) || act?.model || act?.agent} wish={act?.wish}
           now={waits ? <span className="waits">{t('act.isWaiting')}</span> : <>{doing ? <At {...nowAt(doing)} /> : <span>{t('crew.works')}</span>}{heardAt !== undefined && <Quiet since={heardAt} />}</>}
           end={!waits && <Clock since={since} />}
@@ -232,7 +233,7 @@ function HelperGoing({ keptAs, isMany, ...its }: Omit<Look, 'look' | 'isOpen' | 
 function ChatGoing({ chat, parentId, isMany, gist }: { chat: ChatLine; parentId: string; isMany: boolean; gist: string }) {
   return (
     <HelperGoing
-      keptAs={chat.id} isMany={isMany} href={addressOf({ view: 'chat', chatId: chat.id })} mark={markOf(chat)} logo={chat.adapter} title={visible(chat.title)} gist={gist}
+      keptAs={chat.id} isMany={isMany} href={addressOf(placeOfChat(chat))} mark={markOf(chat)} logo={chat.adapter} title={visible(chat.title)} gist={gist}
       now={<HelperNow chat={chat} />} end={<HelperSince chat={chat} />} acts={<StopHelper id={chat.id} />} wish={useHelper(parentId, chat.id)?.task}
     />
   );

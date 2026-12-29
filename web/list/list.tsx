@@ -12,6 +12,7 @@ import { isLoose, projectName } from '../live/loose.ts';
 import { useMachineOf, useMachines } from '../live/machines.ts';
 import { useChat, useGoal, useLineState, useLists, useOlder } from '../live/use-store.ts';
 import { asksPerson } from '../crew/state.ts';
+import { actIn, ownBeside } from '../crew/where.ts';
 import { elsewhereOf, OutsideRow, useOutside } from '../outside/in-list.tsx';
 import { Button } from '../parts/button.tsx';
 import { useInText } from '../parts/in-text.ts';
@@ -94,7 +95,7 @@ function OwnHelper({ entry: { chatId, background, depth }, isOn }: { entry: Extr
   const text = useClock((now) => goneFor(now - since));
   const line = (
     <div className="chat-line" data-helper="" data-depth={Math.min(depth, 4) || undefined} data-heat="working">
-      <a href={addressOf(itemId === undefined ? { view: 'chat', chatId } : { view: 'helper', chatId, helperId: itemId })} data-line="" aria-current={isOn ? 'page' : undefined}>
+      <a href={addressOf(itemId === undefined ? { view: 'chat', chatId } : ownBeside(chatId, itemId))} data-line="" aria-current={isOn ? 'page' : undefined}>
         {chat && <Logo of={chat.adapter} />}
         <b><bdi>{title}</bdi></b>
         <span className="under"><Mark state="working" label={t('crew.works')} />{doing && <Words saying={nowAt(doing)} />}</span>
@@ -218,8 +219,10 @@ export function Chats() {
     );
   }
 
-  /** The agent's own helper that is read, as long as it has a line here: then that is the one that is open, and not its chat's. */
-  const read = place.view === 'helper' ? entries.find((entry) => entry.kind === 'own-helper' && entry.chatId === place.chatId && entry.background.itemId === place.helperId) : undefined;
+  /** The subagent that is read, as long as it has a line here: then that is the one that is open, and not that of the chat it works for. */
+  const act = place.view === 'helper' ? place.helperId : place.view === 'agent' ? actIn(place.path) : null;
+  const read = act !== null && 'chatId' in place ? entries.find((entry) => entry.kind === 'own-helper' && entry.chatId === place.chatId && entry.background.itemId === act)
+    : place.view === 'agent' ? entries.find((entry) => entry.kind === 'chat' && entry.chatId === place.path) : undefined;
   // Under the heading of its project a line does not name it again.
   let section = '';
   const underProject = new Set<string>();
@@ -245,7 +248,7 @@ export function Chats() {
           const saysProject = !isHelper && !underProject.has(chatId);
           return (
             <ChatRow
-              chatId={chatId} isHelper={isHelper} isOn={chatId === onScreen && !read} isDue={entry === due} heldUntil={heldUntil.get(chatId)}
+              chatId={chatId} isHelper={isHelper} isOn={read ? entry === read : chatId === onScreen} isDue={entry === due} heldUntil={heldUntil.get(chatId)}
               facts={facts.get(chatId)} isOpen={fold?.isOpen} onFold={(isOpen) => toggle(fold!.key, isOpen)} project={saysProject ? (projects.get(projectOf.get(chatId) ?? '')?.name ?? '') : undefined}
             />
           );

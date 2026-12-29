@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Button } from '../parts/button.tsx';
 import './head.css';
 
@@ -7,8 +7,8 @@ import './head.css';
 export const Head = ({ children }: { children: ReactNode }) => <div className="panel-head">{children}</div>;
 
 /** What is open, as the button of the menu that opens something else. */
-export const Open = ({ name, hint }: { name: string; hint: string }) => (
-  <button type="button" className="panel-open" title={hint} aria-label={`${name}, ${hint}`}>
+export const Open = ({ name, hint, ref }: { name: string; hint: string; ref?: Ref<HTMLButtonElement> }) => (
+  <button ref={ref} type="button" className="panel-open" title={hint} aria-label={`${name}, ${hint}`}>
     <bdi>{name}</bdi>
     <ChevronDown className="small" />
   </button>

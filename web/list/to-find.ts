@@ -54,7 +54,8 @@ export function toFind({ chat, items, agents, settings, isGuest, isThumb }: Here
       ...(isLoose(chat.projectId) ? [] : ([['history', 'change.history'], ['branches', 'change.allBranches'], ['trees', 'change.trees'], ['pulls', 'pull.all']] as const).map(([is, name]): Doing => ({
         name: t(name), also: t('list.finder.also.changes'), ...ofChat, to: () => { keep(`changes view ${chat.id}`, { is } satisfies View); go({ view: 'changes', chatId: chat.id }); },
       }))),
-      ...panelViews.map((view): Doing => ({ name: t(`frame.${view}`), also: t(`list.finder.also.${view}`), ...ofChat, to: { view, chatId: chat.id } })),
+      // The page of a subagent is of one of them, which has its line in the chat and in the list.
+      ...panelViews.filter((view) => view !== 'agent').map((view): Doing => ({ name: t(`frame.${view}`), also: t(`list.finder.also.${view}`), ...ofChat, to: { view, chatId: chat.id } })),
       ...flat(items),
     ] : []),
     ...(Object.keys(inBox) as (keyof typeof inBox)[]).filter(buttonOf).map((what): Doing => ({ name: t(inBox[what]), also: t(`list.finder.also.${what}`), ...ofChat, to: () => buttonOf(what)?.click() })),

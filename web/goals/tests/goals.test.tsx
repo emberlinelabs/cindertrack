@@ -220,7 +220,7 @@ test('who works on it stands with its state and leads to its chat, and those an 
   page.shows([goalLine('red')], [chatLine('c', { state: 'working', since: 1, background: [own, { ...own, id: 'x', kind: 'command', title: 'npm test' }] }), chatLine('fox', { title: 'fox', parentChatId: 'c', state: 'working', since: 1, helper })]);
   const work = within((await screen.findByRole('heading', { name: 'Who did what' })).closest('section')!);
   expect(work.getAllByRole('listitem').map((item) => item.textContent)).toEqual([expect.any(String), expect.stringMatching(/Read the SDKworking2.min$/), expect.stringContaining('foxworking')]);
-  expect(work.getAllByRole('listitem').map((item) => item.querySelector('a')?.getAttribute('href'))).toEqual([undefined, '/chat/c/agent/act%201', '/chat/fox']);
+  expect(work.getAllByRole('listitem').map((item) => item.querySelector('a')?.getAttribute('href'))).toEqual([undefined, '/chat/c/agent?path=act%3Aact%201', '/chat/c/agent?path=fox']);
 });
 
 test('what passed is said with its command, and what is still red in this round stands under what was not checked', async () => {

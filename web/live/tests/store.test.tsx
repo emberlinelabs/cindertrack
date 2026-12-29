@@ -6,6 +6,7 @@ import { act, dropWaiting } from '../act.ts';
 import { closeLive, here, openLive } from '../here.ts';
 import { keepKey } from '../key.ts';
 import { useChat, useChatRows, useIsAbsent, useIsBehind, useLineState, useLists, useOlder, useWaiting } from '../use-store.ts';
+import { Beside, OnScreen } from '../on-screen.ts';
 import { chatLine, FakeSocket, openFake, row, words } from './help.ts';
 
 const at = (seq: number, epoch = 0) => ({ epoch, seq });
@@ -214,6 +215,32 @@ test('a chat that is left keeps its rows; at most ten are kept', () => {
   expect(result.current.isLoaded).toBe(false);
   unmount();
   expect(FakeSocket.last.of('visible').at(-1)!.chatId).toBe(null);
+});
+
+test('a chat in the panel of another one is read there, and the one the person is at stays the other', () => {
+  renderHook(() => useChatRows('c'));
+  renderHook(() => useChatRows('d'), { wrapper: ({ children }) => <Beside value>{children}</Beside> });
+  expect(FakeSocket.last.of('watch').map(({ chatId }) => chatId)).toEqual(['c', 'd']);
+  expect(FakeSocket.last.of('visible').at(-1)!.chatId).toBe('c');
+});
+
+test('what stands in a panel that is out of sight rests: it stays as it was left, and goes on from there', () => {
+  let [isSeen, draws] = [true, 0];
+  const { result, rerender } = renderHook(() => (draws++, useChatRows('c')), { wrapper: ({ children }) => <OnScreen value={isSeen}>{children}</OnScreen> });
+  says(rows([words(1, 'one')], 7, true));
+  isSeen = false;
+  rerender();
+  expect(FakeSocket.last.of('unwatch')).toEqual([{ type: 'unwatch', chatId: 'c' }]);
+  // It may be read elsewhere meanwhile.
+  const elsewhere = renderHook(() => useChatRows('c'));
+  const before = draws;
+  says(rows([words(2, 'two')], 8));
+  expect([textsOf(result.current.rows), textsOf(elsewhere.result.current.rows), draws]).toEqual([['one'], ['one', 'two'], before]);
+  isSeen = true;
+  rerender();
+  expect(textsOf(result.current.rows)).toEqual(['one', 'two']);
+  elsewhere.unmount();
+  expect(FakeSocket.last.of('unwatch'), 'it is watched again').toHaveLength(1);
 });
 
 test('news of a chat that nobody watches changes nothing', () => {

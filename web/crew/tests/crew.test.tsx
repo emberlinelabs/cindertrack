@@ -6,6 +6,7 @@ import type { ChatLine, HelperLine } from '../../../protocol/wire.ts';
 import { Asks } from '../../chat/ask-card.tsx';
 import { writer } from '../../chat/tests/rows.ts';
 import { Transcript } from '../../chat/transcript.tsx';
+import { InPanel } from '../../frame/in-focus.ts';
 import { ChatGoals } from '../../goals/panel.tsx';
 import { closeLive, openLive } from '../../live/here.ts';
 import { chatLine, FakeSocket, openFake, row } from '../../live/tests/help.ts';
@@ -71,7 +72,7 @@ test('what a helper is at stands once, in the tray; where it was begun stands th
   expect(lineOf('fox').textContent).toContain(t('act.did.helper', { what: 'fox' }));
   expect(screen.getAllByText('pay.ts')).toHaveLength(1);
   expect(screen.getAllByRole('button', { name: 'Stop' }), 'one for each, in the tray').toHaveLength(2);
-  expect(lineOf('fox').getAttribute('href')).toBe(`/chat/${fox}`);
+  expect(lineOf('fox').getAttribute('href')).toBe(`/chat/p/agent?path=${fox}`);
 
   pages = [page(fox, { last: { how: 'done', took: 90_000, trouble: null, words: 'All **48** pass.\n\nNothing left.' }, ownFolder: true, left: { commits: 2, open: ['a.ts'], summary: null } }), page(owl)];
   changed(helper(fox, { state: 'ended', how: 'done', endedAt: 9 }));
@@ -131,7 +132,7 @@ test('one that waits for the person to allow it stands where it was asked for, a
   changed(lead('resting'));
   expect(screen.getByRole('button', { name: /^fox/ }).textContent).toContain('not allowed');
   changed(helper(fox, {}, { state: 'working', since: 1 }));
-  expect(lineOf('fox').getAttribute('href')).toBe(`/chat/${fox}`);
+  expect(lineOf('fox').getAttribute('href')).toBe(`/chat/p/agent?path=${fox}`);
 });
 
 test('ten helpers at work draw their own lines again, not the page, and nothing is read again', async () => {
@@ -169,9 +170,21 @@ test('a question of a helper stands in its parent by its name; one for its paren
   expect(within(own).getByRole('button', { name: 'Red' })).toBeTruthy();
 
   changed(asking('person'));
-  expect((await within(atParent).findByRole('link', { name: /fox/ })).getAttribute('href')).toBe(`/chat/${fox}`);
+  expect((await within(atParent).findByRole('link', { name: /fox/ })).getAttribute('href')).toBe(`/chat/p/agent?path=${fox}`);
   await userEvent.click(within(atParent).getByRole('button', { name: 'Red' }));
   expect(doing()).toEqual([{ type: 'answer', chatId: fox, askId: 'q', answer: { kind: 'replies', replies: { c: { options: ['r'] } } } }]);
+});
+
+test('what the subagent in the panel asks stands there, and not once more under the talk beside it', async () => {
+  const asking = (id: string) => helper(id, { asks: 'person' }, { state: 'asking', since: 1 });
+  FakeSocket.last.greets([chatLine('p', { title: 'Parent' }), asking(fox), asking(owl)]);
+  const talk = (inPanel: string | null) => <InPanel value={inPanel}><Asks chatId="p" /></InPanel>;
+  const { rerender } = render(talk(null));
+  for (const chatId of [fox, owl]) acts(() => void FakeSocket.last.says({ type: 'rows', chatId, cursor: { epoch: 0, seq: 1 }, reset: true, items: [asked] }));
+  const asks = () => [fox, owl].map((id) => screen.queryByRole('link', { name: `subagent ${id}` }) !== null);
+  expect(asks()).toEqual([true, false]);
+  rerender(talk(fox));
+  expect(asks(), 'the next one has its turn').toEqual([false, true]);
 });
 
 test('what a helper wants its parent to allow can be read before the person takes it', async () => {
@@ -192,7 +205,7 @@ test('a goal of which a helper asks the person needs them, and says who asks', (
   FakeSocket.last.opens().says({ type: 'lists', whole: true, projects: [], chats: [chatLine('p'), asks], goals: [goal], gone: [] });
   render(<ChatGoals chatId="p" />);
   expect(screen.getByRole('heading', { name: /Awaiting decision/ })).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Answer fox' }).getAttribute('href')).toBe(`/chat/${fox}`);
+  expect(screen.getByRole('link', { name: 'Answer fox' }).getAttribute('href')).toBe(`/chat/p/agent?path=${fox}`);
   changed(helper(fox, { goalId: 'g' }, { state: 'working', since: 1 }));
   expect(screen.queryByRole('heading', { name: /Awaiting decision/ })).toBeNull();
 });

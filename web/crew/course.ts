@@ -1,4 +1,5 @@
 import type { Item, ItemOf } from '../../protocol/items.ts';
+import type { MarkState } from '../parts/mark.tsx';
 
 type ActRow = ItemOf<'act'>;
 type HelperAct = Extract<ActRow['body']['act'], { kind: 'helper' }>;
@@ -21,6 +22,7 @@ export interface Course {
   isBare: boolean;
 }
 
+export const marks: Record<Course['how'], MarkState> = { running: 'working', done: 'done', failed: 'failed', lost: 'failed', stopped: 'unchecked' };
 export const isCalled = (row: Item | undefined): row is Called => row?.kind === 'act' && row.body.act.kind === 'helper';
 
 /** Null: there is none by this id among these rows. `isBehind`: it works on in the background, whatever the act says. */

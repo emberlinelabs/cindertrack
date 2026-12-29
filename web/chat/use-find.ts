@@ -121,13 +121,13 @@ export function useFind(parts: { chatId: string; box: RefObject<HTMLElement | nu
     };
   }, [asked, at, hit?.itemId]);
 
-  const isMine = useInFocus() && chatId !== '';
+  const isMine = useInFocus();
   const press = useEffectEvent((event: KeyboardEvent) => {
-    if (!isMine) return;
+    if (chatId === '' || !isMine()) return;
     if (!does(event, 'keys.does.findHere')) return;
     const active = document.activeElement;
     // The whole of the chat, with its message box: there the caret stands most of the time.
-    const isOurs = active === document.body || Boolean((box.current?.closest('.talk') ?? box.current?.closest('.transcript'))?.contains(active));
+    const isOurs = active === document.body || Boolean((box.current?.closest('.talk, .panel') ?? box.current?.closest('.transcript'))?.contains(active));
     // Pressed once more in our field, the browser's own search opens.
     if (!isOurs || active?.closest('.find-bar') || document.querySelector('dialog:modal')) return;
     event.preventDefault();

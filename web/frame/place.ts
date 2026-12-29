@@ -3,7 +3,7 @@ import { idOfNew, projectOfNew } from '../live/not-yet.ts';
 import { roomForTwo } from './width.ts';
 
 /** What a page of the panel can show, by the name it has in the address. A new one also needs its piece in `pieces.tsx` and its word `frame.<name>`. */
-export const panelViews = ['changes', 'files', 'terminal', 'flow', 'stats', 'browser', 'simulator'] as const;
+export const panelViews = ['changes', 'files', 'terminal', 'flow', 'stats', 'browser', 'simulator', 'agent'] as const;
 export type PanelView = (typeof panelViews)[number];
 
 /** Where one is. The address bar is the only truth about it. `list`: on a phone the list of chats itself; beside it stands a new chat. */
@@ -26,8 +26,11 @@ export type Place =
   | { view: 'outside'; adapter: string; id: string }
   /** A screen an agent made: beside its chat, or alone with `full`. */
   | { view: 'surface'; surfaceId: string; full?: true }
-  /** `path`: a file, the id of a shell, or for `flow` the goal it is of; without it the flow is that of the chat. */
-  | { view: PanelView; chatId: string; path?: string }
+  /**
+   * `path`: a file, the id of a shell, for `flow` the goal it is of (without it the flow is that of the chat), for `agent` which subagent of this
+   * chat (`crew/where.ts`); `itemId`: a row of that one.
+   */
+  | { view: PanelView; chatId: string; path?: string; itemId?: string }
   | { view: 'pair' };
 
 const part = encodeURIComponent;
@@ -65,7 +68,7 @@ function addressOfOne(place: Place): string {
     case 'pair': return '/pair';
     case 'outside': return `/outside/${part(place.adapter)}/${part(place.id)}`;
     case 'surface': return `/surface/${part(place.surfaceId)}${place.full ? '/full' : ''}`;
-    default: return `/chat/${part(place.chatId)}/${place.view}${asked('path', place.path)}`;
+    default: return `/chat/${part(place.chatId)}/${place.view}${asked('path', place.path)}${place.path && place.itemId ? `&at=${part(place.itemId)}` : ''}`;
   }
 }
 
@@ -81,7 +84,7 @@ export function placeAt({ pathname, search }: Pick<Location, 'pathname' | 'searc
     if (page === 'goals') return { view: 'goals', chatId: id };
     if (page === 'agent' && thing) return { view: 'helper', chatId: id, helperId: thing, ...(query.get('at') && { itemId: query.get('at')! }) };
     const view = panelViews.find((one) => one === page);
-    if (view) return { view, chatId: id, ...(query.get('path') && { path: query.get('path')! }) };
+    if (view) return { view, chatId: id, ...(query.get('path') && { path: query.get('path')!, ...(query.get('at') && { itemId: query.get('at')! }) }) };
     return { view: 'chat', chatId: id, ...(query.get('at') && { itemId: query.get('at')! }) };
   }
   if (first === 'goal' && id) return { view: 'goal', goalId: id };

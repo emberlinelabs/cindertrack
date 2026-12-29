@@ -86,12 +86,15 @@ export const useClosedTabs = closed.use;
 
 /** Where in its file one is belongs to the visit, not to the tab. */
 const bare = ({ view, path }: OpenTab) => (view === 'files' ? path?.replace(/:\d+(?::\d+)?$/, '') : path);
-export const isSame = (one: OpenTab, other: OpenTab): boolean => one.view === other.view && bare(one) === bare(other);
+/** Subagents have one tab, which turns from one to the next. */
+export const isSame = (one: OpenTab, other: OpenTab): boolean => one.view === other.view && (one.view === 'agent' || bare(one) === bare(other));
 
 export function openTab(chatId: string, { view, path }: OpenTab): void {
   const tab: OpenTab = { view, ...(path && { path: bare({ view, path }) }) };
   const tabs = tabsOfChat(chatId);
-  if (!tabs.some((one) => isSame(one, tab))) open.keep(chatId, [...tabs, tab]);
+  const its = tabs.find((one) => isSame(one, tab));
+  if (!its) open.keep(chatId, [...tabs, tab]);
+  else if (its.path !== tab.path) open.keep(chatId, tabs.map((one) => (one === its ? tab : one)));
   // It is there again, whichever way it came.
   const gone = closedOfChat(chatId);
   if (gone.some((one) => isSame(one, tab))) closed.keep(chatId, gone.filter((one) => !isSame(one, tab)));

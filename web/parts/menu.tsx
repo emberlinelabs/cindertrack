@@ -108,12 +108,19 @@ export function Items({ items: first, find, look, close }: { items: (MenuItem | 
     chooseFirst();
   }, [isWaiting, looked.isLooking]);
   const toMouse = (event: PointerEvent<HTMLElement>) => { if ((!find || inside) && event.pointerType === 'mouse') event.currentTarget.focus({ preventScroll: true }); };
+  const count = new Map<string, number>();
+  /** Two lines may say the same, as two subagents with one task do. */
+  const keyOf = ({ before, label, fact, whole }: MenuItem) => {
+    const said = `${before} ${label} ${fact} ${whole}`;
+    count.set(said, (count.get(said) ?? 0) + 1);
+    return `${said} ${count.get(said)}`;
+  };
   const list = shown.map((item, index) => {
     if (item === 'line') return <hr key={`line ${index}`} aria-hidden="true" />;
     const { icon: Icon } = item;
     return (
       <button
-        key={`${item.before} ${item.label} ${item.fact} ${item.whole}`} type="button" tabIndex={-1} role={item.on === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.on} aria-expanded={item.folded && isUnfolded} title={item.whole}
+        key={keyOf(item)} type="button" tabIndex={-1} role={item.on === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.on} aria-expanded={item.folded && isUnfolded} title={item.whole}
         data-danger={item.danger || undefined} aria-disabled={Boolean(item.off) || undefined} data-first={!find && index === 0 ? '' : undefined} onClick={() => choose(item)}
         onPointerMove={toMouse}
       >

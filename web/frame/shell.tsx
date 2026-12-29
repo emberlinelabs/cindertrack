@@ -1,6 +1,6 @@
 import { ChevronLeft, Columns2, PanelLeft, PanelRight, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { createContext, use, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, use, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useAgents } from '../chat/asked.ts';
 import { useLayout } from '../layouts/layout.ts';
 import { hasTrack, tabsOf } from '../layouts/places.ts';
@@ -8,6 +8,7 @@ import { here, onShow } from '../live/here.ts';
 import { useChat, useGoal, useIsAbsent, useLists, useSurfaceLine } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { CrewLine } from '../crew/crew-line.tsx';
+import { actIn, inTheMiddle } from '../crew/where.ts';
 import { AwayNotice, MachineNotice } from '../start/away.tsx';
 import { NewChat } from '../start/new-chat.tsx';
 import { NoChat } from '../start/no-chat.tsx';
@@ -20,7 +21,7 @@ import { runQuick, sayQuick, useQuickCommands, useQuickKeys } from '../shells/qu
 import { useDevice } from './device.ts';
 import { Edge } from './edge.tsx';
 import { useFinding, useFindsSecond } from './finding.ts';
-import { InFocus, useInFocus } from './in-focus.ts';
+import { handIsAt, InFocus, InPanel } from './in-focus.ts';
 import { watchKeyboard } from './keyboard.ts';
 import { useKey } from './keys.ts';
 import { ListArea, PlacesBar } from './list-area.tsx';
@@ -61,7 +62,7 @@ const AroundContext = createContext<Around>({ up: null, showList: null, panel: n
 export function Talk({ head, children, foot, toPanel }: { head: ReactNode; children: ReactNode; foot?: ReactNode; /** Opens the panel where no chat has one yet. */ toPanel?: (() => void) | undefined }) {
   const { up, showList, panel: ofChat, findSecond, ofTwo, headAt } = use(AroundContext);
   const panel = ofChat ?? (toPanel ? { isOpen: false, toggle: toPanel } : null);
-  const isInFocus = useInFocus();
+  const isInFocus = use(InFocus) !== false;
   const take = ofTwo && !isInFocus ? () => focusOn(ofTwo.chatId) : undefined;
   const bar = (
     <header className="bar">
@@ -136,11 +137,15 @@ function upOf(place: Place, chatId: string | null): Place | null {
 }
 
 export function Shell() {
-  const place = usePlace();
+  const address = usePlace();
   const both = useBoth();
   const hasRoomForTwo = useRoomForTwo();
   const two = hasRoomForTwo ? both : null;
   const ownWidth = useWidth();
+  // A phone has one area at a time: there a subagent has the place of the talk, and its own way back.
+  const isWhole = ownWidth === 'phone' && address.view === 'agent';
+  const place = useMemo(() => (isWhole ? inTheMiddle(address) : address), [isWhole, address]);
+  useLayoutEffect(() => { if (place !== address) go(place, { replace: true }); }, [place, address]);
   // The second chat stands where the panel would: that is a drawer then.
   const width = two && ownWidth === 'wide' ? 'narrow' : ownWidth;
   const layout = useLayout();
@@ -178,6 +183,10 @@ export function Shell() {
   const newIn = chatId === null ? null : projectOfNew(chatId);
   const isDrawer = width === 'narrow' && tab !== null;
   const isPanelWide = wish.wide === true && tab !== null && width === 'wide';
+  const inPanel = beside?.view === 'agent' && actIn(beside.path) === null ? (beside.path ?? null) : null;
+  const follow = ({ target }: { target: EventTarget }) => handIsAt(target as Element);
+  // Another chat came by a key: it is read first, and what stands beside it is not.
+  useLayoutEffect(() => handIsAt(null), [chatId]);
   useEffect(() => {
     panelStandsAt(beside);
     if (!chatId) return;
@@ -252,7 +261,7 @@ export function Shell() {
       <div
         className="app" ref={app} style={own} data-front={front} data-tab={tab ?? undefined} data-folded={(isFolded && !isSettings) || undefined} data-two={(two && chatId && chats.length > 0) ? '' : undefined}
         data-track={isOnTrack || undefined} data-at-work={(isOnTrack && chats.find(({ id }) => id === chatId)?.state === 'working') || undefined} data-goal={(isOnTrack && place.view === 'goal') || undefined}
-        data-panel={tab === null || width === 'phone' ? undefined : isDrawer ? 'drawer' : isPanelWide ? 'wide' : 'beside'}
+        data-panel={tab === null || width === 'phone' ? undefined : isDrawer ? 'drawer' : isPanelWide ? 'wide' : 'beside'} onPointerDownCapture={follow} onFocusCapture={follow}
       >
         {isSettings ? <Piece is="Settings" page={place.page} /> : (
           <>
@@ -264,7 +273,7 @@ export function Shell() {
               : place.view === 'outside' ? <Piece is="OutsideChat" key={`${place.adapter} ${place.id}`} adapter={place.adapter} id={place.id} />
               : chatId && chats.length > 0 && newIn === null ? (two ?? [chatId]).map((id, index) => (
                 <AroundContext key={id} value={two ? { ...around, showList: index === 0 ? around.showList : null, panel: panel && { ...panel, isOpen: panel.isOpen && id === chatId }, ofTwo: { chatId: id, name: titleOf(id), isSecond: index === 1 } } : around}>
-                  <InFocus value={id === chatId}>{isOnTrack && place.view === 'goal' && width !== 'phone' ? <GoalPage chatId={id} goalId={place.goalId} /> : <ChatPage chatId={id} />}</InFocus>
+                  <InFocus value={id === chatId && (tab !== 'agent' || (isDrawer || isPanelWide ? 'covered' : 'talk'))}><InPanel value={inPanel}>{isOnTrack && place.view === 'goal' && width !== 'phone' ? <GoalPage chatId={id} goalId={place.goalId} /> : <ChatPage chatId={id} />}</InPanel></InFocus>
                 </AroundContext>
               ))
               : place.view === 'list' || place.view === 'new' || newIn !== null ? <NewChat projectId={newIn ?? (place.view === 'new' ? place.projectId : undefined)} /> : <NoChat />}

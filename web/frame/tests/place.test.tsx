@@ -8,6 +8,7 @@ const places: Place[] = [
   { view: 'list' }, { view: 'new' }, { view: 'new', projectId: 'p 1' }, { view: 'chat', chatId: 'c1' }, { view: 'chat', chatId: 'c1', itemId: 'i/9' }, { view: 'helper', chatId: 'c1', helperId: 'a/7' }, { view: 'helper', chatId: 'c1', helperId: 'a7', itemId: 'i/9' }, { view: 'goal', goalId: 'g1' },
   { view: 'goals', chatId: 'c1' }, { view: 'all' }, { view: 'schedules' }, { view: 'settings' }, { view: 'settings', page: 'look' }, { view: 'settings', page: 'skills:/a b', project: 'p 1' }, { view: 'changes', chatId: 'c1', path: 'src/a b.ts:12' },
   { view: 'files', chatId: 'c1' }, { view: 'terminal', chatId: 'c1' }, { view: 'pair' }, { view: 'surface', surfaceId: 's1' }, { view: 'surface', surfaceId: 's1', full: true },
+  { view: 'agent', chatId: 'c1', path: 'c2' }, { view: 'agent', chatId: 'c1', path: 'act:a/7', itemId: 'i/9' },
 ];
 
 beforeEach(() => history.replaceState(null, '', '/'));

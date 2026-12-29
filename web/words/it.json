@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} chat, {when}", "other": "{count} chat, {when}" },
     "browser": "Browser",
     "simulator": "Simulatore",
+    "agent": "Sottoagente",
     "openBeside": "Apri a fianco",
     "findSecond": "Apri una seconda chat accanto a questa",
     "closeOne": "Chiudi questa chat, l'altra resta",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Archiviare “{title}”?", "tells": { "one": "{count} sottoagente di questa chat è ancora al lavoro. Se archivi la chat, si ferma.", "other": "{count} sottoagenti di questa chat sono ancora al lavoro. Se archivi la chat, si fermano." }, "keep": "Non ora", "do": "Ferma tutto e archivia" },
     "folder": { "remove": "Rimuovi la sua cartella…", "ask": "Rimuovere la cartella di “{name}”?", "tells": "Questo andrebbe perso per sempre:", "files": { "one": "{count} file senza commit", "other": "{count} file senza commit" }, "commits": { "one": "{count} commit che non è su nessun altro branch", "other": "{count} commit che non sono su nessun altro branch" }, "repositories": { "one": "{count} repository all'interno", "other": "{count} repository all'interno" }, "running": "Programmi ancora in esecuzione al suo interno: {names}", "notMerged": "Il merge del suo branch non è stato fatto, quindi i suoi commit non sono nella chat per cui ha lavorato.", "locked": "Git ha bloccato questa cartella, quindi ora non si può rimuovere.", "more": "e altri {count}", "changed": "Il contenuto è appena cambiato. Questo è il nuovo elenco.", "keep": "Tienila", "do": "Rimuovila" },
     "details": "Dettagli di {name}",
+    "choose": "Scegli un altro sottoagente",
+    "toMiddle": "Apri al centro",
     "own": {
       "noBox": "Gli scrive solo il suo agente principale",
       "bare": "Il suo agente non ha detto come ha lavorato",

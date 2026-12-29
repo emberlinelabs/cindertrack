@@ -69,6 +69,9 @@ const inApp = (next: Partial<NonNullable<AppUpdate['next']>>, endsWork = false):
 });
 const beside = (title: string, view: string, waits: string, file?: string): Screen => ({ at: ({ chat }) => `/chat/${chat(title)}/${view}${file ? `?path=${encodeURIComponent(file)}` : ''}`, waits });
 
+/** One without a chat has no address that is known before. The panel may lie over the line that leads there, as the picture before has left it. */
+const ownSubagent = (nth: number): Screen => ({ at: ({ chat }) => `/chat/${chat('The busiest pier')}`, waits: '.background', then: (page) => page.locator(`.background li:nth-child(${nth}) a.who`).dispatchEvent('click') });
+
 export const settingsPages = ['work', 'look', 'chat', 'projects', 'keys', 'skills', 'servers', 'instructions', 'helpers', 'plugins', 'hooks', 'commands', 'copies', 'agent-claude', 'agent-codex', 'machines', 'devices', 'people', 'outside', 'space', 'api', 'webhooks', 'server'];
 export const scenes = ['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'workbench', 'none'];
 
@@ -89,6 +92,10 @@ export const screens: Record<string, Screen> = {
   goals: { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}/goals` },
   all: { at: () => '/goals' },
   helper: { at: ({ chat }) => `/chat/${chat('odd-days')}` },
+  subagent: { at: ({ chat }) => `/chat/${chat('A quicker board')}/agent?path=${chat('odd-days')}`, waits: '.composer' },
+  'subagent-menu': { at: ({ chat }) => `/chat/${chat('A quicker board')}/agent?path=${chat('odd-days')}`, waits: '.panel .composer', then: press('.panel .panel-open'), only: 'desk' },
+  'subagent-own': ownSubagent(1),
+  'subagent-asks': ownSubagent(2),
   changes: beside('Seeds that get too old', 'changes', '.panel-body *'),
   difference: beside('Seeds that get too old', 'changes', '.panel-body *', 'src/expiry.js'),
   files: beside('Why the board is empty at night', 'files', '.panel-body *'),
@@ -128,6 +135,7 @@ export async function openFull(folder: string): Promise<Known> {
     };
     await named('The boats of today', harbour, 'claude', 'opus', asked.allow);
     await named('A colour for the board', harbour, 'codex', 'gpt', asked.choose);
+    await named('The busiest pier', harbour, 'claude', 'opus', asked.own);
     // Of the agent that leads on no other screen: that its plan is used up stands in each of its chats.
     const full = await beginChat(harbour, 'pi', asked.full);
     await act({ type: 'send', chatId: full, message: { id: newId(), text: 'And those of the year before', files: [] } });

@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import type { Answer, Ask } from '../../protocol/events.ts';
 import type { ItemOf } from '../../protocol/items.ts';
 import { here } from '../live/here.ts';
 import type { ChatView } from '../live/store.ts';
+import { useWatch } from '../live/use-store.ts';
 import { facts, t, withMore, type WordKey } from '../words/words.ts';
 
 export type AskRow = ItemOf<'ask'>;
@@ -28,7 +29,7 @@ function asksOf(chatId: string): AskRow[] {
 
 export function useAsks(chatId: string, isShown = true): AskRow[] {
   const { store } = here();
-  useEffect(() => store.watch(chatId, isShown), [store, chatId, isShown]);
+  useWatch(chatId, isShown);
   return useSyncExternalStore(store.subscribe, () => asksOf(chatId));
 }
 /** The longest waiting first. */

@@ -4,6 +4,7 @@ import { act as inReact, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Ask } from '../../../protocol/events.ts';
 import { closeLive, here, openLive } from '../../live/here.ts';
+import { Beside, OnScreen } from '../../live/on-screen.ts';
 import { chatLine, FakeSocket, openFake, row, words } from '../../live/tests/help.ts';
 import { WhatIsAsked } from '../permission.tsx';
 import { useAsks } from '../asks.ts';
@@ -28,6 +29,15 @@ test('the questions of a chat are the same list as long as none of them changed'
   expect(before).toHaveLength(1);
   tell('c', 3);
   expect(result.current).toBe(before);
+});
+
+test('the questions of a chat in the panel do not make it the one the person is at, and out of sight nobody waits for them', () => {
+  let isSeen = true;
+  const { rerender } = renderHook(() => useAsks('d'), { wrapper: ({ children }) => <OnScreen value={isSeen}><Beside value>{children}</Beside></OnScreen> });
+  expect([FakeSocket.last.of('watch').map(({ chatId }) => chatId), FakeSocket.last.of('visible').some(({ chatId }) => chatId === 'd')]).toEqual([['d'], false]);
+  isSeen = false;
+  rerender();
+  expect(FakeSocket.last.of('unwatch')).toEqual([{ type: 'unwatch', chatId: 'd' }]);
 });
 
 test('a chat that was left takes its rows with it', async () => {

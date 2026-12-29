@@ -886,6 +886,7 @@
     "chatsAndWhen": { "one": "{count} chat, {when}", "other": "{count} chats, {when}" },
     "browser": "Navegador",
     "simulator": "Simulador",
+    "agent": "Subagente",
     "openBeside": "Abrir ao lado",
     "findSecond": "Abrir um segundo chat ao lado deste",
     "closeOne": "Fechar este chat, o outro fica",
@@ -1166,6 +1167,8 @@
     "away": { "ask": "Arquivar “{title}”?", "tells": { "one": "{count} subagente deste chat ainda está trabalhando. Ele para quando o chat é arquivado.", "other": "{count} subagentes deste chat ainda estão trabalhando. Eles param quando o chat é arquivado." }, "keep": "Agora não", "do": "Parar e arquivar" },
     "folder": { "remove": "Remover a pasta dele…", "ask": "Remover a pasta de “{name}”?", "tells": "Isto se perderia de vez:", "files": { "one": "{count} arquivo sem commit", "other": "{count} arquivos sem commit" }, "commits": { "one": "{count} commit que não está em nenhuma outra branch", "other": "{count} commits que não estão em nenhuma outra branch" }, "repositories": { "one": "{count} repositório dentro", "other": "{count} repositórios dentro" }, "running": "Ainda há programas em execução ali: {names}", "notMerged": "O merge da branch dele não foi feito, então os commits dele não estão no chat para o qual ele trabalhou.", "locked": "O Git bloqueou esta pasta, então ela não pode ser removida agora.", "more": "e mais {count}", "changed": "Algo acabou de mudar ali. Esta é a nova lista.", "keep": "Manter", "do": "Remover" },
     "details": "Detalhes de {name}",
+    "choose": "Escolher outro subagente",
+    "toMiddle": "Abrir no centro",
     "own": {
       "noBox": "Só o agente principal escreve para ele",
       "bare": "O agente dele não contou como ele trabalhou",

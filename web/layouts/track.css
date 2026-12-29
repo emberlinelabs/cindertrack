@@ -122,11 +122,14 @@
   /* the turns of a talk stand on the line: a ring is what was asked, a thick stretch the time an agent worked */
   @media (width >= 760px) {
     .app[data-track] .transcript {
+      .head-words { justify-items: stretch; .step { justify-self: end; } h2 { max-width: none; border-radius: var(--corner-box); } }
+      .went-with { justify-items: stretch; > .with-words { justify-content: start; max-width: 100%; } > .step { justify-self: end; } }
+    }
+    /* a subagent in the panel has no line beside it */
+    .app[data-track] > .talk .transcript {
       /* the light passes behind the rings, and the page keeps their layers to itself */
       z-index: 3;
       [data-row], .ghost { position: relative; margin-inline: var(--side); }
-      .head-words { justify-items: stretch; .step { justify-self: end; } h2 { max-width: none; border-radius: var(--corner-box); } }
-      .went-with { justify-items: stretch; > .with-words { justify-content: start; max-width: 100%; } > .step { justify-self: end; } }
       [data-kind="head"]::before, [data-kind="fold"]::before { content: ""; position: absolute; z-index: 2; box-sizing: border-box; box-shadow: 0 0 0 4px var(--ground); }
       [data-kind="head"]::before { inset-block-start: 41px; inset-inline-start: calc(var(--rail) - var(--side) - 6px); width: 12px; height: 12px; border: 2px solid light-dark(var(--faint), var(--soft)); border-radius: 50%; background: var(--ground); }
       [data-kind="fold"]::before { inset-block: 6px; inset-inline-start: calc(var(--rail) - var(--side) - 3px); width: 6px; border-radius: 3px; background: var(--lit); box-shadow: none; }
