@@ -52,11 +52,12 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, go);
 setTimeout(goIfDone, aloneAtFirst);
 
 function meet(socket: Socket): void {
-  connections++;
   const pipe = new Pipe(socket);
-  pipe.gone = left;
   pipe.hear = (first: { token?: unknown; window?: string; after?: ShellPlace | null; led?: boolean }) => {
     if (!door || !isToken(first.token)) return void socket.destroy();
+    // Only now: another process that begins just now knocks to see whether one is here, and its hanging up must not end this one.
+    connections++;
+    pipe.gone = left;
     if (first.window === undefined) return welcome(pipe);
     const shell = shells.get(first.window);
     if (!shell) {

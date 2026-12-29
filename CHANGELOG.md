@@ -25,6 +25,7 @@ What a person can do with each release. The newest stands first.
 - Messages that wait in a chat that goes on by itself after its limit are no longer said to be held back until you send another one: they go at that time. To send them yourself, press **Never mind** first. In `ct` too.
 - The effort of Antigravity's models goes from the weakest to the strongest: the right end of the slider is the most a model has. Until now it was Low for Gemini Helium. A preset saved that way keeps Low until you choose anew.
 - A chat you write in moves up in the list and stands under **Running** at once, also when its agent has to start first. Until now it stayed where it was until the agent had started.
+- Two terminals opened in the same moment right after an update both open. Now and then it was said that the process that keeps them does not start.
 
 ## 0.2.0 (2026-12-29)
 
