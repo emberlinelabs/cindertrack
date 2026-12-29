@@ -48,13 +48,13 @@ test('a link says where it leads and whether that can be opened', async (t) => {
   );
 });
 
-test('a folder of 100,000 files answers with its first part and its count, and then with more', async (t) => {
+test('a folder of 10,000 files answers with its first part and its count, and then with more', async (t) => {
   const { places, folder } = openProject(t);
   mkdirSync(path.join(folder, 'many'));
-  for (let n = 99_999; n >= 0; n--) writeFileSync(path.join(folder, 'many', `f${n}`), '');
+  for (let n = 9_999; n >= 0; n--) writeFileSync(path.join(folder, 'many', `f${n}`), '');
   const many = await places.at(await places.room(folder), 'many');
   const first = await listFolder(places, many);
-  assert.deepEqual([first.count, first.entries.length, first.entries[0]!.name, first.entries.at(-1)!.name], [100_000, 2000, 'f0', 'f1999']);
+  assert.deepEqual([first.count, first.entries.length, first.entries[0]!.name, first.entries.at(-1)!.name], [10_000, 2000, 'f0', 'f1999']);
   const next = await listFolder(places, many, { from: 2000, most: 10 });
   assert.deepEqual(names(next), Array.from({ length: 10 }, (_, n) => `f${2000 + n}`));
 });

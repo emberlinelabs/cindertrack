@@ -29,10 +29,7 @@ test('Antigravity in the chat and in its terminal: every turn stands in the chat
     w.core.shared.use(shells);
   };
   hold();
-  t.after(async () => {
-    for (const { id } of await shells.list()) await shells.close(id, true);
-    shells.leave();
-  });
+  t.after(() => shells.leave());
   const shows = async (words: string, from = shells) => {
     for (const end = Date.now() + 20_000; !(await from.textForAgent(line!.id)).replace(/\s/g, '').includes(words.replace(/\s/g, '')); ) if (Date.now() > end) assert.fail(`never shown: ${words}. ${await from.textForAgent(line!.id)}`);
   };

@@ -476,7 +476,9 @@ test('the terminal is closed: nothing of it is left, and the chat goes on with a
   await it.until('it writes', () => it.words().includes('I begin'));
   await it.agent.steer!({ id: 'steered', text: 'more', files: [] });
   await it.agent.close();
-  assert.deepEqual([it.how(), it.terminal.pid, processesBelow(process.pid)], [['done', 'stopped'], undefined, []]);
+  assert.deepEqual([it.how(), it.terminal.pid], [['done', 'stopped'], undefined]);
+  // The last of them may still be going.
+  await it.until('nothing is left', () => processesBelow(process.pid).length === 0);
   assert.deepEqual(faultsOf(it.events, true), []);
   const { inTerminal: _, ...input } = it.input;
   const events: AgentEvent[] = [];

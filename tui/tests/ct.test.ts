@@ -1,14 +1,31 @@
 // `ct` against the made-up core of `world.ts`: what is sent, what is kept, and that the terminal is given back.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { keys, openScreen, program } from './screen.ts';
+import { isOld, isOlder, keys, openScreen, program, why } from './screen.ts';
 import { openWorld, rowsOf } from './world.ts';
 
-const skip = program ? false : 'ct is not built: cargo build in tui/';
+const skip = why;
+
+test('ct is as new as its source', { skip: !program && why }, () => assert.ok(!isOld, `Build it again: cargo build ${program!.includes('release') ? '--release ' : ''}in tui/`));
+
+test('a program is old when a source was changed after it or is gone', (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'ct old-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const [built, source] = [path.join(folder, 'ct'), path.join(folder, 'main.rs')];
+  for (const file of [built, source]) writeFileSync(file, '');
+  writeFileSync(`${built}.d`, `${built}: ${source}\n`.replaceAll('ct old-', 'ct\\ old-'));
+  utimesSync(built, 2, 2);
+  utimesSync(source, 1, 1);
+  assert.equal(isOlder(built), false);
+  utimesSync(source, 3, 3);
+  assert.equal(isOlder(built), true);
+  rmSync(source);
+  assert.equal(isOlder(built), true);
+});
 
 async function open(t: TestContext, how: Parameters<typeof openScreen>[1] = {}, world: Parameters<typeof openWorld>[1] = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'ct-'));

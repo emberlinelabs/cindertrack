@@ -13,7 +13,7 @@ import { newFolder, newRepository, put, read, sh } from '../../git/tests/reposit
 import { settingsOn } from '../../settings.ts';
 import { openStore } from '../../store/open.ts';
 import { works } from './ready.ts';
-import { someOf } from '../../chats/tests/deep.ts';
+import { someOf } from '../../../adapters/testkit/deep.ts';
 
 const tests = '[ "$(ls two.txt more.txt 2>/dev/null | wc -l | tr -d " ")" != 1 ]';
 

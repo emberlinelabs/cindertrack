@@ -94,7 +94,8 @@ const atOnce = process.env.CI ? 2 * os.availableParallelism() : Math.max(2, Math
 /** The slowest test takes 40 seconds. Without a limit one that waits for what never comes holds up all others, and the runs of others too. */
 const limit = 180_000;
 async function inNode(files) {
-  const words = ['--test', `--test-concurrency=${atOnce}`, ...(process.env.CINDERTRACK_DEEP_TESTS ? [] : [`--test-timeout=${limit}`]), ...files];
+  // A file whose tests are over ends, also with a line or a timer left open: the limit counts only for tests.
+  const words = ['--test', '--test-force-exit', `--test-concurrency=${atOnce}`, ...(process.env.CINDERTRACK_DEEP_TESTS ? [] : [`--test-timeout=${limit}`]), ...files];
   if (files.length === 0) return true;
   if (!files.some((file) => webBuildTests.has(file)) || process.env.CINDERTRACK_TEST_WEB) return run(words);
   const folder = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'cindertrack-web-')));

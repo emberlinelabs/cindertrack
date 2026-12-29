@@ -20,10 +20,7 @@ async function open(t: TestContext, script: Script = {}, more: Parameters<typeof
     world.core.shared.use(shells);
   };
   hold();
-  t.after(async () => {
-    for (const { id } of await shells.list()) await shells.close(id, true);
-    shells.leave();
-  });
+  t.after(() => shells.leave());
   const it = {
     world, hold,
     get shells() { return shells; },

@@ -1,6 +1,6 @@
 // `ct` in a terminal of its own, read as a person reads it: what it writes goes through xterm.js, and a test asks what stands on the screen.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import xterm from '@xterm/xterm';
 import { spawn } from 'node-pty';
@@ -8,6 +8,17 @@ import { spawn } from 'node-pty';
 const root = path.join(import.meta.dirname, '..');
 /** Nobody has to have Rust: without the program these tests are passed over. */
 export const program = [process.env.CT ?? '', path.join(root, 'target/debug/ct'), path.join(root, 'target/release/ct')].find((file) => file && existsSync(file));
+
+/** Whether one of `sources`, as Cargo lists them beside what it has built, was changed since or is gone. */
+export function isOlder(built: string, list = `${built}.d`): boolean {
+  if (!existsSync(list)) return false;
+  const sources = readFileSync(list, 'utf8').split('\n')[0]!.replace(/^.*?: /, '').split(/(?<!\\) /).map((file) => file.replaceAll('\\ ', ' '));
+  const { mtimeMs } = statSync(built);
+  return sources.some((file) => (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) > mtimeMs);
+}
+export const isOld = program !== undefined && isOlder(program);
+/** Why the tests of the program are passed over. That it is old is told once, by a test of its own, and not by whatever is new in it. */
+export const why = !program ? 'ct is not built: cargo build in tui/' : isOld && 'ct is older than its source';
 
 export const keys = { enter: '\r', esc: '\x1b', tab: '\t', up: '\x1b[A', down: '\x1b[B', find: '\x0b', new: '\x0e', leave: '\x03', newLine: '\n', stopHere: '\x1a' };
 

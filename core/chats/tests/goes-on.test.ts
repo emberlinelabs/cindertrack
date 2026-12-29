@@ -22,6 +22,7 @@ import type { AgentEvent } from '../../../protocol/events.ts';
 import { openStore } from '../../store/open.ts';
 import { goesOnIn } from '../goes-on.ts';
 import { folding } from '../outside.ts';
+import { isDeep } from '../../../adapters/testkit/deep.ts';
 import { dice } from './dice.ts';
 import { openWorld, options, until, type World } from './world.ts';
 
@@ -424,13 +425,15 @@ const everyWay = ['done', 'lost', 'gone', 'stopped', 'picture', 'steered, then l
   'stopped, then /retry at once, and one more that is lost'];
 
 test('whatever a service writes after a cut stands in the chat once and is never read past, however the person leaves and comes back', async (t) => {
-  const roll = dice(t);
+  const roll = isDeep ? dice(t) : () => 1;
   const pairs = everyWay.flatMap((a) => everyWay.map((b) => [a, b]));
-  // EVERY=1: all of three too, 19,652 of them, six minutes and more.
+  // Deep: some of three too. EVERY=1: all of them, 19,652, six minutes and more.
   const threes = pairs.flatMap((pair) => everyWay.map((c) => [...pair, c])).filter(() => process.env.EVERY || roll(60) === 0);
   const over = (these: string[], those: string[]) => those.reduce((rest, one) => (rest.includes(one) ? rest.toSpliced(rest.indexOf(one), 1) : rest), these);
   const wrong: string[] = [];
-  for (const steps of [...pairs, ...threes]) for (const pace of [700, 20_000]) for (const look of [true, false]) {
+  const ways = ([700, 20_000] as const).flatMap((pace) => [true, false].map((look) => [pace, look] as const));
+  // Every other run takes one way for each pair, in turn: so each of them comes first and second in all four.
+  for (const [n, steps] of [...pairs, ...threes].entries()) for (const [pace, look] of isDeep || process.env.EVERY ? ways : [ways[n % 4]!]) {
     const { shown, wanted, isRead } = await history(steps, pace, look);
     if (isRead && isDeepStrictEqual(shown, wanted)) continue;
     wrong.push(`${steps.join(' | ')} (${pace} ms${look ? ', looked at' : ''}): lost ${JSON.stringify(over(wanted, shown))}, too many ${JSON.stringify(over(shown, wanted))}${isRead ? '' : ', not read to its end'}`);

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { commit, newFolder, newProject, pushFromElsewhere, put, read, replaceGit, sh, temporary } from '../../git/tests/repositories.ts';
 import { type LandingGoal, type LandingOrder, land, type Note, resumeLanding } from '../land.ts';
 import { at, inPlace, mergePush, newProjectWithGoal, newTools, status } from './landing.ts';
-import { someOf } from '../../chats/tests/deep.ts';
+import { someOf } from '../../../adapters/testkit/deep.ts';
 
 // Counts the commands that write, and ends the core at one of them: without running it, after it, or while it goes on alone.
 const shim = (folder: string, cut: string) => `

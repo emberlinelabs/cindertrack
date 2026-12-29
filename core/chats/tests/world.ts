@@ -15,6 +15,7 @@ import type { Action } from '../../../protocol/wire.ts';
 import type { StateFile } from '../../../runner/life.ts';
 import type { StartFile } from '../../../runner/socket.ts';
 import { createCore, type Core, type CoreOptions } from '../../core.ts';
+import { goesOn } from '../../living.ts';
 import { openStore } from '../../store/open.ts';
 
 process.env.CINDERTRACK_TEST_ADAPTERS = '1';
@@ -71,6 +72,8 @@ export async function openWorld(t: TestContext, script: Script, more: Partial<Co
   t.after(async () => {
     await core.close();
     endRunners(home);
+    // Also after a test that fell half way: a terminal left open would run on for good.
+    for (const { pid } of goesOn(home).keepers) for (const one of [...processesBelow(pid), pid]) signal(one, 'SIGKILL');
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 });
   });
 

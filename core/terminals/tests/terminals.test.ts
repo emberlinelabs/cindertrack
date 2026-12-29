@@ -45,10 +45,7 @@ async function open(t: TestContext, address = 'http://127.0.0.1:1/mcp') {
     world.core.terminals.use(shells);
   };
   hold();
-  t.after(async () => {
-    for (const { id } of await shells.list()) await shells.close(id, true);
-    shells.leave();
-  });
+  t.after(() => shells.leave());
   return {
     world, hold,
     get shells() { return shells; },

@@ -7,10 +7,10 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { spawn } from 'node-pty';
 import { systems } from '../pack.mjs';
-import { program } from './screen.ts';
+import { program, why } from './screen.ts';
 
 const root = path.join(import.meta.dirname, '../..');
-const skip = !program ? 'ct is not built: cargo build in tui/' : process.platform === 'win32' && 'npm makes no links there';
+const skip = why || process.platform === 'win32' && 'npm makes no links there';
 
 /** The folders of `npm install -g cindertrack`. */
 function installed(t: TestContext, withProgram = true) {

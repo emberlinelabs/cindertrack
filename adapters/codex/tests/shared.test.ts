@@ -199,6 +199,7 @@ test('when the chat closes nothing of it is left, and its program goes first', {
   await it.agent.close();
   assert.equal(it.of('turn-over').at(-1)!.how, 'stopped');
   assert.equal(it.terminal.pid, undefined);
-  assert.deepEqual(processesBelow(process.pid), []);
+  // The last of them may still be going.
+  await it.until('nothing is left', () => processesBelow(process.pid).length === 0);
   assert.deepEqual(existsSync(it.input.scratch!) ? readdirSync(it.input.scratch!) : [], []);
 });

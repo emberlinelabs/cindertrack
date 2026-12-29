@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 
 import type { Permission } from '../../../protocol/commands.ts';
 import type { Answer } from '../../../protocol/events.ts';
+import { isDeep } from '../../testkit/deep.ts';
 import { faultsOf, adapterSuite, type Situations } from '../../testkit/suite.ts';
 import { bringsOf } from '../../brings.ts';
 import type { OutsideChat } from '../../contract.ts';
@@ -117,9 +118,11 @@ async function startsAfterYes({ adapter, start, environment }: Awaited<ReturnTyp
   const ran = () => readdirSync(environment.HOME!).flatMap((name) => (name.startsWith('ran-') ? [name.slice(4)] : [])).sort();
   const talk = async (agreed: string[]) => {
     const chat = await Chat.open(adapter, start('ask', { folder, agreed }));
+    const before = server.asked.length;
     await chat.turn('talk');
     await chat.end();
-    assert.match(JSON.stringify(server.asked.at(-1)), /TEXT-OF-THE-PROJECT/);
+    // Not the last one: an agent may ask for a name of the chat beside it.
+    assert.ok(server.asked.slice(before).some((body) => JSON.stringify(body).includes('TEXT-OF-THE-PROJECT')));
     return chat.of('said').some(({ text }) => / left out /.test(text));
   };
   assert.equal(await talk([]), true);
@@ -282,7 +285,7 @@ if (isHere('opencode')) {
         if (by === 'settings of the person') own.environment.OPENCODE_CONFIG_CONTENT = JSON.stringify({ ...config, ...opening()[how] });
         else writeFileSync(path.join(folder, 'opencode.json'), settings);
         const agreed = by === 'a project that was agreed to' ? bringsOf(opencodePlaces, folder, { home: own.environment.HOME!, environment: own.environment }).map(({ id }) => id) : [];
-        for (const permission of ['ask', 'edits', 'read', 'plan', 'free'] as const) {
+        for (const permission of isDeep ? (['ask', 'edits', 'read', 'plan', 'free'] as const) : (['ask', 'free'] as const)) {
           const chat = await Chat.open(own.adapter, own.start(permission, { closed, folder, agreed, environment: own.environment }));
           for (const text of ['door', 'search', ...(permission === 'plan' ? [] : [`door by the helper of ${permission}`])]) {
             const before = chat.events.length;

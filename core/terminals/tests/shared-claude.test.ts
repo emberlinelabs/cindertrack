@@ -25,8 +25,7 @@ test('Claude in the chat and in its terminal: every turn stands in the chat once
     w.core.shared.use(shells);
   };
   hold();
-  t.after(async () => {
-    for (const { id } of await shells.list()) await shells.close(id, true);
+  t.after(() => {
     shells.leave();
     standIn.strayed.splice(0, standIn.strayed.length, ...standIn.strayed.filter((one) => one !== 'downloads.claude.ai:443'));
   });
@@ -58,11 +57,15 @@ test('Claude in the chat and in its terminal: every turn stands in the chat once
   await w.restart(async () => {
     // While no core is there somebody goes on in the terminal.
     const between = createShells({ home: w.home, folderOf: () => null, agentsMayRead: () => true });
-    await between.press(line!.id, 'say: Four');
-    await shows('say: Four', between);
-    await between.press(line!.id, '\r');
-    await until('Claude has answered', () => standIn.asked.some(({ prompt }) => prompt === 'say: Four'));
-    between.leave();
+    try {
+      await between.press(line!.id, 'say: Four');
+      await shows('say: Four', between);
+      await between.press(line!.id, '\r');
+      await until('Claude has answered', () => standIn.asked.some(({ prompt }) => prompt === 'say: Four'));
+    } finally {
+      // Its line would keep this process alive for ever.
+      between.leave();
+    }
   });
   hold();
   await w.turns(chatId, 4);

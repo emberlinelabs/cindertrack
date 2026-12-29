@@ -44,7 +44,7 @@ Two more, each at its time: [docs/PRODUCT.md](docs/PRODUCT.md) says what the app
 | The change is done, before it goes to `main` or into a pull request | `npm run test:changed`, on a branch `npm run test:changed -- main`: the tests of every kind that your change reaches over imports. For a file of `core/`, `adapters/` or `protocol/` that is most of them, 5 minutes and more, with browsers |
 | You also changed `core/main.ts`, `runner/main.ts`, `shells/`, or how something begins, ends or is taken up again | `npm run test:integration` too, 4 to 5 minutes: `test:changed` does not follow a program that is started by its path |
 | You also changed what the whole app does in the browser: signing in, the first load, a line that breaks, files, changes, terminals, the browser panel, the build | `npm run test:e2e` too: those tests open the built app, which `test:changed` does not follow |
-| You changed how chats, helpers or landings are kept | `npm run test:deep` too |
+| You changed how chats, helpers or landings are kept, or what keeps OpenCode from our own data | `npm run test:deep` too |
 | The owner asks, or a release | `npm run test:all` and `npm run test:deep` |
 
 - Only words or documents changed: `npm run test:changed` alone.

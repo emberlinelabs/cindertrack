@@ -433,7 +433,7 @@ test('presets: made, changed and deleted by the person; one whose agent, model, 
   const wish = { name: ' Reader ', note: 'Looks closely', adapter: 'a', model: 'm2', effort: 'max', permission: 'read' };
   const { body } = await send('/api/agents/presets', wish);
   const [{ id, ...made }] = AgentsSchema.parse(body).presets as [Agents['presets'][number]];
-  assert.deepEqual(made, { ...wish, name: 'Reader' });
+  assert.deepEqual(made, { ...wish, name: 'Reader', slug: 'reader' });
   assert.equal((await send('/api/agents/presets', { ...wish, name: 'reader' })).status, 409, 'a helper is called by it');
   for (const wrong of [{ ...wish, name: ' ' }, { ...wish, name: 'x', permission: 'all' }, { name: 'x' }]) assert.equal((await send('/api/agents/presets', wrong)).status, 400);
   assert.equal((await send(`/api/agents/presets/${id}`, { ...wish, note: '' })).body.presets[0].note, '');

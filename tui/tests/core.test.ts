@@ -8,10 +8,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { endRunners } from '../../core/chats/tests/world.ts';
 import type { Script } from '../../adapters/testkit/scripted.ts';
-import { keys, openScreen, program } from './screen.ts';
+import { keys, openScreen, program, why } from './screen.ts';
 
 const root = path.join(import.meta.dirname, '../..');
-const skip = program ? false : 'ct is not built: cargo build in tui/';
+const skip = why;
 
 const turn = (...steps: object[]) => [{ type: 'turn-began', turnId: 'turn-{n}' }, { step: 'person' }, ...steps, { type: 'turn-over', turnId: 'turn-{n}', how: 'done' }];
 const command = { kind: 'run', command: 'rm -r build' };

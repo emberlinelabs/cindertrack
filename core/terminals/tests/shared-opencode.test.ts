@@ -32,10 +32,7 @@ async function open(t: TestContext) {
     w.core.shared.use(shells);
   };
   hold();
-  t.after(async () => {
-    for (const { id } of await shells.list()) await shells.close(id, true);
-    shells.leave();
-  });
+  t.after(() => shells.leave());
   const shows = async (words: string, from = shells) => {
     for (const end = Date.now() + 20_000; !(await from.textForAgent(line!.id)).replace(/\s/g, '').includes(words.replace(/\s/g, '')); ) if (Date.now() > end) assert.fail(`never shown: ${words}. ${await from.textForAgent(line!.id)}`);
   };
@@ -73,11 +70,15 @@ test('OpenCode in the chat and in its terminal: every turn stands in the chat on
   await w.restart(async () => {
     // While no core is there the turn ends, and somebody goes on in the terminal.
     const between = createShells({ home: w.home, folderOf: () => null, agentsMayRead: () => true });
-    fs.writeFileSync(path.join(w.work, 'go'), '');
-    await it.shows('Waited', between);
-    await it.type('four', between);
-    await it.shows('Fourth', between);
-    between.leave();
+    try {
+      fs.writeFileSync(path.join(w.work, 'go'), '');
+      await it.shows('Waited', between);
+      await it.type('four', between);
+      await it.shows('Fourth', between);
+    } finally {
+      // Its line would keep this process alive for ever.
+      between.leave();
+    }
   });
   it.hold();
   await w.turns(chatId, 5);

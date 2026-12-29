@@ -8,7 +8,7 @@ import { test, type TestContext } from 'node:test';
 
 import { newId } from '../../protocol/ids.ts';
 import { RestartSchema, RunningSchema } from '../../protocol/more-settings.ts';
-import { signal } from '../../adapters/processes.ts';
+import { processesBelow, signal } from '../../adapters/processes.ts';
 import { endRunners } from '../chats/tests/world.ts';
 import type { Standing } from '../command/standing.ts';
 import { endAllIn } from '../living.ts';
@@ -31,7 +31,8 @@ async function open(t: TestContext) {
   const env = { ...process.env, HOME: folder, CLAUDE_CONFIG_DIR: '', CODEX_HOME: '', CINDERTRACK_PORT: '0', CINDERTRACK_HOME: home, CINDERTRACK_TEST_ADAPTERS: '1', CINDERTRACK_TEST_SCRIPT: script };
   const core = spawn(process.execPath, [path.join(import.meta.dirname, '../main.ts')], { env, stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(async () => {
-    core.kill('SIGKILL');
+    // Where there is a build, the one after the restart is a child of a watcher.
+    for (const pid of [core.pid!, ...processesBelow(core.pid!)]) signal(pid, 'SIGKILL');
     await endAllIn(home);
     endRunners(home);
     rmSync(folder, { recursive: true, force: true, maxRetries: 5 });

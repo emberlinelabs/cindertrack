@@ -13,7 +13,7 @@ import { settingsOn } from '../../settings.ts';
 import { openStore } from '../../store/open.ts';
 import { answer, began, mergePush, over, person, ready, works } from './ready.ts';
 import { agreeAll } from './agree.ts';
-import { someOf } from '../../chats/tests/deep.ts';
+import { someOf } from '../../../adapters/testkit/deep.ts';
 
 const status = (folder: string) => sh(folder, 'status', '--porcelain', '-uall');
 

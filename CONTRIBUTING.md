@@ -36,7 +36,7 @@ npm run test:changed                  # what your uncommitted changes can reach,
 npm run test:changed -- main          # what your branch has changed since main
 npm run test:integration              # those that start a core, a runner or an agent: goals, landings, schedules, restarts
 npm run test:e2e                      # those that drive a real browser
-npm run test:deep                     # kills the core at each step: before a release, and when you change how chats, helpers or landings are kept
+npm run test:deep                     # kills the core at each step: before a release, and when you change how chats, helpers or landings are kept, or what keeps OpenCode from our own data
 npm run test:all                      # everything, most of an hour
 ```
 

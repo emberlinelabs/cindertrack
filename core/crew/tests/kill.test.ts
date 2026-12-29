@@ -15,7 +15,7 @@ import { newFolder, newRepository, put, replaceGit, sh } from '../../git/tests/r
 import { settingsOn } from '../../settings.ts';
 import { openStore } from '../../store/open.ts';
 import { began, over, person, says, waited } from './world.ts';
-import { someOf } from '../../chats/tests/deep.ts';
+import { isDeep, someOf } from '../../../adapters/testkit/deep.ts';
 
 const processesNaming = (words: string) =>
   spawnSync('ps', ['-axww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout.split('\n').filter((line) => line.includes(words));
@@ -125,7 +125,7 @@ test('the core is killed at each step of a helper\'s life: each end is told once
   await Promise.all(lanes);
 });
 
-test('twenty kills at random with eight helpers of two parents, one of which waits', async (t) => {
+test('twenty kills at random with eight helpers of two parents, one of which waits', { skip: !isDeep && 'npm run test:deep' }, async (t) => {
   const roll = dice(t);
   const s = stage();
   const { remote } = s;
