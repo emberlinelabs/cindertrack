@@ -74,6 +74,8 @@ async function open(t: TestContext, change: Partial<StartInput> = {}) {
       for (const end = Date.now() + 8_000; of('ask-over').length === count && Date.now() < end; await pause(50)) terminal.type('\r');
       assert.equal(of('ask-over').length, count + 1);
     },
+    /** One that was ended may still be on its way out when its chat is closed. */
+    leavesNothing: () => until('nothing is left', () => processesBelow(process.pid).length === 0),
     turns: (count: number) => until(`${count} turns`, () => of('turn-over').length >= count),
     ends: () => of('turn-over').map(({ how }) => how),
   };
@@ -255,7 +257,7 @@ test('whoever ends the program ends the turn, and nothing is left when the chat 
   await it.turns(1);
   assert.deepEqual(it.ends(), ['stopped']);
   await it.agent.close();
-  assert.deepEqual(processesBelow(process.pid).length, 0);
+  await it.leavesNothing();
 });
 
 test('a chat that closes while the person has their editor open over there leaves nothing', async (t) => {
@@ -263,7 +265,7 @@ test('a chat that closes while the person has their editor open over there leave
   it.terminal.type('\x07');
   await it.until('their editor', () => processesBelow(it.terminal.pid!).length > 0);
   await it.agent.close();
-  assert.deepEqual(processesBelow(process.pid), []);
+  await it.leavesNothing();
 });
 
 test('a chat that closes while its program is being begun anew does not begin it any more', async (t) => {
@@ -271,7 +273,7 @@ test('a chat that closes while its program is being begun anew does not begin it
   const change = assert.rejects(it.agent.change!({ effort: 'high' }), { code: 'agent-gone' });
   await it.agent.close();
   await change;
-  assert.deepEqual(processesBelow(process.pid), []);
+  await it.leavesNothing();
 });
 
 test('nor when it closes at the moment the program before it is gone', async (t) => {
@@ -287,7 +289,8 @@ test('nor when it closes at the moment the program before it is gone', async (t)
   };
   await assert.rejects(it.agent.change!({ effort: 'high' }), { code: 'agent-gone' });
   await closing;
-  assert.deepEqual([begun, processesBelow(process.pid)], [0, []]);
+  assert.equal(begun, 0);
+  await it.leavesNothing();
 });
 
 test('what is sent while Claude works is read in the same turn, once, and under its own id', async (t) => {

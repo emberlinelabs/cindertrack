@@ -233,7 +233,8 @@ export async function startStandIn(): Promise<StandIn> {
   });
   server.on('connect', (request, socket) => {
     strayed.push(request.url!);
-    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    // The program may be gone before it reads the refusal.
+    socket.on('error', () => {}).end('HTTP/1.1 403 Forbidden\r\n\r\n');
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 

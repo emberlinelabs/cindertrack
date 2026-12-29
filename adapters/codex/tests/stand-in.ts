@@ -125,7 +125,8 @@ export async function standIn(courses: Record<string, Course>) {
   });
   server.on('connect', (request, socket) => {
     elsewhere.push(`CONNECT ${request.url}`);
-    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    // The program may be gone before it reads the refusal.
+    socket.on('error', () => {}).end('HTTP/1.1 403 Forbidden\r\n\r\n');
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
