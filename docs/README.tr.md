@@ -115,7 +115,7 @@ Yeni misiniz? [Get started](guide/start.md) (İngilizce) ilk gün boyunca size y
 ## Önce bilmeniz gerekenler
 
 - **Ajanlar sizin yetkilerinizle çalışır.** Çit yoksa bir ajan bilgisayarınızda sizin yapabildiğiniz her şeyi yapabilir. Bu yüzden yeni sohbetler işlemden önce sorar. Neyin korunduğu, neyin korunmadığı [SECURITY.md](../SECURITY.md) dosyasında yazar.
-- **Henüz yeni ve şimdiye kadar yalnızca macOS'ta kullanıldı.** Linux'ta yalnızca testleri çalıştırıldı. Windows'u veya gerçek bir iPhone'u henüz kimse denemedi, yalnızca o boyuttaki tarayıcılara bakıldı.
+- **Henüz yeni ve şimdiye kadar yalnızca macOS'ta ve bir iPhone'da kullanıldı.** Linux'ta yalnızca testleri çalıştırıldı. Windows'u henüz kimse denemedi.
 - **Masaüstü uygulaması imzalı değil**: [nasıl açılacağı](details.md#the-desktop-app) burada.
 
 ## Birlikte çalıştığı ajanlar

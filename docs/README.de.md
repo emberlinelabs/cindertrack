@@ -115,7 +115,7 @@ Neu hier? [Get started](guide/start.md) (auf Englisch) führt dich durch den ers
 ## Was du vorher wissen solltest
 
 - **Agenten arbeiten mit deinen Rechten.** Ohne den Zaun kann ein Agent auf deinem Computer alles, was du kannst. Neue Chats fragen deshalb, bevor sie handeln. Was geschützt ist und was nicht, steht in [SECURITY.md](../SECURITY.md).
-- **Es ist jung und lief bisher nur unter macOS.** Unter Linux liefen nur seine Tests. Windows und ein echtes iPhone hat noch niemand ausprobiert, nur Browser in dieser Größe.
+- **Es ist jung und lief bisher nur unter macOS und auf einem iPhone.** Unter Linux liefen nur seine Tests. Windows hat noch niemand ausprobiert.
 - **Die Desktop-App ist nicht signiert**: [So öffnest du sie](details.md#the-desktop-app) trotzdem.
 
 ## Mit welchen Agenten es geht
