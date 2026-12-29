@@ -42,6 +42,17 @@ const stoppedByLimit = (kind: 'plain' | 'bare'): Screen => ({
     await button.and(page.locator(`[data-kind="${kind}"]`)).waitFor();
   },
 });
+/** Where nothing is added, as in a new installation; `isGoal`: with the words made a goal. In a project of its own, for the box remembers both. */
+const plain = (project: string, isGoal = false): Screen => ({
+  at: (known) => `/new?in=${known.project(project)}`, waits: '.home-how .pick',
+  async then(page) {
+    await press('.home-how .pick', 'last')(page);
+    await press('.pick-sheet [role="menuitemradio"]')(page);
+    const button = page.locator('.composer > .place [aria-pressed]');
+    if (isGoal && (await button.getAttribute('aria-pressed')) === 'false') await button.click();
+    if (isGoal) await page.locator('.as-goal').waitFor();
+  },
+});
 const beside = (title: string, view: string, waits: string, file?: string): Screen => ({ at: ({ chat }) => `/chat/${chat(title)}/${view}${file ? `?path=${encodeURIComponent(file)}` : ''}`, waits });
 
 export const settingsPages = ['work', 'look', 'chat', 'projects', 'keys', 'skills', 'servers', 'instructions', 'helpers', 'plugins', 'hooks', 'commands', 'copies', 'agent-claude', 'agent-codex', 'machines', 'devices', 'people', 'outside', 'space', 'api', 'webhooks', 'server'];
@@ -50,6 +61,8 @@ export const scenes = ['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'w
 export const screens: Record<string, Screen> = {
   list: { at: () => '/', waits: '.chat-line' },
   new: { at: ({ project }) => `/new?in=${project('harbour-board')}`, waits: '.composer' },
+  'new-plain': plain('seed-ledger'),
+  'new-goal': plain('paper-kites', true),
   working: { at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript table' },
   done: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre' },
   permission: { at: ({ chat }) => `/chat/${chat('The boats of today')}`, waits: '.ask-card' },
@@ -99,6 +112,7 @@ export async function openFull(folder: string): Promise<Known> {
     await named('A colour for the board', harbour, 'codex', 'gpt', asked.choose);
     // Of the agent that leads on no other screen: that its plan is used up stands in each of its chats.
     const full = await beginChat(harbour, 'pi', asked.full);
+    await act({ type: 'send', chatId: full, message: { id: newId(), text: 'And those of the year before', files: [] } });
     await until('the end of the plan', () => world.chat(full)?.queueHeld);
     await act({ type: 'name', chatId: full, title: 'Every boat of the year' });
     await ask('/api/credits/key', { agent: 'claude', key: 'made-up-key-7KQ2' });
@@ -112,7 +126,6 @@ export async function openFull(folder: string): Promise<Known> {
       '.claude/skills/plain-words/SKILL.md': skill('plain-words', 'Short sentences for signs and notices.'),
       '.codex/skills/timetable/SKILL.md': skill('timetable', 'How the timetable is read, which pier is which, and what a new row needs before it may be added.'),
       '.claude/agents/proof-reader.md': '---\nname: proof-reader\ndescription: Reads a text aloud and marks where one stumbles\nmodel: sonnet\n---\n\nRead slowly.\n',
-    await act({ type: 'send', chatId: full, message: { id: newId(), text: 'And those of the year before', files: [] } });
       '.claude/CLAUDE.md': '# How I like it\n\nSmall steps, and say what you left out.\n',
       '.codex/AGENTS.md': '# How I like it\n\nSmall steps.\n',
       '.claude.json': JSON.stringify({ mcpServers: servers }),

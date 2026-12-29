@@ -67,6 +67,8 @@
     .start-branch { min-width: 0; padding-inline: var(--space-8); font-family: var(--face-code); font-size: var(--size-small); > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
     @media (width < 760px) { padding-block-end: var(--space-2); }
   }
+  /* the branch gives way first; pressed is seen, for the words stay the same */
+  .composer > .place > .button { flex: 0 .1 auto; &[aria-pressed="true"] { background: var(--lift); } }
   .home-how {
     display: flex; flex: none; margin-inline-start: auto; .button:not(.over *) { color: var(--faint); font-weight: 400; }
     /* on a phone the drawing says it */

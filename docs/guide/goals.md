@@ -4,11 +4,11 @@ A goal is a piece of work with an end you can check. The agent cannot just say t
 
 ## Set one
 
-Press the plus in the message box, choose **Make it a goal**, and write what shall be true in the end:
+In a new chat press **Make it a goal** at the top of the message box, and write what shall be true in the end:
 
 > The list of orders opens in under a second. Measure it before and after.
 
-You can do that in a new chat or in one that rests. From a terminal, inside the project:
+In a chat that rests it stands behind the plus of the box. From a terminal, inside the project:
 
 ```sh
 npx cindertrack goal "The list of orders opens in under a second" --wait

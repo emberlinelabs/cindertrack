@@ -4,7 +4,7 @@ What the [README](../README.md) only names. How things are done, step by step, s
 
 ## Goals end with proof
 
-A goal is a piece of work with an end you can check. In a chat, choose **Make it a goal** behind the plus of the message box; or ask from a terminal inside your project:
+A goal is a piece of work with an end you can check. Press **Make it a goal** in the message box, in a new chat at its top and in one that has begun behind the plus; or ask from a terminal inside your project:
 
 ```sh
 npx cindertrack goal "Make the list open in under a second" --wait

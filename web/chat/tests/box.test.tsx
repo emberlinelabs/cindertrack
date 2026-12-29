@@ -748,6 +748,24 @@ test('a goal is not offered where none can be, and what is only in the way now i
   expect(why()).toBeUndefined();
 });
 
+test('in the head of a new chat one press makes the words a goal and the next takes it back; a chat that has begun has it behind the plus alone', async () => {
+  const user = userEvent.setup();
+  answers['/api/settings'] = settings({ values: { ...values, level: 'plain' } });
+  socket().opens();
+  render(<NewBox projectId="p" ownFolder={false} place={<i />} />);
+  lists(chat());
+  const button = await screen.findByRole('button', { name: 'Make it a goal' });
+  expect(button.getAttribute('aria-pressed')).toBe('false');
+  await user.click(button);
+  expect([draftOf('new:p').goal, button.getAttribute('aria-pressed'), document.activeElement]).toEqual([true, 'true', field()]);
+  expect(await screen.findByRole('button', { name: 'Remove Goal' })).toBeTruthy();
+  await user.click(button);
+  expect([draftOf('new:p').goal, button.getAttribute('aria-pressed'), screen.queryByRole('button', { name: 'Remove Goal' })]).toEqual([undefined, 'false', null]);
+  cleanup();
+  await open();
+  expect(screen.queryByRole('button', { name: 'Make it a goal' })).toBeNull();
+});
+
 test('the first words of a chat can be a goal: they go with it, come back with it, and come along to another project', async () => {
   const user = userEvent.setup();
   answers['/api/settings'] = settings({ values: { ...values, level: 'balanced' } });

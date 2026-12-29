@@ -2,6 +2,7 @@
 @layer screens {
   .pick {
     > span { min-width: 0; }
+    &[data-quiet] > span { display: none; }
     &[data-danger] > .lucide:first-child { color: var(--minus); }
     @media (pointer: coarse) { min-width: var(--tool); }
     /* the drawing says it where the words have no room; its name says the rest */

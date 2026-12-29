@@ -259,7 +259,7 @@ function LevelMenu({ projectId }: { projectId: string }) {
   }
   return (
     <Pick
-      name={t('goal.level', { level: t(`frame.levels.${level}`) })} icon={Gauge} now={t(`frame.levels.${level}`)}
+      name={t('goal.level', { level: t(`frame.levels.${level}`) })} icon={Gauge} now={t(`frame.levels.${level}`)} isQuiet={level === 'plain'}
       head={t('frame.howChecked')}
       groups={[(its === 'own' ? [...levels, its] : levels).map((one) => ({
         value: one, label: t(`frame.levels.${one}`), isOn: one === level,

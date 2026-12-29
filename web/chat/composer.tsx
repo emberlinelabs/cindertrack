@@ -1,4 +1,4 @@
-import { ArrowRightToLine, ArrowUp, CircleDot, Undo2 } from 'lucide-react';
+import { ArrowRightToLine, ArrowUp, CircleDot, Target, Undo2 } from 'lucide-react';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { AgentOptions, Outgoing } from '../../protocol/commands.ts';
@@ -658,7 +658,12 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
       }}
     >
       <Fuse left={left} working={isWorking} rim />
-      {place && <div className="place">{place}</div>}
+      {place && (
+        <div className="place">
+          {place}
+          {mayBeGoal && <Button kind="bare" icon={Target} label={t('box.asGoal')} on={isGoal === true} onPress={() => { writeDraft(name, (one) => ({ ...one, goal: !one.goal || undefined, again: undefined })); field.current?.focus(); }} />}
+        </div>
+      )}
       {suggesting.list}
       {/* That the line is away stands over the box already; what becomes of a message matters once there is one. */}
       {block && !(block.why === 'away' && isEmpty(draft)) && <Blocked block={block} chat={chat} beside={projectId} {...(chat && { onNewChat: () => go({ view: 'new' }) })} />}

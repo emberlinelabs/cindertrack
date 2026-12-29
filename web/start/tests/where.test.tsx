@@ -67,6 +67,12 @@ test('a level is chosen for the chat that begins, and only one press more makes 
   expect(screen.queryByText('Changed for this chat')).toBeNull();
   expect(screen.getByRole('menuitemradio', { name: /^Thorough/ }).textContent, 'what it costs, before it is chosen').toMatch(/1\.2/);
   expect(screen.getByRole('menuitemradio', { name: /^Balanced/ }).textContent, 'little is not nothing').toMatch(/Under 0\.1% of the week’s plan/);
+  // One that adds nothing is its drawing alone; its name is there for the pointer and for who listens.
+  const drawn = (now: string) => { const { dataset, title } = screen.getByRole('button', { name: `Level: ${now}` }); return [dataset.quiet, title]; };
+  expect(drawn('Frugal')).toEqual([undefined, '']);
+  await choose(/^Nothing added/);
+  expect(drawn('Nothing added')).toEqual(['true', 'Level: Nothing added']);
+  await open('Nothing added');
   await choose(/^Thorough/);
   expect([draftOf('new:p').level, sent]).toEqual(['thorough', []]);
   await open('Thorough');
