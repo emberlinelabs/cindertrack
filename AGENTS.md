@@ -2,6 +2,8 @@
 
 For whoever changes the code, a person or an agent. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands to run, build and test; [CODE.md](CODE.md) says how the code is written: read it before you write any, and its last part before you call a change done; [DESIGN.md](DESIGN.md) holds for every screen: read it whole before you touch `web/`. **[test]** = a test keeps it.
 
+Two more, each at its time: [docs/PRODUCT.md](docs/PRODUCT.md) says what the app is for and what was decided, for whoever plans something new, changes how something begins or takes something away. [SECURITY.md](SECURITY.md) says what is protected and from whom, for whoever touches signing in, permissions, the fence, secrets, guests, or what listens and calls out.
+
 ## What may go in
 
 - Write it yourself. Take ideas, behaviour and public protocols from others, never their code.
@@ -51,7 +53,7 @@ For whoever changes the code, a person or an agent. [CONTRIBUTING.md](CONTRIBUTI
 - A test that is red only now and then is mended, not run again until it is green.
 - Nothing of this in a loop. Never start `node --test` or `vitest` yourself for a whole folder of tests, nor two runs side by side: the `npm run test…` commands let one run at a time onto the computer, a few files at once, and wait for the runs of others. Leave their numbers as they are.
 - A test waits for a condition, never for a number of milliseconds. It uses temporary folders and the scripted agent, never `~/.cindertrack`, a real account or a port that is taken.
-- Before you send a change of what the app does, use it: a data folder and a port of your own (`CINDERTRACK_HOME`, `CINDERTRACK_PORT`, `CINDERTRACK_TEST_ADAPTERS=1`), Chrome at 1440 px, WebKit at 375 px, by day and by night, in all three layouts. Kill it in the middle and start it again where something runs or is kept.
+- Before you send a change of what the app does, use it as the skill [verify](.agents/skills/verify/SKILL.md) says: on a desk and on a phone, by day and by night, in all three layouts, and killed in the middle where something runs or is kept. The commands for it stand there; write none of your own.
 - Stop only processes you started, by their number, never by name: a CinderTrack with somebody's agents may run beside yours.
 - Stop every server you started for looking at your work before you say the work is done. One the owner is to look at stays, and you say so with its address.
 - When a change is done, ask the owner: only `web/` changed, whether to run `npm run build:web` (no restart); the server changed, whether to restart. On a yes, in a new Terminal window: `git pull`, build while the old server runs, and only then stop it and start `SKIP_BUILD=1 ./run.sh`.

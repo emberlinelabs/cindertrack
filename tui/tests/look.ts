@@ -10,6 +10,7 @@ import { openWorld } from './world.ts';
 
 const root = path.join(import.meta.dirname, '../..');
 const program = [process.env.CT ?? 'tui/target/release/ct', 'tui/target/debug/ct'].map((file) => path.resolve(root, file)).find((file) => { try { readFileSync(file); return true; } catch { return false; } })!;
+if (!program) throw new Error('There is no ct yet: run "cargo build --release" in tui/');
 const enter = '\r', tab = '\t', esc = '\x1b', palette = '\x0b';
 
 interface Scene { cols?: number; rows?: number; look?: 'night' | 'day'; language?: string; keys: (string | number)[]; env?: Record<string, string> }

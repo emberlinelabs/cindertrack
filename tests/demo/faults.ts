@@ -21,6 +21,9 @@ export function wordsFor(language: Language): Pick<Asked, 'keys' | 'foreign'> {
   return both;
 }
 
+/** WebKit's word for a size that changed while sizes were told: it tells the rest with the next frame, and nobody sees anything of it. */
+export const isNoFault = (message: string): boolean => message.startsWith('ResizeObserver loop');
+
 /** One line for each fault: its kind, the text, where it stands and how bad it is. */
 export function faultsIn({ isPhone, keys, foreign }: Asked): string[] {
   const found = new Set<string>();

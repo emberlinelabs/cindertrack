@@ -49,7 +49,8 @@ function write(folder: string, scratch: string, name: string, text: string | nul
   return { path: file, how: text === null ? 'delete' : isNew ? 'new' : 'edit', diff, added: count('+'), removed: count('-') };
 }
 
-const read = (): Book => JSON.parse(readFileSync(environment.CINDERTRACK_DEMO_BOOK!, 'utf8'));
+/** `"{in 0.05}"`: the time so many hours after the chat began. In what the world itself brings along they count from its own beginning (`world.ts`). */
+const read = (): Book => JSON.parse(readFileSync(environment.CINDERTRACK_DEMO_BOOK!, 'utf8').replace(/"\{in ([\d.]+)\}"/g, (_, hours) => String(Math.round(Date.now() + Number(hours) * 3_600_000))));
 const inBook = (book: Book): Script =>
   new Proxy(book, {
     get: (_, text) => typeof text === 'string' && (book[text] ?? Object.entries(book).find(([key]) => /^\/.*\/$/.test(key) && new RegExp(key.slice(1, -1)).test(text))?.[1]),

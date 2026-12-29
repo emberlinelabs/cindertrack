@@ -135,6 +135,7 @@ Only the owner writes to `main` and to `release/…`; GitHub refuses everybody e
 
 - Begin a commit with its kind, then say what is different for a person, not which file changed. Example: `fix: the plus stands beside the field of an answer on a phone, not over it`
 - Give the pull request such a title too: it becomes one commit on `main` with that first line.
+- For something new, read [docs/PRODUCT.md](docs/PRODUCT.md) first: what the app is for, what weighs more, and what was decided against.
 - Keep one matter to a pull request, and bring the test that fails without your change.
 - [AGENTS.md](AGENTS.md#commits-and-branches) has all kinds and the rest of the rules. `npm ci` sets hooks that check them; `node .githooks/names.mjs message <file>` asks them by hand.
 - For a security hole, follow [SECURITY.md](SECURITY.md) and do not open an issue.

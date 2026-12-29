@@ -1,7 +1,7 @@
 // The whole app on sheets of pictures, to be looked at before a release, and what a machine finds wrong in it (`npm run build:web` before it):
 //   node tests/demo/sheets.ts looks|settings|palettes|languages|fonts|scenes [screens=list,goals] [languages=he,de] [layouts=beside] [widths=390]
-//     [looks=night] [palettes=rain] [sizes=large] [across=2] [to=<folder>]
-// Every name keeps only those of the set; with `all` for the set it is each with each. The sheets, each picture of them and `<set>.txt` with the
+//     [looks=night] [palettes=rain] [shapes=affect] [sizes=large] [across=2] [to=<folder>]
+// Every name keeps only those of the set, or looks at the set in one it does not have, such as `layouts=track`; with `all` for the set it is each with each. The sheets, each picture of them and `<set>.txt` with the
 // faults go to `to`, by default a folder among the temporary ones.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,15 +9,17 @@ import path from 'node:path';
 import { chromium, devices, webkit, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { languages, type Language } from '../../protocol/languages.ts';
 import { PaletteSchema } from '../../protocol/services.ts';
-import { faultsIn, wordsFor } from './faults.ts';
+import { faultsIn, isNoFault, wordsFor } from './faults.ts';
 import { makeChat, openFull, scenes, screens, settingsPages, type Known } from './screens.ts';
 import { openWorld, type World } from './world.ts';
 
-interface Shot { screen: string; layout: string; width: string; look: string; palette: string; language: string; size: string; fonts: string; scene: string }
+interface Shot { screen: string; layout: string; width: string; look: string; palette: string; shape: string; language: string; size: string; fonts: string; scene: string }
 
-const plain: Shot = { screen: 'list', layout: 'inline', width: '1440', look: 'night', palette: 'cinder', language: 'en', size: 'normal', fonts: 'ours', scene: 'none' };
+const plain: Shot = { screen: 'list', layout: 'inline', width: '1440', look: 'night', palette: 'cinder', shape: 'cinder', language: 'en', size: 'normal', fonts: 'ours', scene: 'none' };
 const layouts = ['inline', 'beside'];
 const widths = ['1440', '1024', '390'];
+/** A phone, in WebKit. */
+const isNarrow = (width: string) => Number(width) < 600;
 const looks = ['night', 'day'];
 const palettes: string[] = PaletteSchema.options;
 const tongues: string[] = Object.keys(languages);
@@ -55,7 +57,7 @@ for (const [name, values] of Object.entries(more)) {
   const unknown = wanted.filter((value) => !shots.some((shot) => shot[axis] === value));
   shots = unknown.length > 0 ? [...new Map(shots.flatMap((shot) => wanted.map((value) => ({ ...shot, [axis]: value }))).map((shot) => [JSON.stringify(shot), shot])).values()] : shots.filter((shot) => wanted.includes(shot[axis]));
 }
-shots = shots.filter(({ screen, width }) => screens[screen]?.only !== (width === '390' ? 'desk' : 'phone'));
+shots = shots.filter(({ screen, width }) => screens[screen]?.only !== (isNarrow(width) ? 'desk' : 'phone'));
 const unknown = shots.find(({ screen }) => !screens[screen]);
 if (unknown || shots.length === 0) throw new Error(unknown ? `There is no screen "${unknown.screen}", only ${Object.keys(screens).join(', ')}` : 'Nothing is left of the set');
 // What costs the most to change comes first: another browser, then a language the core has to write in.
@@ -65,7 +67,7 @@ shots = shots.toSorted((a, b) => order.reduce((so, axis) => so || a[axis].locale
 const to = path.resolve(more.to ?? mkdtempSync(path.join(tmpdir(), 'ct-sheets-')));
 mkdirSync(path.join(to, 'pictures'), { recursive: true });
 const nameOf = (shot: Shot) => [shot.screen, ...(Object.keys(plain) as (keyof Shot)[]).filter((axis) => axis !== 'screen' && (['layout', 'width', 'look'].includes(axis) || shot[axis] !== plain[axis])).map((axis) => shot[axis])].join(' ');
-const heightOf = (width: string) => (width === '390' ? 844 : width === '1024' ? 720 : 900);
+const heightOf = (width: string) => (isNarrow(width) ? 844 : width === '1024' ? 720 : 900);
 
 const known = await openFull(mkdtempSync(path.join(tmpdir(), 'ct-sheets-world-')));
 let bare = null as World | null;
@@ -80,12 +82,12 @@ let troubles: string[] = [];
 
 async function wearIt(shot: Shot, world: World): Promise<void> {
   const [app, talk, code] = fonts[shot.fonts]!;
-  await world.ask('/api/settings', { set: { language: shot.language, layout: shot.layout, colours: shot.look, palette: shot.palette, startScene: shot.scene, 'text-size': shot.size, 'font-app': app, 'font-talk': talk, 'font-code': code } });
+  await world.ask('/api/settings', { set: { language: shot.language, layout: shot.layout, colours: shot.look, palette: shot.palette, shape: shot.shape, startScene: shot.scene, 'text-size': shot.size, 'font-app': app, 'font-talk': talk, 'font-code': code } });
 }
 
 /** A page of this width in this world; `out`: one that is not let in. */
 async function pageFor(shot: Shot, world: World, isIn: boolean): Promise<Page> {
-  const isPhone = shot.width === '390';
+  const isPhone = isNarrow(shot.width);
   const wanted = `${isPhone} ${shot.width} ${world.address} ${isIn} ${isIn ? '' : `${shot.language} ${shot.look}`}`;
   if (where === wanted) return page;
   await context?.close();
@@ -100,7 +102,7 @@ async function pageFor(shot: Shot, world: World, isIn: boolean): Promise<Page> {
   });
   page = await context.newPage();
   page.setDefaultTimeout(10_000);
-  page.on('pageerror', (error) => troubles.push(`error  ${error.message}`));
+  page.on('pageerror', ({ message }) => { if (!isNoFault(message)) troubles.push(`error  ${message}`); });
   page.on('console', (line) => { if (line.type() === 'error' && !line.text().startsWith('Failed to load')) troubles.push(`console  ${line.text().slice(0, 200)}`); });
   page.on('response', (answer) => { if (answer.status() >= 400) troubles.push(`answer ${answer.status()}  ${answer.request().method()} ${new URL(answer.url()).pathname}`); });
   if (isIn) {
@@ -153,7 +155,7 @@ async function take(shot: Shot): Promise<void> {
   const file = path.join(to, 'pictures', `${name.replaceAll(' ', '-')}.jpg`);
   await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
   taken.push({ name, file, width: shot.width });
-  let its = await page.evaluate(faultsIn, { isPhone: shot.width === '390', ...wordsFor(shot.language as Language) });
+  let its = await page.evaluate(faultsIn, { isPhone: isNarrow(shot.width), ...wordsFor(shot.language as Language) });
   // While it is away it cannot answer, and nobody is let in without a code.
   if (!screen.how) its.push(...new Set(troubles));
   // The list and the panel are dimmed then on purpose: what one sees in them is old.
@@ -168,8 +170,8 @@ async function lay(): Promise<void> {
   const desk = await chrome!.newPage({ viewport: { width: 1600, height: 100 } });
   for (const width of new Set(taken.map((one) => one.width))) {
     const its = taken.filter((one) => one.width === width);
-    const across = Number(more.across ?? (width === '390' ? 4 : 2));
-    const count = width === '390' ? across : across * 2;
+    const across = Number(more.across ?? (isNarrow(width) ? 4 : 2));
+    const count = isNarrow(width) ? across : across * 2;
     for (let at = 0; at < its.length; at += count) {
       const cells = its.slice(at, at + count).map(({ name, file }) => `<figure><figcaption>${name}</figcaption><img src="data:image/jpeg;base64,${readFileSync(file).toString('base64')}"></figure>`);
       await desk.setContent(`<style>body{margin:0;padding:8px;background:#777;display:grid;grid-template-columns:repeat(${across},1fr);gap:8px;font:14px system-ui}figure{margin:0}figcaption{color:#fff}img{width:100%;display:block}</style>${cells.join('')}`);

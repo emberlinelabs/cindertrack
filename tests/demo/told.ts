@@ -1,5 +1,6 @@
 // What the agents of the made-up world do, by the message they answer. Invented here, all of it.
 import type { Output } from '../../protocol/events.ts';
+import { order } from '../../protocol/orders.ts';
 import type { Book, Line } from './agents.ts';
 import { byPier, kite, quickDepartures } from './projects.ts';
 
@@ -237,6 +238,7 @@ export const asked = {
   killed: 'Read me the timetable aloud',
   late: 'Read this a moment after you begin',
   spent: 'Write the opening times for the winter',
+  full: 'Count the boats of the whole year',
 } as const;
 
 const permission = (command: string, reason: string): Line => ({
@@ -249,6 +251,8 @@ const pieces = (name: string, ...parts: string[]): Line[] => {
   return parts.flatMap((add, i): Line[] => [...(i > 0 ? [hold(`${name}-${i}`)] : []), { type: 'words', itemId, who: 'agent', add }]);
 };
 const when = (answer: string, lines: Line[]): Line[] => lines.map((line) => ({ ...line, if: answer }));
+/** A turn that a limit of the plan ends. */
+const stopped = (...lines: Parameters<typeof turn>): Line[] => [...turn(...lines).slice(0, -1), { type: 'turn-over', turnId: 'turn-{n}', how: 'failed', error: { code: 'limit', text: 'The limit of the plan is reached.' } }];
 
 /** Three goals of one evening, for the picture in which they land together. */
 export const evening: { title: string; wish: string; files: Record<string, string> }[] = [
@@ -314,6 +318,8 @@ const paths: Book = {
   [asked.round]: turn(say('Twelve boats leave today.')),
   [asked.killed]: turn(pieces('killed', 'Six forty, Gull Island. ', 'Seven fifteen, Old Mill. ', 'Eight oh five, Gull Island.')),
   [asked.late]: [{ type: 'turn-began', turnId: 'turn-{n}' }, hold('late-1'), { step: 'person' }, hold('late-2'), say('I have read it.', 0), { type: 'turn-over', turnId: 'turn-{n}', how: 'done' }],
-  [asked.spent]: [...turn(reads('src/page.js'), used(41_000)).slice(0, -1), { type: 'turn-over', turnId: 'turn-{n}', how: 'failed', error: { code: 'limit', text: 'The limit of the plan is reached.' } }],
+  [asked.spent]: stopped(reads('src/page.js'), used(41_000)),
+  [asked.full]: stopped(reads('data/timetable.json'), { type: 'limits', limits: [{ id: 'five_hour', share: 1, resetsAt: '{in 2.4}', blocked: true }] as never }),
+  [order('limitOver')]: turn(say('Four thousand boats leave in a year.'), claudeLimits(0.02, 0.42)),
 };
 Object.assign(book, paths);

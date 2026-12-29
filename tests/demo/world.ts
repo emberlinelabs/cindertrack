@@ -115,6 +115,8 @@ exec '${path.join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).tri
     /** What a script waits for with `hold(name)`. */
     go: (name: string) => writeFileSync(at('go', name), ''),
     holdAgain: (...names: string[]) => names.forEach((name) => rmSync(at('go', name), { force: true })),
+    /** So many hours go by at once, for the core and the agents. A browser keeps its own clock, and what an agent says next brings the world back to now. */
+    pass: (hours: number) => setClock(hours * 60 * minute),
     atRest: (id: string) => until(`the end of the turn in "${chat(id)?.title}"`, () => chat(id)?.state === 'resting' && chat(id)?.queue.length === 0),
     async beginChat(projectId: string, adapter: string, text: string, { options = {}, ownFolder = false }: { options?: Partial<AgentOptions>; ownFolder?: boolean } = {}): Promise<string> {
       const chatId = newId();
@@ -224,5 +226,5 @@ if (import.meta.main) {
   const end = () => void opening.then((world) => world.stop()).finally(() => process.exit());
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, end);
   const world = await opening;
-  console.log(`The world stands after ${((performance.now() - began) / 1000).toFixed(1)} s. Ctrl+C ends it and deletes ${world.folder}\n${await world.linkTo()}`);
+  console.log(`The world stands after ${((performance.now() - began) / 1000).toFixed(1)} s. Ctrl+C or "kill -INT ${process.pid}" ends it and deletes ${world.folder}\n${await world.linkTo()}`);
 }

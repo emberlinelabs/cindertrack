@@ -8,7 +8,8 @@ import { withNumbers } from './measure/numbers.ts';
 
 const root = path.join(import.meta.dirname, '..');
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
-const documents = fs.globSync('**/*.md', { cwd: root, exclude: (name) => ['node_modules', 'dist', 'target', 'out'].includes(path.basename(name)) });
+// `**` passes over a folder whose name begins with a dot.
+const documents = fs.globSync(['**/*.md', '.agents/**/*.md'], { cwd: root, exclude: (name) => ['node_modules', 'dist', 'target', 'out'].includes(path.basename(name)) });
 const translations = documents.filter((file) => /^docs\/README\..+\.md$/.test(file));
 
 /** Seen on npm too, where the packed file has no pictures. */

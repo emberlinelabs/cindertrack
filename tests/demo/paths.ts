@@ -11,7 +11,7 @@ import { chromium, devices as known, webkit, type Browser, type Page } from 'pla
 import { until } from '../../core/chats/tests/world.ts';
 import type { Page as Rows } from '../../protocol/wire.ts';
 import { asked, greetings } from './told.ts';
-import { faultsIn } from './faults.ts';
+import { faultsIn, isNoFault } from './faults.ts';
 import { openWorld, type World } from './world.ts';
 
 type Device = 'desk' | 'phone';
@@ -46,7 +46,7 @@ async function open(device: Device, address: string, work: (page: Page) => Promi
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   const faults: string[] = [];
-  page.on('pageerror', (error) => faults.push(error.message));
+  page.on('pageerror', ({ message }) => { if (!isNoFault(message)) faults.push(message); });
   try {
     await page.goto(address);
     // An iPhone is told of the Home Screen before it signs in by a link.
@@ -82,9 +82,7 @@ async function answer(page: Page, name: string): Promise<void> {
 /** Gives back the id of the chat. */
 async function begin(page: Page, text: string): Promise<string> {
   await page.getByRole('button', { name: 'New chat', exact: true }).click();
-  const project = page.getByRole('button', { name: /^(harbour-board|seed-ledger|paper-kites)$/ });
-  await project.click();
-  await page.getByRole('menuitemradio', { name: 'harbour-board' }).click();
+  await page.getByRole('menuitem', { name: 'harbour-board' }).click();
   await send(page, text);
   await page.waitForURL(/\/chat\/\w+/);
   return new URL(page.url()).pathname.split('/')[2]!;
@@ -103,7 +101,7 @@ test('what stands small on a phone has the room of a finger, and a note the widt
   const goal = world.goals().find(({ title }) => title === 'The board reads fewer rows')!;
   await page.locator('.app').waitFor();
   for (const [at, name] of [
-    [`/goal/${goal.id}`, 'More about this goal'], [chatOf('odd-days'), 'helper of'], [`${chatOf('Seeds that get too old')}/changes`, 'Mark as seen'], ['/schedules/new', 'div.field > input'],
+    [`/goal/${goal.id}`, 'More about this goal'], [chatOf('odd-days'), 'subagent of'], [`${chatOf('Seeds that get too old')}/changes`, 'Mark as seen'], ['/schedules/new', 'div.field > input'],
   ] as const) {
     await page.goto(world.address + at);
     const it = name.startsWith('div') ? page.locator('.field input') : page.locator(`:is(a, button):visible`).filter({ hasText: name }).or(page.getByRole('button', { name })).or(page.getByRole('checkbox', { name }));
@@ -131,7 +129,6 @@ for (const device of devices)
         await choose.getByRole('button', { name: 'work', exact: true }).click();
         await choose.getByRole('button', { name: 'harbour-board' }).click();
         await choose.getByRole('button', { name: 'Take this folder' }).click();
-        await page.getByRole('button', { name: 'Begin', exact: true }).click();
         await send(page, asked.hello);
         await says(page, 'The boat to Gull Island');
         const { projects } = await bare.ask('/api/projects');
@@ -146,7 +143,7 @@ for (const device of devices)
 test('signing in on a phone by a code from the computer, which works once', limit, () =>
   world.linkTo().then((link) => open('desk', link, async (desk) => {
     await desk.getByRole('button', { name: 'Settings' }).click();
-    await desk.getByRole('link', { name: 'Phone and devices' }).click();
+    await desk.getByRole('link', { name: 'Devices and people' }).click();
     await desk.getByRole('button', { name: 'Show a code for another device' }).click();
     const code = await desk.getByText(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/).innerText();
     const before = (await world.ask<object[]>('/api/devices')).length;
@@ -233,7 +230,7 @@ onBoth('a goal from the wish to landing its changes', async (page, device) => {
   await says(page, 'The greeting is there.');
   const goal = () => world.goals().find((one) => one.leadChatId === id);
   await page.getByRole('link', { name: new RegExp(`^${title}`) }).first().click();
-  const [yes, passed] = [page.getByRole('button', { name: 'Yes', exact: true }), page.getByText('3 tests passed').filter({ visible: true }).first()];
+  const [yes, passed] = [page.getByRole('button', { name: 'Allow this command' }), page.getByText('3 tests passed').filter({ visible: true }).first()];
   // The command of a proof is agreed to once for the project.
   await yes.or(passed).first().waitFor();
   if (await yes.isVisible()) await yes.click();
@@ -248,8 +245,8 @@ onBoth('a goal from the wish to landing its changes', async (page, device) => {
 
 onBoth('helpers at work, and one that asks', async (page) => {
   const id = await begin(page, asked.crew);
-  await page.getByRole('button', { name: 'page-look done' }).waitFor();
-  await page.getByRole('button', { name: 'pier-look asks you' }).waitFor();
+  await page.getByRole('link', { name: 'page-look The page has a title and a table.' }).waitFor();
+  await page.getByRole('link', { name: /^pier-look .*asks you$/ }).waitFor();
   await page.getByText('node bench/rows.js').first().waitFor();
   await answer(page, 'Run it once');
   await says(page, 'Both have looked, and the pier is settled.');
@@ -290,6 +287,19 @@ onBoth('the core killed in the middle of an answer and started again', async (pa
   await world.atRest(id);
   assert.equal(await page.getByRole('region', { name: 'The talk' }).getByText('Six forty').count(), 1);
   assert.deepEqual(await kept(id), { words: [`person: ${asked.killed}`, `agent: ${whole}`], turns: ['done'] });
+});
+
+onBoth('a plan that is used up: the chat goes on then once somebody says so, also when the core was killed meanwhile', async (page) => {
+  const id = await begin(page, asked.full);
+  await page.getByText(/^Claude has reached its limit\. It can be used again at/).waitFor();
+  await page.getByRole('button', { name: 'Go on at that time' }).click();
+  await page.getByText(/This chat goes on by itself at/).waitFor();
+  await world.kill('SIGKILL');
+  world.pass(2.5);
+  await world.begin();
+  await says(page, 'Four thousand boats leave in a year.');
+  await world.atRest(id);
+  assert.deepEqual((await kept(id)).turns, ['failed', 'done']);
 });
 
 onBoth('a message that was read waits no more', async (page) => {

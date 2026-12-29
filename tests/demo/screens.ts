@@ -32,6 +32,15 @@ export interface Screen {
 
 const press = (selector: string, which: 'first' | 'last' = 'first') => (page: Page) => page.locator(selector).filter({ visible: true })[which]().click();
 const settings = (page: string): Screen => ({ at: () => `/settings/${page}`, waits: '.leaf h1', isTall: true });
+/** The same chat as it was left by the picture before: with the button that lets it go on (`plain`), or the one that takes that back (`bare`). */
+const stoppedByLimit = (kind: 'plain' | 'bare'): Screen => ({
+  at: ({ chat }) => `/chat/${chat('Every boat of the year')}`, waits: '.composer .blocked .button',
+  async then(page) {
+    const button = page.locator('.composer .blocked .button');
+    if ((await button.getAttribute('data-kind')) !== kind) await button.click();
+    await button.and(page.locator(`[data-kind="${kind}"]`)).waitFor();
+  },
+});
 const beside = (title: string, view: string, waits: string, file?: string): Screen => ({ at: ({ chat }) => `/chat/${chat(title)}/${view}${file ? `?path=${encodeURIComponent(file)}` : ''}`, waits });
 
 export const settingsPages = ['work', 'look', 'chat', 'projects', 'keys', 'skills', 'servers', 'instructions', 'helpers', 'plugins', 'hooks', 'commands', 'copies', 'agent-claude', 'agent-codex', 'machines', 'devices', 'people', 'outside', 'space', 'api', 'webhooks', 'server'];
@@ -66,6 +75,8 @@ export const screens: Record<string, Screen> = {
   'model-menu': { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}`, waits: '.composer', then: press('.composer .set .over-of:nth-of-type(2) > button') },
   trust: { at: ({ project }) => `/new?in=${project('tide-clock')}`, waits: '.trust-card' },
   credits: { at: ({ chat }) => `/chat/${chat('Opening times for the winter')}`, waits: '.ask-card', isMade: asked.spent },
+  limit: stoppedByLimit('plain'),
+  'limit-goes-on': stoppedByLimit('bare'),
   'sign-in': { at: () => '/', waits: '.sign-in', how: 'out' },
   empty: { at: () => '/', waits: 'h1', how: 'bare' },
   away: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', how: 'away' },
@@ -85,6 +96,10 @@ export async function openFull(folder: string): Promise<Known> {
     };
     await named('The boats of today', harbour, 'claude', 'opus', asked.allow);
     await named('A colour for the board', harbour, 'codex', 'gpt', asked.choose);
+    // Of the agent that leads on no other screen: that its plan is used up stands in each of its chats.
+    const full = await beginChat(harbour, 'pi', asked.full);
+    await until('the end of the plan', () => world.chat(full)?.queueHeld);
+    await act({ type: 'name', chatId: full, title: 'Every boat of the year' });
     await ask('/api/credits/key', { agent: 'claude', key: 'made-up-key-7KQ2' });
     await ask('/api/credits', { agent: 'claude', how: 'ask', given: 100, bound: 40 });
 
