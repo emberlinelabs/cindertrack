@@ -116,7 +116,7 @@ npm 會問一次是否可以下載 CinderTrack。然後瀏覽器會開啟，而�
 
 - **Agent 擁有和你一樣的權限。** 沒有圍欄時，你在電腦上能做的，Agent 都能做。所以新對話在動作前會先問你。哪些有保護、哪些沒有，請看 [SECURITY.md](../SECURITY.md)。
 - **它還很新，目前只在 macOS 和 iPhone 上用過。** 在 Linux 上只執行過它的測試。Windows 還沒有人試過。
-- **桌面 App 沒有簽章**：[這樣開啟它](details.md#the-desktop-app)。
+- **Windows 版桌面 App 沒有簽章**：[這樣開啟它](details.md#the-desktop-app)。
 
 ## 支援哪些 Agent
 

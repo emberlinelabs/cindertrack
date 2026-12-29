@@ -116,7 +116,7 @@ Or [download the desktop app](https://github.com/emberlinelabs/cindertrack/relea
 
 - **Agents work with your rights.** Without the fence, an agent can do on your computer what you can do. New chats therefore ask before they act. [SECURITY.md](SECURITY.md) says what holds and what does not.
 - **It is young, and used on macOS and an iPhone so far.** On Linux only its tests have run. Nobody has tried Windows yet.
-- **The desktop app is not signed**: [how to open it](docs/details.md#the-desktop-app) all the same.
+- **The desktop app for Windows is not signed**: [how to open it](docs/details.md#the-desktop-app).
 
 ## Agents it works with
 

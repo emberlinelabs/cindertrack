@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- The Mac app is signed and checked by Apple. It opens with one question the first time, and no longer has to be let in under **Privacy & Security**.
 - Pictures an answer names stand small under it, whether it names them by a path or a link: press one to see it large, and step through the others from there. Until now you had to open each file.
 - A file or a picture that an agent names with `~/`, such as `~/work/site/cover.png`, opens when you press it. Until now it was said not to be there. Names with letters such as `ả` or `é` can be pressed too, and so can a whole path with spaces in it, such as that of a screenshot, where it stands as code or a link.
 - Write "@" and the name of a preset in a message, such as "@review-safe look at this change", and the agent hands the work to it, also in a chat that began before the preset was made. The list behind "@" offers your presets over the files, in `ct` too.

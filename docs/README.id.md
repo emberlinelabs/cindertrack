@@ -116,7 +116,7 @@ Baru di sini? [Get started](guide/start.md) (dalam bahasa Inggris) memandu Anda 
 
 - **Agen bekerja dengan hak akses Anda.** Tanpa pagar, agen bisa melakukan apa pun yang bisa Anda lakukan di komputer Anda. Karena itu chat baru bertanya sebelum bertindak. [SECURITY.md](../SECURITY.md) menjelaskan apa yang terlindungi dan apa yang tidak.
 - **Masih muda, dan sejauh ini baru dipakai di macOS dan iPhone.** Di Linux baru tesnya yang dijalankan. Belum ada yang mencoba Windows.
-- **Aplikasi desktopnya tidak ditandatangani**: [begini cara membukanya](details.md#the-desktop-app).
+- **Aplikasi desktop untuk Windows tidak ditandatangani**: [begini cara membukanya](details.md#the-desktop-app).
 
 ## Agen yang bisa dipakai
 

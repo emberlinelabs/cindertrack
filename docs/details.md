@@ -151,4 +151,4 @@ If you installed it with `-g`, also run `npm uninstall -g cindertrack`. Quit the
 
 It is the same app in a window of its own, with a Node of its own inside. [Download it](https://github.com/emberlinelabs/cindertrack/releases/latest): `.dmg` for macOS, `arm64` for Apple silicon and `x64` for Intel, `.exe` for Windows, `.AppImage` or `.deb` for Linux. Or [build it yourself](../CONTRIBUTING.md#build-it).
 
-It is not signed. macOS refuses it the first time: open **System Settings**, **Privacy & Security**, and press **Open Anyway**. On Windows press **More info**, then **Run anyway**. Nobody has tried the builds for Windows and Linux.
+On macOS it is signed and was checked by Apple: the first time, macOS only asks whether you want to open what came from the internet. On Windows it is not signed: press **More info**, then **Run anyway**. Up to 0.2.0 the Mac app was not signed either; there, open **System Settings**, **Privacy & Security**, and press **Open Anyway**. Nobody has tried the builds for Windows and Linux.
