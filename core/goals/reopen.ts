@@ -3,7 +3,7 @@ import { folderIsNew } from '../chats/new-folder.ts';
 import { refuse } from '../chats/refuse.ts';
 import { lookedAtAnew } from '../chats/start.ts';
 import { commitOf, contains } from '../git/look.ts';
-import { leftFolder } from '../store/chats.ts';
+import { leftFolder, noSession } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import type { Goals } from './goals.ts';
 import type { Landed } from './land.ts';
@@ -48,7 +48,7 @@ export async function reopen({ store, goals, makeFolder }: { store: Store; goals
     store.chats.change(chatId, { archivedAt: null, start: lookedAtAnew(start), runStale: !runOver });
     if (!isGone) return;
     // A session belongs to the folder it was begun in.
-    store.chats.change(chatId, { ...place, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
+    store.chats.change(chatId, { ...place, ...noSession });
     store.settings.set(chatId, leftFolder, true);
     folderIsNew(store, chatId);
   });

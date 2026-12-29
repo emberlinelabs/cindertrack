@@ -2,6 +2,7 @@ import type { Outgoing } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
+import { replyIn } from '../../protocol/reply.ts';
 import { askedBeside, type Chat } from '../store/chats.ts';
 import { foldsOnly } from './early-fold.ts';
 import type { Store } from '../store/open.ts';
@@ -213,6 +214,8 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
         if (isCommand(first) || isCommand(second)) refuse('cannot', 'A command goes as a message of its own.');
         // Else it would ask for what was not meant to be part of it, or be left without its words.
         if ([first, second].some(({ id }) => store.goals.get(id))) refuse('cannot', 'A goal goes as a message of its own.');
+        // Else nobody could tell any more what it answers.
+        if (replyIn(first.text) || replyIn(second.text)) refuse('cannot', 'A reply goes as a message of its own.');
         // Else words of the app would count as the person's, or theirs as the app's.
         if ((first.from === 'app') !== (second.from === 'app')) refuse('cannot', 'A message of the app is not joined with one of yours.');
         const files = [...first.files, ...second.files];

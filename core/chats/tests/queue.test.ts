@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import type { AgentEvent } from '../../../protocol/events.ts';
+import { replyTo, withReply } from '../../../protocol/reply.ts';
 import { addChat, began, freshStore, over, rows, tell } from '../../store/tests/help.ts';
 import { changeHeldFor, queueOn } from '../queue.ts';
 
@@ -516,6 +517,9 @@ test('waiting messages are joined into the one before and split again; commands 
   store.outbox.add('c', { ...message('e'), from: 'app' }, 1);
   store.outbox.move('c', 'e', 1);
   assert.throws(() => queue.join('c', 'e'), { code: 'cannot' }, 'words of the app are not the person\'s');
+  store.outbox.add('c', message('f', withReply(replyTo('w1', 'agent', 'What it said'), 'Yes')), 1);
+  store.outbox.move('c', 'f', 1);
+  assert.throws(() => queue.join('c', 'f'), { code: 'cannot' }, 'what a reply answers would be no longer known');
   store.outbox.hold('c', false);
   assert.equal(store.outbox.next('c')!.id, 'a');
 });

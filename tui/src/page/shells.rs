@@ -115,7 +115,7 @@ impl App {
         sheet.letter('n', t!("shell.new"), |app| app.new_shell(None));
         sheet.letter('c', t!("shell.commands"), App::open_commands);
         let of = all.clone();
-        sheet.letter('r', t!("shell.rename"), move |app| if let Some(shell) = of.get(app.chosen_in_panel()) {
+        sheet.letter('r', t!("shell.rename"), move |app| if let Some(shell) = of.get(app.chosen_in_panel()).filter(|shell| shell.chat_id.is_none()) {
             let id = shell.id.clone();
             app.open_menu(Menu::prompt(t!("shell.rename"), clean::line(&shell.name), "", move |app, name| app.shell_do("POST", &format!("/api/shells/{id}"), Some(json!({ "name": name.trim() })), |_, _| {})));
         });
@@ -150,7 +150,12 @@ impl App {
             app.join(&id, &name, true);
         });
     }
-    fn close_shell(&mut self, shell: &Shell) {
+    pub fn close_shell(&mut self, shell: &Shell) {
+        // Its chat goes on without it, and a turn that runs ends first.
+        if let Some(chat) = shell.chat_id.as_ref().filter(|_| shell.state == "running") {
+            self.act(json!({ "type": "terminal", "chatId": chat, "on": false }));
+            return;
+        }
         let id = shell.id.clone();
         let close = move |app: &mut App| app.shell_do("DELETE", &format!("/api/shells/{id}?force=1"), None, |_, _| {});
         match shell.program.as_ref().filter(|_| shell.state == "running") {

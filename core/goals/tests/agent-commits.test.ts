@@ -263,3 +263,24 @@ test('an agent may put its own commits together anew; dropped meanwhile, nothing
   await other.w.turns(other.chatId, 2);
   assert.deepEqual([other.state(other.goalId).state, log(other.folder)[0], other.asked().length], ['dropped', 'first', 1]);
 });
+
+test('sent back while its agent commits and ready again before that turn is over: the new round is not taken for the one that was pressed', async (t) => {
+  const go = path.join(newFolder('go'), 'go');
+  const g = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, over]));
+  await g.press(g.goalId);
+  await until('the order', () => (g.asked().length > 0 ? true : null));
+  await g.w.act({ type: 'goal-send-back', goalId: g.goalId, round: 1, text: 'And this' });
+  await g.prove(g.goalId);
+  const { round, state, commitsFirst } = g.state(g.goalId);
+  assert.deepEqual([round, state, commitsFirst], [2, 'ready', undefined]);
+  fs.writeFileSync(go, '');
+});
+
+test('one press for several does not ask an agent in whose chat Stop holds messages: that goal is named, and nothing is written down for it', async (t) => {
+  const g = await goalOf(t, whenAsked(inTwo));
+  g.w.store.outbox.hold(g.chatId, 'person');
+  g.w.store.outbox.add(g.chatId, { id: 'held', text: 'delete the old backups', files: [] }, 1);
+  const { seen } = (await g.page()).lands!;
+  await assert.rejects(g.w.act({ type: 'goals-land', goals: [{ goalId: g.goalId, seen }] }), { code: 'goal-moved' });
+  assert.deepEqual([g.state(g.goalId).commitsFirst, g.w.line(g.chatId).queue.map(({ id }) => id)], [undefined, ['held']]);
+});

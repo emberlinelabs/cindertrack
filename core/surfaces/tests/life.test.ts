@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { surfaceIn } from '../../../protocol/tool-answers.ts';
 import { until } from '../../tests/house.ts';
 import { asServed } from '../page.ts';
 import { world } from './help.ts';
@@ -152,6 +153,7 @@ test('what is wrong is left out and named, and the rest is shown; the agent send
   assert.match(first.text, /^\{"surface":"\w{12}","version":1\}\nShown, but this was left out:\n- /);
   for (const what of [/\/1: there is no part "chrt"/, /runs "go", but there is no such action or source; there are \/b/, /"\.\.\/x" is outside the project/]) assert.match(first.text, what);
   const { surface } = JSON.parse(first.text.split('\n')[0]!);
+  assert.equal(surfaceIn(first.text), surface, 'the chat shows it by these words');
   const second = await put({ surface, drawing: { '/1': { chart: [1] } }, actions: { go: 'true' } });
   assert.doesNotMatch(second.text, /left out/);
   const screen = look(surface);

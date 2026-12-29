@@ -17,6 +17,9 @@ export interface HookInput extends Fields {
   session_id: string;
 }
 
+/** A hook that fails lets the call pass, so about whatever nobody could be asked is refused. */
+const unasked = { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'CinderTrack could not be asked about this.' } };
+
 export async function openHooks(hear: (input: HookInput, gone: AbortSignal) => Promise<object> | object) {
   const token = Buffer.from(randomBytes(32).toString('base64url'));
   const isToken = (given: string) => Buffer.byteLength(given) === token.length && timingSafeEqual(Buffer.from(given), token);
@@ -24,13 +27,13 @@ export async function openHooks(hear: (input: HookInput, gone: AbortSignal) => P
     if (!isToken(request.headers.authorization?.replace(/^Bearer /, '') ?? '')) return void response.writeHead(401).end();
     const gone = new AbortController();
     response.on('close', () => response.writableFinished || gone.abort());
-    let answer: object = {};
+    // Named beside the body, which may be what cannot be read.
+    let answer: object = request.headers['x-event'] === 'PreToolUse' ? unasked : {};
     try {
       const body = await bodyOf(request);
       const input: unknown = body && JSON.parse(body);
       if (isFields(input) && typeof input.hook_event_name === 'string') answer = await hear(input as HookInput, gone.signal);
     } catch (error) {
-      // Without an answer Claude asks the person itself, over there.
       console.error('A hook of Claude could not be answered:', error);
     }
     if (!response.destroyed) response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(answer));
@@ -40,7 +43,7 @@ export async function openHooks(hear: (input: HookInput, gone: AbortSignal) => P
   return {
     url,
     /** What the settings of Claude say for these. */
-    settings: (names: readonly string[]) => Object.fromEntries(names.map((name) => [name, [{ hooks: [{ type: 'http', url, timeout: patience, headers: { Authorization: `Bearer ${token.toString()}` } }] }]])),
+    settings: (names: readonly string[]) => Object.fromEntries(names.map((name) => [name, [{ hooks: [{ type: 'http', url, timeout: patience, headers: { Authorization: `Bearer ${token.toString()}`, 'x-event': name } }] }]])),
     close(): void {
       server.close();
       server.closeAllConnections();

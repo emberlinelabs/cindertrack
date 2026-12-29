@@ -80,6 +80,20 @@ test('that the words become a goal, or go on with one, outlives a reload as they
   }
 });
 
+test('what the words answer stays while they begin with "/" for a moment, and the core has heard of that', async () => {
+  const { result } = page();
+  const reply = { itemId: 'w1', who: 'agent' as const, begins: 'All tests pass' };
+  inReact(() => writeDraft('c', (now) => ({ ...now, reply, text: '/' })));
+  await pause();
+  const { text } = socket().of('do').map(({ action }) => action).findLast((action) => action.type === 'draft')!;
+  await answers();
+  lists(chatLine('c', { draft: { text, files: [], at: 1, by: null } as unknown as NonNullable<ChatLine['draft']> }));
+  expect(result.current.reply).toEqual(reply);
+  type('Good');
+  await pause();
+  expect(told().at(-1)).toContain('[Replying to your message');
+});
+
 test('each chat has its own, and one that has not begun stays in this browser', async () => {
   type('for c');
   type('for d', 'd');

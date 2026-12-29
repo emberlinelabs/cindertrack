@@ -293,6 +293,35 @@ test('nor when it closes at the moment the program before it is gone', async (t)
   await it.leavesNothing();
 });
 
+test('a /goal that is typed over there is the goal of the chat as well, with the reason of its last check, and so is its end', async (t) => {
+  const it = await open(t);
+  world.standIn.verdicts.push({ met: false, reason: 'still red' });
+  await it.type('/goal make it blue');
+  await it.until('it is reached', () => it.of('native-goal').length === 3);
+  assert.deepEqual(it.of('native-goal'), [
+    { type: 'native-goal', text: 'make it blue', state: 'set', stands: 'at-work' },
+    { type: 'native-goal', text: 'make it blue', state: 'checked', stands: 'at-work', reason: 'still red' },
+    { type: 'native-goal', text: null },
+  ]);
+  await it.until('it rests', () => it.of('turn-over').length === it.of('turn-began').length);
+  world.standIn.verdicts.push(...Array.from({ length: 50 }, () => ({ met: false, reason: 'not yet' })));
+  await it.say('/goal hang');
+  await it.until('the second one', () => it.of('native-goal').at(-1)!.text === 'hang');
+  await it.agent.stop();
+  await it.type('/goal clear');
+  await it.until('it is cleared', () => it.of('native-goal').at(-1)!.text === null);
+  world.standIn.verdicts.length = 0;
+});
+
+test('what the person had begun to write is said in the chat when the program does not come again after a change', async (t) => {
+  const it = await open(t);
+  it.terminal.type('half a line');
+  await it.until('it stands there', () => it.terminal.text().includes('halfaline'));
+  it.terminal.beside.show = async () => { throw new Error('There is no room for a terminal.'); };
+  await assert.rejects(it.agent.change!({ effort: 'high' }), /no room/);
+  assert.ok(it.of('said').some(({ text }) => /did not open again in the terminal.*half a line/.test(text)), JSON.stringify(it.of('said')));
+});
+
 test('what is sent while Claude works is read in the same turn, once, and under its own id', async (t) => {
   const it = await open(t);
   await it.type('run: touch began.txt; sleep 2');

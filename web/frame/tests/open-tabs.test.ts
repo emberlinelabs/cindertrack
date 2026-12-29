@@ -56,3 +56,16 @@ test('only the last twenty of a chat are kept', async () => {
   for (let n = 0; n < 25; n++) { openTab('c1', { view: 'files', path: `${n}.ts` }); closeTab('c1', { view: 'files', path: `${n}.ts` }); }
   expect([closedOfChat('c1').length, closedOfChat('c1')[0]!.path]).toEqual([20, '24.ts']);
 });
+
+test('two windows remember side by side: what one keeps for its chat does not wipe what the other has kept', async () => {
+  const one = await load();
+  expect(one.panelOf('c1')).toBeUndefined();
+  vi.resetModules();
+  const two = await load();
+  two.keepPanel('c2', { open: true, tab: 'files' });
+  one.keepPanel('c1', { open: true, tab: 'terminal' });
+  expect(one.panelOf('c2'), 'nothing turns in a window that is open').toBeUndefined();
+  vi.resetModules();
+  const later = await load();
+  expect([later.panelOf('c1')?.tab, later.panelOf('c2')?.tab]).toEqual(['terminal', 'files']);
+});

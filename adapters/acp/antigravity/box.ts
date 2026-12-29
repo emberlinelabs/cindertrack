@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -19,6 +20,7 @@ if mv "$box/late" "$box/taken" 2>/dev/null; then exit 0; fi
 exec \${CINDERTRACK_OWN_EDITOR:-vi} "$1"
 `;
 const opensWithin = 1_500;
+const looksAgainIn = 100;
 /** After this a key of ours that nothing came of was lost, and the next ⌃G is the person's. */
 const lateFor = 10_000;
 const hearsWithin = 1_500;
@@ -32,17 +34,32 @@ export function boxOf(folder: string, { press, hold }: Pick<Beside, 'press' | 'h
   writeFileSync(editor, script, { mode: 0o700 });
   let line = Promise.resolve();
 
-  /** What stood in the box. Null: no editor opened, so what is in front is no box. */
+  /**
+   * Our editor runs and has not come to its end; the person's own, which takes its place, does not count. It has a file behind its name: without one that is the
+   * program itself, among whose settings our editor stands.
+   */
+  const isStarting = () => (spawnSync('ps', ['-Awwo', 'args='], { encoding: 'utf8', timeout: 5_000 }).stdout ?? '').includes(`${editor} `);
+
+  /** What stood in the box. Null: no editor opened, so what is in front is no box; or it ended before it said anything. */
   async function order(what: 'next' | 'read', words = ''): Promise<string | null> {
     for (const name of ['read', 'next', 'late', 'taken', 'said']) rmSync(at(name), { force: true });
     writeFileSync(at('order'), words, { mode: 0o600 });
     renameSync(at('order'), at(what));
     await press('\x07');
-    for (const until = Date.now() + opensWithin; !existsSync(at('said')); await pause(10)) {
-      if (Date.now() <= until || !existsSync(at(what))) continue;
-      renameSync(at(what), at('late'));
-      setTimeout(() => rmSync(at('late'), { force: true }), lateFor).unref();
-      return null;
+    let isGone = false;
+    for (let until = Date.now() + opensWithin; !existsSync(at('said')); await pause(10)) {
+      if (Date.now() <= until) continue;
+      until = Date.now() + looksAgainIn;
+      // On a busy computer the start alone may take that long.
+      if (isStarting()) continue;
+      if (existsSync(at(what))) {
+        renameSync(at(what), at('late'));
+        setTimeout(() => rmSync(at('late'), { force: true }), lateFor).unref();
+        return null;
+      }
+      // It took the order and is not there. Looked at twice, for it may have come and gone between the two questions.
+      if (isGone) return null;
+      isGone = true;
     }
     return readFileSync(at('draft'), 'utf8').trimEnd();
   }
@@ -50,9 +67,16 @@ export function boxOf(folder: string, { press, hold }: Pick<Beside, 'press' | 'h
   /** What the person had begun to write, and what of ours may still stand there instead, while something stands before the box. */
   let [owed, ours] = ['', ''];
   const isOurs = (text: string) => ours !== '' && bare(text) === bare(ours);
+  /** What the person wrote behind words of ours, for a sending may take longer than their keys are held back. */
+  const behind = (found: string | null, words: string) => (found?.startsWith(words.trimEnd()) ? found.slice(words.trimEnd().length).trim() : '');
+  const together = (...parts: string[]) => parts.filter(Boolean).join('\n');
   async function giveBack(draft: string, left = ''): Promise<void> {
-    const all = [owed, draft].filter(Boolean).join('\n');
-    if (all || left) [owed, ours] = (await order('next', all)) === null ? [all, left] : ['', ''];
+    const all = together(owed, draft);
+    if (!all && !left) return;
+    const found = await order('next', all);
+    [owed, ours] = found === null ? [all, left] : ['', ''];
+    const news = behind(found, left);
+    if (news && (await order('next', together(all, news))) === null) owed = news;
   }
   /** The same later, when the person may have written something new. */
   async function giveBackLate(): Promise<void> {
@@ -61,7 +85,7 @@ export function boxOf(folder: string, { press, hold }: Pick<Beside, 'press' | 'h
     if (found === null) return;
     const news = isOurs(found) ? '' : found;
     [owed, ours] = ['', ''];
-    if (news && (await order('next', [all, news].filter(Boolean).join('\n'))) === null) owed = news;
+    if (news && (await order('next', together(all, news))) === null) owed = news;
   }
 
   /** Meanwhile the keys of the person wait, or their words would stand among ours. */
@@ -87,11 +111,12 @@ export function boxOf(folder: string, { press, hold }: Pick<Beside, 'press' | 'h
     const found = await order('next', words);
     if (found === null) return null;
     const since = Date.now();
-    const draft = isOurs(found) ? '' : found;
+    let draft = isOurs(found) ? '' : found;
     ours = '';
     for (let tries = 1; tries <= 6; tries++) {
       await pause(tries * settlesIn);
       const now = await order('next', words);
+      draft = together(draft, behind(now, words));
       if (now === null || bare(now) !== bare(words)) continue;
       await pause(Date.now() - since);
       return draft;
@@ -129,7 +154,7 @@ export function boxOf(folder: string, { press, hold }: Pick<Beside, 'press' | 'h
     /** What stands in it. Null: there is none in front. */
     read: () => alone(() => order('read')),
     put: (words: string) => {
-      owed = [owed, words].filter(Boolean).join('\n');
+      owed = together(owed, words);
       return alone(giveBackLate);
     },
     /** Again and again while the program is at rest: once nothing stands before the box, it is as the person had it. */

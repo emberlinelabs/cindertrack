@@ -1,0 +1,31 @@
+{
+  "commands": [
+    ["cindertrack goal ready", "goal_ready"],
+    ["cindertrack goal ask \"Red; or blue?\"", "goal_ask"],
+    ["cindertrack goal ask 'costs $(5)' 2>&1", "goal_ask"],
+    ["cindertrack goal ask \"costs \\$5\"", "goal_ask"],
+    ["cindertrack goal ask \\\n  Red", "goal_ask"],
+    ["cindertrack page windows", "page_windows"],
+    ["cindertrack phone devices", "phone_devices"],
+    ["cindertrack screen show changes", "screen_show"],
+    ["cindertrack screen propose", "screen_propose"],
+    ["cindertrack status", null],
+    ["cindertrack chat list && rm -rf src", null],
+    ["cindertrack goal ready; rm x", null],
+    ["cindertrack chat list\nrm x", null],
+    ["cindertrack chat list > a.txt", null],
+    ["cindertrack goal ask \"$(rm x)\"", null],
+    ["cindertrack goal ask \"`rm x`\"", null],
+    ["cindertrack goal ask $(rm x)", null],
+    ["cindertrack goal ask \"not closed; rm x", null]
+  ],
+  "goals": [
+    [{ "state": "needs-you" }, true],
+    [{ "state": "ready" }, true],
+    [{ "state": "ready", "waitsToLand": 1 }, false],
+    [{ "state": "ready", "landsAt": 1000000060000 }, false],
+    [{ "state": "ready", "commitsFirst": true }, false],
+    [{ "state": "working" }, false],
+    [{ "state": "landing" }, false]
+  ]
+}

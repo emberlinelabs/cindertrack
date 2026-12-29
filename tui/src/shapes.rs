@@ -105,6 +105,10 @@ shape! {
     GoalLine {
         id: Id, project_id: Id, lead_chat_id: Id, title: String, state: GoalState, round: u32, question: Option<GoalQuestion>, known: Vec<Known>, adapter: String, model: Option<String>, doing: Option<Doing>, used: Option<f64>, step: Option<String>,
         by_key: Option<String>, changed_at: f64, started_at: f64, back: Option<String>, commits_first: bool,
+        /// So many land before it. Left out: it waits for none.
+        waits_to_land: Option<u32>,
+        /// It lands by itself then.
+        lands_at: Option<f64>,
     }
     Proof {
         id: Id, round: u32, kind: ProofKind, text: String, ok: bool, old: bool, command: Option<String>, value: Option<String>, target: Option<String>, found: Option<u32>, fixed: Option<u32>, chat_id: Option<Id>, at: f64,

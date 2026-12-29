@@ -6,6 +6,7 @@ import { after, afterEach, test } from 'node:test';
 import type { Permission } from '../../../protocol/commands.ts';
 import type { Show } from '../../../protocol/screen.ts';
 import type { SavedCommand } from '../../../protocol/shells.ts';
+import { terminalIn } from '../../../protocol/tool-answers.ts';
 import { folderOf } from '../../live/from-store.ts';
 import { judgeOn } from '../../permissions/judge.ts';
 import { openStore } from '../../store/open.ts';
@@ -57,6 +58,7 @@ test('a command runs in a tab the person sees, the next one in the same; what it
   assert.doesNotMatch(first.text, /very-secret/);
   const [tab] = await shells.list();
   assert.deepEqual([tab!.byAgent, tab!.folder, tab!.projectId], [true, work, 'p']);
+  assert.deepEqual(terminalIn(first.text), { id: tab!.id, name: tab!.name }, 'the chat leads to it by these words');
   const second = await ours.run(chat(), { command: 'echo two-$((1+1))', terminal: tab!.id }, never);
   assert.match(second.text, /two-2/);
   assert.doesNotMatch(second.text, /one-2/, 'only what is new');

@@ -160,9 +160,14 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     const round = Symbol(id);
     asking.set(id, round);
     const counts = () => !isClosed && asking.get(id) === round;
+    const unkept = (error: unknown) => console.error(`What was found out about the agent ${id} could not be kept:`, error);
     const timer = setTimeout(() => {
       if (!counts()) return;
-      set(id, { state: 'slow', trouble: null, at: now() });
+      try {
+        set(id, { state: 'slow', trouble: null, at: now() });
+      } catch (error) {
+        unkept(error);
+      }
       endWait(id);
     }, limitMs);
     timers.add(timer);
@@ -170,7 +175,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       .catch((error: Error) => {
         if (counts()) set(id, { state: 'broken', trouble: error.message.slice(0, 500), at: now() });
       })
-      .catch((error) => console.error(`What was found out about the agent ${id} could not be kept:`, error))
+      .catch(unkept)
       .finally(() => {
         clearTimeout(timer);
         timers.delete(timer);

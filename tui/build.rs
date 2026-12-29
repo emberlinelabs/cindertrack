@@ -30,6 +30,11 @@ fn main() {
     let paste = fs::read_to_string(web.join("chat/paste.ts")).unwrap();
     let long_from = paste.split_once("const longFrom = ").and_then(|(_, rest)| rest.split_once(';')).expect("web/chat/paste.ts says from where on a paste is long").0;
     writeln!(made, "pub const LONG_FROM: usize = {long_from};").unwrap();
+    println!("cargo:rerun-if-changed=../web/chat/own-tools.ts");
+    let own = fs::read_to_string(web.join("chat/own-tools.ts")).unwrap();
+    let names = own.split_once("const names = [").and_then(|(_, rest)| rest.split_once("] as const")).expect("web/chat/own-tools.ts names our tools").0;
+    let tools: Vec<&str> = names.split('\'').skip(1).step_by(2).collect();
+    writeln!(made, "/// The app's own tools.\npub const TOOLS: [&str; {}] = {tools:?};", tools.len()).unwrap();
     // `{:?}` of a String is a literal, and that of a Vec an array, as they are wanted here.
     fs::write(Path::new(&out).join("made.rs"), made).unwrap();
 }

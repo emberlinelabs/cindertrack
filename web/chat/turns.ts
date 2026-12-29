@@ -1,5 +1,6 @@
 import type { Act } from '../../protocol/events.ts';
 import type { Item, ItemOf } from '../../protocol/items.ts';
+import { helperIn, surfaceIn, unbegunIn } from '../../protocol/tool-answers.ts';
 import { workedIn, type Pause } from '../../protocol/worked.ts';
 import { filesOf, netOf, type ChangedFile } from './files.ts';
 import { isPutForward, lookOf } from './opened.ts';
@@ -198,7 +199,6 @@ const isSteps = (item: Item): item is ActOf<'plan'> => item.kind === 'act' && it
 const isHelper = (item: Item): item is ActOf<'helper'> => item.kind === 'act' && item.body.act.kind === 'helper';
 /** An agent opened a goal here: the line of that goal stands in its place, and does not fold. */
 export const isGoal = (item: Item): item is ActOf<'other'> => item.kind === 'act' && item.body.act.kind === 'other' && item.body.state === 'ok' && ownTool('other', item.body.act.name) === 'goal_open';
-const itsId = /"surface\\?":\s*\\?"([a-z0-9]{12})/;
 /** The screen an agent made or changed with this act: like a goal it has a line of its own, which does not fold. Null: it is about none. */
 export function surfaceOf(item: Item): string | null {
   if (item.kind !== 'act' || item.body.state === 'running') return null;
@@ -206,8 +206,8 @@ export function surfaceOf(item: Item): string | null {
   const byName = act.kind === 'other' && /^surface_(?:put|data)$/.test(ownTool('other', act.name) ?? '');
   if (!byName && !(act.kind === 'run' && /\bcindertrack surface (?:put|data)\b/.test(act.command))) return null;
   // Of a drawing with a fault the tool says no, and yet shows it: then only its answer names it.
-  const answered = output?.text?.match(itsId)?.[1];
-  const asked = act.kind === 'other' ? JSON.stringify(act.input)?.match(itsId)?.[1] : act.kind === 'run' ? act.command.match(/--surface[ =]['"]?([a-z0-9]{12})/)?.[1] : undefined;
+  const answered = surfaceIn(output?.text ?? '');
+  const asked = act.kind === 'other' ? surfaceIn(JSON.stringify(act.input) ?? '') : act.kind === 'run' ? act.command.match(/--surface[ =]['"]?([a-z0-9]{12})/)?.[1] : undefined;
   return answered ?? (state === 'ok' ? (asked ?? null) : null);
 }
 /** The helper an agent began with this act: a chat of its own, with a line in this place. Null: it began none, or went on with one. */
@@ -215,7 +215,7 @@ export function helperOf(item: Item): string | null {
   if (item.kind !== 'act' || item.body.state !== 'ok') return null;
   const { act, output } = item.body;
   const isStart = act.kind === 'other' ? ownTool('other', act.name) === 'helper_start' && !(act.input as { to?: unknown } | null)?.to : act.kind === 'run' && /\bcindertrack helper start\b(?!.*--to\b)/.test(act.command);
-  return (isStart && output?.text?.match(/^"[^"\n]*" \(([a-z0-9]{12})\)/)?.[1]) || null;
+  return isStart ? helperIn(output?.text ?? '') : null;
 }
 /** As its agent asked for it, for as long as the person has not said yes. */
 export interface Wanted {
@@ -228,10 +228,10 @@ export interface Wanted {
 /** What was asked for with it, where its beginning waits for the person's yes. */
 export function wantedIn({ kind, body }: Item): Wanted | undefined {
   if (kind !== 'act') return undefined;
-  const name = /^"([^"\n]*)" \([a-z0-9]{12}\) has not begun/.exec(body.output?.text ?? '')?.[1];
+  const name = unbegunIn(body.output?.text ?? '');
   const input = (body.act.kind === 'other' ? (body.act.input ?? {}) : {}) as Record<string, unknown>;
   const text = (key: string) => (typeof input[key] === 'string' ? input[key] : undefined);
-  return name === undefined ? undefined : { name, provider: text('provider')?.toLowerCase(), model: text('model'), task: text('task') };
+  return name === null ? undefined : { name, provider: text('provider')?.toLowerCase(), model: text('model'), task: text('task') };
 }
 /** One the person said something with is no mere record of the work: their words stay in sight, as with a question. */
 const isPermission = (item: Item) => item.kind === 'ask' && item.body.ask.kind === 'permission' && !hasWords(item.body);

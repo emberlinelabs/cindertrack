@@ -6,7 +6,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { AgentOptions, Outgoing, Permission, StartInput } from '../../../protocol/commands.ts';
 import type { AgentEvent, Answer } from '../../../protocol/events.ts';
 import { newId } from '../../../protocol/ids.ts';
-import { atWork, didNotStop, endedEarly, tooOld, wouldClose } from '../../beside.ts';
+import { atWork, didNotStop, draftLeft, endedEarly, tooOld, wouldClose } from '../../beside.ts';
 import { bringsOf, hasOurName, mayLoad } from '../../brings.ts';
 import { closedWords, wantsClosed } from '../../closed.ts';
 import type { Beside, LiveAgent } from '../../contract.ts';
@@ -582,8 +582,13 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
     isChanging = true;
     try {
       await beside.end();
+      // Nobody would end what is begun now.
+      alive();
       [options, model] = [next, null];
       await show();
+    } catch (error) {
+      if (draft) say('draft', 'warning', draftLeft(draft));
+      throw error;
     } finally {
       isChanging = false;
     }

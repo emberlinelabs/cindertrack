@@ -33,9 +33,11 @@ function listsOf<T>(storedAs: string) {
   return {
     of,
     keep(chatId: string, tabs: T[]): void {
-      all = [[chatId, tabs] as [string, T[]], ...(all ??= read()).filter(([id]) => id !== chatId)].filter(([, some]) => some.length > 0).slice(0, mostChats);
+      const withThese = (others: NonNullable<typeof all>) => [[chatId, tabs] as [string, T[]], ...others.filter(([id]) => id !== chatId)].filter(([, some]) => some.length > 0).slice(0, mostChats);
+      all = withThese((all ??= read()));
       try {
-        localStorage.setItem(storedAs, JSON.stringify(all));
+        // Another window may have kept something for its chats meanwhile.
+        localStorage.setItem(storedAs, JSON.stringify(withThese(read())));
       } catch {
         // Full or forbidden: then they stay as long as the page.
       }

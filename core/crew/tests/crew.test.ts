@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import type { Step } from '../../../adapters/testkit/scripted.ts';
 import type { AgentEvent } from '../../../protocol/events.ts';
+import { helperIn, unbegunIn } from '../../../protocol/tool-answers.ts';
 import { until } from '../../chats/tests/world.ts';
 import { put, sh } from '../../git/tests/repositories.ts';
 import { plans } from '../../goals/budget.ts';
@@ -29,6 +30,8 @@ test('a model dearer than the cap is refused', async (t) => {
   assert.deepEqual([ok, /"big" is dearer.*Allowed: small/.test(text)], [false, true], text);
   assert.equal(w.store.chats.lines().length, 1);
   assert.equal(w.chat(await start(chatId, { task: 'quick' })).options.model, 'small');
+  const begun = await call(chatId, 'helper_start', { task: 'quick', name: 'fox' });
+  assert.deepEqual([w.chat(helperIn(begun.text)!).parentChatId, unbegunIn(begun.text)], [chatId, null], 'the chat shows it by these words');
 });
 
 test('a reader or breaker gets no write access to the maker\'s folder: a copy with its open changes, gone afterwards', async (t) => {

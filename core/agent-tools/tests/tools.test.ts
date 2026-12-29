@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { GoalLineSchema } from '../../../protocol/goals.ts';
 import { levels } from '../../goals/levels.ts';
-import { listed, toolsFor } from '../tools.ts';
+import { HelperStartSchema, listed, toolsFor } from '../tools.ts';
 import { deskWorld } from './help.ts';
 
 const names = (tools: { name: string }[]) => tools.map(({ name }) => name);
@@ -345,4 +345,8 @@ test('with delegation off, and for a helper, the other helper tools are not ther
   const { ok, text } = (await desk.call('fox', 'goal_prove', { kind: 'missing', text: 'x' }, signal))!;
   assert.equal(ok, false);
   assert.doesNotMatch(text, /goal_open/);
+});
+
+test('a helper is started by the name of a preset as the person wrote it, a Vietnamese one too', () => {
+  assert.deepEqual(['Đọc kỹ', 'đọc-kỹ', 'doc-ky'].map((name) => HelperStartSchema.parse({ task: 'Look', name }).name), ['doc-ky', 'doc-ky', 'doc-ky']);
 });

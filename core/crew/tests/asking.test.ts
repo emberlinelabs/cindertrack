@@ -3,6 +3,7 @@ import { test, type TestContext } from 'node:test';
 
 import type { Way } from '../../../protocol/goals.ts';
 import { orderIn } from '../../../protocol/orders.ts';
+import { helperIn, unbegunIn } from '../../../protocol/tool-answers.ts';
 import { until } from '../../chats/tests/world.ts';
 import { levels } from '../../goals/levels.ts';
 import { widened } from '../asking.ts';
@@ -42,6 +43,7 @@ test('where helpers are off the person is asked once for all of them, and with t
   const c = await frugal(t);
   const first = await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'reader', model: 'small' });
   assert.deepEqual([first.ok, /^"reader" \(\w{12}\) has not begun: the person is asked first/.test(first.text)], [true, true], first.text);
+  assert.deepEqual([unbegunIn(first.text), helperIn(first.text)?.length], ['reader', 12], 'the chat shows it by these words');
   const again = [await c.call(c.chatId, 'helper_start', { task: 'long', name: 'breaker' }), await c.call(c.chatId, 'helper_start', { task: 'long', name: 'breaker' })];
   assert.equal(again[0]!.text, again[1]!.text);
   assert.equal(c.open().length, 1);

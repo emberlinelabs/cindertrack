@@ -1,7 +1,9 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act as inReact, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { closeLive, openLive } from '../../live/here.ts';
-import { FakeSocket, openFake } from '../../live/tests/help.ts';
+import { OnScreen } from '../../live/on-screen.ts';
+import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
 import { useFolderChanges } from '../changes-here.ts';
 
 beforeEach(() => {
@@ -27,4 +29,16 @@ test('the last answers are there at once when one comes back, and older ones are
   rerender({ base: 'b0' });
   expect(result.current).toBeNull();
   await waitFor(() => expect(result.current?.way).toContain('base=b0'));
+});
+
+test('the changes of a chat that is not open are not looked at each time its agent begins or ends a turn', async () => {
+  const asked = vi.fn(async () => Response.json({ state: 'none' }));
+  vi.stubGlobal('fetch', asked);
+  const wrapper = ({ children }: { children: ReactNode }) => <OnScreen value={false}>{children}</OnScreen>;
+  const lists = (state: 'working' | 'resting') => inReact(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [chatLine('c', { state })], goals: [], gone: [] }));
+  lists('resting');
+  renderHook(() => useFolderChanges({ projectId: 'p', chatId: 'c' }, {}), { wrapper });
+  for (const state of ['working', 'resting', 'working'] as const) lists(state);
+  await inReact(async () => {});
+  expect(asked.mock.calls.filter(([way]: unknown[]) => String(way).includes('changes'))).toEqual([]);
 });

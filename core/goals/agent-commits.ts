@@ -30,7 +30,8 @@ export interface Asked extends Pick<Pressed, 'branch' | 'head'> {
 }
 /** The setting of a goal whose agent is to commit first. */
 const toCommit = 'toCommit';
-export const commitsFirst = (store: Store, goalId: string): boolean => store.settings.get(goalId, toCommit) !== null;
+/** One that was sent back meanwhile and is ready again was not pressed in this round. */
+export const commitsFirst = (store: Store, { id, round }: { id: string; round: number }): boolean => (store.settings.get(id, toCommit) as Pressed | null)?.round === round;
 
 /** So many files an order names; the agent finds the others by itself. */
 const mostNamed = 60;
@@ -128,7 +129,10 @@ export function agentCommitsOn({ store, goals, isBusy, send, unsend, nameOf, not
   }
 
   return {
-    isOn: (goalId: string): boolean => goals.get(goalId).state === 'ready' && commitsFirst(store, goalId),
+    isOn(goalId: string): boolean {
+      const goal = goals.get(goalId);
+      return goal.state === 'ready' && commitsFirst(store, goal);
+    },
     /** Asks the agent for the commit. To be called in one with the last look at what was pressed. */
     begin(goalId: string, press: Press, { sight, open, branch, head }: Asked): void {
       const { leadChatId, round } = goals.get(goalId);

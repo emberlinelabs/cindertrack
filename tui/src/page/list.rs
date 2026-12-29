@@ -74,6 +74,10 @@ pub fn warmth(chat: &ChatLine, now: i64) -> f64 {
     ((until - at) / life).clamp(0.0, 1.0)
 }
 
+/// Ready, and nobody has said yet that it is to land: it was not pressed, and does not land by itself.
+fn is_to_review(goal: &GoalLine) -> bool {
+    goal.state == GoalState::Ready && goal.waits_to_land.is_none() && goal.lands_at.is_none() && !goal.commits_first
+}
 pub fn families(app: &App) -> Vec<Family> {
     let now = app.now;
     let there: HashMap<&str, &Rc<ChatLine>> = app.store.chats.iter().filter(|(_, chat)| chat.archived_at.is_none()).map(|(id, chat)| (id.as_str(), chat)).collect();
@@ -102,7 +106,7 @@ pub fn families(app: &App) -> Vec<Family> {
         let chat = Rc::clone(there[id]);
         let own = goals.get(id).unwrap_or(&empty);
         let count = |states: &[GoalState]| own.iter().filter(|goal| states.contains(&goal.state)).count();
-        let asked = below.iter().flat_map(|helper| goals.get(helper.id.as_str()).unwrap_or(&empty)).chain(own).filter(|goal| goal.state == GoalState::NeedsYou);
+        let asked = below.iter().flat_map(|helper| goals.get(helper.id.as_str()).unwrap_or(&empty)).chain(own).filter(|goal| goal.state == GoalState::NeedsYou || is_to_review(goal));
         let asking: Vec<_> = below.iter().filter(|one| asks_person(one)).collect();
         let working: Vec<_> = below.iter().filter(|one| is_at_work(one) && !asks_person(one)).collect();
         let waits = std::iter::once(&chat).chain(asking.iter().copied()).filter(|one| asks_person(one)).map(|one| one.since.unwrap_or(one.changed_at)).chain(asked.map(|goal| goal.changed_at)).reduce(f64::min);
@@ -115,7 +119,7 @@ pub fn families(app: &App) -> Vec<Family> {
             _ => (Heat::Older, chat.changed_at),
         };
         Family {
-            goals_asking: count(&[GoalState::NeedsYou]), goals_ready: count(&[GoalState::Ready]), goals_working: count(&[GoalState::Working, GoalState::Landing]), helpers_asking: asking.len(), helpers_working: working.len(), heat, since, helpers: below, chat,
+            goals_asking: count(&[GoalState::NeedsYou]), goals_ready: own.iter().filter(|goal| is_to_review(goal)).count(), goals_working: count(&[GoalState::Working, GoalState::Landing]), helpers_asking: asking.len(), helpers_working: working.len(), heat, since, helpers: below, chat,
         }
     }).collect();
     // Who waits longest leads; everywhere else the newest does.

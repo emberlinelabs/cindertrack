@@ -77,7 +77,7 @@ export function sharedOn({ store, abilitiesOf, labelOf, mayOpen, isByKey, say }:
         resolve();
       };
       gone.addEventListener('abort', end);
-      own().list().then(look, (error) => { deaf(); reject(error); });
+      own().list().then(look, (error) => { reject(error); end(); });
     });
   }
 
@@ -89,6 +89,7 @@ export function sharedOn({ store, abilitiesOf, labelOf, mayOpen, isByKey, say }:
       throw error;
     });
     // An earlier core has opened it. If it is gone, it was closed meanwhile.
+    // shortcut: a core that was killed in the few ms before it opened it leaves the chat without its terminal, until somebody opens that again; when that is ever met.
     const shell = isAgain ? await shellOf(chatId) : await openNow();
     if (shell) await untilOver(shell.id, gone);
     if (gone.aborted) return done;

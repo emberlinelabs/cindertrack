@@ -9,6 +9,12 @@ What a person can do with each release. The newest stands first.
 - What a message names behind "@" is marked like a command, while you write it, among the messages that wait, and in the talk: a preset, a file, another chat or a goal. A preset is marked only where the agent is told of it, so a name with a mistake in it stays plain.
 - The first letters in the message box are no longer cut at the corner while you write, which showed most in the style Pebble. The same holds for a waiting message you change, a commit message and a remark on a change.
 - Where you choose a folder, on the first start above all, a long list of folders scrolls in its box and no longer runs out of it over the buttons below.
+- A goal that an agent set itself with `/goal` stays under **All goals** while it is paused or stuck, however old its chat is. One that you type in Claude's own terminal beside the chat is there too, with what its last check said.
+- When you land several goals at once and Stop holds messages in the chat of one of them, that goal is named and stays ready. Until now it waited behind those messages without a word.
+- A chat that shares its terminal with Antigravity no longer waits for ever when the program does not answer, takes a slow start for what it is, and keeps what you write there while a message is sent. When a program does not come again after you change its model, what you had written there is said in the chat; the same holds for Claude.
+- In `ct` a goal that is ready for review leads the list, as in the browser. A command that ran something else along with one of the app's own tools is shown whole. Closing the terminal of an agent lets its turn end first.
+- Two windows of one browser no longer forget each other's open tabs and panels, a reply stays one when you type "/" and take it back, and a panel you do not see no longer asks for its goal or its changes.
+- A full disk no longer ends CinderTrack when an agent is slow to answer or a goal has just become ready.
 
 ## 0.2.1 (2026-12-29)
 

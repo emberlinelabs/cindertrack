@@ -14,7 +14,7 @@ import type { Goals } from '../goals/goals.ts';
 import { topOf } from '../goals/tree.ts';
 import { plain } from '../plain.ts';
 import type { Settings } from '../settings.ts';
-import type { Chat } from '../store/chats.ts';
+import { noSession, type Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import type { RunRow, ScheduleRow } from '../store/rounds.ts';
 import { saidFor, shareIn, wordsIn, type Say } from '../words/words.ts';
@@ -302,7 +302,7 @@ export function runsOn(ports: RunsPorts, onOver: (run: RunRow) => void) {
       const project = store.projects.list().find(({ id }) => id === chat.projectId)!;
       if (closing.signal.aborted || !(await removeWorktree(folder, { branch, into: [base] })).gone) return;
       // A session belongs to the folder it was begun in: if somebody goes on here, the agent begins anew with what was said.
-      store.chats.change(chat.id, { folder: project.path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
+      store.chats.change(chat.id, { folder: project.path, branch: null, cutFrom: null, ...noSession });
     }).catch((error) => console.error(`The worktree ${folder} could not be cleared away:`, error));
   }
 

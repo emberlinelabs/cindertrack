@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
 import { test } from 'node:test';
 
 import type { FromRunner } from '../../protocol/commands.ts';
@@ -93,4 +94,14 @@ test('when the agent hangs up the core hears it, unless it never knew of the cal
   assert.deepEqual(told.map(({ type }) => type), ['call', 'hung-up']);
   comes();
   assert.equal(told.length, 2);
+});
+
+test('a call that is answered leaves nothing behind at what outlives it, such as the terminal beside a chat', async () => {
+  const { told, calls, comes } = world();
+  const always = new AbortController().signal;
+  comes();
+  const answer = calls.call('terminal/press', {}, always, true);
+  calls.answered(told[0]!.id, yes);
+  await answer;
+  assert.equal(getEventListeners(always, 'abort').length, 0);
 });

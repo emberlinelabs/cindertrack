@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { GoalLine } from '../../../protocol/goals.ts';
 import type { OutsideLine } from '../../../protocol/outside.ts';
 import type { ChatLine, HelperLine, ProjectLine } from '../../../protocol/wire.ts';
+import both from '../../../protocol/tests/seen-alike.json' with { type: 'json' };
 import { chatLine } from '../../live/tests/help.ts';
 import { archivedOf, calm, crewOf, familiesOf, layOut, type Entry, type View } from '../order.ts';
 
@@ -240,6 +241,14 @@ test('a goal that lands by itself, or was pressed and waits its turn, does not w
   assertHeat(of({ landsAt: now + 60_000 }), 'older', 0);
   function assertHeat({ heat, goals }: ReturnType<typeof of>, wanted: string, ready: number) {
     expect([heat, goals.ready, goals.working]).toEqual([wanted, ready, 1 - ready]);
+  }
+});
+
+// `ct` reads the same cases.
+test('which goals wait for the person is the same here and in ct', () => {
+  for (const [more, waits] of both.goals) {
+    const [family] = familiesOf({ chats: [chatLine('a')], goals: [{ ...goal('g', 'a', 'ready'), ...(more as object) }] }, now, null);
+    expect(family!.heat === 'needs', JSON.stringify(more)).toBe(waits);
   }
 });
 

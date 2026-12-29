@@ -49,16 +49,17 @@ export function callsOver({ say, isCoreThere, holdMs = 50_000 }: {
         const id = newId();
         const settle = (answer: ToolAnswer) => {
           clearTimeout(one.timer);
+          gone.removeEventListener('abort', hangUp);
           open.delete(id);
           resolve(answer);
         };
         const one: Call = { name, input, isTold: false, isPatient, settle };
         open.set(id, one);
-        gone.addEventListener('abort', () => {
-          if (!open.has(id)) return;
+        const hangUp = () => {
           if (one.isTold) say({ type: 'hung-up', id });
           settle((gone.reason as Error | undefined)?.name !== 'TimeoutError' ? unknown : one.isTold ? tooLong : away);
-        });
+        };
+        gone.addEventListener('abort', hangUp);
         tell(id, one);
       }),
     /** A core has come, or the same one over a new line. */

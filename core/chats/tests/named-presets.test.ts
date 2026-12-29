@@ -6,6 +6,7 @@ import { test, type TestContext } from 'node:test';
 
 import { mostAttached } from '../../../protocol/events.ts';
 import type { Outgoing } from '../../../protocol/commands.ts';
+import { placesOf } from '../../../protocol/preset-names.ts';
 import { replyTo, withReply } from '../../../protocol/reply.ts';
 import type { Preset } from '../../../protocol/services.ts';
 import { freshStore, options } from '../../store/tests/help.ts';
@@ -32,6 +33,11 @@ test('typed by hand its own name does as well, with its spaces and marks, and th
   assert.deepEqual(namesIn('@Review Safe, "and" @"doc ky"'), ['p1', 'p2']);
   const more = [...presets, { id: 'p4', name: 'Review', note: '', ...one }, { id: 'p5', name: '審査 (C++)', note: '', ...one }];
   assert.deepEqual([namedIn('@review safe', more), namedIn('@review it', more), namedIn('@"審査 (C++)" and', more), namedIn('@審査', more)].map((all) => all.map(({ id }) => id)), [['p1'], ['p4'], ['p5'], []]);
+});
+
+test('the quotes around a name belong to what is shown as a tag, and one that is not closed yet does as well', () => {
+  const marked = (text: string) => placesOf(text, [{ name: 'レビュー', slug: 'p1' }]).map(({ from, to }) => text.slice(from, to));
+  assert.deepEqual([marked('Ask @"レビュー" to look'), marked('Ask @"レビュー to look'), marked('He said "@レビュー"')], [['@"レビュー"'], ['@"レビュー'], ['@レビュー']]);
 });
 
 test('a path, an address and a longer or shorter word name none', () => {

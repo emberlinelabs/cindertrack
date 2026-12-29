@@ -5,6 +5,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { Outgoing } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import type { Fields } from '../chat-files.ts';
+import { isFields } from './acts.ts';
 import type { Heard } from './course.ts';
 import { blocksOf, resultsOf, telling, type Live } from './outside.ts';
 
@@ -47,6 +48,9 @@ export function courseOf({ tell, onResults }: { tell(event: AgentEvent): void; /
   async function take(value: Fields): Promise<void> {
     if (value.isSidechain === true) return;
     const line = { place: at, value };
+    // Also of a goal that was set or cleared over there, by a command that is no turn of the chat.
+    const goal = value.type === 'attachment' && isFields(value.attachment) && value.attachment.type === 'goal_status' ? value.attachment : null;
+    if (goal) return pass(live.hear({ type: 'active_goal', value: goal.met === true ? null : { condition: goal.condition, iterations: goal.sentinel ? 0 : 1, last_reason: goal.reason } } as Heard));
     pass(live.take(line));
     pass((await live.beside?.(line) ?? []).map(({ event }) => event));
     if (value.type === 'assistant') for (const { type, id } of blocksOf(value)) if (type === 'tool_use') called.add(String(id));

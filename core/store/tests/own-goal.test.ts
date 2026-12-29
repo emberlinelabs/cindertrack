@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { ownGoalOf } from '../own-goal.ts';
-import { freshStore, tell } from './help.ts';
+import { addChat, freshStore, tell } from './help.ts';
 
 test('what an agent told of its goal, as a line shows it', () => {
   assert.equal(ownGoalOf(null), undefined);
@@ -23,4 +23,15 @@ test('the line of a chat has it as long as the agent has it', (t) => {
   assert.deepEqual(own(), { text: 'Win', stands: 'paused' });
   tell(store, { type: 'native-goal', text: null });
   assert.equal(own(), undefined);
+});
+
+test('a chat whose agent has a goal that is not reached is among the first a page hears of, however old it is', (t) => {
+  const store = freshStore(t);
+  addChat(store, 'newer', { createdAt: 1_000_000 });
+  const isNear = () => store.chats.near(2_000_000).includes('c');
+  assert.equal(isNear(), false);
+  for (const [stands, isTold] of [['paused', true], ['stuck', true], ['reached', false]] as const) {
+    tell(store, { type: 'native-goal', text: 'Win', stands });
+    assert.equal(isNear(), isTold, stands);
+  }
 });

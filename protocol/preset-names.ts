@@ -1,7 +1,5 @@
-/** Small letters, digits and hyphens. Nothing left of it: as if none was given. */
-export const asName = (text: string) => text.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') || undefined;
-/** What a helper is called by to begin as a preset of this name says; undefined: it has no Latin letters. */
-export const slugIn = (name: string) => asName(name.replace(/đ/gi, 'd'));
+/** What a helper is called by to begin as a preset of this name says: small letters, digits and hyphens. Undefined: it has no Latin letters. */
+export const slugIn = (name: string) => name.replace(/đ/gi, 'd').normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') || undefined;
 
 /** As it is compared: "@đọc-kỹ" is "@doc-ky". */
 const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
@@ -29,11 +27,11 @@ export function placesOf<One extends Named>(text: string, presets: readonly One[
   const byName = new Map(text.includes('@') ? presets.flatMap((one) => (one.slug === undefined ? [] : [one.slug, folded(one.name)].map((name) => [name, one] as const))) : []);
   if (byName.size === 0) return [];
   // The longest first: of "Review" and "Review safe" the second is meant where both fit.
-  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const names = [...byName.keys()].sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   // Neither in an address or a path, nor the beginning of one, nor a part of a longer word.
-  const named = new RegExp(`(?<![\\p{L}\\p{N}_.@/-])@"?(${names.join('|')})(?![\\p{L}\\p{N}_-]|[./@][\\p{L}\\p{N}])`, 'gu');
+  const named = new RegExp(`(?<![\\p{L}\\p{N}_.@/-])@(?:"(${names})"|"?(${names}))(?![\\p{L}\\p{N}_-]|[./@][\\p{L}\\p{N}])`, 'gu');
   const { plain, from } = foldedWithPlaces(text);
-  return [...plain.matchAll(named)].map((found) => ({ preset: byName.get(found[1]!)!, from: from[found.index]!, to: from[found.index + found[0].length]! }));
+  return [...plain.matchAll(named)].map((found) => ({ preset: byName.get((found[1] ?? found[2])!)!, from: from[found.index]!, to: from[found.index + found[0].length]! }));
 }
 
 /** The file that goes along with a message for a preset it names, and the name of the preset in that of a file. */

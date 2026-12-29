@@ -14,6 +14,7 @@ import { Panel } from '../frame/panel-area.tsx';
 import { go } from '../frame/place.ts';
 import { useWidth } from '../frame/width.ts';
 import { useAnswer } from '../live/answers.ts';
+import { useOnScreen } from '../live/on-screen.ts';
 import { useChat } from '../live/use-store.ts';
 import { askCore } from '../panels/ask-core.ts';
 import { About, Head, Nothing, Open } from '../panels/head.tsx';
@@ -52,11 +53,12 @@ function Phones({ chatId, projectId }: { chatId: string; projectId: string }) {
   useEffect(() => {
     if (value) again();
   }, []);
+  const isOnScreen = useOnScreen();
   useEffect(() => {
-    if (!isChanging) return;
+    if (!isChanging || !isOnScreen) return;
     const timer = setInterval(again, lookAgain);
     return () => clearInterval(timer);
-  }, [isChanging, again]);
+  }, [isChanging, isOnScreen, again]);
 
   const act = async (body: object) => {
     setTrouble(null);

@@ -8,7 +8,7 @@ import type { Action, ProjectLine } from '../../protocol/wire.ts';
 import { plain } from '../plain.ts';
 import type { Settings } from '../settings.ts';
 import { realOf, type Grounds } from '../files/grounds.ts';
-import { askedBeside, cameFrom, furtherFolders, issueOf, muted, type Chat } from '../store/chats.ts';
+import { askedBeside, cameFrom, furtherFolders, issueOf, muted, noSession, type Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import { clearChat, isOfThisSession } from './afresh.ts';
 import { changeOptions, sound } from './change.ts';
@@ -219,7 +219,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
   function takeUp(chatId: string, session: string | null, last: { itemId: string; isAnswered: boolean } | undefined, abilities: Abilities): void {
     store.chats.change(chatId, { agentSession: session, resumeFrom: session === null ? null : { agentSession: session, upTo: last?.itemId ?? null } });
     const isRemembered = sessionOf(store.chats.get(chatId)!, abilities) !== null;
-    if (!isRemembered) store.chats.change(chatId, { agentSession: null, resumeFrom: null, warmUntil: null });
+    if (!isRemembered) store.chats.change(chatId, noSession);
     // There is nothing it could be told.
     if (!isRemembered && toldOf(store, chatId, null) === undefined) return;
     chats.say(chatId, 'info', (say) => say(!isRemembered ? 'chat.beginsAnew' : last?.isAnswered === false ? 'chat.remembersMost' : 'chat.remembers'));

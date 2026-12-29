@@ -89,7 +89,7 @@ const apart = <D extends Pick<Draft, 'text' | 'files'>>(told: D): D & Pick<Draft
 /** A draft as it is sent, or kept by the core. A command would be none behind another word. */
 export const toldFor = (draft: Draft): string => (draft.reply && !isEmpty(draft) && !draft.text.startsWith('/') ? withReply(draft.reply, draft.text) : draft.text);
 /** The core's copy in the place of ours. What the words become is known to this browser alone: it holds until they were sent or taken away elsewhere. */
-const overMine = (told: ChatLine['draft'], mine: Kept): Kept => ({ ...((told || isEmpty(mine)) && goalOf(mine)), ...(told ? { reply: undefined, ...apart({ text: told.text, files: told.files }) } : { text: '', files: [] }), isAhead: false });
+const overMine = (told: ChatLine['draft'], mine: Kept): Kept => ({ ...((told || isEmpty(mine)) && goalOf(mine)), ...(told ? { reply: told.text === toldFor(mine) ? mine.reply : undefined, ...apart({ text: told.text, files: told.files }) } : { text: '', files: [] }), isAhead: false });
 
 /** What a change begins from: the core's copy, where it is the newer one and no box was open to take it. */
 function newest(name: string): Kept {

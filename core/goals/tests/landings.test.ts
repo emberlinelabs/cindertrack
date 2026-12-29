@@ -342,3 +342,13 @@ test('the message of the commit can be read before, and changed for this landing
   assert.equal(sh(server, 'log', '-1', '--no-merges', '--format=%B', 'main').trim(), 'Say two\n\nOne was too few.');
   assert.equal(w.store.settings.get(goalId, 'message'), null);
 });
+
+test('once its folder went with the merge the chat has nothing left of the old session, how full it was neither', async (t) => {
+  const { w, chatId, goal, prove, land } = await ready(t, { work: works('echo goal > a.txt', 'a.txt') });
+  const goalId = await goal();
+  await prove(goalId);
+  w.store.chats.change(chatId, { context: { used: 90_000, size: 100_000 }, nativeGoal: { state: 'at-work', text: 'All of it' } });
+  assert.equal((await land(goalId)).state, 'done');
+  const { agentSession, resumeFrom, warmUntil, context, nativeGoal } = w.store.chats.get(chatId)!;
+  assert.deepEqual({ agentSession, resumeFrom, warmUntil, context, nativeGoal }, { agentSession: null, resumeFrom: null, warmUntil: null, context: null, nativeGoal: null });
+});

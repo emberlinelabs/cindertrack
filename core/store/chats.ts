@@ -51,6 +51,9 @@ export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'isBeginning' |
 type Folding = 'epoch' | 'seq' | 'turnId' | 'runId' | 'runnerSeq' | 'runOver';
 export type NewChat = Pick<Chat, 'id' | 'projectId' | 'title' | 'adapter' | 'options' | 'folder' | 'createdAt'> & Partial<Omit<Chat, Folding>>;
 
+/** What a chat holds of its agent's session, once it has none any more: the next message begins one. */
+export const noSession = { agentSession: null, resumeFrom: null, warmUntil: null, context: null, nativeGoal: null } satisfies Partial<Chat>;
+
 /** The setting of a branch that says where it came from, and what its name was made of. */
 export const cameFrom = 'came-from';
 /** The setting of a chat: folders beside its own that its agent may work in too. */
@@ -240,7 +243,7 @@ export function chatsOf(base: Base) {
       return idsOf(sql(`
         SELECT id FROM chats WHERE archived_at IS NULL AND (unread = 1 OR pinned = 1 OR warm_until > ?1 OR sleeps_until > ?1
           OR id IN (SELECT chat_id FROM outbox WHERE ${inQueue})
-          OR id IN (SELECT lead_chat_id FROM goals WHERE ended_at IS NULL)
+          OR id IN (SELECT lead_chat_id FROM goals WHERE ended_at IS NULL) OR native_goal ->> '$.stands' <> 'reached'
           OR id IN (SELECT id FROM (SELECT id, max(changed_at) FROM chats WHERE archived_at IS NULL GROUP BY project_id)))
         ORDER BY unread DESC, pinned DESC, changed_at DESC
       `).all(now));

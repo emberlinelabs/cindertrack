@@ -976,3 +976,27 @@ fn a_program_that_asked_is_told_what_the_agent_wants_and_not_before_it_is_known(
     hear(&mut app, json!({ "type": "rows", "chatId": "ask", "cursor": { "epoch": 0, "seq": 3 }, "reset": false, "items": [ask] }));
     assert_eq!(app.outcome("ask", "m"), Some((Err("It asks something: git push. To answer: ct -c".into()), 2)));
 }
+#[test]
+fn a_goal_that_is_ready_waits_for_the_person_unless_it_lands_without_them() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let all: Json = serde_json::from_str(include_str!("../../../protocol/tests/seen-alike.json")).unwrap();
+    for one in all["goals"].as_array().unwrap() {
+        let mut goal = json!({ "id": "g", "projectId": "p", "leadChatId": "rest", "title": "Kites", "round": 1, "question": null, "known": [], "adapter": "claude", "model": null, "doing": null, "used": null, "changedAt": 1, "startedAt": 1 });
+        one[0].as_object().unwrap().iter().for_each(|(name, value)| goal[name] = value.clone());
+        let mut app = app("en");
+        hear(&mut app, json!({ "type": "lists", "whole": true, "next": null, "projects": [], "chats": [chat("rest", "Rests", json!({}))], "goals": [goal], "gone": [] }));
+        let family = &list::families(&app)[0];
+        let waits = one[1].as_bool().unwrap();
+        assert_eq!(family.heat == list::Heat::Needs, waits, "{}", one[0]);
+        assert_eq!(family.goals_ready, usize::from(waits && one[0]["state"] == "ready"), "{}", one[0]);
+    }
+}
+#[test]
+fn the_terminal_of_an_agent_is_closed_by_way_of_its_chat_whose_turn_ends_first() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    lists(&mut app, some_chats());
+    let shell: shells::Shell = serde_json::from_value(json!({ "id": "s", "chatId": "rest", "name": "Claude", "folder": "/w/kite", "state": "running", "program": "claude" })).unwrap();
+    app.close_shell(&shell);
+    assert_eq!(app.store.out.iter().map(|one| one["action"].clone()).collect::<Vec<_>>(), vec![json!({ "type": "terminal", "chatId": "rest", "on": false })]);
+}

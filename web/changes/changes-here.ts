@@ -59,8 +59,11 @@ export function useFolderChanges(of: Required<FilesOf>, { base, hideSpace = fals
   }, [way]);
 
   useLook(of, ['.git'], again);
-  useEffect(() => void again(), [again, isAtWork]);
   const isOnScreen = useOnScreen();
+  useEffect(() => {
+    // Whoever comes back to it looks anew (`useLook`).
+    if (isOnScreen) void again();
+  }, [again, isAtWork]);
   useEffect(() => {
     if (!isOnScreen) return;
     // On an installed iPhone app only this tells that somebody is back.

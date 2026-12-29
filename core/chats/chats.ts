@@ -9,6 +9,7 @@ import { forAgent } from '../../protocol/efforts.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { StartFile } from '../../runner/socket.ts';
 import type { Judge } from '../permissions/judge.ts';
+import { noSession } from '../store/chats.ts';
 import type { Decided } from '../store/fold.ts';
 import type { Change } from '../store/open.ts';
 import type { Telling } from '../store/outbox.ts';
@@ -303,7 +304,7 @@ export function createChats(ports: ChatsPorts) {
     const { agentSession, resumeFrom } = store.chats.get(chatId)!;
     if (why === 'rested' || why === 'closed') return;
     if (error && forgotten.has(error.code) && (agentSession || resumeFrom)) {
-      store.chats.change(chatId, { agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
+      store.chats.change(chatId, noSession);
       return say(chatId, 'warning', (say) => say('chat.forgotten'));
     }
     // The computer went down in the middle of the work: whether the rest still makes sense is for the person to say.

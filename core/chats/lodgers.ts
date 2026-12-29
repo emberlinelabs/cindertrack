@@ -1,5 +1,6 @@
 import type { Lodgers } from '../../protocol/git.ts';
 import { isWithin } from '../git/ignored.ts';
+import { noSession } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import { portOf } from '../trees.ts';
 
@@ -16,6 +17,6 @@ export const lodgersOf = (store: Store) => (folder: string): Lodgers => ({
 export const moveOut = (store: Store) => (folder: string): void => {
   for (const { id, projectId } of chatsIn(store, folder)) {
     const { path } = store.projects.list().find((one) => one.id === projectId)!;
-    store.chats.change(id, { folder: path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
+    store.chats.change(id, { folder: path, branch: null, cutFrom: null, ...noSession });
   }
 };

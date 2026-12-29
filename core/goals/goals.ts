@@ -114,7 +114,7 @@ export function createGoals(ports: Ports) {
       doing: goal.endedAt === null ? chat.doing : null,
       used: goal.usedShare,
       ...((goal.state === 'ready' || goal.state === 'landing') && placeIn(store, goal.id, now())),
-      ...(goal.state === 'ready' && commitsFirst(store, goal.id) && { commitsFirst: true as const }),
+      ...(goal.state === 'ready' && commitsFirst(store, goal) && { commitsFirst: true as const }),
       ...(goal.state === 'landing' && { step: shownAs[(store.settings.get(goal.id, 'landing') as Note | null)?.step ?? 'commit'] }),
       ...(byKey !== null && { byKey }),
       ...(known && { tried: known.state === 'running' ? known.pieces.filter(({ held }) => held !== null).length : -1 }),

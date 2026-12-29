@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { ProofKind, Proof, Way } from '../../protocol/goals.ts';
 import { isUnclear, plainly } from '../../protocol/measured.ts';
-import { asName } from '../../protocol/preset-names.ts';
+import { slugIn } from '../../protocol/preset-names.ts';
 import type { Pictures } from '../chats/pictures.ts';
 import { BeforeSchema, type Before } from '../goals/before.ts';
 import { inTurn } from '../goals/check-run.ts';
@@ -34,7 +34,7 @@ export const HelperStartSchema = z.object({
   provider: line.optional(),
   model: line.optional(),
   effort: line.optional(),
-  name: line.transform(asName).optional(),
+  name: line.transform(slugIn).optional(),
   role: z.enum(['reader', 'breaker']).optional().describe('Its "read" or "tried" then counts for your goal'),
   ownFolder: z.boolean().optional().describe('A new worktree, without what you have not committed'),
   to: line.optional().describe('Id of a helper you have: goes on with this (another model too), or this answers it'),

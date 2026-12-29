@@ -7,7 +7,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { AgentOptions, Outgoing, Permission, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
-import { atWork, didNotStop, endedEarly, tooOld, wouldClose } from '../beside.ts';
+import { atWork, didNotStop, draftLeft, endedEarly, tooOld, wouldClose } from '../beside.ts';
 import { bringsOf, leftOut, mayLoad, rowIds } from '../brings.ts';
 import type { Beside, LiveAgent } from '../contract.ts';
 import { pictureOf } from '../pictures.ts';
@@ -416,8 +416,9 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
     if (wanted.effort) effortOf(wanted.effort);
     if (course.turn || course.isBehind || waiting.size > 0 || course.waits().length > 0 || hasLeft) throw atWork('Claude');
     isChanging = true;
+    let draft: string | null | undefined;
     try {
-      const draft = await box.read();
+      draft = await box.read();
       await beside.end();
       // Nobody would end what is begun now.
       if (closing) throw trouble('agent-gone', 'This chat is closed');
@@ -426,10 +427,13 @@ export async function openInTerminal(start: StartInput, pass: (event: AgentEvent
       model = effort = null;
       await show();
       isChanging = false;
-      if (draft?.trim()) await box.put(draft);
+    } catch (error) {
+      if (draft?.trim() && !closing) say('warning', draftLeft(draft.trim()));
+      throw error;
     } finally {
       isChanging = false;
     }
+    if (draft?.trim()) await box.put(draft);
   }
 
   const close = (): Promise<void> => (closing ??= farewell());

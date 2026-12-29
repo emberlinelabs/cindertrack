@@ -22,7 +22,7 @@ import { folderIsNew } from '../chats/new-folder.ts';
 import type { Settings } from '../settings.ts';
 import { isUnwritten, type Retry } from '../retry.ts';
 import type { Clock } from '../chats/clock.ts';
-import { leftFolder } from '../store/chats.ts';
+import { leftFolder, noSession } from '../store/chats.ts';
 import { refuse } from '../chats/refuse.ts';
 import type { Store } from '../store/open.ts';
 import { wordsIn } from '../words/words.ts';
@@ -309,7 +309,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     const there = store.chats.lines().filter(({ id, folder }) => id === goal.leadChatId || within(top, folder) !== null);
     for (const { id } of there) {
       store.settings.set(id, leftFolder, true);
-      store.chats.change(id, { folder: project.path, branch: null, cutFrom: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
+      store.chats.change(id, { folder: project.path, branch: null, cutFrom: null, ...noSession });
     }
   }
 
@@ -502,7 +502,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
       if (closing.signal.aborted) return;
       // It has gone on meanwhile, or nobody can say: then it waits for the person, as every other.
       if (!(error instanceof Refused)) console.error(`Whether goal ${goalId} may land by itself cannot be told:`, error);
-      store.settings.set(goalId, 'toJudge', null);
+      await retry(`That goal ${goalId} waits for the person could not be written down.`, () => store.settings.set(goalId, 'toJudge', null));
     }
   }
   const wakeAt = (at: number, branch: string) => void clock.at(at, () => kick(branch));
@@ -713,7 +713,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     const beginRound = await goals.again(goalId, { ...place, cutFrom: its.into }, null);
     await without([leadChatId], [], async () => store.inOne(() => {
       beginRound(leadChatId);
-      store.chats.change(leadChatId, { ...place, cutFrom: its.into, archivedAt: null, agentSession: null, resumeFrom: null, warmUntil: null, nativeGoal: null });
+      store.chats.change(leadChatId, { ...place, cutFrom: its.into, archivedAt: null, ...noSession });
       store.settings.set(leadChatId, leftFolder, true);
       folderIsNew(store, leadChatId);
       goals.tellMaker(goalId, text);
@@ -748,6 +748,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
           const readyAt = goals.get(goalId).changedAt;
           if (goals.get(goalId).state === 'done' || agentCommits.isOn(goalId)) continue;
           const agent = await forAgent(goalId, { seen });
+          if (agent) insistRests(goalId);
           const its = await look(goalId, { seen });
           if (its) looks.push({ ...its, id: goalId, readyAt, agent, files: its.sight.own.map(({ path }) => path) });
         } catch (error) {

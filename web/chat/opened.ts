@@ -1,14 +1,12 @@
 import type { Item, ItemOf } from '../../protocol/items.ts';
 import { ShowSchema, type Show } from '../../protocol/screen.ts';
 import { LookSchema, type Look } from '../../protocol/services.ts';
+import { terminalIn } from '../../protocol/tool-answers.ts';
 import { t } from '../words/words.ts';
 import { leadsTo, nameOf } from './links.ts';
 import { ownTool } from './own-tools.ts';
 
 export interface Opened extends Show { view: Exclude<Show['view'], 'surface'>; name: string }
-
-/** As the core names a terminal to its agent (`core/shells/for-agents.ts`). */
-const itsTerminal = /[Tt]erminal "([^\n]*?)" \(([a-z0-9]{12})\)/;
 
 /** The page beside the chat that this act opened: one can go there also when nothing came up by itself. Null: none; a screen of the agent has a line of its own. */
 export function openedBy({ body: { act, state, output } }: ItemOf<'act'>): Opened | null {
@@ -16,8 +14,8 @@ export function openedBy({ body: { act, state, output } }: ItemOf<'act'>): Opene
   const tool = ownTool('other', act.name);
   const input = (typeof act.input === 'object' && act.input !== null ? act.input : {}) as Record<string, unknown>;
   if (tool === 'terminal_run') {
-    const [, name, path] = output?.text?.match(itsTerminal) ?? [];
-    return path ? { view: 'terminal', path, name: name || t('frame.terminal') } : null;
+    const its = terminalIn(output?.text ?? '');
+    return its && { view: 'terminal', path: its.id, name: its.name || t('frame.terminal') };
   }
   if (tool === 'page_open') return { view: 'browser', name: (typeof input.address === 'string' && leadsTo(input.address)?.host) || t('frame.browser') };
   if (tool !== 'screen_show' || input.close === true) return null;

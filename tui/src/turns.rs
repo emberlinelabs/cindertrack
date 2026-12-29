@@ -1,6 +1,6 @@
 //! Makes turns of the rows of a chat, and says what folds behind the line of a finished one; by the rules of `web/chat/turns.ts`.
 
-use crate::shapes::*;
+use crate::{look::made::TOOLS, shapes::*};
 use std::{
     collections::{HashMap, HashSet},
     rc::Rc,
@@ -188,19 +188,44 @@ fn is_steps(item: &Item) -> bool {
 fn is_helper(item: &Item) -> bool {
     act_of(item).is_some_and(|act| act.act.kind == ActKind::Helper)
 }
-const OWN: [&str; 31] = [
-    "goal_open", "goal_prove", "goal_ask", "goal_ready", "helper_start", "helper_wait", "surface_put", "surface_data", "surface_wait", "page_open", "page_look", "page_press", "page_type", "phone_open", "phone_look", "schedule",
-    "chat_list", "chat_read", "chat_wait", "chat_write", "chat_change", "chat_propose", "terminal_run", "terminal_read", "terminal_end", "helper_look", "page_key", "page_file", "page_wait", "phone_touch", "phone_type",
-];
+/// How long the words in double quotes are that stand first here. None: they are not closed, or a "$" or "`" in them may run something.
+fn quoted(text: &str) -> Option<usize> {
+    let mut signs = text.char_indices().skip(1);
+    while let Some((at, sign)) = signs.next() {
+        match sign {
+            '"' => return Some(at + 1),
+            '$' | '`' => return None,
+            '\\' => { signs.next()?; }
+            _ => {}
+        }
+    }
+    None
+}
+/// Nothing else is carried out along with it, as in `web/chat/own-tools.ts`. What stands in quotes is words, and "2>&1" only says where to print.
+fn is_alone(command: &str) -> bool {
+    let mut rest = command.trim();
+    while let Some(sign) = rest.chars().next() {
+        let words = match sign {
+            '\'' => rest[1..].find('\'').map(|end| end + 2),
+            '"' => quoted(rest),
+            _ => ["\\\n", "2>&1"].into_iter().find(|one| rest.starts_with(one)).map(str::len),
+        };
+        if words.is_none() && (";&|<>\n`".contains(sign) || rest.starts_with("$(")) {
+            return false;
+        }
+        rest = &rest[words.unwrap_or(sign.len_utf8())..];
+    }
+    true
+}
 /// Which of the app's own tools an act is: agents put our name before that of the tool, each in its way, or call it as a command.
 pub fn own_tool_of(kind: ActKind, text: &str) -> Option<&'static str> {
     match kind {
         ActKind::Run => {
-            let mut words = text.trim_start().strip_prefix("cindertrack ")?.split(|sign: char| !sign.is_ascii_lowercase());
+            let mut words = text.trim_start().strip_prefix("cindertrack ").filter(|_| is_alone(text))?.split(|sign: char| !sign.is_ascii_lowercase());
             let name = format!("{}_{}", words.next()?, words.next()?);
-            OWN.into_iter().find(|one| *one == name)
+            TOOLS.into_iter().find(|one| *one == name)
         }
-        ActKind::Other => OWN.into_iter().find(|one| text.strip_suffix(one).is_some_and(|before| before.is_empty() || before.trim_end_matches(|sign: char| !sign.is_ascii_alphanumeric()).ends_with("cindertrack"))),
+        ActKind::Other => TOOLS.into_iter().find(|one| text.strip_suffix(one).is_some_and(|before| before.is_empty() || before.trim_end_matches(|sign: char| !sign.is_ascii_alphanumeric()).ends_with("cindertrack"))),
         _ => None,
     }
 }
@@ -519,6 +544,13 @@ pub mod tests {
         let of = |text| own_tool_of(ActKind::Other, text);
         assert_eq!([of("mcp__cindertrack__goal_open"), of("cindertrack.schedule"), of("helper_wait"), of("their_goal_open"), of("mcp__other__schedule")], [Some("goal_open"), Some("schedule"), Some("helper_wait"), None, None]);
         assert_eq!([own_tool_of(ActKind::Run, "cindertrack page open x"), own_tool_of(ActKind::Run, "cindertrack status")], [Some("page_open"), None]);
+    }
+    #[test]
+    fn a_command_is_ours_only_when_nothing_else_runs_along_with_it() {
+        let all: serde_json::Value = serde_json::from_str(include_str!("../../protocol/tests/seen-alike.json")).unwrap();
+        for one in all["commands"].as_array().unwrap() {
+            assert_eq!(own_tool_of(ActKind::Run, one[0].as_str().unwrap()), one[1].as_str(), "{}", one[0]);
+        }
     }
 
     fn turn(first: u64, how: HowEnded) -> Item {

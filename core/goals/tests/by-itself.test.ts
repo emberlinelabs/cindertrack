@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import type { Alone } from '../../../protocol/goals.ts';
-import { handClock, until } from '../../chats/tests/world.ts';
+import { fill, handClock, until } from '../../chats/tests/world.ts';
 import { commit, put, sh } from '../../git/tests/repositories.ts';
+import { ready, works } from './ready.ts';
 import { row } from './row.ts';
 
 const rule: Alone = { read: false, lines: 200, files: 5, never: ['package.json'] };
@@ -137,4 +138,16 @@ test('one ring a day, at the hour at which the person is mostly there, and only 
   assert.deepEqual(words, ['2 goals landed without you']);
   hand.ring();
   assert.equal(words.length, 1);
+});
+
+test('the disk is full while it is looked at whether a goal may land by itself: the core lives, and the goal waits for the person', async (t) => {
+  const { w, goal, prove, state } = await ready(t, { work: works('echo goal > a.txt', 'a.txt') }, { alone: rule });
+  const goalId = await goal();
+  const errors = t.mock.method(console, 'error', () => {});
+  await prove(goalId);
+  const makeRoom = fill(w);
+  await until('it could not be written down', () => errors.mock.calls.some(({ arguments: [text] }) => /waits for the person could not be written down/.test(text)));
+  makeRoom();
+  await until('it is written down', () => w.store.settings.ofName('toJudge').length === 0);
+  assert.deepEqual([state(goalId).state, state(goalId).landsAt], ['ready', undefined]);
 });

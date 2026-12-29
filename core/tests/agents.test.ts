@@ -78,6 +78,17 @@ test('each agent is asked by itself: a slow or broken one holds up nobody, and a
   assert.equal((await when('slow', ({ state }) => state === 'known')).installed, true);
 });
 
+test('the disk is full when an agent turns out to be slow: the core lives, and the agent can be asked again', async (t) => {
+  const { house, one, when, send } = await houseWith(t, [agent('slow', { find: () => new Promise(() => {}) })], 50);
+  const errors = t.mock.method(console, 'error', () => {});
+  const full = t.mock.method(house.store.settings, 'set', () => { throw new Error('database or disk is full'); });
+  await send('/api/agents/look-again', { id: 'slow' });
+  await until(() => errors.mock.calls.some(({ arguments: [text] }) => /the agent slow could not be kept/.test(text)));
+  full.mock.restore();
+  assert.equal((await one('slow')).isAsked, undefined);
+  await when('slow', ({ state }) => state === 'slow');
+});
+
 test('what an agent needs from its maker is fetched when somebody chooses it; without it all others work, and it says what is missing', async (t) => {
   let [isThere, isOnline] = [false, false];
   const come = Promise.withResolvers<void>();

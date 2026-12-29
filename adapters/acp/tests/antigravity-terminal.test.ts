@@ -448,6 +448,30 @@ test('a chat that closes in the middle of a turn leaves no process and nothing o
   assert.deepEqual([programs(), readdirSync(it.start.scratch!)], [0, []]);
 });
 
+test('a chat that closes at the moment the program before it is gone, as while the model changes, begins no other one', { skip }, async (t) => {
+  const it = await open(t);
+  const { beside } = it.terminal;
+  const { end, show } = beside;
+  let closing: Promise<unknown> | undefined;
+  let begun = 0;
+  beside.show = (run) => (begun++, show(run));
+  beside.end = async () => {
+    await end();
+    closing ??= it.chat.end();
+  };
+  await assert.rejects(it.chat.agent.change!({ effort: 'high' }), { code: 'agent-gone' });
+  await closing;
+  assert.deepEqual([begun, programs()], [0, 0]);
+});
+
+test('what the person had begun to write is said in the chat when the program does not come again after a change', { skip }, async (t) => {
+  const it = await open(t);
+  await it.write('half a line');
+  it.terminal.beside.show = async () => { throw new Error('There is no room for a terminal.'); };
+  await assert.rejects(it.chat.agent.change!({ effort: 'high' }), /no room/);
+  assert.ok(it.of('said').some(({ text }) => /did not open again in the terminal.*half a line/.test(text)), JSON.stringify(it.of('said')));
+});
+
 test('the tools of the chat are there, a picture and a folder beside its own arrive, and what the agent has to be told once', { skip }, async (t) => {
   const calls: string[] = [];
   const tools = http.createServer(async (request, response) => {

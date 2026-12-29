@@ -2,6 +2,7 @@ import type { AgentEvent } from '../../protocol/events.ts';
 import type { Item, ItemOf } from '../../protocol/items.ts';
 import { newId } from '../../protocol/ids.ts';
 import { orderIn } from '../../protocol/orders.ts';
+import { noSession } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 
 /** Our order to write down what the next session needs. */
@@ -20,7 +21,7 @@ export function beginAfresh(store: Store, chatId: string, event: AgentEvent, at:
   if (store.chats.get(chatId)!.background.length > 0) return;
   store.mark(chatId, { itemId: newId(), reason: 'fresh' }, at);
   // The runner that lives has the old session: it goes before the next turn begins.
-  store.chats.change(chatId, { agentSession: null, resumeFrom: null, warmUntil: null, context: null, nativeGoal: null, runStale: true });
+  store.chats.change(chatId, { ...noSession, runStale: true });
 }
 
 const beginsNew = (row: Item): boolean => row.kind === 'folded' && (row.body.reason === 'fresh' || row.body.reason === 'cleared');
@@ -32,7 +33,7 @@ export function clearChat(store: Store, chatId: string, at: number): void {
   // Asked for twice, or before anything was said.
   if (since.summary === null && !since.rows.some((row) => row.kind === 'words')) return;
   store.mark(chatId, { itemId: newId(), reason: 'cleared' }, at);
-  store.chats.change(chatId, { agentSession: null, resumeFrom: null, warmUntil: null, context: null, nativeGoal: null });
+  store.chats.change(chatId, noSession);
 }
 
 /** Whether the session of now began before this row was written: a new one began at the last line of its kind, and never knew what stands above. */
