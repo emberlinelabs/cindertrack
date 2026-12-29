@@ -8,7 +8,7 @@ import { keep } from '../../../frame/kept.ts';
 import { world } from '../../../goals/tests/world.tsx';
 import { forgetAnswers } from '../../../live/answers.ts';
 import { familyOf, measureOf } from '../models.ts';
-import { stepsOf } from '../plot.tsx';
+import { pointAt, stepsOf } from '../plot.tsx';
 import { Stats } from '../../stats.tsx';
 
 const page = world();
@@ -69,6 +69,15 @@ test('a week: where it leads, each day by pointer and keys, where it was set bac
   expect(chart.getAttribute('aria-valuetext'), 'two models of one name are one').toMatch(/^Day 2, .*\+40%, \$1,000\.02.*, Opus \$1,000.*, Haiku \$0\.02/);
   fireEvent.pointerMove(chart, { clientX: 650, pointerType: 'mouse' });
   expect(chart.getAttribute('aria-valuetext'), 'a day that has not begun says nothing').toMatch(/^Day 3, .*-74\.9%$/);
+  chart.parentElement!.querySelector('.drawn')!.getBoundingClientRect = () => ({ bottom: 200 }) as DOMRect;
+  fireEvent.pointerMove(chart, { clientX: 150, clientY: 100, pointerType: 'mouse' });
+  expect(screen.getByText(/:\d\d.*, 0% used$/), 'on the curve it is that point of it: a reading holds until the next').toBeTruthy();
+  fireEvent.pointerMove(chart, { clientX: 650, clientY: 100, pointerType: 'mouse' });
+  expect(screen.getByText(/:\d\d.*, 5\.1% used$/), 'behind its end it is the last word').toBeTruthy();
+  fireEvent.pointerMove(chart, { clientX: 150, clientY: 205, pointerType: 'mouse' });
+  expect(screen.getByText(/:\d\d.*, 0% used$/), 'a curve at nothing lies on the edge, and is met from below too').toBeTruthy();
+  fireEvent.pointerMove(chart, { clientX: 150, clientY: 250, pointerType: 'mouse' });
+  expect(screen.getByText(/^Day 2, .*\+40%/), 'on the bars it is the day').toBeTruthy();
   fireEvent.keyDown(chart, { key: 'Home' });
   expect(chart.getAttribute('aria-valuenow')).toBe('1');
 
@@ -81,6 +90,11 @@ test('a week: where it leads, each day by pointer and keys, where it was set bac
 
   const table = screen.getByRole('table', { name: 'Weekly usage history' });
   expect(within(table).getAllByRole('row')[1]!.textContent, 'by all that it rose: what was set back was used too').toMatch(/running5\.1%\$3,000\.02.*35\.25/);
+  await userEvent.click(within(table).getByRole('cell', { name: '5.1%' }));
+  await userEvent.click(within(table).getByRole('cell', { name: '70%' }));
+  expect(screen.getByText(/: 70% used$/), 'the whole line is pressed, not its name alone').toBeTruthy();
+  await userEvent.click(within(table).getAllByRole('button')[0]!);
+  expect(screen.queryByText(/: 70% used$/)).toBeNull();
   await userEvent.click(within(table).getAllByRole('button')[1]!);
   expect(screen.getByText(/: 70% used$/)).toBeTruthy();
   await waitFor(() => expect(asks.at(-1)!.get('begins')).toBe(String(ofClaude.meters[0]!.periods[1]!.from)));
@@ -147,4 +161,7 @@ test('names, colours and lines', () => {
   expect(partsOf(many.periods[0]!.spent), 'the fifth has no colour, and the first keeps its own').toEqual([{ name: 'a', hue: 0, value: 1 }, { name: '', hue: null, value: 1 }]);
   expect(stepsOf([{ at: 10 * hour, share: 0.5 }], 0, 100 * hour)).toBe('M0 100H10.00V50.00');
   expect(stepsOf([{ at: 50 * hour, share: 0.5 }], 0, 100 * hour), 'nobody knows how it got there').toBe('M50.00 50.00H50.00V50.00');
+  expect(pointAt([{ at: 10 * hour, share: 0.5 }], 4 * hour, 0), 'read as it is drawn').toEqual({ at: 4 * hour, share: 0 });
+  expect(pointAt([{ at: 50 * hour, share: 0.5 }], 4 * hour, 0), 'nothing is drawn there: the first word').toEqual({ at: 50 * hour, share: 0.5 });
+  expect(pointAt([{ at: 10 * hour, share: 0.8 }, { at: 20 * hour, share: 0 }, { at: 40 * hour, share: 0.1 }], 30 * hour, 0), 'after it was set back').toEqual({ at: 30 * hour, share: 0 });
 });

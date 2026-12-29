@@ -59,7 +59,7 @@
   .day-names { padding-block-start: var(--space-4); }
   .under-days { padding-block-start: var(--space-4); }
   /* what was spent is read by a tap there, and stands in the sums below */
-  @container plans (width < 560px) { :is(.day-names, .under-days) { i:has(+ i), p > span { display: none; } i + i { display: inline; } } .plan-history > .plan-says { min-block-size: calc(3 * 1lh); } }
+  @container plans (width < 560px) { :is(.day-names, .under-days) { i:has(+ i), p > span { display: none; } i + i { display: inline; } } .plan-history > .plan-says { min-block-size: calc(3 * 1lh); } .plan-model > h3 { min-block-size: calc(2 * 1lh); } }
 
   .plan-key {
     display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); margin-block-start: var(--space-8);
@@ -74,7 +74,7 @@
     caption { position: absolute; inline-size: 1px; block-size: 1px; overflow: clip; clip-path: inset(50%); }
     :is(th, td) { padding: var(--space-4) var(--space-8); font-weight: 400; text-align: end; white-space: nowrap; &:first-child, &:last-child { text-align: start; } }
     thead { color: var(--faint); font-size: var(--size-small); }
-    tbody tr { &[data-on] { background: var(--raised); } @media (hover: hover) { &:hover { background: var(--lift); } } }
+    tbody tr { cursor: pointer; &[data-on] { background: var(--raised); } @media (hover: hover) { &:hover { background: var(--lift); } } }
     button { display: flex; align-items: center; gap: var(--space-8); min-block-size: 1.75rem; border-radius: var(--corner); > small { color: var(--faint); font-size: var(--size-small); } }
     .bars { display: block; inline-size: 120px; block-size: 8px; border-radius: var(--corner-small); background: var(--lift); overflow: clip; &:dir(rtl) { scale: -1 1; } }
   }

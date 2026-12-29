@@ -1,4 +1,4 @@
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { share } from '../../words/words.ts';
 
 interface PlotProps {
@@ -13,21 +13,27 @@ interface PlotProps {
   count: number;
   /** Which one is read, null: none. */
   at: number | null;
-  onAt: (at: number | null) => void;
+  /** `part`: how far along the time a pointer is on the curves themselves, from 0 to 1; left out elsewhere and for keys. */
+  onAt: (at: number | null, part?: number) => void;
   say: (at: number) => string;
   /** More that stands on the same time: the bars, and words under each column. */
   under?: ReactNode;
   children: ReactNode;
 }
 
+/** So far under the scale a curve is still met: at nothing it lies on the edge itself. */
+const reach = 8;
+
 /** A drawing over a time from left to right, in a square of 100 by 100. A pointer, a finger or the arrow keys read it; what is read is said by whoever shows it. */
 export function Plot({ name, top, columns, each = 1, count, at, onAt, say, under, children }: PlotProps) {
   const last = Math.max(0, count - 1);
   const width = 100 / (columns * each);
+  const drawn = useRef<SVGSVGElement>(null);
   const point = (event: PointerEvent<HTMLElement>) => {
     const { left, width: wide } = event.currentTarget.getBoundingClientRect();
-    const part = (event.clientX - left) / wide;
-    onAt(Math.min(last, Math.max(0, Math.floor((document.dir === 'rtl' ? 1 - part : part) * columns * each))));
+    const across = (event.clientX - left) / wide;
+    const part = Math.min(1, Math.max(0, document.dir === 'rtl' ? 1 - across : across));
+    onAt(Math.min(last, Math.floor(part * columns * each)), event.clientY < drawn.current!.getBoundingClientRect().bottom + reach ? part : undefined);
   };
   const press = (event: KeyboardEvent) => {
     const ahead = document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
@@ -46,7 +52,7 @@ export function Plot({ name, top, columns, each = 1, count, at, onAt, say, under
           {at !== null && <rect className="here" x={at * width} width={width} height="100" />}
           {Array.from({ length: columns + 1 }, (_, column) => <line key={column} x1={(column * 100) / columns} x2={(column * 100) / columns} y1="0" y2="100" />)}
         </svg>
-        <svg className="drawn" data-flat={top ? undefined : ''} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <svg ref={drawn} className="drawn" data-flat={top ? undefined : ''} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {top && Array.from({ length: top.steps + 1 }, (_, step) => <line key={step} x1="0" x2="100" y1={(step * 100) / top.steps} y2={(step * 100) / top.steps} />)}
           {children}
         </svg>
@@ -69,17 +75,26 @@ type Points = { at: number; share: number }[];
 const x = (at: number, from: number, to: number) => (Math.min(1, Math.max(0, (at - from) / (to - from))) * 100).toFixed(2);
 const y = (part: number, top: number) => (100 - (Math.min(top, part) / top) * 100).toFixed(2);
 
-/** Each reading holds until the next. The meter began at nothing, which is only drawn where the first word came soon after. */
+/** The meter began at nothing, which is only drawn where the first word came soon after. */
+const isDrawnFrom = (first: Points[number], from: number) => first.at - from <= 12 * hour;
+/** Each reading holds until the next. */
 export function stepsOf(points: Points, from: number, to: number, top = 1): string {
   const [first] = points;
   if (!first) return '';
-  const begins = first.at - from <= 12 * hour ? 'M0 100' : `M${x(first.at, from, to)} ${y(first.share, top)}`;
+  const begins = isDrawnFrom(first, from) ? 'M0 100' : `M${x(first.at, from, to)} ${y(first.share, top)}`;
   return begins + points.map(({ at, share: part }) => `H${x(at, from, to)}V${y(part, top)}`).join('');
 }
 /** The last word as a dot: a line of no length with round ends, so that it stays round however the drawing is stretched. */
 export function endOf(points: Points, from: number, to: number, top = 1): string {
   const last = points.at(-1);
   return last ? `M${x(last.at, from, to)} ${y(last.share, top)}h0.01` : '';
+}
+/** Where that line stands at a time: at the reading that holds then. Where none is drawn it is the nearest word. */
+export function pointAt(points: Points, at: number, from: number): Points[number] | undefined {
+  const [first] = points;
+  if (first && at < first.at && isDrawnFrom(first, from)) return { at, share: 0 };
+  const held = points.findLast((one) => one.at <= at) ?? first;
+  return held && { at: Math.min(Math.max(at, held.at), points.at(-1)!.at), share: held.share };
 }
 
 /** The next round number that holds it, so that a scale has numbers one can read. */

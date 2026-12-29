@@ -6,7 +6,7 @@ import { Choice } from '../../parts/choice.tsx';
 import { dated, duration, facts, languageNow, t, upperFirst, withMore } from '../../words/words.ts';
 import { exact, nameOfMeter } from './meters.tsx';
 import { columnsOf, type Measure, type Part } from './models.ts';
-import { endOf, Plot, roundUp, stepsOf } from './plot.tsx';
+import { endOf, Plot, pointAt, roundUp, stepsOf } from './plot.tsx';
 
 type Meter = PlanHistory['meters'][number];
 export type View = 'hour' | Meter['span'];
@@ -70,13 +70,22 @@ function sumUp({ span, ahead, why }: Meter, period: Period, agent: string, now: 
   return ahead.share < 1 ? t('list.plan.pace', { share: exact(Math.round(ahead.share * 100) / 100) }) : t('stats.ends', { ends: clockOf(ahead.at, now), before: duration(period.to - ahead.at) });
 }
 
+/** "Fri 26 Dec, 03:00". */
+const momentOf = (at: number) => dated(at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** "Day 3, Fri 26 Dec, 03:00". */
-const nameOfDay = (period: Period, at: number) => facts(t('stats.plan.day', { number: at + 1 }), dated(period.from + at * day, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+const nameOfDay = (period: Period, at: number) => facts(t('stats.plan.day', { number: at + 1 }), momentOf(period.from + at * day));
+
+/** What is read of the curve of a period: a day of it, or where a pointer is on the curve itself, that point. */
+function useRead({ points, from, to }: Period) {
+  const [{ at, part }, setRead] = useState<{ at: number | null; part?: number }>({ at: null });
+  return { at, onAt: (next: number | null, over?: number) => setRead({ at: next, part: over }), point: part === undefined ? undefined : pointAt(points, from + part * (to - from), from) };
+}
+const sayPoint = ({ at, share }: Period['points'][number]) => facts(momentOf(at), t('list.plan.used', { share: exact(share) }));
 
 function Days({ lead, meter, which, measure, now }: { lead: string; meter: Meter; which: number; measure: Measure; now: number }) {
-  const [at, setAt] = useState<number | null>(null);
   const period = meter.periods[which]!;
   const { from, to, days, spent, setBack } = period;
+  const { at, point, onAt } = useRead(period);
   const columns = columnsOf(period);
   const byDay = Array.from({ length: columns }, (_, on) => measure.partsOf(spent.filter((one) => one.day === on)));
   const sums = byDay.map((parts) => parts.reduce((sum, { value }) => sum + value, 0));
@@ -88,9 +97,9 @@ function Days({ lead, meter, which, measure, now }: { lead: string; meter: Meter
   };
   return (
     <>
-      <p className="plan-says">{at === null ? lead : say(at)}</p>
+      <p className="plan-says">{at === null ? lead : point ? sayPoint(point) : say(at)}</p>
       <Plot
-        name={withMore(nameOfMeter(meter, false, meter.only), lead)} top={{ share: 1, steps: 4 }} columns={columns} count={days.length} at={at} onAt={setAt} say={say}
+        name={withMore(nameOfMeter(meter, false, meter.only), lead)} top={{ share: 1, steps: 4 }} columns={columns} count={days.length} at={at} onAt={onAt} say={say}
         under={(
           <>
             <DayNames columns={columns} />
@@ -111,6 +120,7 @@ function Days({ lead, meter, which, measure, now }: { lead: string; meter: Meter
         {meter.periods.map((one, index) => index !== which && index > which && <path key={one.to} className="earlier" d={stepsOf(one.points, one.from, one.to)} />)}
         <path className="now" d={stepsOf(period.points, from, to)} />
         <path className="end" d={endOf(period.points, from, to)} />
+        {point && <path className="end" d={endOf([point], from, to)} />}
       </Plot>
       {all.length > 0 && <ul className="plan-key">{all.map((part) => <li key={part.name}><i data-hue={part.hue ?? undefined} />{others(part)} <span>{measure.write(part.value)}</span></li>)}</ul>}
       {setBack.map((one) => <p key={one.at} className="stats-note">{t('stats.plan.setBack', { time: clockOf(one.at, now), from: exact(one.from), to: exact(one.to) })}</p>)}
@@ -145,7 +155,7 @@ function Hours({ lead, period, now, hue }: { lead: string; period: Period; now: 
   const count = Math.min(columns * 24, Math.ceil((Math.min(now, period.to) - period.from) / hour));
   const rose = new Map(period.hours.map((one) => [one.hour, one.share]));
   const top = roundUp(Math.max(0, ...rose.values()));
-  const say = (which: number) => facts(dated(period.from + which * hour, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), change(rose.get(which) ?? 0));
+  const say = (which: number) => facts(momentOf(period.from + which * hour), change(rose.get(which) ?? 0));
   const line = Array.from({ length: count }, (_, which) => `${which === 0 ? 'M' : 'L'}${(((which + 0.5) / (columns * 24)) * 100).toFixed(2)} ${(100 - ((rose.get(which) ?? 0) / top) * 100).toFixed(2)}`).join('');
   return (
     <>
@@ -159,25 +169,24 @@ function Hours({ lead, period, now, hue }: { lead: string; period: Period; now: 
 
 /** The meter of one kind of models beside the one for all. */
 function OfModel({ meter, period, isHours, hue, now }: { meter: Meter; period: Period; isHours: boolean; hue: number | null; now: number }) {
-  const [at, setAt] = useState<number | null>(null);
+  const { at, point, onAt } = useRead(period);
   const name = nameOfMeter(meter, false, null);
   const columns = columnsOf(period);
   const top = roundUp(Math.max(0.1, ...period.points.map(({ share }) => share)));
   const say = (on: number) => facts(nameOfDay(period, on), period.days[on] == null ? t('stats.plan.unheard') : change(period.days[on]!));
   return (
     <div className="plan-model">
-      <h3>{upperFirst(name)} <span>{exact(period.share)}</span></h3>
+      {/* Read in the place of its number: a line that came with the pointer would push the curve away from under it. */}
+      <h3>{upperFirst(name)} <span>{at === null ? exact(period.share) : point ? sayPoint(point) : say(at)}</span></h3>
       {isHours ? <Hours lead={upperFirst(t('list.plan.used', { share: exact(period.share) }))} period={period} now={now} hue={hue} /> : (
-        <>
-          {at !== null && <p className="plan-says">{say(at)}</p>}
-          <Plot
-            name={withMore(name, t('list.plan.used', { share: exact(period.share) }))} top={{ share: top, steps: 2 }} columns={columns} count={period.days.length} at={at} onAt={setAt} say={say}
-            under={<><DayNames columns={columns} />{columns <= fewDays && <div className="under-days" aria-hidden="true">{Array.from({ length: columns }, (_, on) => <p key={on}>{period.days[on] != null && <Change by={period.days[on]!} />}</p>)}</div>}</>}
-          >
-            <path className="now" data-hue={hue ?? undefined} d={stepsOf(period.points, period.from, period.to, top)} />
-            <path className="end" data-hue={hue ?? undefined} d={endOf(period.points, period.from, period.to, top)} />
-          </Plot>
-        </>
+        <Plot
+          name={withMore(name, t('list.plan.used', { share: exact(period.share) }))} top={{ share: top, steps: 2 }} columns={columns} count={period.days.length} at={at} onAt={onAt} say={say}
+          under={<><DayNames columns={columns} />{columns <= fewDays && <div className="under-days" aria-hidden="true">{Array.from({ length: columns }, (_, on) => <p key={on}>{period.days[on] != null && <Change by={period.days[on]!} />}</p>)}</div>}</>}
+        >
+          <path className="now" data-hue={hue ?? undefined} d={stepsOf(period.points, period.from, period.to, top)} />
+          <path className="end" data-hue={hue ?? undefined} d={endOf(period.points, period.from, period.to, top)} />
+          {point && <path className="end" data-hue={hue ?? undefined} d={endOf([point], period.from, period.to, top)} />}
+        </Plot>
       )}
     </div>
   );
@@ -196,8 +205,9 @@ function Periods({ meter, measure, which, onWhich, now }: { meter: Meter; measur
             const parts = measure.partsOf(period.spent);
             const sum = measure.sumOf(period.spent);
             return (
-              <tr key={period.to} data-on={index === which || undefined}>
-                <th scope="row"><button type="button" aria-pressed={index === which} onClick={() => onWhich(index)}><bdi>{spanOf(period)}</bdi>{period.to > now && <small>{t('stats.plan.running')}</small>}</button></th>
+              // The whole line, as it lights up whole. Its button is for keys and a screen reader: a press on it comes here too.
+              <tr key={period.to} data-on={index === which || undefined} onClick={() => onWhich(index)}>
+                <th scope="row"><button type="button" aria-pressed={index === which}><bdi>{spanOf(period)}</bdi>{period.to > now && <small>{t('stats.plan.running')}</small>}</button></th>
                 <td>{exact(period.share)}</td>
                 <td>{sum > 0 ? measure.write(sum) : t('stats.notUsed')}</td>
                 <td>{sum > 0 && period.rose >= 0.01 ? measure.write(sum / (period.rose * 100)) : '–'}</td>
