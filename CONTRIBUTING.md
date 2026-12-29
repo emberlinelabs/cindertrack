@@ -109,6 +109,8 @@ For the owner. The number of the version stands in `package.json`, `desktop/pack
 3. `npm publish ./cindertrack-<version>.tgz`. It takes npm ten minutes and more until the file can be fetched.
 4. Then a release on GitHub with the tag `v<version>`. Only from there an installed app learns that there is a newer version.
 
+The Mac app is signed and checked by Apple when the build knows a certificate and a sign-in: `CSC_NAME="<name> (<team>)" APPLE_KEYCHAIN_PROFILE=<profile> npm run build mac` in `desktop/`, with a certificate of the kind Developer ID Application and a profile of `xcrun notarytool store-credentials`. Without them it is built all the same, signed by nobody. `spctl -a -vv` has to say `source=Notarized Developer ID`.
+
 ## Branches
 
 Only the owner writes to `main` and to `release/…`; GitHub refuses everybody else. Your change gets in through a pull request, and the owner merges it.
