@@ -119,6 +119,26 @@ test('temporary files and other projects can be read and never written', async (
   await refused(places.slot(room, '../other/new.ts'), 'outside');
 });
 
+test('"~" is the home folder of the person, by the same rules as its whole path, unless the project has that very file', async (t) => {
+  const { places, folder, top, others, put } = openProject(t, { 'src/a.ts': '' });
+  const name = process.platform === 'win32' ? 'USERPROFILE' : 'HOME';
+  const before = process.env[name];
+  t.after(() => void (before === undefined ? delete process.env[name] : (process.env[name] = before)));
+  process.env[name] = top;
+  put('other/a.png', '');
+  others.push(path.join(top, 'other'));
+  const room = await places.room(folder);
+  assert.equal((await places.at(room, '~/other/a.png')).path, path.join(top, 'other/a.png'));
+  assert.equal((await places.at(room, '~/app/src/a.ts')).path, 'src/a.ts');
+  await refused(places.at(room, '~/other/none.png'), 'gone');
+  await refused(places.at(room, '~/secret.txt'), 'outside');
+  await refused(places.at(room, '~/home/x'), 'closed');
+  put('app/~/other/b.png', '');
+  assert.equal((await places.at(room, '~/other/a.png')).path, path.join(top, 'other/a.png'), 'a folder that is called so by mistake hides nothing');
+  put('app/~/other/a.png', '');
+  assert.equal((await places.at(room, '~/other/a.png')).path, '~/other/a.png');
+});
+
 test('a slot is the thing itself, not what a link leads to, and may be empty', async (t) => {
   const { places, folder, top } = openProject(t, { 'src/a.ts': '' });
   symlinkSync(path.join(top, 'secret.txt'), path.join(folder, 'out.txt'));

@@ -12,9 +12,12 @@ test.each([
   ['file:///x/a.md', { path: '/x/a.md' }],
   ['app/[id]/page.tsx', { path: 'app/[id]/page.tsx' }],
   ['../a/b.css', { path: '../a/b.css' }],
+  ['ảnh/bìa một/hình.png', { path: 'ảnh/bìa một/hình.png' }],
+  ['图片/封面.png', { path: '图片/封面.png' }],
+  ['~/Desktop/Screenshot 2026-12-29 at 7.49.12\u202fAM.png', { path: '~/Desktop/Screenshot 2026-12-29 at 7.49.12\u202fAM.png' }],
 ])('%s is a file', (text, place) => expect(fileIn(text)).toEqual(place));
 
-test.each(['a.ts', 'Math.max', 'and/or', 'npm run test', 'github.com/a/b.html', 'https://a.dev/b.html', '1.5', '', 'src/', 'a => b/c.d()'])('%s is none', (text) =>
+test.each(['a.ts', 'Math.max', 'and/or', 'npm run test', 'github.com/a/b.html', 'https://a.dev/b.html', '1.5', '', 'src/', 'a => b/c.d()', 'open out/one.png two.png', 'cp a/b.png c.png'])('%s is none', (text) =>
   expect(fileIn(text)).toBeNull());
 
 test('a bare name of a file this chat has touched is that file', () => {
@@ -31,6 +34,9 @@ test('a bare name of a file this chat has touched is that file', () => {
 test('in prose a path needs a folder and an ending', () => {
   const found = (text: string) => [...text.matchAll(pathsInProse)].map(([one]) => one);
   expect(found('See src/a.ts:12, ./b/c.css and docs/x.md.')).toEqual(['src/a.ts:12', './b/c.css', 'docs/x.md']);
+  expect(found('Xem ảnh/bìa.png và ~/Ảnh/một.png nhé')).toEqual(['ảnh/bìa.png', '~/Ảnh/một.png']);
+  // No space parts the words of these languages from the path.
+  expect(found('请看src/a.ts文件，src/b.ts를')).toEqual(['src/a.ts', 'src/b.ts']);
   expect(found('and/or, 24/12, https://a.dev/x/y.html, v1.2/3')).toEqual([]);
 });
 

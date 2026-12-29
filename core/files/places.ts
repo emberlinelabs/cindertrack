@@ -1,5 +1,6 @@
 import type { Stats } from 'node:fs';
 import { constants, lstat, open, readlink, realpath, type FileHandle } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { chatFolderIn, ownFolders } from '../closed.ts';
 import { Refusal } from '../refusal.ts';
@@ -58,7 +59,9 @@ export function createPlaces({ closed, readable, isOpen = () => false }: { close
 
   /** Where this leads, links followed, there or not. */
   async function at(room: Room, asked: string): Promise<Place> {
-    const wanted = resolve(room, asked);
+    let wanted = resolve(room, asked);
+    // Agents write "~/" as a shell reads it. A file of the project that lies in a folder called "~" goes first.
+    if (asked.startsWith('~/') && !(await lstat(wanted).catch(() => null))) wanted = resolve(homedir(), `.${asked.slice(1)}`);
     const real = await realpath(wanted).catch(async (error) => {
       // Whether something exists outside is told to nobody.
       if (!(await placeOf(room, await realOfNearest(wanted), asked))) throw outside(asked);

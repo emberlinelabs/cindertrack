@@ -7,12 +7,17 @@ export interface FilePlace {
   line?: number;
 }
 
-const name = String.raw`[\w@+()[\]$-][\w@.+()[\]$-]*`;
+/** Letters of every language, also where a mark is a sign of its own, as in the names of macOS. */
+const letter = String.raw`\w\p{L}\p{M}\p{N}`;
+/** Those of languages that part a word from a path by a space. */
+const latin = String.raw`\w\p{Script=Latin}\p{M}`;
+const name = String.raw`[${letter}@+()[\]$-][${letter}@.+()[\]$-]*`;
 const ending = String.raw`\.[a-z]\w{0,9}`;
 const line = String.raw`(?::(\d+)(?:[:-]\d+)?|#L(\d+)(?:-L?\d+)?)?`;
-const whole = new RegExp(String.raw`^(?:file:\/\/(?=\/))?((?:~?\/|\.{1,2}\/)?(?:[\w@.+()[\]$ -]+\/)*${name})${line}$`, 'i');
+/** The name itself has a space only where the path says where it begins: else it may be a command with two files. */
+const whole = new RegExp(String.raw`^(?:file:\/\/(?=\/))?((?:~?\/|\.{1,2}\/)(?:[${letter}@.+()[\]$ -]+\/)*${name}(?:[ \u202f]${name})*|(?:[${letter}@.+()[\]$ -]+\/)*${name})${line}$`, 'iu');
 /** In prose only what has a folder and an ending: "and/or" is no file. */
-export const pathsInProse = new RegExp(String.raw`(?<![\w/:.@~-])((?:~?\/|\.{1,2}\/)?(?:[\w@.+$-]+\/)+[\w@.+$-]*${ending})${line}(?![\w/])`, 'gi');
+export const pathsInProse = new RegExp(String.raw`(?<![${latin}/:.@~-])((?:~?\/|\.{1,2}\/)?(?:[${latin}@.+$-]+\/)+[${latin}@.+$-]*${ending})${line}(?![${latin}/])`, 'giu');
 const isSite = /^(?:www\.|[\w-]+\.(?:com|org|net|dev|io|app|vn|ai)\/)/i;
 
 /** The files this chat has touched: they are there, so a bare name of one can be pressed too. */
