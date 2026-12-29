@@ -68,6 +68,8 @@ export function HelperNow({ chat, result }: { chat: ChatLine; result?: string | 
 
 export function HelperSince({ chat, last }: { chat: ChatLine; last?: HelperPage['last'] | undefined }) {
   if (chat.helper?.state === 'waiting') return null;
+  // Written to once more after its end: its clock of then says nothing about what comes.
+  if (chat.isBeginning && !isUnderWay(chat)) return null;
   if (isAtWork(chat)) return <Clock since={atItSince(chat)} />;
   return last && last.took >= 1000 && <time>{took(last.took)}</time>;
 }

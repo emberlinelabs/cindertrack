@@ -83,6 +83,7 @@ export function helperSaying(chat: ChatLine, ask: Ask | undefined): Saying | nul
   if (asksParent(chat)) return plain(stateOf(chat));
   if (chat.state === 'asking') return askSaying(ask);
   if (chat.state === 'working') return chat.doing ? nowAt(chat.doing) : plain(t(chat.writing ? 'list.answers' : 'list.thinks'));
+  if (chat.isBeginning && !isUnderWay(chat)) return plain(t('crew.begins'));
   if (chat.background.length > 0 && chat.helper?.state !== 'waiting') return inBackground(chat);
   if (isUnderWay(chat)) return plain(chat.helper!.state === 'waiting' ? stateOf(chat) : t('crew.begins'));
   // That one is done is said by its mark.
@@ -111,6 +112,7 @@ export function sayingOf(chat: ChatLine, facts: Facts, ask: Ask | undefined, hel
     if (chat.doing) return nowAt(chat.doing);
     return plain(t(chat.writing ? 'list.answers' : 'list.thinks'));
   }
+  if (chat.isBeginning) return plain(t('crew.begins'));
   // Who, stands on the lines under this one.
   if (facts.helpersAsking + facts.helpersWorking > 0) return plain(t('list.waitsForHelpers'));
   if (chat.background.length > 0) return inBackground(chat);

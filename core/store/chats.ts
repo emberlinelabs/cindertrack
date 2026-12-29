@@ -4,14 +4,14 @@ import type { AgentEvent } from '../../protocol/events.ts';
 import type { ChatLine, ProjectLine, Spot } from '../../protocol/wire.ts';
 import { helperLine } from './helpers.ts';
 import type { Base } from './open.ts';
-import { inQueue, inTurn, isWaiting, queueOrder } from './outbox.ts';
+import { beforeItsTurn, inQueue, inTurn, isWaiting, queueOrder } from './outbox.ts';
 import { ownGoalOf } from './own-goal.ts';
 import { tableOf } from './table.ts';
 
 type Told<Type extends AgentEvent['type']> = Omit<Extract<AgentEvent, { type: Type }>, 'type'>;
 
 /** A chat as its row holds it: the line of a list, without what stands in `outbox` and `drafts`, and what only the core needs. */
-export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal' | 'ownGoal' | 'isUp' | 'goesOnAt'> {
+export interface Chat extends Omit<ChatLine, 'queue' | 'given' | 'isBeginning' | 'draft' | 'cursor' | 'helper' | 'stuck' | 'cameFrom' | 'folders' | 'leftFolder' | 'proposed' | 'suggested' | 'isBeside' | 'wentBack' | 'issue' | 'muted' | 'inTerminal' | 'ownGoal' | 'isUp' | 'goesOnAt'> {
   /** For one with a worktree of its own: the branch that was cut from. */
   cutFrom: string | null;
   /** The agent's own id of the conversation, to resume it. */
@@ -142,6 +142,7 @@ export function chatsOf(base: Base) {
   const lineColumns = `chats.*,
     (SELECT json_group_array(json(iif(message ->> '$.from' = 'person', json_remove(message, '$.from'), message)) ORDER BY ${queueOrder}) FROM outbox WHERE chat_id = chats.id AND ${inQueue}) AS queue,
     (SELECT json_group_array(id ORDER BY place) FROM outbox WHERE chat_id = chats.id AND ${inTurn}) AS given,
+    (chats.turn_id IS NULL AND EXISTS (SELECT 1 FROM outbox WHERE chat_id = chats.id AND ${beforeItsTurn})) AS is_beginning,
     (SELECT json_object('text', text, 'files', json(files), 'at', at) FROM drafts WHERE chat_id = chats.id) AS draft,
     ${helperLine} AS helper,
     (SELECT value FROM settings WHERE scope = chats.id AND name = '${furtherFolders}') AS folders,
@@ -168,6 +169,7 @@ export function chatsOf(base: Base) {
       cursor: { epoch, seq },
       queue: JSON.parse(row.queue as string),
       ...(row.given !== '[]' && { given: JSON.parse(row.given as string) }),
+      ...(Boolean(row.is_beginning) && { isBeginning: true }),
       draft: row.draft === null ? null : JSON.parse(row.draft as string),
       ...(row.helper !== null && { helper: JSON.parse(row.helper as string) }),
       ...(row.folders !== null && row.folders !== '[]' && { folders: JSON.parse(row.folders as string) }),

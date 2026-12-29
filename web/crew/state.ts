@@ -10,7 +10,7 @@ export const asksParent = ({ state, helper }: Asking): boolean => state === 'ask
 export const asksPerson = (chat: Asking): boolean => chat.state === 'asking' && !asksParent(chat);
 /** Its course as a helper is not over; one that waits for its turn is counted, for whoever began it waits for it too. */
 export const isUnderWay = ({ helper }: Pick<ChatLine, 'helper'>): boolean => helper !== undefined && helper.state !== 'ended';
-export const isAtWork = (chat: ChatLine): boolean => chat.state === 'working' || asksParent(chat) || chat.background.length > 0 || isUnderWay(chat);
+export const isAtWork = (chat: ChatLine): boolean => chat.state === 'working' || chat.isBeginning === true || asksParent(chat) || chat.background.length > 0 || isUnderWay(chat);
 
 /** Since when it is at what it does now. */
 export const atItSince = (chat: ChatLine): number => (chat.state === 'resting' ? chat.helper?.beganAt : chat.since) ?? chat.changedAt;

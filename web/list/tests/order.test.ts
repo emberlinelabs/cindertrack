@@ -76,6 +76,19 @@ test('a chat at rest works as long as its background or a helper does, from when
   expect(families.map(({ chat, heat, since }) => [chat.id, heat, since])).toEqual([['a', 'working', ago(5)], ['b', 'working', ago(9)]]);
 });
 
+test('a chat works once its agent has been given a message, not only once that has begun; one whose message still waits does not', () => {
+  const queue = [{ id: 'm', text: 'Go on', files: [] }];
+  const chats = [
+    chatLine('works', { state: 'working', since: ago(3) }),
+    chatLine('given', { changedAt: ago(500), queue, isBeginning: true }),
+    chatLine('waits', { changedAt: ago(4), queue }),
+  ];
+  expect(read(lay(chats))).toEqual(['working(2)', 'given', 'works', 'older(1)', 'waits']);
+  const ended = { state: 'ended', how: 'done', beganAt: ago(90) } as HelperLine;
+  const again = familiesOf({ chats: [chatLine('h', { changedAt: ago(80), queue, isBeginning: true, helper: ended })], goals: [] }, now, null)[0]!;
+  expect([again.heat, again.since > now - minute]).toEqual(['working', true]);
+});
+
 test('helpers fold behind an arrow on the line of their chat; closed, it lets through only who asks and who is on screen', () => {
   const helper = (id: string, more: Partial<ChatLine> = {}) => chatLine(id, { parentChatId: 'a', ...more });
   const chats = [

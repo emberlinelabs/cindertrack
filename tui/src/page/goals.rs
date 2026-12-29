@@ -674,12 +674,14 @@ impl App {
             (_, ChatState::Asking) => t!("crew.asksParent"),
             (_, ChatState::Working) => line.doing.as_ref().map_or_else(|| super::list::thinks(line), doing),
             (Some(helper), _) if helper.state == HelperState::Waiting => t!("crew.waits", place = helper.place.unwrap_or(1)),
+            (Some(_), _) if line.is_beginning => t!("crew.begins"),
             (Some(helper), _) => helper.how.map_or(String::new(), |how| t!(&format!("crew.how.{}", how.name()))),
             _ => String::new(),
         };
         let left = columns.saturating_sub(crate::screen::width(&name) + 14);
         let mut end = vec![];
-        if let Some(began) = line.helper.as_ref().and_then(|helper| helper.began_at) {
+        // Written to once more after its end: its time of then says nothing about what comes.
+        if let Some(began) = line.helper.as_ref().filter(|helper| !line.is_beginning || helper.ended_at.is_none()).and_then(|helper| helper.began_at) {
             match line.helper.as_ref().and_then(|helper| helper.ended_at) {
                 Some(ended) => end.push(span(words::took((ended - began) as i64), FAINT)),
                 None => end.push(span(format!("{}{began}", talk::CLOCK), FAINT)),

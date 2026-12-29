@@ -2,7 +2,7 @@ import type { BackgroundItem } from '../../protocol/events.ts';
 import type { GoalLine } from '../../protocol/goals.ts';
 import type { OutsideLine } from '../../protocol/outside.ts';
 import type { ChatLine, ProjectLine } from '../../protocol/wire.ts';
-import { asksPerson, isAtWork } from '../crew/state.ts';
+import { asksPerson, isAtWork, isUnderWay } from '../crew/state.ts';
 import { treeOf } from '../crew/tree.ts';
 import { languageNow } from '../words/words.ts';
 
@@ -65,9 +65,9 @@ const perProject = 20;
 export const isAsleep = (chat: ChatLine, now: number) => chat.sleepsUntil !== null && chat.sleepsUntil > now;
 export const isWarm = (chat: ChatLine, now: number) => chat.warmUntil !== null && chat.warmUntil > now;
 const isQueued = ({ helper }: ChatLine) => helper?.state === 'waiting';
-/** Since when it has worked, its background included. */
+/** Since when it has worked, its background included. One that is about to begin has not worked yet, whatever happened in it before. */
 export const workingSince = (chat: ChatLine) =>
-  chat.state === 'resting' && chat.background.length > 0 ? Math.min(...chat.background.map(({ since }) => since)) : (chat.since ?? chat.helper?.beganAt ?? chat.changedAt);
+  chat.state === 'resting' && chat.background.length > 0 ? Math.min(...chat.background.map(({ since }) => since)) : (chat.since ?? (isUnderWay(chat) ? chat.helper?.beganAt : undefined) ?? (chat.isBeginning ? Date.now() : chat.changedAt));
 
 /** Ready, and nobody has said yet that it is to land: it was not pressed, and does not land by itself. */
 const isToReview = ({ state, waitsToLand, landsAt, commitsFirst }: GoalLine) => state === 'ready' && waitsToLand === undefined && landsAt === undefined && !commitsFirst;

@@ -255,7 +255,9 @@ test('5,000 chats and two years answer within a few statements, and none of them
   assert.ok(count <= 16, `${count} statements`);
   // The line of a chat looks whether something was said since it went back: in that chat only, and only when it did.
   const ofLine = /AND NOT EXISTS \(SELECT 1 FROM items WHERE chat_id = chats\.id AND [^()]*/;
-  assert.deepEqual(texts.filter((text) => /\bitems\b/.test(text.replace(ofLine, ''))), []);
+  // And whether a turn began since a message was given: only while one is with the agent.
+  const ofGiven = /state = 'given' AND how = 'send' AND NOT EXISTS \(\s*SELECT 1 FROM items [^()]*/;
+  assert.deepEqual(texts.filter((text) => /\bitems\b/.test(text.replace(ofLine, '').replace(ofGiven, ''))), []);
 });
 
 function fill(store: Store): void {

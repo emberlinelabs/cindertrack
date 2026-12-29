@@ -49,7 +49,7 @@ pub fn asks_person(chat: &ChatLine) -> bool {
     chat.state == ChatState::Asking && chat.helper.as_ref().is_none_or(|helper| helper.asks.as_deref() != Some("parent"))
 }
 pub fn is_at_work(chat: &ChatLine) -> bool {
-    matches!(chat.state, ChatState::Working | ChatState::Asking) || !chat.background.is_empty() || chat.helper.as_ref().is_some_and(|helper| matches!(helper.state, HelperState::Waiting | HelperState::Running))
+    matches!(chat.state, ChatState::Working | ChatState::Asking) || chat.is_beginning || !chat.background.is_empty() || chat.helper.as_ref().is_some_and(|helper| matches!(helper.state, HelperState::Waiting | HelperState::Running))
 }
 fn is_queued(chat: &ChatLine) -> bool {
     chat.helper.as_ref().is_some_and(|helper| helper.state == HelperState::Waiting)
@@ -57,11 +57,12 @@ fn is_queued(chat: &ChatLine) -> bool {
 pub fn is_asleep(chat: &ChatLine, now: i64) -> bool {
     chat.sleeps_until.is_some_and(|until| until > now as f64)
 }
-fn working_since(chat: &ChatLine) -> f64 {
+/// One that is about to begin has not worked yet, whatever happened in it before.
+fn working_since(chat: &ChatLine, now: i64) -> f64 {
     if chat.state == ChatState::Resting && !chat.background.is_empty() {
         return chat.background.iter().map(|one| one.since).fold(f64::MAX, f64::min);
     }
-    chat.since.or_else(|| chat.helper.as_ref()?.began_at).unwrap_or(chat.changed_at)
+    chat.since.or_else(|| chat.helper.as_ref().filter(|helper| helper.state != HelperState::Ended)?.began_at).unwrap_or(if chat.is_beginning { now as f64 } else { chat.changed_at })
 }
 
 /// How much of the prompt cache is left, from 0 to 1. A chat that waits for a person holds still.
@@ -105,10 +106,10 @@ pub fn families(app: &App) -> Vec<Family> {
         let asking: Vec<_> = below.iter().filter(|one| asks_person(one)).collect();
         let working: Vec<_> = below.iter().filter(|one| is_at_work(one) && !asks_person(one)).collect();
         let waits = std::iter::once(&chat).chain(asking.iter().copied()).filter(|one| asks_person(one)).map(|one| one.since.unwrap_or(one.changed_at)).chain(asked.map(|goal| goal.changed_at)).reduce(f64::min);
-        let works = std::iter::once(&chat).chain(working.iter().copied()).filter(|one| is_at_work(one)).map(|one| working_since(one)).reduce(f64::min);
+        let works = std::iter::once(&chat).chain(working.iter().copied()).filter(|one| is_at_work(one)).map(|one| working_since(one, app.now)).reduce(f64::min);
         let (heat, since) = match (waits, works) {
             (Some(since), _) => (Heat::Needs, since),
-            (_, Some(since)) => (Heat::Working, if chat.state == ChatState::Working { working_since(&chat) } else { since }),
+            (_, Some(since)) => (Heat::Working, if chat.state == ChatState::Working { working_since(&chat, app.now) } else { since }),
             _ if chat.unread && app.chat.as_deref() != Some(id) => (Heat::Unseen, chat.changed_at),
             _ if chat.warm_until.is_some_and(|until| until > now as f64) => (Heat::Warm, chat.changed_at),
             _ => (Heat::Older, chat.changed_at),
@@ -284,6 +285,7 @@ fn saying(app: &App, chat: &ChatLine, family: Option<&Family>) -> Option<(String
             (ChatState::Asking, _) => (t!("crew.asksParent"), SOFT),
             (ChatState::Working, _) => (chat.doing.as_ref().map_or_else(|| thinks(chat), doing), SOFT),
             _ if helper.state == HelperState::Waiting => (t!("crew.waits", place = helper.place.unwrap_or(1)), FAINT),
+            _ if chat.is_beginning => (t!("crew.begins"), SOFT),
             (_, Some(HowEnded::Failed | HowEnded::Lost)) => (t!(&format!("crew.how.{}", helper.how.unwrap().name())), MINUS),
             _ => return None,
         });
@@ -301,6 +303,9 @@ fn saying(app: &App, chat: &ChatLine, family: Option<&Family>) -> Option<(String
     // Some agents fold their context between two turns.
     if chat.state == ChatState::Working || chat.doing.as_ref().is_some_and(|doing| doing.kind == ActKind::Fold) {
         return Some((chat.doing.as_ref().map_or_else(|| thinks(chat), doing), SOFT));
+    }
+    if chat.is_beginning {
+        return Some((t!("crew.begins"), SOFT));
     }
     if family.helpers_asking + family.helpers_working > 0 || chat.background.iter().any(|one| one.kind == BackgroundKind::Helper) {
         return Some((t!("list.waitsForHelpers"), SOFT));
@@ -468,7 +473,7 @@ impl App {
             Line::Chat { family, chat, says_project } => {
                 let is_helper = family.is_none() && chat.helper.is_some();
                 let heat = family.map_or_else(|| if asks_person(chat) { Heat::Needs } else if is_at_work(chat) { Heat::Working } else { Heat::Older }, |family| family.heat);
-                let since = family.map_or_else(|| if asks_person(chat) { chat.since.unwrap_or(chat.changed_at) } else { working_since(chat) }, |family| family.since);
+                let since = family.map_or_else(|| if asks_person(chat) { chat.since.unwrap_or(chat.changed_at) } else { working_since(chat, self.now) }, |family| family.since);
                 let (time, wake) = time(self, chat, heat, since);
                 self.wake_in(wake);
                 let is_on = on_screen == Some(chat.id.as_str());
@@ -577,6 +582,19 @@ struct Drawn {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chat_works_once_its_agent_has_a_message_and_not_only_once_that_has_begun() {
+        let chat = |is_beginning: bool| -> ChatLine {
+            serde_json::from_value(serde_json::json!({
+                "id": "a", "state": "resting", "changedAt": 9, "queue": [{ "id": "m", "text": "Go on", "files": [] }], "isBeginning": is_beginning,
+                "helper": { "state": "ended", "beganAt": 1, "name": "h" },
+            })).unwrap()
+        };
+        assert!(is_at_work(&chat(true)));
+        assert_eq!(working_since(&chat(true), 20), 20.0, "neither since it was called nor since it last changed");
+        assert!(!is_at_work(&chat(false)), "it only waits, such as for credits");
+    }
 
     #[test]
     fn a_helper_of_a_helper_stands_under_the_one_that_called_it() {

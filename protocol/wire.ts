@@ -43,6 +43,8 @@ export const ChatLineSchema = z.object({
   state: z.enum(['resting', 'working', 'asking', 'lost']),
   /** The process of its agent is there and takes the next message. Left out: one has to start first. */
   isUp: z.literal(true).optional(),
+  /** Its agent has been given a message and has not begun: where its process is not there, that takes seconds. Not while the message still waits, such as for credits. */
+  isBeginning: z.literal(true).optional(),
   /** The helper's or goal's chat this one belongs to. */
   parentChatId: z.string().nullable(),
   doing: DoingSchema.nullable(),

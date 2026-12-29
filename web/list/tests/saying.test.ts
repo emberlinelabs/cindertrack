@@ -51,6 +51,18 @@ test('a turn and mere background work are told apart', () => {
   expect(say({ background: [item] }, { goals })).toBe('1 to review');
 });
 
+test('an agent that has a message and has not begun is about to, whatever stood there before', () => {
+  const begins = { isBeginning: true } as const;
+  expect(say(begins)).toBe('about to begin');
+  expect(say({ ...begins, state: 'lost', note: 'Half of it' })).toBe('about to begin');
+  expect(say({ note: 'Half of it' })).toBe('Half of it');
+  const background = [{ id: 'b', kind: 'command' as const, title: 'npm run dev', since: 1, canStop: true }];
+  for (const more of [{}, { background }]) {
+    expect(say({ ...begins, ...more })).toBe('about to begin');
+    expect(helperSaying(chatLine('a', { ...begins, ...more, helper: { state: 'ended', how: 'done' } as HelperLine }), undefined)!.before).toBe('about to begin');
+  }
+});
+
 test('a chat whose helpers are folded says who is at work for it, before what it does itself', () => {
   const crew = { count: 4, asking: 0, working: 0, waiting: 0, wrong: 0, unseen: 0 };
   const works = { state: 'working', doing: { kind: 'run', text: 'npm test' } } as const;

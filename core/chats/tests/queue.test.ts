@@ -50,6 +50,37 @@ test('messages go one after the other, each once its turn has come, and one id o
   assert.deepEqual([told(), waiting()], [['b'], []]);
 });
 
+test('a chat is beginning from when its agent is given a message until its turn begins; a message that only waits begins nothing', (t) => {
+  const { queue, clock, told, carried, hear, line, chat } = world(t);
+  const is = () => line().isBeginning;
+  const { changedAt } = chat();
+  queue.send('c', message('a'));
+  assert.equal(is(), undefined, 'nobody has given it yet: credits or a landing may keep it');
+  told();
+  assert.equal(is(), true);
+  carried('a');
+  assert.equal(is(), true, 'the agent has it and says nothing yet');
+  assert.equal(chat().changedAt, changedAt, 'what is told of the last turn hangs on this');
+  hear(began('t1'));
+  assert.equal(is(), undefined);
+  queue.steer('c', message('b'), true);
+  told();
+  assert.equal(is(), undefined, 'into the turn that runs');
+  hear(person('a'), person('b'), over('t1'));
+  assert.equal(is(), undefined);
+  queue.send('c', { ...message('d'), later: { at: clock.now + hour } });
+  told();
+  assert.equal(is(), undefined);
+  clock.now += hour;
+  queue.ripen();
+  told();
+  assert.equal(is(), true);
+  queue.stop('c');
+  carried('d', 'stopped');
+  carried('stop');
+  assert.equal(is(), undefined, 'it is back');
+});
+
 test('Stop holds the queue and says so; the next message or "go on" frees it, in the order it stood', (t) => {
   const { queue, told, carried, hear, line, waiting } = world(t);
   queue.send('c', message('a'));

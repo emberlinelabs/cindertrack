@@ -27,6 +27,14 @@ export const inQueue = `${isMessage} AND state IN ('going', 'given', 'waiting')`
 /** Of these, what went into the turn that runs. */
 export const inTurn = `how = 'steer' AND state IN ('going', 'given')`;
 export const queueOrder = `state = 'waiting', place`;
+/** There is a turn, after the message was given, of which this is true. */
+const hasTurn = (what: string) => `EXISTS (
+  SELECT 1 FROM items JOIN chats ON chats.id = items.chat_id
+  WHERE items.chat_id = outbox.chat_id AND items.epoch = chats.epoch AND items.kind = 'turn' AND ${what}
+)`;
+const beganAfter = 'items.first_seq > outbox.given_seq';
+/** Given, and its turn has not begun: an agent that is not there has to start first. */
+export const beforeItsTurn = `((state = 'going' AND ${isMessage}) OR (state = 'given' AND how = 'send' AND NOT ${hasTurn(beganAfter)}))`;
 
 /** What goes to a runner. A message that is gone stays, so that the same one sent again is known. */
 export function outboxOf({ sql, inOne, tell }: Base) {
@@ -63,13 +71,7 @@ export function outboxOf({ sql, inOne, tell }: Base) {
       `).run({ chatId, id, how, message: JSON.stringify(message), state, at }).changes === 1n);
   }
 
-  /** There is a turn, after the message was given, of which this is true. */
-  const hasTurn = (what: string) => `EXISTS (
-    SELECT 1 FROM items JOIN chats ON chats.id = items.chat_id
-    WHERE items.chat_id = outbox.chat_id AND items.epoch = chats.epoch AND items.kind = 'turn' AND ${what}
-  )`;
   const how = `json_extract(items.body, '$.how')`;
-  const beganAfter = 'items.first_seq > outbox.given_seq';
 
   /** Back to the front of the queue, in their old order; without `ids` all that no row shows. */
   function giveBack(chatId: string, ids?: string[]): void {
@@ -200,7 +202,7 @@ export function outboxOf({ sql, inOne, tell }: Base) {
     awaitsTurn: (chatId: string): boolean =>
       sql(`
         SELECT 1 FROM outbox
-        WHERE chat_id = ? AND ((state = 'going' AND ${isMessage}) OR (state = 'given' AND how = 'send' AND NOT ${hasTurn(beganAfter)})) LIMIT 1
+        WHERE chat_id = ? AND ${beforeItsTurn} LIMIT 1
       `).get(chatId) !== undefined,
     /**
      * The agent has messages it did not say it read. If a turn that could have read one was cut off, or a Stop was carried out and no turn is
