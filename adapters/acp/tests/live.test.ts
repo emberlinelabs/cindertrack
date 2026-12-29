@@ -749,6 +749,12 @@ test('a list of models is read whatever stands around it', () => {
   assert.deepEqual(read('low\tLow\nmax-low'), [['low', 'Low', []], ['max', 'max', ['low']]]);
 });
 
+test('the efforts of a model stand from the weakest to the strongest, in whatever order they are printed', () => {
+  const effortsIn = (...efforts: string[]) => modelsIn(efforts.map((effort) => `helium-${effort}\tHelium (${effort})`).join('\n'))[0]!.efforts;
+  assert.deepEqual(effortsIn('high', 'xhigh', 'medium', 'low'), ['low', 'medium', 'high', 'xhigh']);
+  assert.deepEqual(effortsIn('max', 'low', 'extra-low', 'minimal', 'none'), ['none', 'minimal', 'extra-low', 'low', 'max']);
+});
+
 test('what is found and the models come from one start of the program; asked again it is started again', async () => {
   const { adapter, environment, noted } = standIn(opencode, 'opencode');
   assert.equal((await adapter.find(environment)).signedIn, true);

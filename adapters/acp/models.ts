@@ -88,9 +88,13 @@ export async function settle(settings: Settings, options: AgentOptions, first: S
   return now;
 }
 
+/** From the weakest to the strongest. */
+const efforts = ['none', 'minimal', 'extra-low', 'low', 'medium', 'high', 'xhigh', 'max'];
+const pair = new RegExp(`^(.+?)-(${efforts.join('|')})$`);
+
 /** A model that its agent names together with its effort. */
 export function pairOf(name: string): { id: string; effort?: string } {
-  const [, id = name, effort] = /^(.+?)-(extra-low|none|minimal|low|medium|high|xhigh|max)$/.exec(name) ?? [];
+  const [, id = name, effort] = pair.exec(name) ?? [];
   return { id, ...(effort && { effort }) };
 }
 
@@ -110,6 +114,8 @@ export function modelsIn(said: string): ModelChoice[] {
     if (effort) model.efforts.push(effort);
     models.set(id, model);
   }
+  // `agy` prints them in no order, and the slider and the climbing go by it.
+  for (const model of models.values()) model.efforts.sort((one, other) => efforts.indexOf(one) - efforts.indexOf(other));
   return [...models.values()];
 }
 

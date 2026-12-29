@@ -23,6 +23,7 @@ What a person can do with each release. The newest stands first.
 - **Make it a goal** stands at the top of the message box of a new chat, on a phone too; press it again to take it back. It is still behind the plus as well. Where nothing is added, the level beside it is only its drawing, and opens as before.
 - **All goals** is a button at the foot of the list, in every layout, with the number of goals that wait for you; on a phone at the top of the list, or behind **Goal** where a bar with the four places stands at the foot. Until now it was in the menu for the order of the list, where it no longer stands.
 - Messages that wait in a chat that goes on by itself after its limit are no longer said to be held back until you send another one: they go at that time. To send them yourself, press **Never mind** first. In `ct` too.
+- The effort of Antigravity's models goes from the weakest to the strongest: the right end of the slider is the most a model has. Until now it was Low for Gemini Helium. A preset saved that way keeps Low until you choose anew.
 
 ## 0.2.0 (2026-12-29)
 
