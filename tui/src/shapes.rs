@@ -337,7 +337,9 @@ shape! {
         id: Id, label: String, state: String, trouble: Option<String>, installed: bool, version: Option<String>, signed_in: Option<bool>, is_met: Option<bool>, account: Option<String>, to_do: Option<ToDo>, install: Option<ToDo>, abilities: Abilities,
         can_name: bool, models: Vec<ModelLine>, start: Options,
     }
-    Agents { agents: Vec<Agent>, first: Option<Id> }
+    /// `slug`: what names it behind "@"; `gone`: nothing begins with it.
+    Preset { id: Id, name: String, note: String, slug: Option<String>, gone: Option<String> }
+    Agents { agents: Vec<Agent>, first: Option<Id>, presets: Vec<Preset> }
     Meter { id: String, span: Option<String>, only: Option<String>, share: f64, resets_at: Option<f64>, blocked: bool, at: f64 }
     HeldChat { chat_id: Id, until: Option<f64> }
     PlanOf { adapter: String, label: String, meters: Vec<Meter>, held: Vec<HeldChat> }

@@ -251,12 +251,14 @@ export const PresetSchema = z.object({
   others: z.array(PresetAgentSchema).max(mostInPreset - 1).optional(),
   /** What it names is not there any more. Nothing begins with it until the person has changed it. */
   gone: z.enum(['agent', 'model', 'effort', 'permission']).optional(),
+  /** Names it in a message, behind "@", and for an agent that begins a helper. Left out: another preset has that name before it, or the core is older. */
+  slug: z.string().optional(),
 });
 export type Preset = z.infer<typeof PresetSchema>;
 /** All its agents, the first one first. */
 export const agentsIn = ({ adapter, model, effort, permission, others = [] }: PresetAgent & Pick<Preset, 'others'>): PresetAgent[] => [{ adapter, model, effort, permission }, ...others];
 /** `POST /api/agents/presets` makes one, `POST /api/agents/presets/:id` changes it, `DELETE` takes it away. All answer like `GET /api/agents`. */
-export const PresetWishSchema = PresetSchema.omit({ id: true, gone: true }).extend({ name: z.string().trim().min(1).max(40), note: z.string().trim().max(200).default('') });
+export const PresetWishSchema = PresetSchema.omit({ id: true, gone: true, slug: true }).extend({ name: z.string().trim().min(1).max(40), note: z.string().trim().max(200).default('') });
 export type PresetWish = z.input<typeof PresetWishSchema>;
 
 const ModelIdsSchema = z.array(z.string().trim().min(1).max(200)).max(200);

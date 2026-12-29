@@ -494,6 +494,8 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   const own: OwnCommand[] = chat && agent?.abilities.fold ? [{ name: 'compact', note: t('box.compact'), run: () => void foldChat(chatId).catch((error: Error) => onTrouble(t('box.notDone', { reason: error.message }))) }] : [];
   const suggesting = useSuggestions({
     token, projectId, chatId: chat ? chatId : null, adapter, agent: label, own, listId,
+    // A helper begins none itself.
+    presets: chat?.parentChatId ? [] : presets ?? [],
     onMention: (what) => void ask(AttachmentSchema, `/api/chats/${chatId}/mention`, { method: 'POST', body: what }).then(
       (file) => writeDraft(name, (one) => ({ ...one, files: [...one.files, file] })),
       (error: Error) => onTrouble(t('box.notDone', { reason: error.message })),

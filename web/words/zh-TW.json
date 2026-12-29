@@ -1064,7 +1064,7 @@
     "foldNot": "取消",
     "lately": "最近使用",
     "ownEffort": "預設強度",
-    "presets": { "name": "預設組合", "keep": "儲存目前選擇…", "kept": "已存成 {name}", "note": "把 Agent、模型、思考強度和權限歸到一個名稱下。在模型選單的時鐘頁選擇，排程裡也能用。取了同名的幫手也會這樣開始。", "none": "還沒有預設組合", "about": "用途", "several": "最多 {count} 個 Agent 收到同樣的內容：在新對話中並排顯示，或各自作為子 Agent 開始。排程只能用含一個 Agent 的預設組合。", "gone": { "agent": "它的 Agent 已不在。按一下來修改", "model": "它的模型已不再提供。按一下來修改", "effort": "它的模型已沒有這個思考強度。按一下來修改", "permission": "它的 Agent 已沒有這種權限。按一下來修改" } },
+    "presets": { "name": "預設組合", "one": "預設組合", "keep": "儲存目前選擇…", "kept": "已存成 {name}", "note": "把 Agent、模型、思考強度和權限歸到一個名稱下。在模型選單的時鐘頁選擇，排程裡也能用。取了同名的幫手也會這樣開始。", "none": "還沒有預設組合", "about": "用途", "several": "最多 {count} 個 Agent 收到同樣的內容：在新對話中並排顯示，或各自作為子 Agent 開始。排程只能用含一個 Agent 的預設組合。", "gone": { "agent": "它的 Agent 已不在。按一下來修改", "model": "它的模型已不再提供。按一下來修改", "effort": "它的模型已沒有這個思考強度。按一下來修改", "permission": "它的 Agent 已沒有這種權限。按一下來修改" } },
     "toAgent": "{agent} 會在這個對話中繼續，並得知寫過的內容，但不知道 {before} 在檔案和指令裡看到了什麼。",
     "proposals": "Agent 提議",
     "takeProposal": "用它開始新對話",

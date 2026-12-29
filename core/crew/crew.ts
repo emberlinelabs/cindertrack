@@ -4,7 +4,7 @@ import { newId } from '../../protocol/ids.ts';
 import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import type { Action } from '../../protocol/wire.ts';
 import { workedIn } from '../../protocol/worked.ts';
-import { asName, goalOf, listOfPresets, type Answer, type Helpers, type NamedPreset } from '../agent-tools/tools.ts';
+import { goalOf, listOfPresets, type Answer, type Helpers, type NamedPreset } from '../agent-tools/tools.ts';
 import type { Chats } from '../chats/chats.ts';
 import { folderIsNew } from '../chats/new-folder.ts';
 import type { Clock } from '../chats/clock.ts';
@@ -19,6 +19,7 @@ import { lookedAt } from '../goals/proofs.ts';
 import { Refused } from '../goals/states.ts';
 import { look } from '../goals/tree.ts';
 import type { Judge } from '../permissions/judge.ts';
+import { slugOf } from '../presets.ts';
 import type { Settings } from '../settings.ts';
 import type { Chat } from '../store/chats.ts';
 import type { End, HelperRow } from '../store/helpers.ts';
@@ -73,8 +74,6 @@ type Input = Parameters<Helpers['start']>[1];
 const yes = (text: string): Answer => ({ ok: true, text });
 const no = (text: string): Answer => ({ ok: false, text });
 const notReckoned = (who: string) => `This chat was begun with a key that has a budget, and what ${who} uses cannot be reckoned as a share of a plan. Nothing was begun.`;
-/** What a helper is called by to begin as this preset says. A name without Latin letters gives none. */
-const slugOf = ({ id, name }: Pick<Preset, 'id' | 'name'>): string => asName(name.replace(/đ/gi, 'd')) ?? id;
 /** As agents are told of it. */
 export const namedOf = (preset: Preset): NamedPreset => ({ name: slugOf(preset), note: preset.note, count: agentsIn(preset).length });
 const roles: Record<'read' | 'tried', Role> = { read: 'reader', tried: 'breaker' };

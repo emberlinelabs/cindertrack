@@ -1,7 +1,8 @@
-import { CircleDot, File, Folder, MessageSquare, Target } from 'lucide-react';
+import { Bookmark, CircleDot, File, Folder, MessageSquare, Target } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { machineOf } from '../../protocol/machines.ts';
+import type { Preset } from '../../protocol/services.ts';
 import { isLoose } from '../live/loose.ts';
 import { useLists } from '../live/use-store.ts';
 import { t } from '../words/words.ts';
@@ -56,6 +57,15 @@ function useOthers(token: Token | null, projectId: string, chatId: string | null
 }
 const names = { file: 'box.suggestFiles', command: 'box.suggestCommands', issue: 'box.suggestIssues' } as const;
 const plain = (text: string) => text.normalize('NFD').replaceAll(/\p{M}/gu, '').replaceAll(/đ/gi, 'd').toLowerCase();
+
+/** Before the files, of which there are many. One whose agent or model is gone begins nothing, and one without a slug cannot be called. Where the slug is only an id, its name is written. */
+function presetsLike(token: Token | null, presets: Preset[]): Offer[] {
+  if (token?.kind !== 'file') return [];
+  const wanted = plain(token.wanted);
+  return presets.flatMap(({ id, name, note, slug, gone }) => (slug === undefined || gone || !(plain(name).includes(wanted) || (slug !== id && slug.includes(wanted))) ? [] : [{
+    id: `preset ${id}`, name, note: note ? t('state.with', { what: t('box.presets.one'), more: note }) : t('box.presets.one'), icon: Bookmark, words: slug === id ? `@"${name}" ` : `@${slug} `,
+  }]));
+}
 
 /** Older names stay until the new ones are there, so that nothing flickers under the typing. */
 function useFiles(token: Token | null, projectId: string, chatId: string | null): Found {
@@ -121,8 +131,8 @@ export interface Suggesting {
 }
 
 /** The list that helps with what is being typed. The field keeps the focus; arrows choose, Enter or Tab takes, Escape closes. */
-export function useSuggestions({ token, projectId, chatId, adapter, agent, own, listId, onTake, onMention }: {
-  token: Token | null; projectId: string; chatId: string | null; adapter: string; agent: string; own: OwnCommand[]; listId: string;
+export function useSuggestions({ token, projectId, chatId, adapter, agent, own, presets, listId, onTake, onMention }: {
+  token: Token | null; projectId: string; chatId: string | null; adapter: string; agent: string; own: OwnCommand[]; presets: Preset[]; listId: string;
   /** `words` null: something was done, and what was typed for it goes. `hint`: what may stand behind them. */
   onTake(token: Token, words: string | null, hint?: string): void;
   onMention(what: Mention): void;
@@ -136,7 +146,8 @@ export function useSuggestions({ token, projectId, chatId, adapter, agent, own, 
   if (closedAt !== null && closedAt !== place) setClosedAt(null);
 
   let { offers, isLoading } = files;
-  if (others.length > 0) offers = [...offers.slice(0, 20), ...others];
+  const named = presetsLike(token, presets);
+  if (others.length + named.length > 0) offers = [...named, ...offers.slice(0, 20), ...others];
   if (token?.kind === 'issue') [offers, isLoading] = [issues, true];
   if (token?.kind === 'command') {
     isLoading = !commands;

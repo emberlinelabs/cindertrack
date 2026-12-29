@@ -944,6 +944,43 @@ test('another chat or a goal goes along by its name and as a file', async () => 
   expect(await screen.findByText('Measure the home page.md')).toBeTruthy();
 });
 
+test('a preset is named after "@", over the files; one that cannot begin, or that another hides, is not offered', async () => {
+  const user = userEvent.setup();
+  const [read, gone] = presets;
+  answers['/api/agents'] = { agents, first: 'claude', presets: [{ ...read, slug: 'close-read', note: 'Only reads' }, { ...gone, slug: 'old-one' }, { ...read, id: 'p3', name: 'Close-Read' }] };
+  await open();
+  await user.type(field(), 'ask @');
+  await waitFor(() => expect(screen.getAllByRole('option')[0]!.textContent).toBe('Close readPreset: Only reads'));
+  expect(screen.queryByRole('option', { name: /Old one|Close-Read/ })).toBeNull();
+  await user.keyboard('se-re');
+  await user.click(await screen.findByRole('option', { name: /Close read/ }));
+  expect(field().value).toBe('ask @close-read ');
+  expect(sent.some(({ where }) => where.endsWith('/mention'))).toBe(false);
+});
+
+test('a preset without Latin letters is found and written by its name, not by its id', async () => {
+  const user = userEvent.setup();
+  answers['/api/agents'] = { agents, first: 'claude', presets: [{ ...presets[0], id: '5eyxhip4datb', name: '審査', slug: '5eyxhip4datb' }] };
+  await open();
+  await user.type(field(), '@5eyx');
+  await screen.findAllByRole('option');
+  expect(screen.queryByRole('option', { name: /審査/ })).toBeNull();
+  await user.clear(field());
+  await user.type(field(), '@審');
+  await user.click(await screen.findByRole('option', { name: /審査/ }));
+  expect(field().value).toBe('@"審査" ');
+});
+
+test('a subagent is offered no preset: it begins none itself', async () => {
+  const user = userEvent.setup();
+  answers['/api/agents'] = { agents, first: 'claude', presets: [{ ...presets[0], slug: 'close-read' }] };
+  await open({ parentChatId: 'otheraaaaaaa' });
+  await user.type(field(), '@close');
+  // The files have come, and nothing stands over them.
+  await screen.findAllByRole('option');
+  expect(screen.queryByRole('option', { name: /Close read/ })).toBeNull();
+});
+
 test('a draft is put aside with ⌘S and taken up again, before what was written since', async () => {
   const user = userEvent.setup();
   answers['/api/asides'] = { asides: [] };

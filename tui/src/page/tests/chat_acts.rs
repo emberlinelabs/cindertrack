@@ -23,7 +23,7 @@ fn a_level_holds_for_the_new_chat_alone_until_it_is_given_to_the_project() {
     let (mut app, heard) = app_that_hears("en");
     lists(&mut app, some_chats());
     app.new.project = "p".into();
-    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()) });
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()), ..Agents::default() });
     app.keep_answer("/api/settings?project=p", Settings { values: json!({ "level": "saver" }), ..Settings::default() });
     app.open_new();
     app.open_level();
@@ -87,7 +87,7 @@ fn with_line(more: Json) -> App {
     let mut app = app("en");
     lists(&mut app, vec![chat("rest", "Mend the tests", more), chat("other", "Another", json!({}))]);
     let abilities = Abilities { steer: true, now: true, resume: true, cut_back: true, takes_back: true, copy_in_terminal: Some("claude --resume {session} --fork-session".into()), ..Abilities::default() };
-    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), label: "Claude Code".into(), installed: true, state: "ready".into(), abilities, ..Agent::default() }], first: Some("claude".into()) });
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), label: "Claude Code".into(), installed: true, state: "ready".into(), abilities, ..Agent::default() }], first: Some("claude".into()), ..Agents::default() });
     app.open_chat("rest");
     app
 }
@@ -103,7 +103,7 @@ fn who_commits_is_said_over_the_button_of_a_goal_and_goes_with_the_press() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let with = |more: Json, landing: Json| {
         let mut app = goal_open(json!([{ "kind": "tests", "ok": true, "value": null }]), some_chats());
-        app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), label: "Claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()) });
+        app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), label: "Claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()), ..Agents::default() });
         app.keep_answer("/api/settings?project=p", Settings { values: json!({ "landing": landing }), ..Settings::default() });
         let mut whole = serde_json::to_value(&**app.goals["g"].as_ref().unwrap()).unwrap();
         whole["lands"]["commits"] = json!({ "files": 3, "by": "app", "agent": true, "then": "Merges it into main." });
@@ -416,7 +416,7 @@ fn who_names_the_chats_and_how_many_helpers_a_provider_has_is_chosen_in_two_step
     let mut app = with_line(json!({}));
     let model = |id: &str, rank: f64| ModelLine { id: id.into(), label: id.into(), rank, ..ModelLine::default() };
     let agent = |id: &str, can_name| Agent { id: id.into(), label: id.into(), installed: true, state: "ready".into(), can_name, models: vec![model("dear", 9.0), model("cheap", 1.0)], ..Agent::default() };
-    app.known.agents.insert("p".into(), Agents { agents: vec![agent("claude", true), agent("pi", false)], first: Some("claude".into()) });
+    app.known.agents.insert("p".into(), Agents { agents: vec![agent("claude", true), agent("pi", false)], first: Some("claude".into()), ..Agents::default() });
     app.open_named_by(&json!({ "adapter": "claude", "model": "cheap" }));
     assert_eq!(labels(&app), [t!("settings.chat.names.own"), "claude".into()], "one that cannot name is not offered");
     choose(&mut app, "claude");

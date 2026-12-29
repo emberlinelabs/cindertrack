@@ -1348,7 +1348,7 @@ pub fn take_kept(app: &mut App, kept: &Json) {
     app.look.is_bare = of("ownColours") == true;
     app.is_still = of("still") == true;
     let labels: HashMap<Id, String> = serde_json::from_value(of("labels")).unwrap_or_default();
-    app.known.agents.insert(String::new(), Agents { agents: labels.into_iter().map(|(id, label)| Agent { id, label, state: "looking".into(), ..Agent::default() }).collect(), first: None });
+    app.known.agents.insert(String::new(), Agents { agents: labels.into_iter().map(|(id, label)| Agent { id, label, state: "looking".into(), ..Agent::default() }).collect(), first: None, ..Agents::default() });
     if let Some(tag) = of("language").as_str().and_then(words::language_of) {
         words::speak(tag);
     }

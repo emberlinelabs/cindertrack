@@ -258,6 +258,29 @@ onBoth('helpers at work, and one that asks', async (page) => {
   assert.match((await kept(helpers.find(({ helper }) => helper!.name === 'pier-look')!.id)).words.at(-1)!, /Pier A matters most/);
 });
 
+onBoth('a preset named in a message, which two subagents then work by', async (page, device) => {
+  const one = { adapter: 'claude', model: null, effort: null, permission: 'read' };
+  // The second device finds it there.
+  if (device === 'desk') await world.ask('/api/agents/presets', { name: 'Boat check', note: 'Only reads', ...one, others: [one] });
+  await page.getByRole('button', { name: 'New chat', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'harbour-board' }).click();
+  await box(page).pressSequentially('@boa');
+  const offered = page.getByRole('option', { name: /Boat check/ });
+  await offered.waitFor();
+  if (process.env.PICTURES) await page.screenshot({ path: path.join(process.env.PICTURES, `offered-${device}.png`) });
+  await offered.click();
+  await box(page).pressSequentially('look at the page');
+  assert.equal(await box(page).inputValue(), asked.named);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.waitForURL(/\/chat\/\w+/);
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  await says(page, 'preset Boat check.md');
+  await says(page, 'Both agree on the page.');
+  if (process.env.PICTURES) await page.screenshot({ path: path.join(process.env.PICTURES, `sent-${device}.png`) });
+  await world.atRest(id);
+  assert.deepEqual(world.chats().filter((chat) => chat.parentChatId === id).map(({ helper }) => [helper!.name, helper!.how]).sort(), [['boat-check', 'done'], ['boat-check-2', 'done']]);
+});
+
 onBoth('a schedule made and run once', async (page, device) => {
   const name = `Boats of today, ${device}`;
   await page.getByRole('button', { name: 'Schedules' }).click();

@@ -287,11 +287,11 @@ fn where_nothing_can_go_yet_enter_says_so_or_goes_on_to_it() {
     // A project, and no agent on this computer.
     app.over.clear();
     lists(&mut app, vec![]);
-    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), state: "ready".into(), ..Agent::default() }], first: None });
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), state: "ready".into(), ..Agent::default() }], first: None, ..Agents::default() });
     assert!(drawn(&mut app, 100, 24).join("\n").contains("No agent was found"));
     // One that is there, and not signed in to.
     let claude = Agent { id: "claude".into(), installed: true, signed_in: Some(false), state: "ready".into(), ..Agent::default() };
-    app.known.agents.insert("p".into(), Agents { agents: vec![claude], first: Some("claude".into()) });
+    app.known.agents.insert("p".into(), Agents { agents: vec![claude], first: Some("claude".into()), ..Agents::default() });
     "Mend it".chars().for_each(|sign| press(&mut app, Code::Char(sign)));
     press(&mut app, Code::Enter);
     assert!(drawn(&mut app, 100, 24).join("\n").contains(&t!("tui.signIn")));
@@ -406,7 +406,7 @@ fn words_that_were_sent_or_cleared_do_not_come_back_as_a_draft() {
     let mut app = app("en");
     lists(&mut app, some_chats());
     app.new.project = "p".into();
-    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()) });
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()), ..Agents::default() });
     "Mend it".chars().for_each(|sign| press(&mut app, Code::Char(sign)));
     // As if it had been written down by now.
     app.is_unkept = false;
@@ -550,6 +550,24 @@ fn a_shorter_list_of_offers_is_never_asked_for_a_line_it_has_not() {
     until(&mut app, &told, |app| offered(app) == 1);
     press(&mut app, Code::Enter);
     assert!(app.draft().field.text.starts_with("@“Captions for every kite"), "{}", app.draft().field.text);
+}
+#[test]
+fn a_preset_is_named_after_the_sign_for_files() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let (mut app, told) = app_that_hears("en");
+    lists(&mut app, some_chats());
+    open(&mut app, "rest", talk_rows());
+    let project = app.project_id();
+    let presets = json!({ "agents": [], "first": null, "presets": [
+        { "id": "a", "name": "Close read", "note": "Only reads", "slug": "close-read" }, { "id": "b", "name": "Close-Read", "note": "" }, { "id": "c", "name": "Old", "note": "", "slug": "old", "gone": "model" }
+    ] });
+    app.known.agents.insert(project, serde_json::from_value(presets).unwrap());
+    press(&mut app, Code::Char('@'));
+    until(&mut app, &told, |app| drawn(app, 80, 30).join("\n").contains("Preset: Only reads"));
+    let screen = drawn(&mut app, 80, 30).join("\n");
+    assert!(!screen.contains("Close-Read") && !screen.contains("Old"), "{screen}");
+    press(&mut app, Code::Enter);
+    assert_eq!(app.draft().field.text, "@close-read ");
 }
 #[test]
 fn a_message_of_the_queue_is_opened_by_its_name_and_not_by_its_place() {

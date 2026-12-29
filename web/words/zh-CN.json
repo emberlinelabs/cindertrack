@@ -1064,7 +1064,7 @@
     "foldNot": "取消",
     "lately": "最近使用",
     "ownEffort": "默认强度",
-    "presets": { "name": "预设", "keep": "保存当前选择…", "kept": "已存为 {name}", "note": "把 Agent、模型、思考强度和权限归到一个名字下。在模型菜单的时钟页选择，定时任务里也能用。取了同名的助手也会这样开始。", "none": "还没有预设", "about": "用途", "several": "最多 {count} 个 Agent 收到同样的内容：在新对话中并排显示，或各自作为子 Agent 开始。定时任务只能用含一个 Agent 的预设。", "gone": { "agent": "它的 Agent 已不在。按一下来修改", "model": "它的模型已不再提供。按一下来修改", "effort": "它的模型已没有这个思考强度。按一下来修改", "permission": "它的 Agent 已没有这种权限。按一下来修改" } },
+    "presets": { "name": "预设", "one": "预设", "keep": "保存当前选择…", "kept": "已存为 {name}", "note": "把 Agent、模型、思考强度和权限归到一个名字下。在模型菜单的时钟页选择，定时任务里也能用。取了同名的助手也会这样开始。", "none": "还没有预设", "about": "用途", "several": "最多 {count} 个 Agent 收到同样的内容：在新对话中并排显示，或各自作为子 Agent 开始。定时任务只能用含一个 Agent 的预设。", "gone": { "agent": "它的 Agent 已不在。按一下来修改", "model": "它的模型已不再提供。按一下来修改", "effort": "它的模型已没有这个思考强度。按一下来修改", "permission": "它的 Agent 已没有这种权限。按一下来修改" } },
     "toAgent": "{agent} 会在此对话中继续，并得知写过的内容，但不知道 {before} 在文件和命令里看到了什么。",
     "proposals": "Agent 提议",
     "takeProposal": "用它开始新对话",

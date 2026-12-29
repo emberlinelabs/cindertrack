@@ -43,7 +43,7 @@ The last line always shows what the keys do where you are. `F1` shows all of the
 | `Ctrl J`, or `\` before `Enter` | New line |
 | `Up` | What you sent before |
 | `Down` in a new chat | Project, folder of its own or not, branch and level |
-| `/`, `@` | Commands, files of the project |
+| `/`, `@` | Commands; your presets and files of the project |
 | `Ctrl V` | Paste a picture that was copied. The path of a file, or a file dropped into the window, goes along too |
 | `Shift Tab` | Change what the agent may do without asking |
 | `Esc` | Stop the agent, close what is open, or leave the box. It never loses what you wrote |

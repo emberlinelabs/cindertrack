@@ -701,7 +701,7 @@ impl App {
         }
         let of = self.box_name();
         let query = chat.as_ref().map(|chat| format!("&chat={chat}")).unwrap_or_default();
-        let others = self.others_like(&wanted);
+        let (presets, others) = (self.presets_like(&wanted), self.others_like(&wanted));
         let asked = wanted.clone();
         self.get(format!("/api/projects/{project}/files/names?find={}{query}", door::quoted(&wanted)), move |app, answer: Result<Names, _>| {
             let Some(draft) = app.boxes.get_mut(&of) else { return };
@@ -714,11 +714,25 @@ impl App {
                 let at = whole.trim_end_matches('/').rfind('/').map_or(0, |at| at + 1);
                 Offer { name: whole[at..].into(), note: whole[..at].into(), words: path_as_words(&whole), does: None }
             });
-            draft.offers.all = files.chain(others).collect();
+            draft.offers.all = presets.into_iter().chain(files).chain(others).collect();
             // The keys may have moved on in the list before, which was longer.
             draft.offers.chosen = 0;
             draft.offers.is_loading = false;
         });
+    }
+    /// Over the files, of which there are many. A helper begins none itself. Where the slug is only an id, the name is written.
+    fn presets_like(&self, wanted: &str) -> Vec<Offer> {
+        if self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).is_some_and(|chat| chat.parent_chat_id.is_some()) {
+            return vec![];
+        }
+        let wanted = plain(wanted);
+        let all = self.known.agents.get(&self.project_id()).map_or(&[][..], |known| &known.presets);
+        all.iter().filter(|one| one.gone.is_none()).filter_map(|one| {
+            let slug = one.slug.as_ref().filter(|slug| (**slug != one.id && slug.contains(&wanted)) || plain(&one.name).contains(&wanted))?;
+            let note = if one.note.is_empty() { t!("box.presets.one") } else { t!("state.with", what = t!("box.presets.one"), more = clean::line(&one.note)) };
+            let words = if *slug == one.id { format!("@\"{}\" ", clean::line(&one.name)) } else { format!("@{} ", clean::line(slug)) };
+            Some(Offer { name: clean::line(&one.name), note, words, does: None })
+        }).collect()
     }
     /// Other chats and goals by their titles, after the files.
     fn others_like(&self, wanted: &str) -> Vec<Offer> {

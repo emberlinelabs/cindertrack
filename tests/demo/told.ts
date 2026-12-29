@@ -234,6 +234,7 @@ export const asked = {
   choose: 'Which colour shall the board have?',
   goal: { desk: 'Say good morning at the top of the page', phone: 'Say good night at the bottom of the page' },
   crew: 'Have two subagents look at the pages',
+  named: '@boat-check look at the page',
   round: 'Count the boats of today',
   killed: 'Read me the timetable aloud',
   late: 'Read this a moment after you begin',
@@ -313,6 +314,7 @@ const paths: Book = {
   '/^The person agreed to this command/': turn(tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('The tests pass.')),
   [asked.crew]: turn(
     tool('helper_start', { task: 'Look at the page of the board.', name: 'page-look' }), tool('helper_start', { task: 'Ask which pier matters most.', name: 'pier-look' }), tool('helper_wait', { all: true }), say('Both have looked, and the pier is settled.')),
+  [asked.named]: turn(tool('helper_start', { task: 'Look at the page of the board.', name: 'boat-check' }), tool('helper_wait', { all: true }), say('Both agree on the page.')),
   '/^Look at the page of the board/': turn(reads('src/page.js'), say('The page has a title and a table.')),
   '/^Ask which pier matters most/': turn(permission('node bench/rows.js', 'To see which pier is asked for most.'), wait, when('yes', [say('Pier A matters most.')]), when('no', [say('Then nobody knows.')])),
   [asked.round]: turn(say('Twelve boats leave today.')),
