@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type R
 import type { Outgoing } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
 import { replyIn, reworded, wordsOf } from '../../protocol/reply.ts';
+import type { Named } from '../../protocol/preset-names.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { useClock } from '../list/clock.ts';
 import { clockOf } from '../list/times.ts';
@@ -30,17 +31,17 @@ const minute = 60_000;
 /** Only a line of the queue is dragged onto another one, not a file or words from elsewhere. */
 const dragged = 'application/x-cindertrack-waiting';
 
-export interface QueuedProps { chatId: string; canSteer: boolean; canNow: boolean; takesBack: boolean; listRef(list: HTMLUListElement | null): void; onLeave(): void; onTrouble(text: string): void }
+export interface QueuedProps { chatId: string; /** Those a message may name. */ presets: readonly Named[] | undefined; canSteer: boolean; canNow: boolean; takesBack: boolean; listRef(list: HTMLUListElement | null): void; onLeave(): void; onTrouble(text: string): void }
 /** All that was written and is not in the talk yet. It comes with the talk: before that nobody misses it. */
 export function Queued({ chatId, ...more }: QueuedProps): ReactNode {
   const chat = useChat(chatId);
-  return chat && <><Refusals chatId={chatId} /><OnTheirWay chat={chat} /><Queue chat={chat} {...more} /></>;
+  return chat && <><Refusals chatId={chatId} presets={more.presets} /><OnTheirWay chat={chat} presets={more.presets} /><Queue chat={chat} {...more} /></>;
 }
 
 /**
  * Messages the agent has not read, above the box. First those that went into its turn, which can only be hurried or taken back; then those that wait for
  * its end: changed, moved and taken back, all by keyboard too. `onLeave`: the keys go back to the box. */
-function Queue({ chat, canSteer, canNow, takesBack, listRef, onLeave, onTrouble }: { chat: ChatLine } & Omit<QueuedProps, 'chatId'>): ReactNode {
+function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, onTrouble }: { chat: ChatLine } & Omit<QueuedProps, 'chatId'>): ReactNode {
   const rewrite = useRewrite(chat.id);
   const isOn = useLineTo(chat.id).is === 'on';
   const [said, setSaid] = useState('');
@@ -186,7 +187,7 @@ function Queue({ chat, canSteer, canNow, takesBack, listRef, onLeave, onTrouble 
             ) : (
               <>
                 <span className="what">
-                  <span className="text" onClick={() => setWhole(whole === message.id ? null : message.id)}><bdi><WithCommand text={newsOf(message) || wordsOf((rewrite?.isSaving && rewrite.id === message.id && rewrite.text) || message.text) || facts(...message.files.map(({ name }) => name))} /></bdi></span>
+                  <span className="text" onClick={() => setWhole(whole === message.id ? null : message.id)}><bdi><WithCommand presets={presets} text={newsOf(message) || wordsOf((rewrite?.isSaving && rewrite.id === message.id && rewrite.text) || message.text) || facts(...message.files.map(({ name }) => name))} /></bdi></span>
                   {isWorking && !message.later && <small>{t(isGiven(message) ? 'box.readsNext' : 'box.notNow.turn')}</small>}
                 </span>
                 {isElsewhere(message) && <small>{t('box.beingChanged')}</small>}
@@ -294,7 +295,7 @@ export async function takeBack(chatId: string, message: Outgoing): Promise<void>
 }
 
 /** Messages written while the line is away. */
-function OnTheirWay({ chat: { id: chatId, queue } }: { chat: ChatLine }): ReactNode {
+function OnTheirWay({ chat: { id: chatId, queue }, presets }: { chat: ChatLine } & Pick<QueuedProps, 'presets'>): ReactNode {
   const isAway = useLineTo(chatId).is !== 'on';
   const shown = useWaiting(chatId).filter((one) => one.state === 'on-its-way' && !queue.some(({ id }) => id === one.action.message.id));
   if (!isAway || shown.length === 0) return null;
@@ -302,7 +303,7 @@ function OnTheirWay({ chat: { id: chatId, queue } }: { chat: ChatLine }): ReactN
     <ul className="queue kept" role="status">
       {shown.map(({ action: { message } }) => (
         <li key={message.id}>
-          <span className="text"><bdi><WithCommand text={wordsOf(message.text) || facts(...message.files.map(({ name }) => name))} /></bdi></span>
+          <span className="text"><bdi><WithCommand presets={presets} text={wordsOf(message.text) || facts(...message.files.map(({ name }) => name))} /></bdi></span>
           <small>{t('box.onceBack')}</small>
           <span className="queue-tools open"><Button kind="bare" icon={Undo2} hint={t('box.takeBack')} onPress={() => takeBack(chatId, message)} /></span>
         </li>
@@ -312,14 +313,14 @@ function OnTheirWay({ chat: { id: chatId, queue } }: { chat: ChatLine }): ReactN
 }
 
 /** Messages the core did not take: with the reason, and never thrown away without a word. */
-function Refusals({ chatId }: { chatId: string }): ReactNode {
+function Refusals({ chatId, presets }: Pick<QueuedProps, 'chatId' | 'presets'>): ReactNode {
   const refused = useWaiting(chatId).filter(({ state }) => state === 'refused');
   if (refused.length === 0) return null;
   return (
     <ul className="refusals" role="alert">
       {refused.map(({ action, error }) => (
         <li key={action.message.id}>
-          <span className="text"><bdi><WithCommand text={wordsOf(action.message.text) || facts(...action.message.files.map(({ name }) => name))} /></bdi></span>
+          <span className="text"><bdi><WithCommand presets={presets} text={wordsOf(action.message.text) || facts(...action.message.files.map(({ name }) => name))} /></bdi></span>
           <small>{t('chat.notSent')}{error && <>: <bdi>{said(error.text)}</bdi></>}</small>
           <span className="queue-tools open">
             <Button onPress={() => { putAhead(chatId, asDraft(chatId, action.message)); dropWaiting(chatId, action.message.id); }} label={t('box.takeBack')} />

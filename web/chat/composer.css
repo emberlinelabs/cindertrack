@@ -29,6 +29,8 @@
         position: absolute; inset-block: calc(-1 * var(--space-2)); inset-inline-start: calc(-1 * var(--space-6)); padding: var(--space-2) var(--space-6); overflow: hidden; color: transparent; font-size: var(--size-read); line-height: 1.375rem; white-space: pre-wrap; overflow-wrap: break-word; unicode-bidi: plaintext; pointer-events: none; user-select: none;
         /* grown by a shadow: that moves no letter */
         span { border-radius: 2px; background: var(--lift); box-shadow: 0 0 0 1.5px var(--lift); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        /* In the middle of a sentence there is no room to be made: only its ground, as strong as that of the tag. */
+        span[data-is="mention"] { border-radius: var(--corner-small); background: var(--line-strong); box-shadow: 0 0 0 1.5px var(--line-strong); }
         /* The tag lies over the letters of the field, as wide as they are, and has its room from being set smaller: so no letter behind it moves. */
         span[data-is="command"] {
           position: relative; padding-block: 1px; padding-inline: var(--space-4) 0; margin-inline-start: calc(-1 * var(--space-4)); border-radius: var(--corner-small); background: var(--line-strong); box-shadow: none; -webkit-box-decoration-break: slice; box-decoration-break: slice;

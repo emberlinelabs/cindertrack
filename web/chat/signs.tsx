@@ -1,16 +1,17 @@
 import { memo, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 
+import type { Named } from '../../protocol/preset-names.ts';
 import './command-tag.css';
 import { stretchesOf, type Stretch } from './signs.ts';
 
-// On a phone lines may break elsewhere in a field, and what lies behind the words would stand beside them: only a command, at the very beginning, is sure of its place.
+// On a phone lines may break elsewhere in a field, and what lies behind the words would stand beside them: only a command or a mention, at the very beginning, is sure of its place.
 const mouse = '(hover: hover) and (pointer: fine)';
 
 /**
- * Quiet marks for a command, code, lists and quotes under the words of a field. The field draws its words itself, so the caret, the selection and an input
+ * Quiet marks for a command, a mention, code, lists and quotes under the words of a field. The field draws its words itself, so the caret, the selection and an input
  * method are those of the browser; this lies behind it and never has a say in where a letter stands. Only the tag of a command lies over its letters.
  */
-export const Signs = memo(function Signs({ text, field }: { text: string; field: RefObject<HTMLTextAreaElement | null> }): ReactNode {
+export const Signs = memo(function Signs({ text, presets, field }: { text: string; presets: readonly Named[] | undefined; field: RefObject<HTMLTextAreaElement | null> }): ReactNode {
   const behind = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const [from, to] = [field.current, behind.current];
@@ -39,9 +40,9 @@ export const Signs = memo(function Signs({ text, field }: { text: string; field:
     };
   });
   if (!text) return null;
-  const all = stretchesOf(text);
+  const all = stretchesOf(text, presets);
   const hasMouse = matchMedia(mouse).matches;
-  const isMarked = ({ is }: Stretch) => is === 'command' || (is !== 'words' && hasMouse);
+  const isMarked = (one: Stretch) => one.is === 'command' || (one.is === 'mention' && one === all[0]) || (one.is !== 'words' && hasMouse);
   if (!all.some(isMarked)) return null;
   return (
     <div ref={behind} className="signs wrote" dir="auto" aria-hidden="true">

@@ -19,6 +19,20 @@ test('a command is one at the very beginning, once a space stands behind it; a p
   expect(['/review', '/review\nmain', '/Users/anna', '/etc/hosts wrong', 'hello'].map(commandIn)).toEqual(['/review', '/review', null, null, null]);
 });
 
+const presets = [{ name: 'Review Safe', slug: 'review-safe' }, { name: 'Review', slug: 'review' }, { name: 'Đọc kỹ', slug: 'doc-ky' }, { name: '審査', slug: '5eyxhip4datb' }, { name: 'Hidden' }];
+const mentions = (text: string) => stretchesOf(text, presets).flatMap(({ text: its, is }) => (is === 'mention' ? [its] : []));
+
+test('a preset is marked where its agent is told of it, and nowhere else', () => {
+  expect(mentions('@review look, then @Review safe, @đọc kỹ and @"審査" (@doc-ky).')).toEqual(['@review', '@Review safe', '@đọc kỹ', '@"審査"', '@doc-ky']);
+  expect(mentions('Nhờ 🙂 ơi @Đọc kỹ'.normalize('NFD') + ' giúp')).toEqual(['@Đọc kỹ'.normalize('NFD')]);
+  expect(mentions('@revew @reviewer @hidden me@review.org a@b @media `@review`')).toEqual([]);
+});
+
+test('files, chats and goals are marked as the list writes them', () => {
+  expect(mentions('see @web/chat/a.ts, @src/ and @README.md. Like @“The home page” or @"My café/a b.md"')).toEqual(['@web/chat/a.ts', '@src/', '@README.md', '@“The home page”', '@"My café/a b.md"']);
+  expect(mentions('/review @review\n> @a/b')).toEqual(['@review', '@a/b']);
+});
+
 test('put together it is the text again', () => {
-  for (const text of ['', '/a b\n`c`\n', '/a\n\n- b', '\n\n', '- a\n\n```\nx\n~~~\n```\n`b`c\r\n> d `e` ', '`'.repeat(50), `${'a'.repeat(30_000)}\n- b`]) expect(stretchesOf(text).map((one) => one.text).join('')).toBe(text);
+  for (const text of ['', '/a b\n`c`\n', '/a\n\n- b', '\n\n', '- a\n\n```\nx\n~~~\n```\n`b`c\r\n> d `e` ', '`'.repeat(50), '@review @a/b `@c/d` @“x y” é @review-safe\n- @review', `${'a'.repeat(30_000)}\n- b`]) expect(stretchesOf(text, presets).map((one) => one.text).join('')).toBe(text);
 });

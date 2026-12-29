@@ -492,10 +492,11 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
 
   const token = caret === null || vim.isNormal ? null : tokenAt(draft.text, caret);
   const own: OwnCommand[] = chat && agent?.abilities.fold ? [{ name: 'compact', note: t('box.compact'), run: () => void foldChat(chatId).catch((error: Error) => onTrouble(t('box.notDone', { reason: error.message }))) }] : [];
+  /** What a message may name. A helper begins none itself. */
+  const named = chat?.parentChatId ? undefined : presets;
   const suggesting = useSuggestions({
     token, projectId, chatId: chat ? chatId : null, adapter, agent: label, own, listId,
-    // A helper begins none itself.
-    presets: chat?.parentChatId ? [] : presets ?? [],
+    presets: named ?? [],
     onMention: (what) => void ask(AttachmentSchema, `/api/chats/${chatId}/mention`, { method: 'POST', body: what }).then(
       (file) => writeDraft(name, (one) => ({ ...one, files: [...one.files, file] })),
       (error: Error) => onTrouble(t('box.notDone', { reason: error.message })),
@@ -680,14 +681,14 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
           <Button kind="bare" onPress={() => { replace(unseen.from, unseen.to, unseen.text); setUnseen(null); }} label={t('box.keepUnseen')} />
         </div>
       )}
-      {chat && <Piece is="Queued" chatId={chat.id} canSteer={canSteer} canNow={canNow} takesBack={agent?.abilities.takesBack === true} listRef={(list) => void (queue.current = list)} onLeave={() => field.current?.focus()} onTrouble={onTrouble} />}
+      {chat && <Piece is="Queued" chatId={chat.id} presets={named} canSteer={canSteer} canNow={canNow} takesBack={agent?.abilities.takesBack === true} listRef={(list) => void (queue.current = list)} onLeave={() => field.current?.focus()} onTrouble={onTrouble} />}
       {(isGoal || again) && <Suspense><AsGoal key={again?.goalId} name={name} chatId={chat && chatId} projectId={projectId} again={again} onBack={() => field.current?.focus()} /></Suspense>}
       {chat && draft.reply && <Piece is="AsReply" name={name} draft={{ ...draft, reply: draft.reply }} onBack={() => field.current?.focus()} />}
       <Attachments name={name} chatId={chatId} canSee={agent?.abilities.images ?? true} agent={label} />
       {/* The room round the words is the field too, for a finger that misses its one line. */}
       <div className="top" onClick={(event) => { if (event.target === event.currentTarget) field.current?.focus(); }}>
         <div className="written wrote" data-normal={vim.isNormal || undefined} data-hint={hint !== null || undefined}>
-          <Signs text={draft.text} field={field} />
+          <Signs text={draft.text} presets={named} field={field} />
           {taken?.words === draft.text && <p className="may-follow" dir="auto" aria-hidden="true"><span>{taken.words}</span>{taken.hint}</p>}
           <textarea
             className="wrote" ref={field} rows={1} readOnly={change === 'going'} dir={draft.text ? 'auto' : undefined} value={draft.text} placeholder={isOver ? t('box.drop') : hint ? hint : again ? t('goal.missing') : label ? t('chat.message', { agent: label }) : t('chat.empty')} aria-label={label ? t('chat.message', { agent: label }) : t('chat.empty')}

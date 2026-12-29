@@ -969,6 +969,7 @@ test('a preset without Latin letters is found and written by its name, not by it
   await user.type(field(), '@審');
   await user.click(await screen.findByRole('option', { name: /審査/ }));
   expect(field().value).toBe('@"審査" ');
+  expect(document.querySelector('.signs [data-is="mention"]')!.textContent).toBe('@"審査"');
 });
 
 test('a subagent is offered no preset: it begins none itself', async () => {

@@ -267,16 +267,26 @@ onBoth('a preset named in a message, which two subagents then work by', async (p
   await box(page).pressSequentially('@boa');
   const offered = page.getByRole('option', { name: /Boat check/ });
   await offered.waitFor();
-  if (process.env.PICTURES) await page.screenshot({ path: path.join(process.env.PICTURES, `offered-${device}.png`) });
+  const seen = async (name: string) => {
+    if (!process.env.PICTURES) return;
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({ path: path.join(process.env.PICTURES, `${name}-${device}-${colorScheme}.png`) });
+    }
+  };
+  await seen('offered');
   await offered.click();
   await box(page).pressSequentially('look at the page');
   assert.equal(await box(page).inputValue(), asked.named);
+  assert.equal(await page.locator('.signs [data-is="mention"]').textContent(), '@boat-check');
+  await seen('written');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await page.waitForURL(/\/chat\/\w+/);
   const id = new URL(page.url()).pathname.split('/')[2]!;
   await says(page, 'preset Boat check.md');
   await says(page, 'Both agree on the page.');
-  if (process.env.PICTURES) await page.screenshot({ path: path.join(process.env.PICTURES, `sent-${device}.png`) });
+  assert.equal(await page.getByRole('region', { name: 'The talk' }).locator('.command-tag').first().textContent(), '@boat-check');
+  await seen('sent');
   await world.atRest(id);
   assert.deepEqual(world.chats().filter((chat) => chat.parentChatId === id).map(({ helper }) => [helper!.name, helper!.how]).sort(), [['boat-check', 'done'], ['boat-check-2', 'done']]);
 });

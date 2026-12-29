@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { ProofKind, Proof, Way } from '../../protocol/goals.ts';
 import { isUnclear, plainly } from '../../protocol/measured.ts';
+import { asName } from '../../protocol/preset-names.ts';
 import type { Pictures } from '../chats/pictures.ts';
 import { BeforeSchema, type Before } from '../goals/before.ts';
 import { inTurn } from '../goals/check-run.ts';
@@ -27,8 +28,6 @@ const line = z.string().trim().min(1).max(200);
 const file = z.string().min(1).max(4096);
 const long = z.string().trim().min(1).max(20_000);
 
-/** Small letters, digits and hyphens. Nothing left of it: as if none was given. */
-export const asName = (text: string) => text.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') || undefined;
 
 export const HelperStartSchema = z.object({
   task: long,

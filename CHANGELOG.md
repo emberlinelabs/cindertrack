@@ -6,6 +6,7 @@ What a person can do with each release. The newest stands first.
 
 - In the style Mist on a phone, the buttons of the message box stand apart, their words have more room at the round ends, and Stop has the same ground as the others.
 - Where the message box is narrow, the mark of the agent beside its model is no longer cut.
+- What a message names behind "@" is marked like a command, while you write it, among the messages that wait, and in the talk: a preset, a file, another chat or a goal. A preset is marked only where the agent is told of it, so a name with a mistake in it stays plain.
 
 ## 0.2.1 (2026-12-29)
 

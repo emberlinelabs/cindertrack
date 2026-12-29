@@ -3,6 +3,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } fr
 import type { Outgoing } from '../../protocol/commands.ts';
 import type { Attachment } from '../../protocol/events.ts';
 import type { ItemOf } from '../../protocol/items.ts';
+import { presetOfFile, slugIn, type Named } from '../../protocol/preset-names.ts';
 import { replyIn, wordsOf } from '../../protocol/reply.ts';
 import { toldAs } from '../crew/told-as.ts';
 import { keep, keptNow, useKept } from '../frame/kept.ts';
@@ -15,7 +16,7 @@ import { facts, moment, number, t } from '../words/words.ts';
 import { useBackHere } from './back-here.tsx';
 import { useChatPlace, type Shown } from './chat-place.tsx';
 import { useChanging } from './changing.tsx';
-import { WithCommand } from './command-tag.tsx';
+import { WithCommand, WithMentions } from './command-tag.tsx';
 import { copy } from './copy.tsx';
 import { addressOfKept, fileAddress, nameOf, onePlace } from './links.ts';
 import { Prose } from './markdown.tsx';
@@ -39,19 +40,21 @@ export interface Asked {
 /** Lines that begin with "> ", as "Quote" puts them into the box. */
 const quotes = /((?:^>(?: .*)?(?:\n|$))+)/m;
 /** Words of a person with what they quote set apart. A `blockquote` may not stand in a paragraph. */
-function WithQuotes({ text }: { text: string }) {
+function WithQuotes({ text, presets }: { text: string; presets: Named[] }) {
   return text.split(quotes).map((piece, at, all) => {
     if (at % 2) return <span key={at} role="blockquote">{piece.trimEnd().replace(/^> ?/gm, '')}</span>;
     // The empty lines around a quote are its margin.
     const words = piece.replace(at > 0 ? /^\n/ : '', '').replace(at < all.length - 1 ? /\n{1,2}$/ : '', '');
-    return words && <span key={at}>{at === 0 ? <WithCommand text={words} /> : words}</span>;
+    return words && <span key={at}>{at === 0 ? <WithCommand text={words} presets={presets} /> : <WithMentions text={words} presets={presets} />}</span>;
   });
 }
 
 /** Plain text of a person, as they wrote it, cut to a few lines until they want all of it. Over it stands what it answers. */
-function Written({ text, onCut }: { text: string; onCut?(isCut: boolean): void }) {
+function Written({ text, files, onCut }: { text: string; files: Attachment[]; onCut?(isCut: boolean): void }) {
   const words = useRef<HTMLParagraphElement>(null);
   const its = replyIn(text);
+  // Those its agent was told of, by the files that went along: a preset may be gone since.
+  const presets = files.flatMap(({ name }) => { const its = presetOfFile(name); return its ? [{ name: its, slug: slugIn(its) ?? its }] : []; });
   const [isPressed, setWhole] = useState(false);
   const isWhole = useFoundHere() || isPressed;
   const [isLong, setLong] = useState(false);
@@ -62,7 +65,7 @@ function Written({ text, onCut }: { text: string; onCut?(isCut: boolean): void }
   return (
     <>
       {its && <Answers to={its.reply} />}
-      <p ref={words} className="wrote" dir="auto" data-cut={!isWhole || undefined}><WithQuotes text={its?.words ?? text} /></p>
+      <p ref={words} className="wrote" dir="auto" data-cut={!isWhole || undefined}><WithQuotes text={its?.words ?? text} presets={presets} /></p>
       {isLong && (
         <button type="button" className="all" aria-expanded={isWhole} onClick={() => (setWhole(!isWhole), onCut?.(isWhole))}>
           {t(isWhole ? 'chat.less' : 'chat.more')}
@@ -122,7 +125,7 @@ export const Head = memo(function Head({ item, asked, isComplete, isPinned, late
   const brief = asked[at]?.text ?? '';
   return (
     <div ref={head} className="head-words" data-wordless={!item.body.text || undefined} data-stays={isCut || undefined} data-brief={(isPhone && isPinned && !isShown) || undefined}>
-      <h2 className="wrote"><Written text={item.body.text || facts(...item.body.files.map(({ name }) => name))} onCut={setCut} /></h2>
+      <h2 className="wrote"><Written files={item.body.files} text={item.body.text || facts(...item.body.files.map(({ name }) => name))} onCut={setCut} /></h2>
       <div className="step" data-pinned={isPinned || undefined}>
         {asked.length > 1 && (
           <div className="ways">
@@ -154,7 +157,7 @@ export function OnItsWay({ message, starts }: { message: Outgoing; starts: boole
     <>
       <div data-kind="head" data-before={hasFiles ? 'attached' : undefined}>
         <div className="head-words" data-wordless={!text || undefined}>
-          <h2 className="wrote"><Written text={toldAs(message)?.line ?? (text || facts(...files.map(({ name }) => name)))} /></h2>
+          <h2 className="wrote"><Written files={files} text={toldAs(message)?.line ?? (text || facts(...files.map(({ name }) => name)))} /></h2>
           {step}
         </div>
       </div>
@@ -183,7 +186,7 @@ export function Said({ item }: { item: Words }) {
     <div className="said-words">
       <div className="wrote">
         {item.body.from === 'app' && <span className="from">{t(helper && !helper.role ? 'crew.fromParent' : 'chat.writtenByApp')}</span>}
-        {item.body.text && <Written text={item.body.text} />}
+        {item.body.text && <Written files={item.body.files} text={item.body.text} />}
         <Attached files={item.body.files} />
       </div>
       <div className="step">

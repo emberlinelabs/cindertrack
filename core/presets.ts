@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import { newId } from '../protocol/ids.ts';
+import { slugIn } from '../protocol/preset-names.ts';
 import { agentsIn, PresetSchema, PresetWishSchema, type Agent, type Preset } from '../protocol/services.ts';
-import { asName } from './agent-tools/tools.ts';
 import { check, type Route } from './http.ts';
 import { Refusal } from './refusal.ts';
 import type { Store } from './store/open.ts';
@@ -13,7 +13,7 @@ const place = 'presets';
 const most = 50;
 
 /** What a helper is called by to begin as this preset says. A name without Latin letters gives none. */
-export const slugOf = ({ id, name }: Pick<Preset, 'id' | 'name'>): string => asName(name.replace(/đ/gi, 'd')) ?? id;
+export const slugOf = ({ id, name }: Pick<Preset, 'id' | 'name'>): string => slugIn(name) ?? id;
 /** Of two with the same slug only the first can be called by it. */
 export const withSlugs = (presets: Preset[]): Preset[] => {
   const slugs = presets.map(slugOf);
