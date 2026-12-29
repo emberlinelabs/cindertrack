@@ -30,7 +30,7 @@ CinderTrack lässt Claude Code, Codex und andere Coding-Agenten auf deinem eigen
 
 [**In zwei Minuten loslegen**](#loslegen) · [Anleitungen](guide/README.md) · [Was du vorher wissen solltest](#was-du-vorher-wissen-solltest)
 
-<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Den Film abspielen, 28 Sekunden: Eine Anzeigetafel wie am Flughafen zeigt 22 Coding-Agenten. Zehn davon arbeiten an je einer Aufgabe, einer fragt nach und bekommt die Antwort vom Handy, und alle zehn kommen nach main."></a>
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Den Film abspielen, 28 Sekunden: Eine Anzeigetafel wie am Flughafen zeigt 22 Coding-Agenten. Zehn davon arbeiten an je einer Aufgabe, einer fragt nach und bekommt die Antwort vom Handy, und alle zehn Aufgaben werden in main übernommen."></a>
 
 ## Was hier anders ist
 

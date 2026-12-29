@@ -30,7 +30,7 @@ CinderTrack menjalankan Claude Code, Codex, dan agen coding lain di komputer And
 
 [**Mulai dalam dua menit**](#mulai) · [Panduan](guide/README.md) · [Yang perlu diketahui dulu](#yang-perlu-diketahui-dulu)
 
-<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Putar film, 28 detik: papan seperti di bandara menampilkan 22 agen coding. Sepuluh di antaranya mengerjakan satu tugas masing-masing, satu bertanya dan dijawab dari ponsel, lalu kesepuluhnya masuk ke main."></a>
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Putar film, 28 detik: papan seperti di bandara menampilkan 22 agen coding. Sepuluh di antaranya mengerjakan satu tugas masing-masing, satu bertanya dan dijawab dari ponsel, lalu kesepuluh tugas itu masuk ke main."></a>
 
 ## Apa yang berbeda di sini
 

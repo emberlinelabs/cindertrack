@@ -30,7 +30,7 @@ CinderTrack 在你自己的电脑上运行 Claude Code、Codex 和其他编程 A
 
 [**两分钟上手**](#开始使用) · [指南](guide/README.md) · [使用前要知道的](#使用前要知道的)
 
-<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="播放影片，28 秒：一块机场那样的翻牌显示屏列出 22 个编程 Agent。其中十个各做一个任务，一个提出问题并从手机得到回答，最后十个全部合入 main。"></a>
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="播放影片，28 秒：一块机场那样的翻牌显示屏列出 22 个编程 Agent。其中十个各做一个任务，一个提出问题并从手机得到回答，最后十个任务全部合入 main。"></a>
 
 ## 有什么不一样
 

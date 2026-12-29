@@ -30,7 +30,7 @@ CinderTrack; Claude Code, Codex ve diğer kodlama ajanlarını kendi bilgisayar�
 
 [**İki dakikada başlayın**](#başlangıç) · [Kılavuzlar](guide/README.md) · [Önce bilmeniz gerekenler](#önce-bilmeniz-gerekenler)
 
-<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Filmi oynatın, 28 saniye: havaalanındaki gibi bir tabelada 22 kodlama ajanı sıralanıyor. Onu birer görev üzerinde çalışıyor, biri soru sorup yanıtını telefondan alıyor ve onu da main dalına alınıyor."></a>
+<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="Filmi oynatın, 28 saniye: havaalanındaki gibi bir tabelada 22 kodlama ajanı sıralanıyor. Bunlardan on tanesi birer görev üzerinde çalışıyor, biri soru sorup yanıtını telefondan alıyor ve on görevin tümü main dalına alınıyor."></a>
 
 ## Burada farklı olan ne
 
