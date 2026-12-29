@@ -26,18 +26,6 @@ export function followsAfter(follows: boolean, before: Place, now: Place, near =
   return follows || (now.top > before.top && is < was && is <= near);
 }
 
-/** Nothing of what was read, or of what stood above it, is there any more: a list so much longer that only its newest part came. */
-export function isLost({ before, after, top, view }: { before: Row[]; after: Row[]; top: number; view: number }): boolean {
-  const there = new Set(after.map(({ id }) => id));
-  let at = 0;
-  for (const { id, height } of before) {
-    if (at >= top + view) break;
-    if (there.has(id)) return false;
-    at += height;
-  }
-  return before.length > 0;
-}
-
 /**
  * The new `scrollTop` when the rows change from `before` to `after`. Take `follows` from before the change: what a touch screen says about
  * scrolling comes late. `holds` is a row the person pressed, such as the line of a fold: it stays where it is, and they follow no more.

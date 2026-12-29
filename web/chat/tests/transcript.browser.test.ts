@@ -54,6 +54,14 @@ async function scrollBy(it: Page, by: number) {
   }), page);
 }
 
+/** More of the last turn, on a phone higher than anybody would guess from its words. `reset`: so much that only the newest of it is told. */
+const addTall = (it: Page, count: number, reset = false) => it.evaluate(([n, isNew]) => {
+  const last = window.rows.at(-1)!;
+  const body = { ...last.body, text: 'Words that take many lines. '.repeat(40) };
+  for (let more = 1; more <= n; more++) window.rows.push({ ...last, body, itemId: `n${window.rows.length}`, firstSeq: last.firstSeq + more, lastSeq: last.lastSeq + more } as typeof last);
+  window.tell(window.rows.slice(isNew ? -60 : -n), isNew);
+}, [count, reset] as const);
+
 /** The person goes to another app, or comes back. */
 const look = (it: Page, isSeen: boolean) => it.evaluate((seen) => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (seen ? 'visible' : 'hidden') });
@@ -192,13 +200,7 @@ for (const [name, getBrowser] of browsers) {
       await it.waitForSelector('[data-row="last"]');
       await settled(it);
       expect((await place(it)).toEnd).toBeLessThan(1);
-      const add = (count: number, reset = false) => it.evaluate(([n, isNew]) => {
-        const last = window.rows.at(-1)!;
-        // Higher than anybody would guess from its words.
-        const body = { ...last.body, text: '# Line\n\n---\n\n'.repeat(4) };
-        for (let more = 1; more <= n; more++) window.rows.push({ ...last, body, itemId: `n${window.rows.length}`, firstSeq: last.firstSeq + more, lastSeq: last.lastSeq + more } as typeof last);
-        window.tell(window.rows.slice(isNew ? -200 : -n), isNew);
-      }, [count, reset] as const);
+      const add = (count: number, reset = false) => addTall(it, count, reset);
       const toEnd = it.getByRole('button', { name: 'Go to the end' });
 
       // Nothing came: it is as if one had never been away.
@@ -242,6 +244,153 @@ for (const [name, getBrowser] of browsers) {
       await settled(it);
       expect(await topOf(it, far)).toBeCloseTo(there, 0);
       expect(await toEnd.isVisible()).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const [name, getBrowser] of browsers) {
+  // The turn is longer than all before it, and the finger goes past where it begins.
+  test.each([[2, 300], [40, 20]])(`in ${name}: a finger that goes up through a long turn moves the page by its own way and no further (%i turns, %i rows)`, { timeout: 120_000 }, async (turns, count) => {
+    const context = await getBrowser().newContext({ viewport: { width: 390, height: 700 } });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=long&turns=${turns}`);
+      await it.waitForSelector('[data-row="last"]');
+      await addTall(it, count);
+      await settled(it);
+      const off = await it.evaluate(async (selector) => {
+        const box = document.querySelector(selector)!;
+        const frame = () => new Promise(requestAnimationFrame);
+        box.dispatchEvent(new Event('touchstart'));
+        const [far, put]: [number[], number[]] = [[], []];
+        for (let step = 0; step < 150; step++) {
+          const row = [...box.querySelectorAll<HTMLElement>('[data-row]:not([data-kind="head"])')].find((one) => one.getBoundingClientRect().bottom > 100)!;
+          const before = row.getBoundingClientRect().top;
+          const top = (box.scrollTop -= 120);
+          await frame();
+          await frame();
+          far.push(Math.round(row.getBoundingClientRect().top - before - 120));
+          // On an iPhone that would end the swing.
+          if (Math.abs(box.scrollTop - top) > 1) put.push(step);
+        }
+        return { far: far.flatMap((by, step) => (Math.abs(by) > 1 ? [{ step, by }] : [])), put };
+      }, page);
+      expect.soft(off).toEqual({ far: [], put: [] });
+
+      // Something new is drawn before the page has heard of the last way of the finger.
+      const [way, read] = await it.evaluate(async (selector) => {
+        const box = document.querySelector(selector)!;
+        const row = [...box.querySelectorAll<HTMLElement>('[data-row]:not([data-kind="head"])')].find((one) => one.getBoundingClientRect().bottom > 100)!;
+        const before = row.getBoundingClientRect().top;
+        box.scrollTop -= 60;
+        const last = window.rows.at(-1)!;
+        window.tell([{ ...last, itemId: 'new', firstSeq: last.firstSeq + 1, lastSeq: last.lastSeq + 1 } as typeof last]);
+        await new Promise((done) => setTimeout(done));
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        return [row.getBoundingClientRect().top - before, row.dataset.row];
+      }, page);
+      expect(way, read as string).toBeCloseTo(60, 0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test(`in ${name}: who reads further up stays there while the core sends only the newest rows, also with a hand on the page`, { timeout: 120_000 }, async () => {
+    const context = await getBrowser().newContext({ viewport: { width: 1000, height: 700 } });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=long&turns=100`);
+      await it.waitForSelector('[data-row="last"]');
+      await settled(it);
+      for (const by of [-60, -900, -4000]) await scrollBy(it, by);
+      const read = await reading(it);
+      const before = await topOf(it, read);
+      await addTall(it, 400, true);
+      await settled(it);
+      expect(await topOf(it, read)).toBeCloseTo(before, 0);
+      const toEnd = it.getByRole('button', { name: 'Go to the end' });
+      expect(await toEnd.isVisible()).toBe(true);
+
+      // They read on before the older rows are there.
+      await scrollBy(it, -50);
+      const there = await topOf(it, read);
+      expect(there).toBeCloseTo(before + 50, 0);
+      await it.waitForFunction(([selector, id, top]) => {
+        window.older.splice(0).forEach((come) => come());
+        const is = document.querySelector(`[data-row="${id}"]`)?.getBoundingClientRect().top;
+        if (is === undefined || Math.abs(is - (top as number)) > 1) throw new Error(`It moved from ${top} to ${is}`);
+        return document.querySelector(selector as string)!.scrollHeight > 60_000;
+      }, [page, read, there] as const);
+      await settled(it);
+      // WebKit scrolls by whole pixels.
+      expect(Math.abs((await topOf(it, read)) - there)).toBeLessThan(1.5);
+
+      // Again, and now they want the end: it is there at once.
+      await addTall(it, 400, true);
+      await settled(it);
+      await toEnd.click();
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+      expect(await it.evaluate(() => document.querySelector(`[data-row="${window.rows.at(-1)!.itemId}"]`) !== null)).toBe(true);
+
+      // They leave the end, and it comes before the page has heard of that.
+      const [from, to] = await it.evaluate(async (selector) => {
+        const box = document.querySelector(selector)!;
+        const row = [...box.querySelectorAll<HTMLElement>('[data-row]:not([data-kind="head"])')].find((one) => one.getBoundingClientRect().bottom > 100)!;
+        box.scrollTop -= 300;
+        const before = row.getBoundingClientRect().top;
+        const last = window.rows.at(-1)!;
+        window.tell(Array.from({ length: 60 }, (_, n) => ({ ...last, itemId: `far${n}`, firstSeq: last.firstSeq + 400 + n, lastSeq: last.lastSeq + 400 + n }) as typeof last), true);
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+        return [before, row.isConnected ? row.getBoundingClientRect().top : null];
+      }, page);
+      expect(Math.abs((to ?? Infinity) - from!)).toBeLessThan(1.5);
+
+      // The end is pressed while the page still swings.
+      await it.evaluate((selector) => {
+        document.querySelector(selector)!.scrollTop -= 60;
+        document.querySelector<HTMLElement>('.to-end button')!.click();
+      }, page);
+      await settled(it);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const [name, getBrowser] of browsers) {
+  test(`in ${name}: on a phone the panel or the list comes before the talk, and what was read is there again behind it`, { timeout: 120_000 }, async () => {
+    const context = await getBrowser().newContext({ viewport: { width: 1000, height: 700 } });
+    try {
+      const it = await context.newPage();
+      await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=long&turns=100`);
+      await it.waitForSelector('[data-row="last"]');
+      await settled(it);
+      const show = async (isShown: boolean) => {
+        await it.evaluate((is) => void (document.querySelector('main')!.style.display = is ? '' : 'none'), isShown);
+        await settled(it);
+      };
+      // Who follows the end does so behind it too.
+      await show(false);
+      await addTall(it, 3);
+      await show(true);
+      expect((await place(it)).toEnd).toBeLessThan(1);
+
+      for (const by of [-60, -900, -4000]) await scrollBy(it, by);
+      const read = await reading(it);
+      const before = await topOf(it, read);
+      await show(false);
+      await show(true);
+      expect.soft(await topOf(it, read).catch(() => null), 'nothing came').toBeCloseTo(before, 0);
+      await show(false);
+      await addTall(it, 3);
+      await settled(it);
+      await show(true);
+      expect(await topOf(it, read).catch(() => null), 'more came').toBeCloseTo(before, 0);
     } finally {
       await context.close();
     }
@@ -583,8 +732,10 @@ test('a tray of many takes a part of the window and scrolls in itself, and at it
     await it.waitForSelector('.background .helper-row .wish');
     expect((await line.boundingBox())!.height).toBe(before);
     await list.evaluate((box) => box.scrollTo(0, 0));
-    await it.waitForFunction((selector) => document.querySelector(selector)!.scrollTop > 0, page);
+    // Whoever pressed while the tray still opened may have moved the page to its top.
+    await it.$eval(page, (box) => box.scrollTo(0, box.scrollHeight));
     const { top } = await place(it);
+    expect(top).toBeGreaterThan(0);
     await list.hover();
     await it.mouse.wheel(0, -300);
     await it.waitForFunction(([selector, from]) => document.querySelector(selector as string)!.scrollTop < (from as number), [page, top] as const);

@@ -9,6 +9,7 @@ What a person can do with each release. The newest stands first.
 - A preset can hold up to five agents, each with its model, effort and permission. In a new chat all of them get your words and stand side by side, and an agent that calls a subagent by the name of the preset gets one from each.
 - Lines of work right under each other, such as three subagents, no longer stick together in the styles that frame them, nor do the pictures and the output under them.
 - The panel can be dragged wider and narrower again after you had one open beside another chat, also when an agent opened its browser or terminal there: it no longer jumps to its smallest width.
+- A long chat stays where you read it, on a phone above all. It no longer falls to its top when you open the panel and come back, or when so much has come that only the newest is there at once. A swipe up through a long answer no longer lands somewhere else, and what an agent writes meanwhile no longer pulls the page back under your finger.
 
 ## 0.2.0 (2026-12-29)
 

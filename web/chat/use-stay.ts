@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { followsAfter, isLost, placeAfter, type Place, type Row } from './stay.ts';
-import { rowAt, startsOf, windowOf } from './window.ts';
+import { followsAfter, placeAfter, type Place, type Row } from './stay.ts';
+import { roomOver, rowAt, startsOf, windowOf } from './window.ts';
 
 /** Where a person was in a chat when they left it. */
 export interface Kept {
@@ -16,7 +16,7 @@ export interface Drawn {
   from: number;
   to: number;
   starts: Float64Array;
-  /** The room over the first row is so much larger than its true place, while a finger moves the page. */
+  /** The room right over row `from` is so much larger than its true place, while a finger moves the page. */
   shift: number;
 }
 
@@ -27,8 +27,6 @@ export interface Reading {
   topRow: number;
   /** The end is out of sight: a way there is offered. */
   isAway: boolean;
-  /** What was read stands further up than what is there: the page waits at the top until older rows bring it. */
-  isLost: boolean;
   toEnd(): void;
   /** Before something opens or closes: this row stays where it is. */
   hold(id: string): void;
@@ -43,10 +41,11 @@ const settled = 140;
  * Draws a long list in the browser's own flow, only what is in view of it, and keeps what is being read where it is.
  * `headOf` names the row that stays over another one, or -1.
  * The first and the last of `rows` stand over and under all others, whatever these are.
- * `isMissed`: what is new in `rows` came while nobody looked, and even who follows the end is left where they were. `isWhole`: nothing older can come.
+ * `isMissed`: what is new in `rows` came while nobody looked, and even who follows the end is left where they were.
+ * `isCutOff`: `rows` are those of before, and their end is not the end.
  * Every element with `data-row` inside the box is measured before it is painted; `stay.ts` says where the page has to stand then.
  */
-export function useStay(rows: { id: string; guess: number }[], first: Kept, headOf: (index: number) => number, { isMissed = false, isWhole = true } = {}): Reading {
+export function useStay(rows: { id: string; guess: number }[], first: Kept, headOf: (index: number) => number, { isMissed = false, isCutOff = false } = {}): Reading {
   const box = useRef<HTMLDivElement>(null);
   const headUnder = useRef(headOf);
   headUnder.current = headOf;
@@ -55,24 +54,30 @@ export function useStay(rows: { id: string; guess: number }[], first: Kept, head
   own.current ??= {
     heights: new Map(), rows: [], starts: startsOf([]), from: 0, to: 0, topRow: 0, top: 0, view: 0, follows: first.follows, shift: 0, was: { top: 0, height: 0, view: 0 },
     holds: null, seeks: first.follows || first.id === null ? null : { id: first.id, inRow: first.inRow }, isTouched: false, isAway: false, timer: undefined,
-    resized: null, watched: new Set(), list: rows, hasMissed: false, lost: null, isLost: false,
+    resized: null, watched: new Set(), list: rows, hasMissed: false, isCutOff: false, isPut: false,
   };
   const my = own.current;
+  my.isCutOff = isCutOff;
+  // The page may have gone on since it was last heard of, and must not be put back.
+  hear(my, box.current);
 
   const now: Row[] = rows.map((row) => ({ id: row.id, height: my.heights.get(row.id) ?? row.guess }));
   const starts = startsOf(now.map(({ height }) => height));
-  if (isMissed && my.follows && rows !== my.list && my.rows.length > 2) {
+  if (isMissed && my.follows && (rows !== my.list || isCutOff) && my.rows.length > 2) {
     my.follows = false;
     my.hasMissed = true;
   }
-  const wanted = wantedPlace(my, now, starts, headOf, isWhole);
+  const wanted = wantedPlace(my, now, starts, headOf);
   const { from, to } = windowOf(starts, wanted, my.view);
   // While a finger or its swing moves the page, writing the place would stop it: the room above takes the difference until it rests.
-  const shift = my.isTouched && !my.follows && starts[from]! + my.top + my.shift - wanted >= 0 ? my.top + my.shift - wanted : 0;
+  const shift = my.isTouched && !my.follows && roomOver(starts, from, headOf(from)) + my.top + my.shift - wanted >= 0 ? my.top + my.shift - wanted : 0;
 
   // After every drawing, before it is painted.
   useLayoutEffect(() => {
     const it = box.current!;
+    my.isPut = false;
+    // Put away it has no place, and what was read stays the measure for when it is there again.
+    if (isPutAway(my, it)) return;
     const isOther = it.clientHeight !== my.view;
     my.view = it.clientHeight;
     if (my.follows) it.scrollTop = it.scrollHeight;
@@ -81,12 +86,12 @@ export function useStay(rows: { id: string; guess: number }[], first: Kept, head
     if (measure(my, it) || isOther) return draw();
     Object.assign(my, { rows: now, starts, from, to, shift, topRow: rowAt(starts, wanted + 1) });
     my.was = placeOf(it, shift);
+    my.isPut = true;
     my.top = my.was.top;
     if (showWhole(my, it)) return draw();
     my.holds = null;
     my.list = rows;
-    if (!my.isLost) my.lost = null;
-    if (!my.seeks && !my.lost && toEndOf(my.was) < 1) my.follows = true;
+    if (!my.seeks && !isCutOff && toEndOf(my.was) < 1) my.follows = true;
     if (my.follows) my.hasMissed = false;
     watch(my, it, draw);
     if (isAwayNow(my) !== my.isAway) {
@@ -107,14 +112,7 @@ export function useStay(rows: { id: string; guess: number }[], first: Kept, head
       if (!isDown) my.timer = setTimeout(rest, settled);
     };
     const onScroll = () => {
-      const is = placeOf(it, my.shift);
-      if (Math.abs(is.top - my.was.top) >= 0.5) {
-        my.follows = followsAfter(my.follows, my.was, is);
-        my.seeks = my.lost = null;
-        my.isLost = false;
-      }
-      my.was = is;
-      my.top = is.top;
+      hear(my, it);
       if (my.isTouched) restSoon();
       const next = windowOf(my.starts, my.top, my.view);
       const isOtherHead = headUnder.current(rowAt(my.starts, my.top + 1)) !== headUnder.current(my.topRow);
@@ -144,22 +142,21 @@ export function useStay(rows: { id: string; guess: number }[], first: Kept, head
     drawn: { from, to, starts, shift },
     topRow: rowAt(starts, wanted + 1),
     isAway: my.isAway,
-    isLost: my.isLost,
     toEnd: useCallback(() => {
+      hear(my, box.current);
       my.follows = true;
-      my.holds = my.seeks = my.lost = null;
-      my.isLost = false;
+      my.holds = my.seeks = null;
       draw();
     }, [my]),
     hold: useCallback((id: string) => void (my.holds = id), [my]),
     goTo: useCallback((id: string, whole?: string) => {
+      hear(my, box.current);
       my.follows = false;
-      my.lost = null;
-      my.isLost = false;
       my.seeks = { id, inRow: null, ...(whole && { whole }) };
       draw();
     }, [my]),
     place: useCallback(() => {
+      hear(my, box.current);
       let at = 0;
       for (const { id, height } of my.rows) {
         if (at + height > my.top) return { follows: my.follows, id, inRow: my.top - at };
@@ -197,9 +194,24 @@ interface Own {
   list: unknown;
   /** Something came at the end that this person has not seen. */
   hasMissed: boolean;
-  /** Where they were in rows of which none was there when it was last painted, and whether one is now. */
-  lost: { rows: Row[]; top: number } | null;
-  isLost: boolean;
+  isCutOff: boolean;
+  /** `was` is where the page was last put. Not so between two drawings of which only the second is painted, and while it is put away. */
+  isPut: boolean;
+}
+
+/** Another area of the app stands before it, as the panel does on a phone. */
+const isPutAway = (my: Own, it: HTMLElement) => it.clientHeight === 0 && my.view > 0;
+
+/** Where the page stands now. If it is not where it was put, a hand has moved it: that comes before whatever is wanted next. */
+function hear(my: Own, it: HTMLElement | null): void {
+  if (!it || !my.isPut || isPutAway(my, it)) return;
+  const is = placeOf(it, my.shift);
+  if (Math.abs(is.top - my.was.top) >= 0.5) {
+    my.follows = !my.isCutOff && followsAfter(my.follows, my.was, is);
+    my.seeks = null;
+  }
+  my.was = is;
+  my.top = is.top;
 }
 
 /** True when the page has to go on a little for that. */
@@ -217,19 +229,19 @@ function showWhole(my: Own, it: HTMLElement): boolean {
 const toEndOf = ({ top, height, view }: Place) => height - view - top;
 /** The last row is 24 high when nothing stands in it. In a view of two or three lines the button would lie over all there is to read. */
 /** Whoever is away stays so a little longer: on a phone the message box folds then, which brings the end nearer by its height. */
-const isAwayNow = (my: Own) => !my.follows && my.view > 120 && toEndOf(my.was) > (my.hasMissed ? 24 : my.isAway ? 160 : 240);
+const isAwayNow = (my: Own) => !my.follows && my.view > 120 && (my.isCutOff || toEndOf(my.was) > (my.hasMissed ? 24 : my.isAway ? 160 : 240));
 
 /** Hears when a row that stands there changes its height by itself: a picture came, the page got narrower. */
 function watch(my: Own, it: HTMLElement, draw: () => void): void {
   my.resized ??= new ResizeObserver(() => {
-    if (it.clientHeight !== my.view || measure(my, it)) flushSync(draw);
+    if (!isPutAway(my, it) && (!my.isPut || it.clientHeight !== my.view || measure(my, it))) flushSync(draw);
   });
   const there = new Set<Element>([it, ...it.querySelectorAll('[data-row]')]);
   for (const row of my.watched) if (!there.has(row)) (my.watched.delete(row), my.resized.unobserve(row));
   for (const row of there) if (!my.watched.has(row)) (my.watched.add(row), my.resized.observe(row));
 }
 
-function wantedPlace(my: Own, now: Row[], starts: Float64Array, headOf: (index: number) => number, isWhole: boolean): number {
+function wantedPlace(my: Own, now: Row[], starts: Float64Array, headOf: (index: number) => number): number {
   const all = starts[now.length]!;
   const end = Math.max(0, all - my.view);
   if (my.seeks) {
@@ -244,18 +256,10 @@ function wantedPlace(my: Own, now: Row[], starts: Float64Array, headOf: (index: 
   if (my.follows && my.holds === null) return end;
   const isSame = now.length === my.rows.length && now.every((row, index) => row.id === my.rows[index]!.id && row.height === my.rows[index]!.height);
   if (isSame) return my.top;
-  const was = my.lost ?? my;
-  const last = was.rows.length - 1;
+  const last = my.rows.length - 1;
   // The last row is always there, and says nothing about the place unless one is in it.
-  const above = was.rows.slice(0, last);
-  if (my.holds === null && last > 1 && isLost({ before: above, after: now, top: was.top, view: my.view }) && !isWhole) {
-    my.lost ??= { rows: my.rows, top: my.top };
-    my.isLost = true;
-    return 0;
-  }
-  my.isLost = false;
-  const isInLast = last > 0 && was.top >= startsOf(was.rows.map(({ height }) => height))[last]!;
-  const top = placeAfter({ before: isInLast ? was.rows : above, after: now, top: was.top, view: my.view, follows: my.follows, ...(my.holds !== null && { holds: my.holds }) });
+  const isInLast = last > 0 && my.top >= my.starts[last]!;
+  const top = placeAfter({ before: isInLast ? my.rows : my.rows.slice(0, last), after: now, top: my.top, view: my.view, follows: my.follows, ...(my.holds !== null && { holds: my.holds }) });
   if (my.holds !== null) my.follows = false;
   return top;
 }

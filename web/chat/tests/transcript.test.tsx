@@ -622,6 +622,42 @@ test('from one request to another by its list', async () => {
 const frames = () => acts(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 const seen = () => doing().filter(({ type }) => type === 'seen');
 
+test('while what is read waits for older rows the chat is not seen, and rows that did not come are asked for again', async () => {
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  const { it } = finished();
+  it.turn();
+  it.asks('And now?');
+  it.says('Done');
+  const old = [...it.rows];
+  shows(old);
+  // Whoever goes to a request does not follow the end.
+  await userEvent.click(screen.getAllByRole('button', { name: '1 of 2' })[0]!);
+  await userEvent.click(screen.getAllByRole('menuitemradio')[0]!);
+  await frames();
+  let tries = 0;
+  page = async () => {
+    if (++tries === 1) throw new Error('no answer');
+    return { items: old, epoch: 0, more: false };
+  };
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    it.turn();
+    it.asks('And then?');
+    acts(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [chatLine(chat, { adapter: 'claude', unread: true })], goals: [], gone: [] }));
+    gives(it.rows.slice(old.length), true);
+    await frames();
+    expect(tries).toBe(1);
+    expect(screen.getAllByText('Make it faster').length).toBeGreaterThan(0);
+    expect(screen.queryByText('And then?')).toBeNull();
+    expect(seen()).toEqual([]);
+    await acts(() => vi.advanceTimersByTimeAsync(3000));
+    expect(tries).toBe(2);
+    expect(screen.getAllByText('And then?').length).toBeGreaterThan(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('an unread chat is seen once its end is in view, in a window one works in', async () => {
   const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(50_000);

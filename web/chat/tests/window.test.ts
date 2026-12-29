@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { rowAt, sectionsOf, startsOf, windowOf, type Span } from '../window.ts';
+import { roomOver, rowAt, sectionsOf, startsOf, windowOf, type Span } from '../window.ts';
 
 test('only what is in view and a little more is drawn, wherever one stands', () => {
   const starts = startsOf(Array.from({ length: 5000 }, () => 30));
@@ -35,4 +35,19 @@ test('a turn that is read from its middle on is drawn with its head and the room
     const others = [0, 21].filter((row) => row >= from).length * 10;
     expect(top + drawn + others + bottom, `from ${from}`).toBe(220);
   }
+});
+
+test('while a finger moves the page the room over the rows takes what they are off by, under a far head first', () => {
+  const starts = startsOf(Array.from({ length: 22 }, () => 10));
+  const spans: Span[] = [{ id: 'a', start: 1, end: 21, head: 5 }];
+  const over = (from: number, shift: number) => {
+    const { top, sections } = sectionsOf({ starts, from, to: 22, shift }, spans);
+    return [top, sections[0]!.before];
+  };
+  expect(over(15, 0)).toEqual([50, 90]);
+  expect(over(15, 30)).toEqual([50, 120]);
+  expect(over(15, -70)).toEqual([50, 20]);
+  expect(over(15, -110)).toEqual([30, 0]);
+  expect(over(3, -20)).toEqual([10, 0]);
+  expect([roomOver(starts, 15, 5), roomOver(starts, 5, 5), roomOver(starts, 3, 5), roomOver(starts, 3, -1)]).toEqual([140, 50, 30, 30]);
 });

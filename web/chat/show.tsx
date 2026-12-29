@@ -7,7 +7,7 @@ import type { Item } from '../../protocol/items.ts';
 // First, as in the app: it gathers the pieces, and this folder is one of them.
 import '../frame/pieces.tsx';
 import { wear, type Layout, type Look, type Palette } from '../layouts/layout.ts';
-import type { Shape } from '../frame/shape.ts';
+import { fetchShape, type Shape } from '../frame/shape.ts';
 import { here, openLive } from '../live/here.ts';
 import { chatLine } from '../live/tests/help.ts';
 import { setLanguage, wantWords } from '../words/words.ts';
@@ -101,7 +101,7 @@ Object.assign(window, {
 
 // A trial page has every text at once.
 void wantWords(2);
-await setLanguage(query.get('lang') ?? 'en');
+await Promise.all([setLanguage(query.get('lang') ?? 'en'), fetchShape(query.get('shape'), query.get('palette'))]);
 if (query.has('dir')) document.documentElement.dir = query.get('dir')!;
 createRoot(document.getElementById('root')!).render(
   <div className="show">

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { followsAfter, isLost, placeAfter, type Row } from '../stay.ts';
+import { followsAfter, placeAfter, type Row } from '../stay.ts';
 
 const rows = (heights: Record<string, number>): Row[] => Object.entries(heights).map(([id, height]) => ({ id, height }));
 const three = rows({ a: 100, b: 100, c: 100 });
@@ -70,13 +70,4 @@ test('what the page does itself is no hand: growing, shrinking, a smaller view, 
   expect(followsAfter(true, at(800), at(799.5))).toBe(true);
   // A reader further up is not made to follow because the text got shorter.
   expect(followsAfter(false, at(500), at(300, 500))).toBe(false);
-});
-
-test('lost is who was in rows of which none is there, whatever stands further down', () => {
-  const rows = (...ids: string[]) => ids.map((id) => ({ id, height: 100 }));
-  const before = rows('a', 'b', 'c', 'd', 'e');
-  expect(isLost({ before, after: rows('b', 'z'), top: 210, view: 100 })).toBe(false);
-  expect(isLost({ before, after: rows('d', 'z'), top: 210, view: 100 })).toBe(false);
-  expect(isLost({ before, after: rows('e', 'z'), top: 210, view: 100 })).toBe(true);
-  expect(isLost({ before: [], after: rows('e'), top: 0, view: 100 })).toBe(false);
 });

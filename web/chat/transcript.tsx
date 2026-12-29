@@ -24,6 +24,7 @@ import { Background } from './background.tsx';
 import { boxHere } from './box-here.ts';
 import { ChatPlaceContext, type ChatPlace, type Shown } from './chat-place.tsx';
 import { Clock } from './clock.tsx';
+import { useNotCutOff } from './cut-off.ts';
 import { allWork, entryReader, guess, type Entry, type Opened } from './entries.ts';
 import { FindBar } from './find-bar.tsx';
 import { goingNow } from './going.ts';
@@ -71,12 +72,15 @@ const none: Opened = {};
 const atEnd: Kept = { follows: true, id: null, inRow: 0 };
 
 /** `chatId` is empty where there is no chat of ours. */
-function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComplete, older, isMissed, loadOlder } }: { chatId: string; name: string; chat: About | undefined; part?: PartOf; view: View }) {
+function Page({ chatId, name, chat, part, view }: { chatId: string; name: string; chat: About | undefined; part?: PartOf; view: View }) {
+  const { isLoaded, isComplete, older, loadOlder } = view;
   const atFirst = part?.opened ?? none;
   const [opened, setOpened] = useKept<Opened>(`opened:${name}`, atFirst);
   const ofChat = part?.chatId ?? chatId;
   const [left, leave] = useKept<Kept>(`read:${name}`, atEnd);
 
+  const reads = useRef<Parameters<typeof useNotCutOff>[1]>(() => null);
+  const { rows: told, isCutOff, isMissed } = useNotCutOff(view, (isNews) => reads.current(isNews));
   const rows = useWithMade(chatId, told);
   const showsThoughts = useShowsThoughts();
   const read = useMemo(() => turnReader(showsThoughts), [showsThoughts]);
@@ -92,10 +96,16 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
   const asked = useSame(askedNow, (one, other) => one.id === other.id);
 
   const headOf = (index: number) => spans.find(({ start, end }) => start <= index && index < end)?.head ?? -1;
-  const stay = useStay(list, left, headOf, { isMissed, isWhole: isComplete });
+  const stay = useStay(list, left, headOf, { isMissed, isCutOff });
   const pinned = headOf(Math.max(1, stay.topRow));
-  const { box, drawn, isAway, isLost, toEnd, hold, goTo, place } = stay;
+  const { box, drawn, isAway, toEnd, hold, goTo, place } = stay;
   useEffect(() => () => leave(place()), []);
+  const seqOf = (row: string | null) => entries.find(({ id }) => id === row)?.turn.items[0]?.firstSeq ?? 0;
+  // From the start of its turn on: acts in a row are named by the first of them, and until that is there none has its name.
+  reads.current = (isNews) => {
+    const { follows, id } = place();
+    return (follows && !isNews) || id === 'last' ? null : seqOf(id);
+  };
   const [, tellReading] = useKept(`reading ${chatId}`, false);
   useEffect(() => tellReading(isAway), [isAway]);
   const { goals } = useLists();
@@ -103,13 +113,13 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
   useFirstPlace({ isLoaded, isAsked, isUnread: chat?.unread === true && chat.state === 'resting' && left === atEnd, asked, goTo });
 
   const isBehind = useIsBehind(chatId);
-  useSeen({ chatId, box, isUnread: isLoaded && chat?.unread === true && !isBehind, isNearEnd: !isAway && drawn.to === list.length });
+  useSeen({ chatId, box, isUnread: isLoaded && chat?.unread === true && !isBehind && !isCutOff, isNearEnd: !isAway && drawn.to === list.length });
 
-  // The top is near: what is older comes by itself.
+  // The top is near, or what is read is not there any more: what is older comes by itself.
   const isNearTop = isLoaded && drawn.from === 0;
   useEffect(() => {
-    if (isNearTop && !isComplete && older === 'idle') loadOlder(isLost ? 200 : undefined);
-  }, [isNearTop, isComplete, older, isLost, loadOlder]);
+    if ((isNearTop || isCutOff) && !isComplete && older === 'idle') loadOlder(isCutOff ? 200 : undefined);
+  }, [isNearTop, isComplete, older, isCutOff, loadOlder]);
 
   const waiting = useWaiting(chatId);
   const newest = waiting.at(-1)?.action.message.id;
@@ -126,6 +136,12 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
     if (wasCut.current && !isCut && older === 'failed') loadOlder();
     wasCut.current = isCut;
   }, [isCut, older, loadOlder]);
+  // Nor while what is new waits for it.
+  useEffect(() => {
+    if (!isCutOff || isCut || older !== 'failed') return;
+    const timer = setTimeout(() => loadOlder(200), 3000);
+    return () => clearTimeout(timer);
+  }, [isCutOff, isCut, older, loadOlder]);
   const kept = goingNow(chat);
   const mine = isAtRest ? waiting.find(({ state, action }) => (state === 'accepted' || (state === 'on-its-way' && !isCut)) && !action.message.later) : undefined;
   const going = kept ?? mine?.action.message;
@@ -139,7 +155,7 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
   }, [hold, setOpened]);
   const latest = useRef(opened);
   latest.current = opened;
-  const find = useFind({ chatId, box, hasThoughts: showsThoughts, seqNow: () => entries.find(({ id }) => id === place().id)?.turn.items[0]?.firstSeq ?? 0, news: chat?.state });
+  const find = useFind({ chatId, box, hasThoughts: showsThoughts, seqNow: () => seqOf(place().id), news: chat?.state });
   useJump({ chatId, row: part?.row, turns, isLoaded, isComplete, older, loadOlder, goTo, find, opens: (ids) => setOpened({ ...latest.current, ...Object.fromEntries(ids.map((id) => [id, true])) }) });
 
   const step = (by: number) => {
@@ -186,7 +202,7 @@ function Page({ chatId, name, chat, part, view: { rows: told, isLoaded, isComple
         <div ref={box} className="page" role="region" aria-label={t('chat.talk')} tabIndex={0} aria-busy={!isLoaded} onCopy={copyFormulas}>
           {!isLoaded ? <Ghost chatId={ofChat} /> : (
             <>
-              <Room height={page.top + drawn.shift} />
+              <Room height={page.top} />
               {drawn.from === 0 && <Older id={over} older={older} isComplete={isComplete} isCut={isCut} onAgain={loadOlder} />}
               {page.sections.map(({ span, hasFarHead, before, from, to, after }) => (
                 <article key={span.id} aria-label={asked.find(({ turnId }) => turnId === span.id)?.text}>

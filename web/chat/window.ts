@@ -41,18 +41,23 @@ export interface Section {
   after: number;
 }
 
-/** The turns that are in view with the room each needs, and the room over the first and under the last. */
-export function sectionsOf(drawn: { from: number; to: number; starts: Float64Array }, spans: Span[]): { top: number; sections: Section[]; bottom: number } {
-  const { starts, from, to } = drawn;
+/** All the room over row `from`, in which nothing is drawn but its head. */
+export const roomOver = (starts: Float64Array, from: number, head: number): number => starts[from]! - (head >= 0 && head < from ? starts[head + 1]! - starts[head]! : 0);
+
+/** The turns that are in view with the room each needs, and the room over the first and under the last. `shift`: so much more over row `from`. */
+export function sectionsOf(drawn: { from: number; to: number; starts: Float64Array; shift?: number }, spans: Span[]): { top: number; sections: Section[]; bottom: number } {
+  const { starts, from, to, shift = 0 } = drawn;
   const between = (a: number, b: number) => starts[b]! - starts[a]!;
   const sections = spans.flatMap((span): Section[] => {
     if (span.end <= from || span.start >= to) return [];
     const [first, last] = [Math.max(span.start, from), Math.min(span.end, to)];
     const hasFarHead = span.head >= 0 && span.head < first;
-    return [{ span, hasFarHead, before: hasFarHead ? between(span.head + 1, first) : 0, from: first, to: last, after: between(last, span.end) }];
+    return [{ span, hasFarHead, before: hasFarHead ? Math.max(0, between(span.head + 1, first) + shift) : 0, from: first, to: last, after: between(last, span.end) }];
   });
   const [first, last] = [sections[0], sections.at(-1)];
   const begins = first ? (first.hasFarHead ? first.span.head : first.from) : from;
   const ends = Math.max(last?.span.end ?? 0, to);
-  return { top: starts[Math.min(from, begins)]!, sections, bottom: between(ends, starts.length - 1) };
+  // Under a far head first: what is over that takes only what does not go in there.
+  const rest = first?.hasFarHead ? Math.min(0, between(first.span.head + 1, first.from) + shift) : shift;
+  return { top: starts[Math.min(from, begins)]! + rest, sections, bottom: between(ends, starts.length - 1) };
 }
