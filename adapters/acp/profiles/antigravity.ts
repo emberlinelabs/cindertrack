@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { personsFiles } from '../../fence.ts';
 import { readAntigravity } from '../limits.ts';
-import type { Profile } from '../profile.ts';
+import { fieldsOf, type Profile } from '../profile.ts';
 import { antigravityPlaces } from '../places/antigravity.ts';
 import { antigravityApp } from './antigravity-app.ts';
 
@@ -27,6 +27,8 @@ export const antigravity: Profile = {
   modes: { ask: 'default', edits: 'accept-edits', auto: 'auto', free: 'default', plan: 'plan' },
   ownData: ({ home, environment }) => ({ write: [path.join(home, '.gemini')], closed: [path.join(home, '.gemini/config'), path.join(home, '.gemini/settings.json'), ...personsFiles(antigravityPlaces.person({ home, environment, project: null }))] }),
   steer: 'prompt',
+  // It never says that a command went to the background, only by going on without its result.
+  endsAnswer: ({ antigravity: its }) => fieldsOf(its).turnUsage !== undefined,
   openShared: async (...given) => (await import('../antigravity/terminal.ts')).openInTerminal(...given),
   // Its tools for a server are loaded on demand only, unless they are asked for here.
   sessionMeta: (servers) => ({ antigravity: { eagerMcpServers: servers } }),

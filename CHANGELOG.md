@@ -14,6 +14,8 @@ What a person can do with each release. The newest stands first.
 - Where an agent had to search for how your project is opened before it could try it, the built-in skill **Try it** has it offer to write that down in the project, as `.agents/skills/verify/SKILL.md`. After your yes the next agent begins there. The switch is in the settings, under **How it works**.
 - When your plan is used up, the message box says when the agent can be used again, and no longer that it goes on then: that was so only with a setting that is off at first. Press **Go on at that time**, and this one chat goes on by itself then, however far off that is, until you press **Never mind**. In `ct` both stand in the same place. For all chats there is still **Go on when a limit ends** in the settings.
 - A goal you set has to pass the tests at the level **Custom** too. Until now it was enough to switch on one skill, such as **Try it**, and your goals had to show nothing.
+- When a subagent has said its last and only a command in the background keeps it from ending, the agent that gave it the task hears of it after two to three minutes, and that it may stop it.
+- What Antigravity runs in the background is listed in its chat, and can be stopped there when it went there alone.
 
 ## 0.2.0 (2026-12-29)
 

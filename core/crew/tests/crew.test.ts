@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import type { Step } from '../../../adapters/testkit/scripted.ts';
+import type { AgentEvent } from '../../../protocol/events.ts';
 import { until } from '../../chats/tests/world.ts';
 import { put, sh } from '../../git/tests/repositories.ts';
 import { plans } from '../../goals/budget.ts';
@@ -402,6 +403,42 @@ test('after ten minutes the person is asked, and of silence the parent hears onc
   await until('it hears of the silence', () => c.told(chatId).length === 2);
   await until('all is told', () => w.store.helpers.owed().length === 0);
   assert.equal(c.told(chatId).join('\n').match(/no sign for 10 minutes/g)!.length, 1);
+});
+
+test('of one that has said its last, and of which only the background is left, the parent hears after two minutes, and that is no end', async (t) => {
+  const item = { id: 'b1', kind: 'command' as const, title: 'node --test far.test.ts', since: Date.now(), canStop: true };
+  const runs = (more = {}): AgentEvent => ({ type: 'background', items: [{ ...item, ...more }] });
+  const wait: Step = { step: 'go', file: '$SIGNALS/never' };
+  const hears: Step[] = [{ step: 'await', command: 'steer' }, person];
+  const c = await crewWorld(t, { script: {
+    parent: [began, person, ...hears, ...hears, wait],
+    rests: [began, person, runs(), says('My report'), over, wait],
+    held: [began, person, runs({ holdsTurn: true }), says('My report'), wait],
+    // A long thought after a few words, with something in the background, and a subagent of its own that is at work.
+    thinks: [began, person, runs(), says('Let me see'), wait],
+    child: [began, person, runs({ kind: 'helper' }), says('It looks'), over, wait],
+  } });
+  const { w } = c;
+  w.core.settings.change('all', { delegation: { ...w.core.settings.of('all').delegation, atOnce: 4 } });
+  const chatId = await c.lead('parent');
+  const ids: string[] = [];
+  for (const task of ['rests', 'held', 'thinks', 'child']) ids.push(await c.start(chatId, { task }));
+  await until('all have spoken', () => ids.every((id) => w.of(id, 'words').length === 2 && w.chat(id).background.length === 1));
+  await until('two rest', () => [ids[0]!, ids[3]!].every((id) => w.chat(id).turnId === null));
+  const silent = () => ids.map((id) => w.store.helpers.news(`${id}.s${w.chat(id).seq}`) !== null);
+  c.clock.skip(61_000);
+  assert.deepEqual(silent(), [false, false, false, false]);
+  c.clock.skip(61_000);
+  assert.deepEqual(silent(), [true, true, false, false]);
+  await until('it is told', () => c.told(chatId).join('').includes('helper_look'));
+  const text = c.told(chatId).join('\n');
+  assert.match(text, /has said its last words[^]*node --test far\.test\.ts, for 2 min[^]*not its end[^]*helper_look/);
+  for (let n = 0; n < 9; n++) c.clock.skip(61_000);
+  assert.deepEqual(silent(), [true, true, true, true]);
+  await until('the others too', () => c.told(chatId).join('\n').includes('no sign for 10 minutes'));
+  assert.equal(c.told(chatId).join('\n').match(/said its last words/g)!.length, 2);
+  assert.doesNotMatch(c.told(chatId).join('\n'), /Only the person can stop/);
+  assert.ok(ids.every((id) => c.row(id).state === 'running'));
 });
 
 test('a folder of its own begins at the last commit, is told with what stands in it, and goes only when nothing is lost', async (t) => {

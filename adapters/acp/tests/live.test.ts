@@ -968,3 +968,17 @@ test('OpenCode: a command that waits behind another one is not told as running, 
   assert.deepEqual(told(), ['sleep 1 running', 'sleep 1 ok']);
   assert.deepEqual(await chat.end(), []);
 });
+
+test('Antigravity: a command in the background that holds the turn open is listed, and the turn is over once it is stopped', { timeout: 20_000 }, async () => {
+  const { adapter, start } = standIn(antigravity, 'antigravity');
+  const chat = await Chat.open(adapter, start());
+  const turn = chat.turn('behind');
+  await chat.until(() => chat.of('background').length === 1);
+  const [item] = chat.of('background')[0]!.items;
+  assert.deepEqual([item!.title, item!.kind, item!.canStop, item!.holdsTurn], ['sleep 1000', 'command', true, true]);
+  assert.equal(chat.of('turn-over').length, 0);
+  await chat.agent.stopBackground!(item!.id);
+  await turn;
+  assert.deepEqual(chat.of('background').at(-1)!.items, []);
+  assert.deepEqual(await chat.end(), []);
+});

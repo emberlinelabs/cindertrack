@@ -180,6 +180,8 @@ export interface Profile extends Omit<About, 'install'> {
   madeNew?(call: Call): boolean;
   /** The call has ended, but what it began goes on. */
   background?(call: Call): { id: string; kind: 'command' | 'helper'; pid?: number } | null;
+  /** A count of what was used with this `_meta` ends an answer of its model, and the calls of that answer come after it. The turn waits for what an earlier one left open. */
+  endsAnswer?(meta: Fields): boolean;
   /** The file in which the agent gathers what such a command prints. */
   printsTo?(backgroundId: string, environment: NodeJS.ProcessEnv): string | undefined;
   /** The call went well, and its result says how the agent's own goal stands. */

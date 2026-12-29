@@ -176,7 +176,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       watched.set(item.id, pid === undefined ? below : [pid]);
     }
     if (watched.size) watchTimer ??= setInterval(() => {
-      for (const [id, pids] of [...watched]) if (!pids.some((pid) => signal(pid, 0))) hear({ type: 'ended', backgroundId: id });
+      // What holds the turn has its end told by the agent.
+      for (const [id, pids] of [...watched]) if (!course.background.some((item) => item.id === id && item.holdsTurn) && !pids.some((pid) => signal(pid, 0))) hear({ type: 'ended', backgroundId: id });
     }, times.watchMs);
     else {
       clearInterval(watchTimer);

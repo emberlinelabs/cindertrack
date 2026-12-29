@@ -26,7 +26,7 @@ import type { Change, Store } from '../store/open.ts';
 import { askingOn, widened } from './asking.ts';
 import { choose, hasPlace, insistOn, isNamed, modeFor, namesOf, narrower } from './choose.ts';
 import { leftIn, makeCopy, makeOwn, throwAway, type NewFolder } from './folders.ts';
-import { checkText, endOf, type Seen } from './report.ts';
+import { checkText, endOf, hasOnlyLeft, type Seen } from './report.ts';
 import { tellsOf } from './tells.ts';
 
 export interface CrewPorts {
@@ -61,6 +61,8 @@ const minute = 60_000;
 /** Background work that has just ended may wake its agent. */
 const mayWake = 2000;
 const patience = 10 * minute;
+/** For one of which only the background is left (`hasOnlyLeft`). */
+const leftPatience = 2 * minute;
 /** So long a start waits for an agent that was never asked for its models. */
 const forModels = 8000;
 
@@ -662,7 +664,7 @@ export function createCrew(ports: CrewPorts) {
         tells.passOld(row, patience);
         const last = signs.get(row.id) ?? now();
         signs.set(row.id, last);
-        if (row.asks !== null || now() - last < patience) continue;
+        if (row.asks !== null || now() - last < (hasOnlyLeft(store.chats.get(row.id)!) ? leftPatience : patience)) continue;
         rows.addNews({ id: `${row.id}.s${store.chats.get(row.id)!.seq}`, helperId: row.id, kind: 'silent', body: last, at: now() });
         tells.tellSoon(row.parentChatId);
       }

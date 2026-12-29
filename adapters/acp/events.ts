@@ -177,8 +177,17 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
       return tellBackground([...course.background.filter((one) => one.id !== item.id), item]);
     }
     tellAct(key, held, update.status === 'completed' ? 'ok' : wasRefused(held) ? 'refused' : 'failed', outputFor(held, false));
+    if (course.background.some((one) => one.holdsTurn && one.id === key)) tellBackground(course.background.filter((one) => one.id !== key));
     const goal = update.status === 'completed' && profile.goalIn?.(filled);
     if (goal) events.push(goal);
+  };
+
+  const leaveBehind = (at: number) => {
+    const left = [...course.calls].flatMap(([key, held]) => (held.state === 'running' && held.call && !held.parent && !isBehind(course, held) ? [{ key, ...held }] : []));
+    // Whose processes are whose cannot be told of those that went there together.
+    if (left.length) tellBackground([...course.background, ...left.map(({ key, act, itemId, call }) => ({
+      id: key, kind: act.kind === 'run' ? 'command' as const : 'other' as const, title: act.kind === 'run' ? act.command : (call!.title ?? key), since: at, canStop: act.kind === 'run' && left.length === 1, holdsTurn: true as const, itemId,
+    }))]);
   };
 
   const endChild = (itemId: string, state: 'ok' | 'failed') => {
@@ -236,6 +245,7 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
       return;
     }
     if (update.sessionUpdate === 'usage_update') {
+      if (!parent && profile.endsAnswer?.(meta)) leaveBehind(at);
       const size = update.size || course.context?.size;
       // 0 is what an agent says before it knows.
       if (!update.used || !size || (update.used === course.context?.used && size === course.context.size)) return;
@@ -260,6 +270,7 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
 
   const over = (how: News, error?: Turn['error'], used?: Used) => {
     if (!course.turn) return;
+    if (course.background.some((one) => one.holdsTurn)) tellBackground(course.background.filter((one) => !one.holdsTurn));
     for (const [key, held] of course.calls) {
       if (held.state === 'over' || isBehind(course, held)) continue;
       if (held.act.kind === 'plan' && !held.call) tellAct(key, held, 'ok');

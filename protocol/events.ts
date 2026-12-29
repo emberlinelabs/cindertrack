@@ -139,6 +139,8 @@ export const BackgroundItemSchema = z.object({
   title: z.string(),
   since: z.number(),
   canStop: z.boolean(),
+  /** The agent does not call its turn over before this is. */
+  holdsTurn: z.literal(true).optional(),
   /** The act that began it, when it is known. */
   itemId: maybeText,
   /** What a helper of the agent's own is at. The core adds it. */

@@ -256,3 +256,16 @@ test('each word of OpenCode for how its goal stands is one of ours, and one nobo
   const events = told(opencode, begin, ...goals, { sessionUpdate: 'session_info_update', _meta: { 'opencode/goal': null } }, over).filter((event) => event.type === 'native-goal');
   assert.deepEqual(events.map(({ text, stands }) => [text, stands]), [['win', 'at-work'], ['win', 'paused'], ['win', 'reached'], ['win', 'unknown'], ['win', 'unknown'], [null, undefined]]);
 });
+
+test('Antigravity: what is still open when the model has answered once more runs in the background, until its call or the turn is over', () => {
+  const answered = (used: number) => ({ sessionUpdate: 'usage_update', used, size: 100, _meta: { antigravity: { turnUsage: {} } } });
+  const lists = (...steps: object[]) => told(antigravity, begin, ...steps).flatMap((event) => (event.type === 'background' ? [event.items.map(({ id, kind, canStop }) => [id, kind, canStop])] : []));
+  const timer = call('t', { name: 'schedule', title: 'Run schedule', kind: 'other', rawInput: { DurationSeconds: 900 } });
+  // The calls of an answer come after its count, and one that says no more than how full it is counts nothing.
+  assert.deepEqual(lists(answered(1), call('a'), { sessionUpdate: 'usage_update', used: 2, size: 100 }, update('a', { status: 'completed' }), over), []);
+  assert.deepEqual(lists(answered(1), call('a'), words('done'), answered(1), update('a', { status: 'failed' }), over), [[['a', 'command', true]], []]);
+  // Nobody can tell the processes of two apart that went there together, and a timer has none.
+  assert.deepEqual(lists(call('a'), call('b'), timer, answered(1), update('a', { status: 'completed' }), over), [
+    [['a', 'command', false], ['b', 'command', false], ['t', 'other', false]], [['b', 'command', false], ['t', 'other', false]], [],
+  ]);
+});

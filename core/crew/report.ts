@@ -188,5 +188,15 @@ export function permissionText({ id }: Pick<News, 'id'>, { row }: Pick<About, 'r
   ].join('\n');
 }
 
-export const silentText = ({ id }: Pick<News, 'id'>, { row }: Pick<About, 'row'>, background: number): string =>
-  `From CinderTrack: your helper "${row.name}" (${row.id}) has given no sign for 10 minutes.${background > 0 ? ` Its turn is over, but ${background} things it began still run.` : ''} It goes on, and its end will come. Only the person can stop it. (${id})`;
+/** It has said its last, and only commands and timers are left. In an open turn the words stand last only where the agent says that it waits for them: with others it may be a long thought. */
+export const hasOnlyLeft = ({ turnId, writing, background }: Pick<Chat, 'turnId' | 'writing' | 'background'>): boolean =>
+  background.length > 0 && background.every(({ kind }) => kind !== 'helper') && (turnId === null || (writing === true && background.some(({ holdsTurn }) => holdsTurn)));
+
+export function silentText({ id }: Pick<News, 'id'>, { row, chat }: Pick<About, 'row' | 'chat'>, now: number): string {
+  const { background } = chat;
+  const who = `From CinderTrack: your helper "${row.name}" (${row.id})`;
+  const choice = 'You can wait, or stop it with helper_look and stop.';
+  if (!hasOnlyLeft(chat)) return `${who} has given no sign for 10 minutes.${background.length > 0 ? ` ${background.length} things it began still run in the background.` : ''} It goes on, and its end will come. ${choice} (${id})`;
+  const list = background.map(({ title, since }) => `- ${visible(title.split('\n')[0]!.slice(0, 200))}, for ${Math.round((now - since) / 60_000)} min`);
+  return [`${who} has said its last words, and only this still runs in the background:`, ...list, `This is not its end: it may go on when that is over. helper_look shows its last words. ${choice} (${id})`].join('\n');
+}

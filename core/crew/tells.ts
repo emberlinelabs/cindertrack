@@ -138,7 +138,7 @@ export function tellsOf(ports: TellPorts) {
   async function textOf(news: News, isKnown = false): Promise<string | null> {
     const row = rows.get(news.helperId)!;
     const chat = store.chats.get(row.id)!;
-    if (news.kind === 'silent') return silentText(news, { row }, chat.background.length);
+    if (news.kind === 'silent') return silentText(news, { row, chat }, now());
     if (news.kind === 'question') {
       const its = openAsks(row.id).find(({ askId }) => askId === news.body);
       if (!its || !isForParent(row, its)) return null;

@@ -286,6 +286,15 @@ const works: Record<string, (turn: Turn) => Promise<string | void>> = {
     await update(id, 'completed', 'x');
     await say(`read: ${mine.more.join()}`);
   },
+  /** As `agy` 1.6.5 does: each answer of the model ends with what it used, and the prompt has no answer before the last command is over. */
+  async behind({ call, update, say }) {
+    const child = spawn('sleep', ['1000'], { stdio: 'ignore' });
+    const id = await call('execute', { CommandLine: 'sleep 1000' }, 'run_command');
+    await say('All is done');
+    await turnUpdate({ sessionUpdate: 'usage_update', used: 7, size: 10, _meta: { antigravity: { turnUsage: { totalTokens: 7 } } } });
+    await new Promise((resolve) => child.once('exit', resolve));
+    await update(id, 'failed', 'terminated');
+  },
   /** Hears no stop. */
   async deaf({ call }) {
     await call('execute', { command: 'deaf' });
