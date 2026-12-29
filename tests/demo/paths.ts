@@ -31,6 +31,8 @@ const board = (...names: string[]) => path.join(world.work, 'harbour-board', ...
 before(async () => {
   browsers = { desk: await chromium.launch({ channel: 'chrome' }), phone: await webkit.launch() };
   world = await openWorld(folders[folders.push(newFolder()) - 1]!);
+  // Before the first page asks: how new the agents could be is asked once a day.
+  writeFileSync(path.join(world.folder, 'newest.json'), JSON.stringify({ '@anthropic-ai/claude-code': '9.1.0', '@openai/codex': '9.2.0', '@earendil-works/pi-coding-agent': '9.3.0' }));
 }, limit);
 after(async () => {
   await Promise.all(Object.values(browsers ?? {}).map((browser) => browser.close()));
@@ -315,11 +317,15 @@ onBoth('a message that was read waits no more', async (page) => {
   }
 });
 
-onBoth('newer versions of agents: one line, all of them with one press, one after the other, and the line stays away', async (page, device) => {
-  writeFileSync(path.join(world.folder, 'newest.json'), JSON.stringify({ '@anthropic-ai/claude-code': '9.1.0', '@openai/codex': '9.2.0', '@earendil-works/pi-coding-agent': '9.3.0' }));
-  // Agents are found once a page asks for them, and only those are looked at.
+const versions = async () => (await world.ask<{ agents: { newest: string | null; waits: string | null }[] }>('/api/agents/versions')).agents;
+/** Agents are found once a page asks for them, and only those are looked at. */
+async function versionsAreKnown(page: Page): Promise<void> {
   await page.locator('.app').waitFor();
-  for (let found = 0; found < 3;) found = (await world.ask<{ agents: { newest: string | null }[] }>('/api/agents/versions')).agents.filter(({ newest }) => newest).length;
+  for (const end = Date.now() + 20_000; (await versions()).filter(({ newest }) => newest).length < 3; await page.waitForTimeout(100)) if (Date.now() > end) assert.fail('the newest versions were never known');
+}
+
+onBoth('newer versions of agents: one line, all of them with one press, one after the other, and the line stays away', async (page, device) => {
+  await versionsAreKnown(page);
   await page.goto(world.address);
   const line = page.getByText('Updates for 2 agents');
   await line.waitFor();
@@ -341,10 +347,7 @@ onBoth('newer versions of agents: one line, all of them with one press, one afte
 });
 
 onBoth('updates of agents that wait until nothing is at work wait on after the core was killed, and are called off', async (page) => {
-  writeFileSync(path.join(world.folder, 'newest.json'), JSON.stringify({ '@anthropic-ai/claude-code': '9.1.0', '@earendil-works/pi-coding-agent': '9.3.0' }));
-  await page.locator('.app').waitFor();
-  const waits = async () => (await world.ask<{ agents: { id: string; newest: string | null; waits: string | null }[] }>('/api/agents/versions')).agents;
-  while ((await waits()).filter(({ newest }) => newest).length < 2) await page.waitForTimeout(100);
+  await versionsAreKnown(page);
   await page.goto(`${world.address}/settings/server`);
   const part = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Versions of your agents' }) });
   await part.getByRole('button', { name: 'When nothing is at work' }).click();
@@ -355,5 +358,5 @@ onBoth('updates of agents that wait until nothing is at work wait on after the c
   await part.getByText('Waits until nothing is at work').nth(1).waitFor();
   await part.getByRole('button', { name: 'Not any more' }).click();
   await part.getByRole('button', { name: 'Update all' }).waitFor();
-  assert.deepEqual((await waits()).filter((one) => one.waits), []);
+  assert.deepEqual((await versions()).filter(({ waits }) => waits), []);
 });
