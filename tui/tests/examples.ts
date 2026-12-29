@@ -54,7 +54,12 @@ function examplesOf(schema: z.ZodType): Example[] {
     case 'default': case 'prefault': case 'catch': case 'readonly': case 'nonoptional': return examplesOf(def.innerType);
     case 'pipe': return examplesOf(def.out._zod.def.type === 'transform' ? def.in : def.out);
     case 'lazy': return examplesOf(def.getter());
-    case 'array': return [examplesOf(def.element).filter((one) => one !== nothing), []];
+    case 'array': {
+      const some = examplesOf(def.element).filter((one) => one !== nothing);
+      // As many in one as may stand there, and the others in the next.
+      const most = def.checks?.map((one: any) => one._zod.def).find(({ check }: any) => check === 'max_length')?.maximum ?? (some.length || 1);
+      return [...Array.from({ length: Math.ceil(some.length / most) }, (_, at) => some.slice(at * most, (at + 1) * most)), []];
+    }
     case 'tuple': return [def.items.map((one: z.ZodType) => examplesOf(one)[0])];
     case 'record': {
       const values = examplesOf(def.valueType);
