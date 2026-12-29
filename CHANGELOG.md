@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.1 (2026-12-29)
 
 - The Mac app is signed and checked by Apple. It opens with one question the first time, and no longer has to be let in under **Privacy & Security**.
 - Pictures an answer names stand small under it, whether it names them by a path or a link: press one to see it large, and step through the others from there. Until now you had to open each file.
