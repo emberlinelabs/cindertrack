@@ -99,6 +99,36 @@ test('a command says what it runs, and opens to its whole line and what it print
   expect(within(words!).queryByRole('region')).toBeNull();
 });
 
+test('a command that runs tests says how much of them is over, once its log tells that', async () => {
+  let printed: object = { command: 'npm test', text: '' };
+  vi.stubGlobal('fetch', async (address: string) => (asked.push(address), Response.json(printed)));
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    shows([
+      { id: 'c', kind: 'command', title: 'Run the tests', command: 'npm test', since: 1, canStop: true, runsTests: true },
+      { id: 'd', kind: 'command', title: 'npm run dev', since: 1, canStop: true },
+    ]);
+    const [tests, other] = screen.getAllByRole('listitem');
+    await waitFor(() => expect(asked.filter((address) => address.includes('/background/'))).toEqual([`/api/chats/${chatId}/background/c?brief=1`]));
+    expect(tests!.querySelector('progress'), 'nothing is guessed').toBeNull();
+    printed = { ...printed, testsOver: 0.68 };
+    await acts(() => vi.advanceTimersByTimeAsync(6_000));
+    expect(within(tests!).getByRole('button', { name: /68% of tests done/ })).toBeTruthy();
+    expect(tests!.querySelector('progress')!.value).toBe(0.68);
+    expect(other!.querySelector('progress')).toBeNull();
+    // What nobody looks at costs the computer nothing, and is new again for whoever comes back.
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    asked = [];
+    await acts(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(asked).toEqual([]);
+    seen.mockReturnValue('visible');
+    await acts(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(asked).toEqual([`/api/chats/${chatId}/background/c?brief=1`]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('a helper says what it runs on, opens to what it was asked, and stays open for whoever comes back', async () => {
   const user = userEvent.setup();
   const it = writer();

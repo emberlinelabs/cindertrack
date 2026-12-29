@@ -7,6 +7,7 @@ import { useKept } from '../frame/kept.ts';
 import { Button as Press } from '../parts/button.tsx';
 import { Code as CodePart } from '../parts/code.tsx';
 import { Mark, type MarkState } from '../parts/mark.tsx';
+import { ShareBar } from '../parts/share-bar.tsx';
 import { t } from '../words/words.ts';
 import { agreedWords } from './asks.tsx';
 import { Chart } from './chart.tsx';
@@ -106,7 +107,7 @@ function Progress({ its, spot }: Drawn) {
     <div className="surface-progress">
       <span id={id}><bdi>{label}</bdi></span>
       <bdi dir="ltr">{said}</bdi>
-      <progress max={1} value={share} aria-labelledby={label ? id : undefined} aria-label={label ? undefined : t('surface.states.working')} aria-valuetext={said} />
+      <ShareBar value={share} aria-labelledby={label ? id : undefined} aria-label={label ? undefined : t('surface.states.working')} aria-valuetext={said} />
     </div>
   );
 }

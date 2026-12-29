@@ -195,6 +195,7 @@
     "commands": { "one": "פקודה אחת", "two": "שתי פקודות", "other": "{count} פקודות" },
     "stopAll": "לעצור הכול",
     "stopAllAsk": { "one": "לעצור פעולה אחת?", "two": "לעצור את שתי הפעולות?", "other": "לעצור את כל {count} הפעולות?" },
+    "testsOver": "{share} מהבדיקות",
     "strangePicture": "תמונה מ-{host}",
     "loadPicture": "לטעינה בלחיצה",
     "pictureFailed": "אי אפשר להציג את התמונה",

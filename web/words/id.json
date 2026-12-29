@@ -195,6 +195,7 @@
     "commands": { "other": "{count} perintah" },
     "stopAll": "Hentikan semua",
     "stopAllAsk": { "other": "Hentikan semua {count} proses?" },
+    "testsOver": "{share} tes selesai",
     "strangePicture": "Gambar dari {host}",
     "loadPicture": "Tekan untuk memuat",
     "pictureFailed": "Gambar ini tidak bisa ditampilkan",

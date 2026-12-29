@@ -195,6 +195,7 @@
     "commands": { "one": "{count} commande", "other": "{count} commandes" },
     "stopAll": "Tout arrêter",
     "stopAllAsk": { "one": "Arrêter {count} travail ?", "other": "Arrêter les {count} travaux ?" },
+    "testsOver": "{share} des tests",
     "strangePicture": "Une image sur {host}",
     "loadPicture": "Appuyez pour la charger",
     "pictureFailed": "Impossible d’afficher cette image",

@@ -69,8 +69,33 @@ export function reaching(changed, tests, read = (file) => readFileSync(file, 'ut
   });
 }
 
-const run = (words, env = process.env) => new Promise((resolve) => spawn(process.execPath, words, { cwd: root, env, stdio: 'inherit' }).on('close', (code) => resolve(code === 0)));
+/** So many test files are over, and so many there are in all halves of this run. */
+export const count = { over: 0, of: 0 };
+/** In a log it says after each file how far the run is, `[120/176]`: neither Node nor Vitest tells there how many are still to come. At a screen Vitest draws over its own lines, and a line of ours would break them. */
+export function run(words, files, env = process.env, say = process.stdout.isTTY ? () => {} : console.log) {
+  return new Promise((resolve) => {
+    let left = files;
+    let hasBegun = false;
+    const areOver = (some) => {
+      if (some === 0) return;
+      left -= some;
+      count.over += some;
+      say(`[${count.over}/${count.of}]`);
+    };
+    // Each file that is over is a message, from `each-file.mjs` or from Vitest (`vite.config.ts`). One that breaks before its first test sends none.
+    // Vitest begins with how many there are: what is `related` it knows better than `reaching`.
+    spawn(process.execPath, words, { cwd: root, env, stdio: ['inherit', 'inherit', 'inherit', 'ipc'] })
+      .on('message', (said) => {
+        hasBegun = true;
+        if (typeof said !== 'number') return areOver(Math.min(1, left));
+        count.of += said - left;
+        left = said;
+      })
+      .on('close', (code) => { if (hasBegun) areOver(left); resolve(code === 0); });
+  });
+}
 const vitest = path.join(root, 'node_modules/vitest/vitest.mjs');
+const webTests = () => globSync('web/**/*.test.{ts,tsx}', { cwd: root }).map(posix);
 const nodeTests = () => globSync('**/*.test.ts', { cwd: root, exclude: (name) => /^(?:web|desktop|dist)$|(?:^|[\\/])(?:node_modules|target)$/.test(name) }).map(posix).sort();
 /** They read the files of the others and import none of them. */
 const readers = ['borders', 'documents', 'languages', 'rules'].map((name) => `tests/${name}.test.ts`);
@@ -95,14 +120,14 @@ const atOnce = process.env.CI ? 2 * os.availableParallelism() : Math.max(2, Math
 const limit = 180_000;
 async function inNode(files) {
   // A file whose tests are over ends, also with a line or a timer left open: the limit counts only for tests.
-  const words = ['--test', '--test-force-exit', `--test-concurrency=${atOnce}`, ...(process.env.CINDERTRACK_DEEP_TESTS ? [] : [`--test-timeout=${limit}`]), ...files];
+  const words = ['--test', '--test-force-exit', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=./tests/each-file.mjs', '--test-reporter-destination=stdout', `--test-concurrency=${atOnce}`, ...(process.env.CINDERTRACK_DEEP_TESTS ? [] : [`--test-timeout=${limit}`]), ...files];
   if (files.length === 0) return true;
-  if (!files.some((file) => webBuildTests.has(file)) || process.env.CINDERTRACK_TEST_WEB) return run(words);
+  if (!files.some((file) => webBuildTests.has(file)) || process.env.CINDERTRACK_TEST_WEB) return run(words, files.length);
   const folder = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'cindertrack-web-')));
   try {
     const { buildWeb } = await import('./built-web.ts');
     await buildWeb(folder);
-    return await run(words, { ...process.env, CINDERTRACK_TEST_WEB: folder });
+    return await run(words, files.length, { ...process.env, CINDERTRACK_TEST_WEB: folder });
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -119,8 +144,10 @@ async function changedSince(base) {
   const chosen = [...new Set([...readers, ...reached])];
   console.log(`${names.length} changed files, ${chosen.length} of ${all.length} test files outside web/`);
   const ofWeb = names.filter((name) => /^(?:web|protocol)\//.test(name) && existsSync(path.join(root, name)));
+  const related = ofWeb.length ? reaching(files, webTests().map((name) => path.join(root, name))).length : 0;
+  count.of = chosen.length + related;
   const isRight = await inNode(chosen);
-  return (ofWeb.length ? await run([vitest, 'related', '--run', '--passWithNoTests', ...ofWeb.map((name) => path.join(root, name))]) : true) && isRight;
+  return (ofWeb.length ? await run([vitest, 'related', '--run', '--passWithNoTests', ...ofWeb.map((name) => path.join(root, name))], related) : true) && isRight;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
@@ -135,13 +162,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   if (what === 'changed') isRight = await changedSince(base);
   if (what === 'deep') {
     process.env.CINDERTRACK_DEEP_TESTS = '1';
-    isRight = await inNode(nodeTests().filter((file) => /from '[^']*\/deep\.ts'/.test(readFileSync(path.join(root, file), 'utf8'))));
+    const deep = nodeTests().filter((file) => /from '[^']*\/deep\.ts'/.test(readFileSync(path.join(root, file), 'utf8')));
+    count.of = deep.length;
+    isRight = await inNode(deep);
   }
   const ofNode = ['all', 'node'].includes(what) ? nodeTests() : ['unit', 'integration', 'e2e'].includes(what) ? byKind()[what] : [];
   // In `web/` the name says what drives a browser, and nothing there starts a core.
   const ofWeb = { all: [], web: [], unit: ['--exclude', '**/*.browser.test.ts'], e2e: ['.browser.test.ts'] }[what];
+  const inBrowser = (file) => file.endsWith('.browser.test.ts');
+  const nodeCount = half === 'web' ? 0 : ofNode.length;
+  const webCount = !ofWeb || half === 'node' ? 0 : webTests().filter((file) => (what === 'unit' ? !inBrowser(file) : what !== 'e2e' || inBrowser(file))).length;
+  count.of += nodeCount + webCount;
   // Side by side, for a browser mostly waits.
-  const halves = await Promise.all([half === 'web' || inNode(ofNode), ofWeb && half !== 'node' ? run([vitest, 'run', ...ofWeb]) : true]);
+  const halves = await Promise.all([half === 'web' || inNode(ofNode), ofWeb && half !== 'node' ? run([vitest, 'run', ...ofWeb], webCount) : true]);
   isRight &&= halves.every(Boolean);
   turn?.close();
   process.exit(isRight ? 0 : 1);

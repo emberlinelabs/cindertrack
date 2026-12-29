@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import net, { type AddressInfo, type Server } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { byKind, myTurn, reaching } from './run.mjs';
+import { byKind, count, myTurn, reaching, run } from './run.mjs';
 
 async function freePort(): Promise<number> {
   const server = net.createServer().listen(0, '127.0.0.1');
@@ -57,4 +59,31 @@ test('a test that starts a core, a runner or an agent, also by its path, is no u
     'adapters/acp/tests/suite.test.ts': 'integration', 'tests/browser.test.ts': 'e2e', 'tests/borders.test.ts': 'unit', 'core/goals/tests/states.test.ts': 'unit',
   };
   assert.deepEqual(Object.fromEntries(Object.keys(some).map((file) => [file, kindOf(file)])), some);
+});
+
+test('a log hears of each test file that is over, whatever came of it', async (t) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'cindertrack-each-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const files = Object.entries({ right: "test('a', () => {}); test('b', () => {});", wrong: "test('a', () => { throw new Error('no'); });", broken: "throw new Error('no');" }).map(([name, text]) => {
+    const file = path.join(folder, `${name}.test.mjs`);
+    writeFileSync(file, `import { test } from 'node:test';\n${text}\n`);
+    return file;
+  });
+  const said: string[] = [];
+  // A test in a test tells nobody but its parent, and that one is ours.
+  const { NODE_TEST_CONTEXT: _, ...env } = process.env;
+  Object.assign(count, { over: 0, of: 3 });
+  const isRight = await run(['--test', '--test-reporter=./tests/each-file.mjs', '--test-reporter-destination=stdout', ...files], 3, env, (line: string) => void said.push(line));
+  assert.equal(isRight, false);
+  assert.deepEqual(said, ['[1/3]', '[2/3]', '[3/3]']);
+});
+
+test('Vitest says itself how many files there are, and one that does not begin has none that are over', async () => {
+  const vitest = 'node_modules/vitest/vitest.mjs';
+  const said: string[] = [];
+  Object.assign(count, { over: 10, of: 19 });
+  assert.equal(await run([vitest, 'run', 'parts/tests/asked-text'], 9, process.env, (line: string) => void said.push(line)), true);
+  assert.deepEqual(said, ['[11/11]']);
+  assert.equal(await run([vitest, 'run', '--no-such-option'], 9, process.env, (line: string) => void said.push(line)), false);
+  assert.equal(said.length, 1);
 });

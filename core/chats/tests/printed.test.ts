@@ -28,6 +28,13 @@ test('whoever opens a command in the background sees its line and what it prints
   assert.deepEqual([asked.at(-1)![1], asked.at(-1)![2].command, asked.at(-1)![2].since], ['b1', 'npm test > x.log', 5]);
 });
 
+test('of a command that runs tests one hears how much of them is over, also without its words', async () => {
+  said = { text: '✔ a boat leaves\n[3/4]\n', file: '/p/x.log' };
+  assert.equal((await ask('b1')).body.testsOver, 0.75);
+  assert.deepEqual((await ask('b1?brief=1')).body, { command: 'npm test > x.log', text: '', file: '/p/x.log', testsOver: 0.75 });
+  assert.equal('testsOver' in (await ask('b2')).body, false);
+});
+
 test('of an agent that does not tell, what its row has is shown', async () => {
   said = null;
   assert.deepEqual((await ask('b2')).body, { command: 'npm run dev', text: 'begun', untold: true });
@@ -39,5 +46,5 @@ test('one that has ended, or never was, is gone', async () => {
 });
 
 test('the line of a chat has the command where its name is words, and only there', () => {
-  assert.deepEqual(house.store.chats.get(chat)!.background.map(({ command }) => command), ['npm test > x.log', undefined]);
+  assert.deepEqual(house.store.chats.get(chat)!.background.map(({ command, runsTests }) => [command, runsTests]), [['npm test > x.log', true], [undefined, undefined]]);
 });

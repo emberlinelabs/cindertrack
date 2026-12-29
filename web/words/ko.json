@@ -195,6 +195,7 @@
     "commands": { "other": "명령 {count}개" },
     "stopAll": "모두 중지",
     "stopAllAsk": { "other": "{count}개를 모두 중지할까요?" },
+    "testsOver": "테스트 {share} 완료",
     "strangePicture": "{host}의 이미지",
     "loadPicture": "눌러서 불러오기",
     "pictureFailed": "이 이미지를 표시할 수 없어요",

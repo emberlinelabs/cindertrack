@@ -195,6 +195,7 @@
     "commands": { "one": "{count} příkaz", "few": "{count} příkazy", "other": "{count} příkazů" },
     "stopAll": "Zastavit vše",
     "stopAllAsk": { "one": "Zastavit {count} úlohu?", "few": "Zastavit všechny {count} úlohy?", "other": "Zastavit všech {count} úloh?" },
+    "testsOver": "{share} testů",
     "strangePicture": "Obrázek z {host}",
     "loadPicture": "Stisknutím načtete",
     "pictureFailed": "Obrázek se nedá zobrazit",

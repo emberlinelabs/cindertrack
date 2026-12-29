@@ -195,6 +195,7 @@
     "commands": { "one": "{count} команда", "few": "{count} команды", "many": "{count} команд", "other": "{count} команды" },
     "stopAll": "Остановить все",
     "stopAllAsk": { "one": "Остановить {count} процесс?", "few": "Остановить все {count} процесса?", "many": "Остановить все {count} процессов?", "other": "Остановить все {count} процесса?" },
+    "testsOver": "{share} тестов",
     "strangePicture": "Картинка с {host}",
     "loadPicture": "Нажмите, чтобы загрузить",
     "pictureFailed": "Эту картинку нельзя показать",

@@ -1,0 +1,14 @@
+@layer parts {
+  .share-bar {
+    appearance: none; width: 100%; height: 4px; border: 0; border-radius: 2px; overflow: clip; background: var(--line-strong);
+    &::-webkit-progress-bar { background: none; }
+    &::-webkit-progress-value { background: var(--soft); }
+    &::-moz-progress-bar { background: var(--soft); }
+    /* grounds are painted away there, and both of its parts are nothing else */
+    @media (forced-colors: active) {
+      height: 6px; border: 1px solid CanvasText; background: Canvas; forced-color-adjust: none;
+      &::-webkit-progress-value { background: CanvasText; }
+      &::-moz-progress-bar { background: CanvasText; }
+    }
+  }
+}

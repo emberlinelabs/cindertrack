@@ -258,12 +258,14 @@ impl App {
             file: Option<String>,
             #[serde(default)]
             untold: bool,
+            #[serde(default, rename = "testsOver")]
+            tests_over: Option<f64>,
         }
         let agent = self.agent_name(chat);
         self.get(format!("/api/chats/{chat}/background/{id}"), move |app, printed: Result<Printed, crate::door::Refused>| match printed {
-            Ok(Printed { command, text, file, untold }) => {
+            Ok(Printed { command, text, file, untold, tests_over }) => {
                 let text = if text.trim().is_empty() { t!("act.nothingYet") } else { text };
-                let notes = [file.map(|file| t!("act.from", file = file)), untold.then(|| t!("act.untold", agent = agent))];
+                let notes = [tests_over.map(|over| t!("chat.testsOver", share = words::share(over))), file.map(|file| t!("act.from", file = file)), untold.then(|| t!("act.untold", agent = agent))];
                 let all: Vec<String> = std::iter::once(command).chain(notes.into_iter().flatten()).chain(["".into(), text]).collect();
                 app.open_text(&t!("act.output"), &all.join("\n"), "");
             }

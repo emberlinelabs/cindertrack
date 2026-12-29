@@ -100,12 +100,7 @@
   .surface-progress {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6) var(--space-12); min-width: 0; align-items: baseline;
     > bdi { color: var(--soft); font-size: var(--size-small); }
-    > progress {
-      grid-column: 1 / -1; appearance: none; width: 100%; height: 4px; border: 0; border-radius: 2px; overflow: clip; background: var(--lift);
-      &::-webkit-progress-bar { background: var(--lift); }
-      &::-webkit-progress-value { background: var(--soft); }
-      &::-moz-progress-bar { background: var(--soft); }
-    }
+    > .share-bar { grid-column: 1 / -1; }
   }
   .surface-state {
     display: inline-grid; grid-template-columns: var(--icon) minmax(0, auto) auto; align-items: center; justify-content: start; column-gap: var(--space-8); min-width: 0; max-width: 100%;

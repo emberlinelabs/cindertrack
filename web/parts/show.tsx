@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { faces, familyOf, wear, type Layout, type Look, type Palette } from '../frame/look.ts';
 import type { Shape } from '../frame/shape.ts';
-import { setLanguage, wantWords } from '../words/words.ts';
+import { setLanguage, share, wantWords } from '../words/words.ts';
 import { AskMore } from './ask-more.tsx';
 import { AskedText } from './asked-text.tsx';
 import { Button } from './button.tsx';
@@ -18,6 +18,7 @@ import { Fuse } from './fuse.tsx';
 import { Logo } from './logo.tsx';
 import { Mark, type MarkState } from './mark.tsx';
 import { Menu, type MenuItem } from './menu.tsx';
+import { ShareBar } from './share-bar.tsx';
 import { Split } from './split.tsx';
 import { Notice } from './notice.tsx';
 import { Options } from './options.tsx';
@@ -147,6 +148,7 @@ function Show() {
           <p>The worktree <code>ring</code> has 4 files not committed. Once dropped they cannot be got back.</p>
         </Dialog>
       </Part>
+      <Part name="ShareBar"><div className="stack">{[0, 0.02, 0.68, 1].map((value) => <span key={value}>{share(value)}<ShareBar value={value} aria-hidden /></span>)}</div></Part>
       <Part name="Code, Counts"><div className="stack"><Code text="node scripts/measure-frames.mjs --hz 120" /><Code text={sample} language="ts" /><span><Counts added={1290} removed={50} /></span></div></Part>
     </main>
   );

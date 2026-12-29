@@ -195,6 +195,7 @@
     "commands": { "other": "{count} lệnh" },
     "stopAll": "Dừng cả",
     "stopAllAsk": { "other": "Dừng cả {count} việc?" },
+    "testsOver": "Xong {share} test",
     "strangePicture": "Hình trên {host}",
     "loadPicture": "Bấm để tải",
     "pictureFailed": "Không hiện được hình này",

@@ -17,12 +17,13 @@ import { failed, tell } from '../list/way-back.ts';
 import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Logo } from '../parts/logo.tsx';
+import { ShareBar } from '../parts/share-bar.tsx';
 import { Tip } from '../parts/tip.tsx';
-import { facts, t } from '../words/words.ts';
+import { around, facts, share, t } from '../words/words.ts';
 import { Clock } from './clock.tsx';
 import { At, HelperLook, Quiet } from './helper-row.tsx';
 import { effortWord } from './models.ts';
-import { PrintedHere } from './printed-here.tsx';
+import { PrintedHere, usePrinted } from './printed-here.tsx';
 import { mostBare, openAsks } from './turns.ts';
 import './background.css';
 
@@ -172,18 +173,25 @@ function Sign({ of: { agent, kind } }: { of: Pick<Going, 'agent' | 'kind'> }) {
   return <span className="sign">{agent !== null ? <Logo of={agent} /> : kind === 'command' ? <Terminal aria-hidden /> : <Clock3 aria-hidden />}</span>;
 }
 
-/** A command: what it is for and its line, or the line alone. It opens to what it prints. */
+/** A command: what it is for and its line, or the line alone, and how much of its tests is over where its log tells that. It opens to what it prints. */
 function Command({ item, chatId, isMany }: { item: BackgroundItem; chatId: string; isMany: boolean }) {
   const [isOpen, setOpen] = useKept(`background ${chatId} ${item.id}`, false);
   const turn = () => setOpen(!isOpen);
   const title = visible(item.title);
+  const over = usePrinted(chatId, item.runsTests ? item.id : null, true).value?.testsOver;
   return (
-    <div className="helper-row" data-look={isMany ? 'many' : undefined}>
+    // Its line alone needs no second one, and gets none when the number comes; a phone, where that one is needed, has it from the beginning.
+    <div className="helper-row" data-look={isMany || !item.command ? 'many' : undefined}>
       <div className="line">
         <button type="button" className="who" aria-expanded={isOpen} onClick={turn}>
           <span className="name">{item.command ? <bdi>{title}</bdi> : <code dir="ltr">{title}</code>}</span>
           <Sign of={{ agent: null, kind: 'command' }} />
-          {item.command && <span className="now"><At before="" code={visible(item.command)} /></span>}
+          {(item.command || item.runsTests) && (
+            <span className="now">
+              {item.command && <At before="" code={visible(item.command)} />}
+              {over !== undefined && <TestsOver share={over} />}
+            </span>
+          )}
           <span className="end"><Clock since={item.since} /></span>
         </button>
         {item.canStop && <Button kind="bare" label={t('chat.stop')} onPress={() => stopInBackground(chatId, item.id)} />}
@@ -193,6 +201,12 @@ function Command({ item, chatId, isMany }: { item: BackgroundItem; chatId: strin
       {isOpen && <PrintedHere chatId={chatId} id={item.id} />}
     </div>
   );
+}
+
+/** The words are apart from the number: where it is tight they go, and only for the eye. */
+function TestsOver({ share: over }: { share: number }) {
+  const [before, after] = around('chat.testsOver', 'share');
+  return <span className="tests-over"><span><span>{before}</span>{share(over)}<span>{after}</span></span><ShareBar value={over} aria-hidden /></span>;
 }
 
 /** What comes back by itself. */

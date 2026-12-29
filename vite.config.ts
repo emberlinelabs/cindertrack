@@ -100,9 +100,15 @@ const noJsonSchemas: Plugin = {
     ? { code: [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map(([, name]) => `export const ${name} = () => { throw new Error('${name}: only the core makes JSON schemas'); };`).join('\n'), map: null } : undefined),
 };
 
+/** Under `tests/run.mjs`: a message with how many test files there are, and one for each that is over. As a plugin, for `test.reporters` would take the place of the report Vitest chooses by itself. */
+const eachFile: Plugin = {
+  name: 'each-file',
+  configureVitest({ vitest }) { if (process.send) vitest.config.reporters.push({ onTestRunStart: (files) => void process.send!(files.length), onTestModuleEnd: () => void process.send!('over') }); },
+};
+
 export default defineConfig({
   root: 'web',
-  plugins: [onlyOurs(import.meta.dirname), textsApart(), formulasPlain, noJsonSchemas, react(), tailwindcss(), layersFirst, firstKept(), shownAtOnce, wentIn.ofAll, packed],
+  plugins: [onlyOurs(import.meta.dirname), textsApart(), formulasPlain, noJsonSchemas, react(), tailwindcss(), layersFirst, firstKept(), shownAtOnce, wentIn.ofAll, packed, eachFile],
   worker: { format: 'es', plugins: () => [onlyOurs(import.meta.dirname), wentIn.ofWorkers] },
   build: {
     rolldownOptions: {

@@ -195,6 +195,7 @@
     "commands": { "one": "{count} comando", "other": "{count} comandi" },
     "stopAll": "Ferma tutti",
     "stopAllAsk": { "one": "Fermare {count} processo?", "other": "Fermare tutti e {count} i processi?" },
+    "testsOver": "{share} dei test",
     "strangePicture": "Un'immagine su {host}",
     "loadPicture": "Premi per caricarla",
     "pictureFailed": "Impossibile mostrare questa immagine",

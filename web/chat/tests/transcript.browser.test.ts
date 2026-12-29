@@ -716,6 +716,37 @@ test('what stops helpers and commands stands in one column, and where there is n
   }
 });
 
+test('how much of the tests is over can be read beside a long time and on a narrow phone, and lies over nothing', { timeout: 60_000 }, async () => {
+  const context = await safari.newContext({ viewport: { width: 1000, height: 3000 } });
+  try {
+    const it = await context.newPage();
+    await it.route('**/background/b?brief=1', (route) => route.fulfill({ json: { command: 'npm test', text: '', testsOver: 1 } }));
+    for (const language of ['en', 'de', 'ru']) {
+      for (const ran of [40, 8_040]) {
+        await it.setViewportSize({ width: 1000, height: 3000 });
+        await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=states&lang=${language}&ran=${ran}`);
+        await it.waitForSelector('.background .tests-over');
+        for (const width of [1000, 375, 360, 320]) {
+          await it.setViewportSize({ width, height: 3000 });
+          await settled(it);
+          const [number, bar, time, stop] = await it.$eval('.background li', (row) => {
+            const text = document.createRange();
+            text.selectNode([...row.querySelector('.tests-over > span')!.childNodes].find((node) => node.nodeType === 3)!);
+            return [text, ...['.share-bar', 'time', '.button'].map((selector) => row.querySelector(selector)!)].map((one) => one.getBoundingClientRect().toJSON() as DOMRect);
+          }) as [DOMRect, DOMRect, DOMRect, DOMRect];
+          const at = `${language}, ${ran} s, ${width}`;
+          expect(number.width, at).toBeGreaterThan(20);
+          expect(number.right, at).toBeLessThanOrEqual(bar.left + 0.5);
+          // Where there is no room at all the time is not there.
+          expect(bar.right, at).toBeLessThanOrEqual((time.width > 0 ? time.left : stop.left) + 0.5);
+        }
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('a tray of many takes a part of the window and scrolls in itself, and at its end the talk goes on', { timeout: 60_000 }, async () => {
   const context = await chrome.newContext({ viewport: { width: 1000, height: 900 } });
   try {

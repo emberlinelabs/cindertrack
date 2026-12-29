@@ -195,6 +195,7 @@
     "commands": { "one": "{count} komut", "other": "{count} komut" },
     "stopAll": "Tümünü durdur",
     "stopAllAsk": { "one": "{count} iş durdurulsun mu?", "other": "{count} işin tümü durdurulsun mu?" },
+    "testsOver": "Testler: {share}",
     "strangePicture": "{host} üzerindeki bir resim",
     "loadPicture": "Yüklemek için basın",
     "pictureFailed": "Bu resim gösterilemiyor",

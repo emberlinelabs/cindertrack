@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- A command in the background that runs tests shows how much of them is done, as a bar with its number beside it. The number is read from what the command prints, so it is there with Playwright, pytest, `cargo test`, cargo nextest, CTest and PHPUnit, and with every test script that prints lines such as `[120/176]` with nothing else on them. Jest, Vitest, Mocha, `go test` and `node --test` do not say in a log how many tests there are, and have no bar. Playwright's list and `cargo test` say it only at the beginning, so after some hundred tests the bar goes again, and each program of `cargo test` counts from the beginning. In `ct` it stands over what the command prints.
 - The desktop app brings its own newer version. It downloads it by itself, and **Restart to update** under **Version and space** changes over. A switch there leaves the download to you. The app you have now cannot do this yet, so install this version by hand one last time.
 - In the style Mist on a phone, the buttons of the message box stand apart, their words have more room at the round ends, and Stop has the same ground as the others.
 - Where the message box is narrow, the mark of the agent beside its model is no longer cut.

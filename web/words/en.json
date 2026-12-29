@@ -195,6 +195,7 @@
     "commands": { "one": "{count} command", "other": "{count} commands" },
     "stopAll": "Stop all",
     "stopAllAsk": { "one": "Stop {count}?", "other": "Stop all {count}?" },
+    "testsOver": "{share} of tests done",
     "strangePicture": "A picture on {host}",
     "loadPicture": "Press to load it",
     "pictureFailed": "This picture cannot be shown",

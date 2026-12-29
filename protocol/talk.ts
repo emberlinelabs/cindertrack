@@ -51,8 +51,12 @@ export const WholePieceSchema = z.object({
 });
 export type WholePiece = z.infer<typeof WholePieceSchema>;
 
-/** `GET /api/chats/:id/background/:background`: what a command in the background is, and what it has printed so far. */
-export const BehindSchema = PrintedSchema.extend({ command: z.string() });
+/** `GET /api/chats/:id/background/:background`: what a command in the background is, and what it has printed so far. `?brief=1`: without its words, for whoever only shows `testsOver`. */
+export const BehindSchema = PrintedSchema.extend({
+  command: z.string(),
+  /** How much of its tests is over, from 0 to 1. Left out: it runs none, or does not tell. */
+  testsOver: z.number().optional(),
+});
 export type Behind = z.infer<typeof BehindSchema>;
 
 /** `GET /api/chats/:id/undo/:message`: what the files of the folder would become if the chat goes back to before this message, files too. */

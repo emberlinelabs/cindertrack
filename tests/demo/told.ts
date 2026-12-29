@@ -240,12 +240,21 @@ export const asked = {
   late: 'Read this a moment after you begin',
   spent: 'Write the opening times for the winter',
   full: 'Count the boats of the whole year',
+  tests: 'Run all the tests, and keep the board open meanwhile',
 } as const;
 
 const permission = (command: string, reason: string): Line => ({
   type: 'ask', askId: 'may-{n}', ask: { kind: 'permission', act: { kind: 'run', command }, fields: [{ name: 'command', value: command }], reason, choices: [{ id: 'yes', allows: true, lasts: 'once' }, { id: 'no', allows: false, lasts: 'once' }] },
 });
 const wait: Line = { step: 'await', command: 'answer' };
+/** Commands that go on behind the turn: what each is for, its line, and what it has printed. */
+const behind = (...commands: [title: string, command: string, text: string][]): Line[] => {
+  const all = commands.map((one) => ({ itemId: id(), one }));
+  return [
+    ...all.map(({ itemId, one: [, command, text] }): Line => ({ type: 'act', itemId, act: { kind: 'run', command }, state: 'running', output: { text } })),
+    { type: 'background', items: all.map(({ itemId, one: [title] }) => ({ id: itemId, kind: 'command' as const, title, since: '{in 0}' as never, canStop: true, itemId })) },
+  ];
+};
 /** An answer that comes piece by piece, each one once the world lets it. */
 const pieces = (name: string, ...parts: string[]): Line[] => {
   const itemId = id();
@@ -322,6 +331,13 @@ const paths: Book = {
   [asked.late]: [{ type: 'turn-began', turnId: 'turn-{n}' }, hold('late-1'), { step: 'person' }, hold('late-2'), say('I have read it.', 0), { type: 'turn-over', turnId: 'turn-{n}', how: 'done' }],
   [asked.spent]: stopped(reads('src/page.js'), used(41_000)),
   [asked.full]: stopped(reads('data/timetable.json'), { type: 'limits', limits: [{ id: 'five_hour', share: 1, resetsAt: '{in 2.4}', blocked: true }] as never }),
+  [asked.tests]: turn(
+    behind(
+      ['Run the tests of the board, then those of the page', 'cd ~/harbour-board && npm run build > /tmp/build.log; npm test > /tmp/board.log 2>&1', '✔ a boat leaves (3ms)\n[120/176]\n'],
+      ['pytest -q', 'pytest -q', 'tests/test_piers.py ..   [  9%]\n'],
+      ['Show the board while it changes', 'npm run dev -- --port 4100', 'ready\n'],
+    ),
+    say('The tests run, and the board is open beside them. I say what came of it once they are over.')),
   [order('limitOver')]: turn(say('Four thousand boats leave in a year.'), claudeLimits(0.02, 0.42)),
 };
 Object.assign(book, paths);

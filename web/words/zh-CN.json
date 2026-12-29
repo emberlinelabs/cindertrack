@@ -195,6 +195,7 @@
     "commands": { "other": "{count} 条命令" },
     "stopAll": "全部停止",
     "stopAllAsk": { "other": "停止全部 {count} 项？" },
+    "testsOver": "测试已完成 {share}",
     "strangePicture": "{host} 上的图片",
     "loadPicture": "点按加载",
     "pictureFailed": "无法显示这张图片",

@@ -81,6 +81,7 @@ export const screens: Record<string, Screen> = {
   done: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre' },
   permission: { at: ({ chat }) => `/chat/${chat('The boats of today')}`, waits: '.ask-card' },
   choose: { at: ({ chat }) => `/chat/${chat('A colour for the board')}`, waits: '.ask-card' },
+  tests: { at: ({ chat }) => `/chat/${chat('Tests of the board')}`, waits: '.background .share-bar' },
   pictures: { at: ({ chat }) => `/chat/${chat('A picture for the front page')}`, waits: '.transcript' },
   'goal-working': { at: ({ goal }) => `/goal/${goal('The board reads fewer rows')}` },
   'goal-asks': { at: ({ goal }) => `/goal/${goal('A picture for the front page')}` },
@@ -132,6 +133,9 @@ export async function openFull(folder: string): Promise<Known> {
     await act({ type: 'send', chatId: full, message: { id: newId(), text: 'And those of the year before', files: [] } });
     await until('the end of the plan', () => world.chat(full)?.queueHeld);
     await act({ type: 'name', chatId: full, title: 'Every boat of the year' });
+    const tested = await beginChat(harbour, 'claude', asked.tests);
+    await until('the tests to run', () => world.chat(tested)?.background.length);
+    await act({ type: 'name', chatId: tested, title: 'Tests of the board' });
     await ask('/api/credits/key', { agent: 'claude', key: 'made-up-key-7KQ2' });
     await ask('/api/credits', { agent: 'claude', how: 'ask', given: 100, bound: 40 });
 

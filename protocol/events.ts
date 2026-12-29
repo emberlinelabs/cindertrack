@@ -147,6 +147,8 @@ export const BackgroundItemSchema = z.object({
   doing: DoingSchema.optional(),
   /** The beginning of the line it runs, where `title` says it in words. The core adds it. */
   command: maybeText,
+  /** Its line runs tests, so its log may say how many are over. The core adds it. */
+  runsTests: z.literal(true).optional(),
   /** What such a helper runs on, from the act that began it. The core adds both. */
   model: maybeText,
   effort: maybeText,

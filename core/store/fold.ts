@@ -2,6 +2,7 @@ import type { Act, AgentEvent, Answer, Ask, BackgroundItem, Doing, FileChange, N
 import type { Cursor, Item, ItemKind, ItemOf } from '../../protocol/items.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { movedOn, type Pause } from '../../protocol/worked.ts';
+import { runsTests } from '../chats/tests-over.ts';
 import type { Turn } from '../goals/budget.ts';
 import { chatTable, suggested, type Chat } from './chats.ts';
 import { cursorOf, settleWords, toItem } from './items.ts';
@@ -157,10 +158,11 @@ export function workOn(base: Base, chatId: string) {
     return [...listed, ...added].map((item) => ({ ...item, ...runsOn(item), ...pickDoing(chat.background.find(({ id, itemId }) => id === item.id || (itemId !== undefined && itemId === item.itemId))) }));
   }
 
-  function runsOn({ itemId, title }: BackgroundItem): Pick<BackgroundItem, 'model' | 'effort' | 'command'> {
+  function runsOn({ itemId, kind, title }: BackgroundItem): Pick<BackgroundItem, 'model' | 'effort' | 'command' | 'runsTests'> {
     const row = itemId === undefined ? undefined : find(itemId)?.item;
+    const command = row?.kind === 'act' && row.body.act.kind === 'run' ? row.body.act.command : kind === 'command' ? title : undefined;
     // Every page gets it with the lists, so only as much as a line shows.
-    if (row?.kind === 'act' && row.body.act.kind === 'run') return row.body.act.command === title ? {} : { command: row.body.act.command.slice(0, 200) };
+    if (command !== undefined) return { ...(command !== title && { command: command.slice(0, 200) }), ...(runsTests(command) && { runsTests: true }) };
     if (row?.kind !== 'act' || row.body.act.kind !== 'helper') return {};
     const { model, effort } = row.body.act;
     return { ...(model && { model }), ...(effort && { effort }) };

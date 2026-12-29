@@ -1,4 +1,4 @@
-// A chat of made-up rows, to be looked at and measured: /chat/show.html?s=done|work|called|states|limit|lost|empty|loading|long|grow&look=day|night&layout=inline|beside&shape=affect&palette=affect&goals=3&background=10&helpers=6&nested=1
+// A chat of made-up rows, to be looked at and measured: /chat/show.html?s=done|work|called|states|limit|lost|empty|loading|long|grow&look=day|night&layout=inline|beside&shape=affect&palette=affect&goals=3&background=10&helpers=6&nested=1&ran=<seconds of the tests of states>
 import { createRoot } from 'react-dom/client';
 import type { Outgoing } from '../../protocol/commands.ts';
 import type { GoalLine } from '../../protocol/goals.ts';
@@ -43,7 +43,7 @@ const { store } = here();
 const hear = (frame: ServerFrame) => store.hear(frame);
 const isLive = rows.some((row) => row.kind === 'turn' && row.body.how === 'running');
 const background = [
-  ...(scene === 'states' ? [{ id: 'b', kind: 'command' as const, title: 'Run the tests this change reaches, after those of other sessions', command: 'npm run test:changed -- origin/main > /tmp/q-tests.log 2>&1; c=$?', since: Date.now() - 200_000, canStop: true }] : []),
+  ...(scene === 'states' ? [{ id: 'b', kind: 'command' as const, title: 'Run the tests this change reaches, after those of other sessions', command: 'npm run test:changed -- origin/main > /tmp/q-tests.log 2>&1; c=$?', since: Date.now() - Number(query.get('ran') ?? 200) * 1000, canStop: true, runsTests: true as const }] : []),
   // As the core tells of them; the second cannot be stopped.
   ...rows.flatMap((row) => (row.kind === 'act' && row.body.act.kind === 'helper' && row.body.state === 'running' ? [{ row, title: row.body.act.title }] : [])).map(({ row, title }, at) => {
     const now = rows.findLast((one) => one.parent === row.itemId && one.kind === 'act' && one.body.state === 'running');

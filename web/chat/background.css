@@ -22,6 +22,30 @@
     }
     & .who > .sign { grid-area: logo; }
     & .name > code { color: var(--ink); }
+    /* it ends where the line does, so that the bar keeps its place while the number grows */
+    & .tests-over {
+      display: flex; align-items: center; gap: var(--space-8); min-width: 0;
+      > .share-bar { flex: none; width: 6rem; }
+      &:not(:first-child) { margin-inline-start: auto; padding-inline-start: var(--space-8); }
+    }
+    /* no room for both: what it runs stands in what opens */
+    & .who { container: command / inline-size; }
+    @container command (width < 26rem) {
+      .now:has(> .tests-over) > .at { display: none; }
+      .now > .tests-over { flex: 1; padding: 0; > .share-bar { flex: 1 1 2rem; width: 2rem; min-width: 0; } }
+    }
+    /* the number alone, and its words for a screen reader; what is left for them hangs on the time beside them too, "2 hr 14 min" */
+    & .helper-row:not([data-look]) .now { container: beside-time / inline-size; }
+    @media (width < 760px) { & .now { container: beside-time / inline-size; } }
+    @container beside-time (width < 10rem) { .tests-over > span > span { position: absolute; clip-path: inset(50%); } }
+    /* 320 px beside a long word for "Stop": no room for the time either */
+    @container command (width < 9.5rem) { .now:has(> .tests-over) + .end { display: none; } }
+    /* in one line with the name, that gives way and not the number; a line of code has no other words beside it */
+    @media (width >= 760px) {
+      & [data-look="many"] .who:is(:has(.tests-over), :has(> .name > code)) { grid-template-columns: 16px minmax(0, 1fr) auto auto; .at { display: none; } }
+      > header + .body .tests-over > span > span { position: absolute; clip-path: inset(50%); }
+      @container command (width < 26rem) { [data-look="many"] .tests-over > span > span { position: absolute; clip-path: inset(50%); } }
+    }
     & .kinds {
       display: flex; flex: none; gap: var(--space-6);
       > .sign { width: 24px; height: 24px; border: 1px solid var(--line); border-radius: var(--corner); background: var(--ground); color: var(--soft); }

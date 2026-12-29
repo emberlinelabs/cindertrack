@@ -319,7 +319,7 @@ async function openScripted(script: Script, start: StartInput, pass: (event: Age
     },
     async printed(backgroundId) {
       const item = background.find((one) => one.id === backgroundId);
-      return item ? { text: `${item.title}\n` } : null;
+      return item ? { text: acts.get(item.itemId ?? '')?.output?.text ?? `${item.title}\n` } : null;
     },
     async close() {
       if (hanging.has('close')) return never();

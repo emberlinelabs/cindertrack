@@ -195,6 +195,7 @@
     "commands": { "other": "コマンド{count}件" },
     "stopAll": "すべて停止",
     "stopAllAsk": { "other": "{count}件すべて停止しますか？" },
+    "testsOver": "テスト {share} 完了",
     "strangePicture": "{host}の画像",
     "loadPicture": "押すと読み込みます",
     "pictureFailed": "この画像は表示できません",
