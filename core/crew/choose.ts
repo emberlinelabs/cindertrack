@@ -1,6 +1,6 @@
 import type { AgentOptions, Permission } from '../../protocol/commands.ts';
 import type { Way } from '../../protocol/goals.ts';
-import type { Agent, Preset, PresetAgent } from '../../protocol/services.ts';
+import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import type { Answer } from '../agent-tools/tools.ts';
 import { Refused } from '../goals/states.ts';
 import { goneOf } from '../presets.ts';
@@ -77,6 +77,25 @@ export function choose({ delegation, parent, agents, wish, isCheck }: Order): { 
   const permission = modeFor(parent.permission, agent.abilities.permissions);
   if (!permission) return refuse(`This chat only plans or reads, and ${agent.label} has no such mode.`);
   return { adapter: agent.id, options: { ...modelOf(agent, taken.upTo, wish), permission, fast: false } };
+}
+
+/** One agent of a preset begins as it says, and goes no further than the parent may. */
+export const orderOf = ({ adapter, model, effort, permission }: PresetAgent, order: Omit<Order, 'wish'>): Order => ({
+  ...order, parent: { ...order.parent, permission: narrower(order.parent.permission, permission) }, wish: { provider: adapter, ...(model !== null && { model }), ...(effort !== null && { effort }) },
+});
+
+/** Whether all its agents would begin now, without a question to the person. */
+export function canBegin(preset: Preset, order: Omit<Order, 'wish'>): boolean {
+  try {
+    for (const one of agentsIn(preset)) {
+      insistOn({ ...one, name: preset.name }, order.agents);
+      choose(orderOf(one, order));
+    }
+    return true;
+  } catch (error) {
+    if (error instanceof Refused) return false;
+    throw error;
+  }
 }
 
 /** Those no dearer than the cap; null: the cap itself is not there any more. */

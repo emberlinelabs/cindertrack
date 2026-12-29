@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Permission } from '../../../protocol/commands.ts';
-import type { Agent } from '../../../protocol/services.ts';
-import { choose, hasPlace, modeFor, type Order } from '../choose.ts';
+import type { Agent, Preset } from '../../../protocol/services.ts';
+import { canBegin, choose, hasPlace, modeFor, type Order } from '../choose.ts';
 
 test('a provider has a limit of its own within that of all, where providers are chosen', () => {
   const delegation = { how: 'chosen' as const, providers: [{ adapter: 'cat', upTo: null, atOnce: 1 }, { adapter: 'dog', upTo: null }], atOnce: 3 };
@@ -25,6 +25,21 @@ const parent = { adapter: 'cat', permission: 'edits' as Permission };
 const same = { how: 'same' as const, providers: [], atOnce: 3 };
 const chosen = { how: 'chosen' as const, providers: [{ adapter: 'cat', upTo: null }, { adapter: 'dog', upTo: 'dog-m' }], atOnce: 3 };
 const pick = (part: Partial<Order> = {}) => choose({ delegation: same, parent, agents: [agent('cat'), agent('dog')], wish: {}, isCheck: false, ...part });
+
+test('a preset can begin where each of its agents would be begun, and nowhere else', () => {
+  const preset = (part: Partial<Preset>): Preset => ({ id: 'p', name: 'Reader', note: '', adapter: 'dog', model: 'dog-m', effort: null, permission: 'ask', ...part });
+  const can = (part: Partial<Preset>, order: Partial<Order> = {}) => canBegin(preset(part), { delegation: chosen, parent, agents: [agent('cat'), agent('dog')], isCheck: false, ...order });
+  assert.ok(can({}));
+  assert.ok(can({ others: [{ adapter: 'cat', model: null, effort: null, permission: 'read' }] }));
+  assert.ok(!can({ model: 'dog-l' }), 'dearer than the person allows');
+  assert.ok(!can({ adapter: 'cat', model: 'cat-l', others: [{ adapter: 'dog', model: 'dog-l', effort: null, permission: 'ask' }] }), 'one that may not holds up all');
+  assert.ok(!can({}, { delegation: same }), 'an agent the person would be asked for');
+  assert.ok(!can({ model: null, effort: 'max' }), 'an effort its own model does not have');
+  assert.ok(!can({}, { agents: [agent('cat'), agent('dog', { signedIn: false })] }));
+  const noPlan = [agent('cat'), agent('dog', {}, ['ask', 'edits'])];
+  assert.ok(can({}, { agents: noPlan }));
+  assert.ok(!can({}, { agents: noPlan, parent: { ...parent, permission: 'plan' } }), 'no mode as narrow as that of its parent');
+});
 
 test('same provider only: another provider is refused with the allowed ones named', () => {
   assert.equal(pick().adapter, 'cat');

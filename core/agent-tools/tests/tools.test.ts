@@ -134,6 +134,12 @@ test('what an agent reads of goal_ready before it calls it stays as it is: anoth
   assert.deepEqual(inputSchema.properties, {});
 });
 
+test('what an agent reads of helper_look before it calls it stays as it is too, though its answer has the presets', (t) => {
+  const { desk } = deskWorld(t, { level: 'thorough' });
+  const { inputSchema } = desk.tools('maker').find(({ name }) => name === 'helper_look')!;
+  assert.equal((inputSchema.properties!.agents as { description: string }).description, 'Lists models of this provider, or "all"');
+});
+
 test('red tests come back with the end of their output, and not as a success', async (t) => {
   const { call, openGoal } = deskWorld(t);
   await openGoal();

@@ -49,7 +49,7 @@ import { closedIn } from './closed.ts';
 import { furtherOf } from './chats/move.ts';
 import { fenceOf } from './fence.ts';
 import { creditRoutes } from './credits/routes.ts';
-import { createCrew, slugOf, type Crew } from './crew/crew.ts';
+import { createCrew, namedOf, type Crew } from './crew/crew.ts';
 import { helperRoutes } from './crew/routes.ts';
 import { accountEnvNow, withoutAccounts } from './git/account.ts';
 import { identityRoutes } from './git/identity.ts';
@@ -287,7 +287,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const presets = ({ id, adapter, projectId }: Chat) => {
     const { how, providers } = settings.helpersOf(id, projectId);
     const mayHelp = (wanted: string) => how === 'any' || (how === 'chosen' ? providers.some((its) => its.adapter === wanted) : wanted === adapter);
-    return services.agents.presets().filter((one) => agentsIn(one).every((its) => mayHelp(its.adapter))).map((one) => ({ name: slugOf(one), note: one.note, count: agentsIn(one).length }));
+    return services.agents.presets().filter((one) => agentsIn(one).every((its) => mayHelp(its.adapter))).map(namedOf);
   };
   const desk = deskOf({ store, settings, goals, helpers, surfaces, moreTools, presets, pictures });
   const roleOf: StartPorts['roleOf'] = ({ adapter, projectId }, name) => {

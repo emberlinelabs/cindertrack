@@ -63,7 +63,10 @@ export interface Helpers {
 }
 
 /** `count`: so many agents, and as many helpers. */
-interface NamedPreset { name: string; note: string; count: number }
+export interface NamedPreset { name: string; note: string; count: number }
+/** As an agent reads them. */
+export const listOfPresets = (presets: NamedPreset[]): string =>
+  `${presets.map(({ name, note, count }) => [name, count > 1 && `×${count}`, note && `(${note.slice(0, 60)})`].filter(Boolean).join(' ')).join(', ')}${presets.some(({ count }) => count > 1) ? '. ×n: n helpers get the task' : ''}`;
 
 export interface Ports {
   store: Store;
@@ -245,7 +248,7 @@ const helperAsk: Tool = tool({
 /** The same with the names in it that bring an agent and a model of their own. */
 const withPresets = (presets: NamedPreset[]): Tool => ({
   ...helperStart,
-  shape: HelperStartSchema.extend({ name: HelperStartSchema.shape.name.describe(`One of these brings its own agent and model: ${presets.map(({ name, note, count }) => [name, count > 1 && `×${count}`, note && `(${note.slice(0, 60)})`].filter(Boolean).join(' ')).join(', ')}${presets.some(({ count }) => count > 1) ? '. ×n: n helpers get the task' : ''}`) }),
+  shape: HelperStartSchema.extend({ name: HelperStartSchema.shape.name.describe(`One of these brings its own agent and model: ${listOfPresets(presets)}`) }),
 });
 const helperTools: Tool[] = [
   helperStart,

@@ -664,6 +664,24 @@ test('a helper with the name of a preset begins as it says, no further than its 
   assert.equal(c.helpers(chatId).length, 3);
 });
 
+test('an agent that has begun finds a preset made since then among those that can help, and begins it by its name', async (t) => {
+  const c = await crewWorld(t);
+  const { settings } = c.w.store;
+  const chatId = await c.lead();
+  const look = async (agents: string) => (await c.call(chatId, 'helper_look', { agents })).text;
+  assert.doesNotMatch(await look('all'), /name/, 'nothing is said where there are none');
+  const its = { adapter: 'scripted', model: 'big', effort: null, permission: 'ask' as const };
+  settings.set('all', 'presets', [
+    { id: 'p1', name: 'Close Read', note: 'Reads again', ...its, others: [{ ...its, model: 'small' }] }, { id: 'p2', name: 'Quick', note: '', ...its },
+    { id: 'p3', name: 'Old', note: '', ...its, others: [{ ...its, model: 'gone' }] }, { id: 'p4', name: 'Other', note: '', ...its, adapter: 'claude' },
+    { id: 'p5', name: 'Close-Read', note: 'Called like the first', ...its },
+  ]);
+  assert.match(await look('all'), /^name, in place of provider and model: close-read ×2 \(Reads again\), quick\. ×n: n helpers get the task\n\nprovider "scripted"\n/, 'and none that would be refused');
+  assert.match(await look('scripted'), /^provider "scripted"/);
+  assert.match((await c.call(chatId, 'helper_start', { task: 'quick', name: 'close-read' })).text, /"close-read" .*\n"close-read-2" /);
+  c.go('lead');
+});
+
 test('the name of a preset with several agents begins one helper for each, as each is to begin; all of them or none', async (t) => {
   const c = await crewWorld(t, { permission: 'edits' });
   const { w } = c;

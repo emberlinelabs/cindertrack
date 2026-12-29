@@ -4,7 +4,7 @@ import { newId } from '../../protocol/ids.ts';
 import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import type { Action } from '../../protocol/wire.ts';
 import { workedIn } from '../../protocol/worked.ts';
-import { asName, goalOf, type Answer, type Helpers } from '../agent-tools/tools.ts';
+import { asName, goalOf, listOfPresets, type Answer, type Helpers, type NamedPreset } from '../agent-tools/tools.ts';
 import type { Chats } from '../chats/chats.ts';
 import { folderIsNew } from '../chats/new-folder.ts';
 import type { Clock } from '../chats/clock.ts';
@@ -24,7 +24,7 @@ import type { Chat } from '../store/chats.ts';
 import type { End, HelperRow } from '../store/helpers.ts';
 import type { Change, Store } from '../store/open.ts';
 import { askingOn, widened } from './asking.ts';
-import { choose, hasPlace, insistOn, isNamed, modeFor, namesOf, narrower } from './choose.ts';
+import { canBegin, choose, hasPlace, insistOn, isNamed, modeFor, namesOf, narrower, orderOf } from './choose.ts';
 import { leftIn, makeCopy, makeOwn, throwAway, type NewFolder } from './folders.ts';
 import { checkText, endOf, hasOnlyLeft, type Seen } from './report.ts';
 import { tellsOf } from './tells.ts';
@@ -74,7 +74,9 @@ const yes = (text: string): Answer => ({ ok: true, text });
 const no = (text: string): Answer => ({ ok: false, text });
 const notReckoned = (who: string) => `This chat was begun with a key that has a budget, and what ${who} uses cannot be reckoned as a share of a plan. Nothing was begun.`;
 /** What a helper is called by to begin as this preset says. A name without Latin letters gives none. */
-export const slugOf = ({ id, name }: Pick<Preset, 'id' | 'name'>): string => asName(name.replace(/đ/gi, 'd')) ?? id;
+const slugOf = ({ id, name }: Pick<Preset, 'id' | 'name'>): string => asName(name.replace(/đ/gi, 'd')) ?? id;
+/** As agents are told of it. */
+export const namedOf = (preset: Preset): NamedPreset => ({ name: slugOf(preset), note: preset.note, count: agentsIn(preset).length });
 const roles: Record<'read' | 'tried', Role> = { read: 'reader', tried: 'breaker' };
 
 /**
@@ -152,8 +154,7 @@ export function createCrew(ports: CrewPorts) {
   /** `preset`: one agent of it, under its name. `wider`: the person has to allow this first; null: they have. */
   async function chosenFor(parent: Chat, given: Pick<Input, 'provider' | 'model' | 'effort'>, isCheck: boolean, preset?: PresetAgent & Pick<Preset, 'name'>) {
     const now = settings.helpersOf(parent.id, parent.projectId);
-    const wish = preset ? { provider: preset.adapter, ...(preset.model !== null && { model: preset.model }), ...(preset.effort !== null && { effort: preset.effort }) } : given;
-    const { provider } = wish;
+    const provider = preset ? preset.adapter : given.provider;
     const some = await agentsFor(parent.projectId, [...new Set([parent.adapter, ...(now.how === 'chosen' ? now.providers.map((one) => one.adapter) : []), ...(provider ? [provider.trim().toLowerCase()] : [])])]);
     // By the name a person reads it is found only among all of them.
     const all = provider === undefined || some.some((one) => isNamed(provider, one)) ? some : await agentsFor(parent.projectId);
@@ -163,7 +164,8 @@ export function createCrew(ports: CrewPorts) {
     if (wanted && !agents.includes(wanted)) throw new Refused('helper-choice', notReckoned(wanted.label));
     const named = provider === undefined ? parent.adapter : wanted?.id;
     const wider = named !== undefined && (provider !== undefined || now.how === 'off') ? widened(now, parent.adapter, named) : null;
-    const chosen = choose({ delegation: wider ?? now, parent: { adapter: parent.adapter, permission: preset ? narrower(parent.options.permission, preset.permission) : parent.options.permission }, agents, wish, isCheck });
+    const order = { delegation: wider ?? now, parent: { adapter: parent.adapter, permission: parent.options.permission }, agents, isCheck };
+    const chosen = choose(preset ? orderOf(preset, order) : { ...order, wish: given });
     const its = agents.find(({ id }) => id === chosen.adapter)!;
     const { model, effort } = chosen.options;
     const who = [its.label, model && (its.models.find(({ id }) => id === model)?.label ?? model), effort].filter(Boolean).join(', ');
@@ -539,11 +541,18 @@ export function createCrew(ports: CrewPorts) {
     }).join('\n\n'));
   }
 
-  async function whoMayHelp({ id, projectId, adapter }: Chat, wanted: string): Promise<Answer> {
-    const { how, providers } = settings.helpersOf(id, projectId);
+  async function whoMayHelp({ id, projectId, adapter, options }: Chat, wanted: string): Promise<Answer> {
+    const delegation = settings.helpersOf(id, projectId);
+    const { how, providers } = delegation;
     const allowed = how === 'chosen' ? providers : [{ adapter, upTo: null }];
     const agents = await agentsFor(projectId, how === 'any' ? undefined : allowed.map((one) => one.adapter));
-    return namesOf(agents.filter((one) => one.id === adapter || mayHelp(id, one.id)), allowed, wanted);
+    const those = agents.filter((one) => one.id === adapter || mayHelp(id, one.id));
+    const names = namesOf(those, allowed, wanted);
+    // The tool itself names those there were when its agent began: another text would throw the cache of the chat away.
+    const order = { delegation, parent: { adapter, permission: options.permission }, agents: those, isCheck: false };
+    // Of two that are called alike only the first is ever begun.
+    const presets = names.ok && wanted.toLowerCase() === 'all' ? (ports.presets?.() ?? []).filter((one) => presetFor({ task: '', name: slugOf(one) })?.id === one.id && canBegin(one, order)).map(namedOf) : [];
+    return presets.length > 0 ? yes(`name, in place of provider and model: ${listOfPresets(presets)}\n\n${names.text}`) : names;
   }
 
   async function stopFor(row: HelperRow): Promise<Answer> {
