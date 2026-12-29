@@ -153,6 +153,20 @@ function tellsAsItGoes(it: Writer) {
   it.does(shell('node probe.mjs auto --after-first-turn'), 'running');
 }
 
+/** Lines of work right under each other, and pictures under one alone and under one for several. */
+function closeTogether(it: Writer) {
+  const pictures = (count: number) => Array.from({ length: count }, (_, at) => ({ name: `${at}.png`, mime: 'image/png', path: `/p/${it.rows.length}-${at}.png`, bytes: 100 }));
+  it.turn({ how: 'running', model: 'Opus 5.6' });
+  it.asks('Look at the three others and tell me what we could do better.');
+  it.thinks('Three read, one each, and I look at the pictures meanwhile.');
+  for (const title of ['Read the first', 'Read the second', 'Read the third']) it.does({ kind: 'helper', title, model: 'Sonnet 5.6', wish: 'Read it as a user.' }, 'ok', { text: 'Done.' });
+  it.does(run('node look.mjs'), 'ok', { text: 'x', pictures: pictures(1) });
+  it.thinks('Now each screen by itself.');
+  for (let at = 0; at < 4; at++) it.does(run(`node look.mjs ${at}`), 'ok', { text: 'x', pictures: pictures(3) });
+  it.says('Now the last.');
+  it.does(run('node look.mjs phone night'), 'running');
+}
+
 export function rowsOf(scene: string): Item[] {
   const it = writer(start);
   if (scene === 'long') {
@@ -173,6 +187,7 @@ export function rowsOf(scene: string): Item[] {
   }
   if (scene === 'called') calledMany(it);
   if (scene === 'tells') tellsAsItGoes(it);
+  if (scene === 'close') closeTogether(it);
   if (scene === 'states') {
     finished(it, 'stopped');
     everyState(it);

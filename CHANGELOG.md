@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- Lines of work right under each other, such as three subagents, no longer stick together in the styles that frame them, nor do the pictures and the output under them.
+
 ## 0.2.0 (2026-12-29)
 
 - Download the app for your desktop, for macOS, Windows or Linux, from the [releases](https://github.com/emberlinelabs/cindertrack/releases/latest). It is not signed, so your system asks once whether you mean it.

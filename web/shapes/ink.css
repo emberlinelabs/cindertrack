@@ -61,7 +61,7 @@
       --nothing: repeating-linear-gradient(-45deg, transparent 0 4.243px, var(--line) 4.243px 5.657px) 0 0 / 8px 8px;
       @media (width >= 760px) and (pointer: fine) { --tall: 2rem; }
       @media (width < 760px) { --row: 3.375rem; --row-rest: 3rem; }
-      --to-work: var(--space-12); --from-work: var(--space-12);
+      --to-work: var(--space-10); --from-work: var(--space-10);
     }
 
     /* ink round what one presses or writes in, and twice as much of it round what has the focus */
@@ -185,7 +185,7 @@
     .turn-files > .one { background: none; }
     .goal-body > .goal-files > h3 { background: none; }
     .goal-row[data-open] { border-color: var(--ink); background: var(--ground); }
-    .act-row .inside { margin-block-start: var(--space-6); border: 1px solid var(--line-strong); background: none; .code { box-shadow: none; } }
+    .act-row .inside { border: 1px solid var(--line-strong); background: none; .code { box-shadow: none; } }
 
     /* what one writes in, and what is asked there */
     .composer {
@@ -198,19 +198,21 @@
     .keys-sheet h2, :is(.pictures, .markup) h1 { font-weight: 700; }
 
     /* what an agent ran and that went well: a small frame, and what opens from it one frame with a line between two */
-    .act-line[data-tone="quiet"] { width: fit-content; max-width: 100%; margin: var(--space-2) 0; padding-inline: var(--space-10); box-shadow: inset 0 0 0 1px var(--line-strong); }
+    .act-line[data-tone="quiet"] { width: fit-content; max-width: 100%; margin: var(--space-4) 0; padding-inline: var(--space-10); box-shadow: inset 0 0 0 1px var(--line-strong); }
     .transcript [data-in-run] > * {
       isolation: isolate; padding-inline: calc(var(--inset, 0px) + var(--space-20)) var(--space-20);
       &::before { z-index: -1; inset-inline: var(--inset, 0px) 0; border: 1px solid var(--line-strong); border-block-end-width: 0; }
       > .act-line { width: calc(100% + 2 * (var(--space-20) - 1px)); margin-inline: calc(1px - var(--space-20)); padding-inline: calc(var(--space-20) - 1px); }
     }
+    /* what came of it is a thing of its own under the frame */
+    .act-row > :is(.inside, .made, .opened-pages) { margin-block-start: var(--space-8); }
     /* the ring of the focus lies over the line of the next one */
     [data-in-run] > .act-row { display: flow-root; &:has(> :focus-visible) { z-index: 1; } }
     .transcript [data-in-run]:not([data-after="run"]) > *::before { border-block-start-color: var(--line); }
     .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); }
     .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); &::before { border-block-end-width: 1px; } }
     /* failed or not allowed, it is a line that was taken out; running, the line one is at */
-    [data-row]:not([data-in-run]) > .act-row > .act-line:not([data-tone="quiet"]) { width: 100%; margin: var(--space-2) 0; padding-inline: var(--space-10); }
+    [data-row]:not([data-in-run]) > .act-row > .act-line:not([data-tone="quiet"]) { width: 100%; margin: var(--space-4) 0; padding-inline: var(--space-10); }
     [data-row] > .act-row > .act-line:is([data-tone="failed"], [data-tone="live"], :not([data-tone]):has(.why)) {
       position: relative; background: var(--glow);
       &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: var(--cord); }

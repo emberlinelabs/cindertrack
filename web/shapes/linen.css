@@ -78,7 +78,7 @@
       @media (width >= 760px) { --size-app: 0.8125rem; --lead-app: 1.5385; }
       @media (width >= 760px) and (pointer: fine) { --tall: 1.75rem; --tool: 1.625rem; }
       @media (width < 760px) { --row: 3.5rem; --row-rest: 3.125rem; }
-      --to-work: var(--space-12); --from-work: var(--space-12);
+      --to-work: var(--space-10); --from-work: var(--space-10);
     }
 
     /* the effort: a raised step that glides in a soft track; as dots, a small raised knob on a thin rail */
@@ -143,7 +143,7 @@
 
     /* What an agent ran: a card for each that is told by itself, with how it ended at the far edge. What went well is a small one, as long as its words, and what opens from it one card with a hairline between two. */
     .act-line[data-tone="quiet"] {
-      width: fit-content; max-width: 100%; margin: var(--space-2) 0; padding-inline: var(--space-10); background: var(--plain); box-shadow: var(--hair), var(--drop);
+      width: fit-content; max-width: 100%; margin: var(--space-4) 0; padding-inline: var(--space-10); background: var(--plain); box-shadow: var(--hair), var(--drop);
       @media (hover: hover) { &:hover { background: var(--lift); } }
       &:active { background: var(--line-strong); }
     }
@@ -151,12 +151,14 @@
       isolation: isolate; padding-inline: calc(var(--inset, 0px) + var(--space-20)) var(--space-20);
       &::before { z-index: -1; inset-inline: var(--inset, 0px) 0; border: 1px solid var(--line); border-block-end-width: 0; background: var(--plain); }
     }
+    /* what came of it is a thing of its own under the frame */
+    .act-row > :is(.inside, .made, .opened-pages) { margin-block-start: var(--space-8); }
     /* the ring of the focus lies over the ground of the next one */
     [data-in-run] > .act-row { display: flow-root; &:has(> :focus-visible) { z-index: 1; } }
     .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); &::before { border-start-start-radius: var(--corner-tray); border-start-end-radius: var(--corner-tray); } }
     .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); &::before { border-block-end-width: 1px; border-end-start-radius: var(--corner-tray); border-end-end-radius: var(--corner-tray); } }
     [data-row]:not([data-in-run]) > .act-row > .act-line:not([data-tone="quiet"]) {
-      grid-template-columns: 16px minmax(0, 1fr); align-items: center; width: 100%; min-height: 2.75rem; margin: var(--space-2) 0; padding-inline: var(--space-10) var(--space-12);
+      grid-template-columns: 16px minmax(0, 1fr); align-items: center; width: 100%; min-height: 2.75rem; margin: var(--space-4) 0; padding-inline: var(--space-10) var(--space-12);
       border-radius: var(--corner-tray); background: var(--plain); box-shadow: var(--hair), var(--drop);
       > .lucide { align-self: center; }
       @media (hover: hover) { &:hover { background: var(--lift); } }
@@ -164,7 +166,7 @@
     }
     /* what runs now is a pill as long as its words */
     [data-row]:not([data-in-run]) > .act-row > .act-line[data-tone="live"] { grid-template-columns: 16px minmax(0, max-content); width: fit-content; max-width: 100%; min-height: 28px; padding-inline: var(--space-10) var(--space-12); border-radius: var(--corner-pill); }
-    [data-row]:not([data-in-run]) > .act-row > .inside { margin-block-start: var(--space-6); margin-inline: 0; border-radius: var(--corner-tray); box-shadow: var(--hair); }
+    [data-row]:not([data-in-run]) > .act-row > .inside { margin-inline: 0; border-radius: var(--corner-tray); box-shadow: var(--hair); }
 
     /* a goal that waits is one card, with its state over its name, its question and its answers in it */
     .goal-group[data-group="needsYou"] .goal-row:not([data-open]) {

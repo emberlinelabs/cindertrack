@@ -508,6 +508,17 @@ test('in every shape a line of work stands apart from the words over it and from
       // what failed begins where what went well does
       const starts = await it.$$eval('[data-row]:not([data-in-run]) > .act-row > .act-line .said-of', (all) => all.map((words) => Math.round(words.getBoundingClientRect().left)));
       expect(new Set(starts).size, shape).toBe(1);
+      await it.goto(it.url().replace('s=states', 's=close'));
+      await it.waitForSelector('.made[data-small]');
+      await settled(it);
+      // two frames, or a frame and the pictures under it, are two things and do not stick to each other
+      const between = await it.$$eval('.act-row > .act-line', (lines) => lines.flatMap((line) => {
+        const { backgroundColor, boxShadow } = getComputedStyle(line);
+        const next = line.parentElement!.querySelector('.made') ?? line.closest('[data-row]')!.nextElementSibling?.querySelector('.act-line');
+        return next && (boxShadow !== 'none' || backgroundColor !== 'rgba(0, 0, 0, 0)') ? [next.getBoundingClientRect().top - line.getBoundingClientRect().bottom] : [];
+      }));
+      if (seen.some(({ isFramed }) => isFramed)) expect(between.length, shape).toBeGreaterThan(3);
+      for (const room of between) expect(room, shape).toBeGreaterThanOrEqual(8);
       await it.close();
     }));
   } finally {
