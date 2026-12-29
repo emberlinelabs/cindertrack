@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { closeLive, openLive } from '../../live/here.ts';
 import { meet } from '../../live/key.ts';
-import { codeIn, takeCode, takeLeftCode, written } from '../code.ts';
+import { codeIn, dropTicket, takeCode, takeLeftCode, written } from '../code.ts';
+import { moment } from '../../words/words.ts';
 import { SignIn } from '../sign-in.tsx';
 
 const sent: string[] = [];
@@ -18,8 +19,14 @@ beforeEach(() => {
   connect.mockClear();
   history.replaceState(null, '', '/');
 });
-afterEach(() => {
+afterEach(async () => {
   closeLive();
+  dropTicket();
+  localStorage.clear();
+  // Where the page came from is known to it until it asks again.
+  vi.stubGlobal('fetch', async () => Response.json({ door: 'one', now: Date.now() }));
+  await meet();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -115,6 +122,146 @@ test('over Wi-Fi only what was scanned lets in, and what the picture held beside
   await userEvent.type(field(), 'abcd2345{Enter}');
   await waitFor(() => expect(bodies.length).toBe(2));
   expect(JSON.parse(bodies[1]!)).toEqual({ code: 'ABCD2345' });
+});
+
+/** A core that is asked from outside, and how a question stands there. */
+async function fromOutside(ahead = 0) {
+  const bodies: { code?: string; ticket: string }[] = [];
+  const its = { bodies, stands: (): object | Promise<Response> => ({ waits: { words: 'amber otter', until: Date.now() + 300_000 } }) };
+  vi.stubGlobal('fetch', async (where: string, init: RequestInit) => {
+    if (where === '/api/door') return Response.json({ door: 'one', now: Date.now() + ahead, isFar: true });
+    bodies.push(JSON.parse(String(init.body)));
+    const answer = its.stands();
+    return answer instanceof Promise ? answer : Response.json(answer);
+  });
+  await meet();
+  return its;
+}
+const no = (code: string, status: number) => async () => Response.json({ error: { code, text: 'No' } }, { status });
+
+test('from outside a code only asks: the page shows its two words until somebody has said yes, also after it was loaded anew', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const core = await fromOutside();
+  const { unmount } = render(<SignIn wasIn={false} />);
+  await userEvent.type(field(), 'wxyz2345{Enter}');
+  expect(await screen.findByText('amber otter')).toBeTruthy();
+  expect(screen.queryByRole('textbox')).toBeNull();
+  const { ticket } = core.bodies[0]!;
+  expect(core.bodies).toEqual([{ code: 'WXYZ2345', ticket: expect.stringMatching(/^[\w-]{43}$/) }]);
+  await act(async () => void vi.advanceTimersByTime(2000));
+  expect(core.bodies.at(-1)).toEqual({ ticket });
+  // No line for a moment is no answer.
+  core.stands = () => Promise.reject(new TypeError('no line'));
+  await act(async () => void vi.advanceTimersByTime(2000));
+  expect(screen.getByText('amber otter')).toBeTruthy();
+  unmount();
+
+  core.stands = () => ({ waits: { words: 'amber otter', until: Date.now() + 300_000 } });
+  render(<SignIn wasIn={false} />);
+  expect(await screen.findByText('amber otter')).toBeTruthy();
+  expect(core.bodies.at(-1)).toEqual({ ticket });
+  expect(connect).not.toHaveBeenCalled();
+  core.stands = () => ({ device: { id: 'd', name: 'iPhone' }, key: 'the key' });
+  await act(async () => void vi.advanceTimersByTime(2000));
+  await waitFor(() => expect(connect).toHaveBeenCalled());
+  expect(localStorage.getItem('cindertrack.key')).toBe('the key');
+  expect(localStorage.getItem('cindertrack.ticket')).toBeNull();
+});
+
+test('a no, and nobody there to answer, are said, and the next code is a question of its own', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const core = await fromOutside();
+  render(<SignIn wasIn={false} />);
+  const waits = core.stands;
+  const tickets = new Set<string>();
+  for (const [code, status, words] of [['refused', 403, /were not let in/], ['over', 410, /Nobody answered/]] as const) {
+    core.stands = waits;
+    await userEvent.clear(field());
+    await userEvent.type(field(), 'wxyz2345{Enter}');
+    expect(await screen.findByText('amber otter')).toBeTruthy();
+    tickets.add(core.bodies.at(-1)!.ticket);
+    core.stands = no(code, status);
+    await act(async () => void vi.advanceTimersByTime(2000));
+    expect((await screen.findByRole('alert')).textContent).toMatch(words);
+    expect(field().value).toBe('');
+  }
+  expect(tickets.size).toBe(2);
+  core.stands = no('bad-code', 400);
+  await userEvent.type(field(), 'wxyz2345{Enter}');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/does not work/);
+});
+
+test('a question ends when it says, also when nobody answers any more or the clock of the phone goes wrong, and the page says what to do', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+  for (const ahead of [0, -20 * 60_000, 20 * 60_000]) {
+    const core = await fromOutside(ahead);
+    const until = Date.now() + ahead + 60_000;
+    core.stands = () => ({ waits: { words: 'amber otter', until } });
+    const { unmount } = render(<SignIn wasIn={false} />);
+    await userEvent.type(field(), 'wxyz2345{Enter}');
+    expect(await screen.findByText('amber otter')).toBeTruthy();
+    expect(screen.getByText(new RegExp(moment(Date.now() + 60_000)))).toBeTruthy();
+    // It was closed at the computer: whoever comes from outside hears one thing.
+    core.stands = no('signed-out', 401);
+    await act(async () => void vi.advanceTimersByTime(58_000));
+    expect(screen.getByText('amber otter')).toBeTruthy();
+    await act(async () => void vi.advanceTimersByTime(2000));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/does not answer any more.*new code/);
+    expect(field().value).toBe('');
+    // A yes that came while there was no line is still found with the next code.
+    core.stands = () => ({ device: { id: 'd', name: 'iPhone' }, key: 'the key' });
+    connect.mockClear();
+    await userEvent.type(field(), 'wxyz2345{Enter}');
+    await waitFor(() => expect(connect).toHaveBeenCalled());
+    expect(new Set(core.bodies.map(({ ticket }) => ticket)).size).toBe(1);
+    unmount();
+  }
+});
+
+test('a no to a question whose answer never came here does not stand in the way of the next code', async () => {
+  const core = await fromOutside();
+  const waits = core.stands;
+  core.stands = () => Promise.reject(new TypeError('no line'));
+  render(<SignIn wasIn={false} />);
+  await userEvent.type(field(), 'wxyz2345{Enter}');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/did not answer/);
+  // The same code once more: what became of its question is said.
+  core.stands = no('refused', 403);
+  await userEvent.click(screen.getByRole('button', { name: 'Go in' }));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/were not let in/));
+  expect(localStorage.getItem('cindertrack.ticket')).toBeNull();
+
+  // Another code has nothing to do with that question, and asks at once.
+  core.stands = () => Promise.reject(new TypeError('no line'));
+  await userEvent.clear(field());
+  await userEvent.type(field(), 'bcde2345{Enter}');
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/did not answer/));
+  const old = core.bodies.at(-1)!.ticket;
+  core.stands = () => (core.bodies.at(-1)!.ticket === old ? no('refused', 403)() : waits());
+  await userEvent.clear(field());
+  await userEvent.type(field(), 'fghj2345{Enter}');
+  expect(await screen.findByText('amber otter')).toBeTruthy();
+  expect(core.bodies.slice(-2).map(({ code }) => code)).toEqual(['FGHJ2345', 'FGHJ2345']);
+});
+
+test('a page that was opened near and is outside by now asks all the same, and one that is near sends no ticket', async () => {
+  const bodies: { code: string; ticket?: string }[] = [];
+  let isFar = false;
+  vi.stubGlobal('fetch', async (where: string, init: RequestInit) => {
+    if (where === '/api/door') return Response.json({ door: 'one', now: Date.now(), ...(isFar && { isFar }) });
+    bodies.push(JSON.parse(String(init.body)));
+    return bodies.at(-1)!.ticket ? Response.json({ waits: { words: 'amber otter', until: Date.now() + 300_000 } }) : refused();
+  });
+  await meet();
+  render(<SignIn wasIn={false} />);
+  await userEvent.type(field(), 'wxyz2345{Enter}');
+  expect((await screen.findByRole('alert')).textContent).toMatch(/does not work/);
+  expect(bodies).toEqual([{ code: 'WXYZ2345' }]);
+  isFar = true;
+  await userEvent.clear(field());
+  await userEvent.type(field(), 'bcde2345{Enter}');
+  expect(await screen.findByText('amber otter')).toBeTruthy();
+  expect(bodies.slice(1)).toEqual([{ code: 'BCDE2345' }, { code: 'BCDE2345', ticket: expect.any(String) }]);
 });
 
 test('the app on the Home Screen finds the code that was left for it, once', () => {

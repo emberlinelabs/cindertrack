@@ -170,7 +170,7 @@
     /* the window one finds everything with is of the same glass as the menus; on a phone it is the whole page, and no glass */
     @media (width >= 760px) and (prefers-reduced-transparency: no-preference) { .finder { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); } }
     @media (prefers-reduced-transparency: no-preference) {
-      .suggestions, .find-bar, .aside, .quote, .over-text, .way-back, .page-list, .address > ul, .keys-sheet, .over-time .here > span, .surface-chart .reading { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); }
+      .suggestions, .find-bar, .aside, .quote, .over-text, .way-back, .knocks, .page-list, .address > ul, .keys-sheet, .over-time .here > span, .surface-chart .reading { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); }
     }
     @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup { &::backdrop { backdrop-filter: blur(6px); } } }
 

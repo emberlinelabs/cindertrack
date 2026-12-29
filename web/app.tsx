@@ -68,7 +68,9 @@ function Inside() {
 
   // Until it is known how the page is to look, nothing is drawn that would change a moment later.
   if (language ? !drawn : !error) return null;
-  if (spare) return <ToHomeScreen code={spare} answer={t('frame.goOnHere')} onHere={() => setSpare(null)} />;
-  if (chats.length === 0 && !hasBegun && (place.view === 'list' || place.view === 'new')) return <Piece is="FirstStart" onBegun={() => setBegun(true)} />;
+  // Beside the list `Shell` brings it.
+  const knocks = <Piece is="Knocks" />;
+  if (spare) return <><ToHomeScreen code={spare} answer={t('frame.goOnHere')} onHere={() => setSpare(null)} />{knocks}</>;
+  if (chats.length === 0 && !hasBegun && (place.view === 'list' || place.view === 'new')) return <><Piece is="FirstStart" onBegun={() => setBegun(true)} />{knocks}</>;
   return <><Shell key={document.documentElement.lang} /><RingsAloud /></>;
 }

@@ -1,9 +1,11 @@
-import { Ellipsis, Monitor, Smartphone } from 'lucide-react';
+import { Ellipsis, Globe, Monitor, Smartphone } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
+import { KnocksSchema } from '../../protocol/services.ts';
+import { useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { useGuest } from '../live/guest.ts';
-import { isOverWifi } from '../live/key.ts';
+import { byOurClock, isFromFar, isOverWifi } from '../live/key.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
@@ -15,6 +17,7 @@ import { facts, moment, t } from '../words/words.ts';
 import { Leaf, Line, Part, useAttempt } from './pieces.tsx';
 import { RingsHere } from './rings-here.tsx';
 import { AtLoginOffer } from './server.tsx';
+import { isPhone } from '../start/code.ts';
 
 const DevicesSchema = z.array(z.object({ id: z.string(), name: z.string(), createdAt: z.number(), seenAt: z.number(), here: z.boolean(), rings: z.boolean(), self: z.boolean() }));
 type Device = z.infer<typeof DevicesSchema>[number];
@@ -28,7 +31,12 @@ const ReachSchema = z.object({
   words: z.string().optional(),
   toEnd: z.string().nullable().optional(),
   gone: z.object({ address: z.string(), by: z.string() }).optional(),
+  /** Of a core from before there were two of them. */
+  way: z.enum(['network', 'anywhere']).default('network'),
+  isOpen: z.boolean().default(false),
+  tooOld: z.boolean().default(false),
 });
+type Reach = z.infer<typeof ReachSchema>;
 const CodeSchema = z.object({ code: z.string(), until: z.number(), link: z.string(), picture: z.string() });
 type Code = z.infer<typeof CodeSchema>;
 
@@ -37,19 +45,36 @@ const WifiSchema = z.object({ state: z.enum(['no-network', 'not-known', 'off', '
 
 /** Whether a phone can come here at all, and what is missing if not, one step at a time. */
 type Asked<T> = { value: T | null; error: Error | null; again: () => void };
-function ReachHere({ asked: { value, error, again }, onTurned }: { asked: Asked<z.infer<typeof ReachSchema>>; /** The address is another now, or none. */ onTurned: () => void }) {
+interface ReachProps { asked: Asked<Reach>; /** The address is another now, or none. `now`: how it stands; null: the core did not say. */ onTurned: (now: Reach | null) => void }
+
+/** `said`: what came of it where it did not go: to ask how things stand would not say that any more. */
+function useTurn({ asked: { again }, onTurned }: ReachProps) {
   const [trouble, setTrouble] = useState<string | null>(null);
-  if (!value) return error ? <Notice level="trouble">{error.message} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice> : <p className="leaf-words">{t('settings.devices.reach.looking')}</p>;
-  const { state, funnel, address = '', link, by = '', words = '', toEnd, gone } = value;
-  const turn = async (on: boolean, instead?: string) => {
+  const [said, setSaid] = useState<Reach | null>(null);
+  const turn = async (on: boolean, more: { instead?: string; way?: Reach['way'] } = {}) => {
     setTrouble(null);
-    await ask(nothing, '/api/reach', { method: 'POST', body: { on, instead } }).catch((failed: Error) => setTrouble(failed.message));
+    setSaid(null);
+    const now = await ask(ReachSchema, '/api/reach', { method: 'POST', body: { on, ...more } }).catch((failed: Error) => void setTrouble(failed.message)) ?? null;
+    if (now && ['failed', 'not-allowed', 'taken'].includes(now.state)) setSaid(now);
     again();
-    onTurned();
+    onTurned(now);
   };
+  return { trouble, said, turn };
+}
+const TailscalePage = ({ link = 'https://tailscale.com/download' }: { link?: string | undefined }) => <a className="leaf-link" href={link} target="_blank" rel="noreferrer">{t('settings.devices.getTailscale')}</a>;
+
+function ReachHere(its: ReachProps) {
+  const { value, error, again } = its.asked;
+  const { trouble, turn } = useTurn(its);
+  if (!value) return error ? <Notice level="trouble">{error.message} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice> : <p className="leaf-words">{t('settings.devices.reach.looking')}</p>;
+  const { state, funnel, isOpen, tooOld, address = '', link, by = '', words = '', toEnd, gone } = value;
   return (
     <div className="reach">
-      {funnel && <Notice level="trouble">{t('settings.devices.funnel')}</Notice>}
+      {funnel && (
+        <Notice level="trouble" answers={isOpen && toEnd && <><Button label={t('settings.devices.anywhere.close')} onPress={() => turn(true, { way: 'network' })} />{!tooOld && <Button label={t('settings.devices.anywhere.keep')} onPress={() => turn(true, { way: 'anywhere' })} />}</>}>
+          {t(isOpen && !tooOld ? 'settings.devices.anywhere.byHand' : 'settings.devices.funnel')}
+        </Notice>
+      )}
       <p className="leaf-words">{t(`settings.devices.reach.${state}`, { address, by, words })}</p>
       {state === 'taken' && toEnd && <Code text={toEnd} />}
       {state === 'on' && (toEnd ? <details><summary>{t('settings.devices.toEnd')}</summary><Code text={toEnd} /></details> : <p className="leaf-words">{t('settings.devices.endThere')}</p>)}
@@ -57,15 +82,46 @@ function ReachHere({ asked: { value, error, again }, onTurned }: { asked: Asked<
       <div className="leaf-acts">
         {state === 'off' && <Button label={t('settings.devices.turnOn')} onPress={() => turn(true)} />}
         {state === 'on' && toEnd && <Button kind="bare" label={t('settings.devices.turnOff')} onPress={() => turn(false)} />}
-        {(state === 'not-installed' || state === 'not-allowed') && <a className="leaf-link" href={link ?? 'https://tailscale.com/download'} target="_blank" rel="noreferrer">{t('settings.devices.getTailscale')}</a>}
+        {(state === 'not-installed' || state === 'not-allowed') && <TailscalePage link={link} />}
         {state !== 'on' && state !== 'off' && <Button label={t('settings.devices.checkAgain')} onPress={again} />}
       </div>
       {gone && (
         <>
           <p className="leaf-words">{t('settings.devices.gone', { ...gone })}</p>
-          <div className="leaf-acts"><Button label={t('settings.devices.takeOver')} onPress={() => turn(true, gone.by)} /></div>
+          <div className="leaf-acts"><Button label={t('settings.devices.takeOver')} onPress={() => turn(true, { instead: gone.by })} /></div>
         </>
       )}
+    </div>
+  );
+}
+
+/** The second way through Tailscale, for a phone without it: the same address, open to the internet, with a stricter door of our own before it. */
+function AnywhereHere(its: ReachProps) {
+  const { value } = its.asked;
+  const { trouble, said, turn } = useTurn(its);
+  const { value: knocks } = useAnswer(KnocksSchema, '/api/knocks');
+  if (!value) return null;
+  const { state, way, isOpen, address = '', funnel, tooOld, toEnd } = value;
+  const isChosen = way === 'anywhere';
+  const isThere = state === 'on' || state === 'off';
+  const how = isChosen ? (state === 'on' && isOpen ? 'on' : isThere ? 'away' : 'asleep') : isThere ? 'off' : 'first';
+  /** Tailscale does not open an address that a command in an open terminal holds. */
+  const isHeld = state === 'on' && !toEnd;
+  const canOpen = isThere && !tooOld && !isHeld && how !== 'on' && !(funnel && isOpen);
+  return (
+    <div className="reach">
+      {how === 'on' ? <Notice level="info" icon={Globe}>{t('settings.devices.anywhere.on', { address })}</Notice> : <p className="leaf-words">{t(isHeld ? 'settings.devices.endThere' : `settings.devices.anywhere.${how}`)}</p>}
+      {tooOld && <p className="leaf-words">{t('settings.devices.anywhere.tooOld')}</p>}
+      {isChosen && <p className="leaf-words">{t('settings.devices.anywhere.notThere')}</p>}
+      {isChosen && knocks?.closedUntil && <Notice level="trouble">{t('settings.devices.anywhere.closed', { time: moment(byOurClock(knocks.closedUntil)) })}</Notice>}
+      {isChosen && isFromFar() && <p className="leaf-words">{t('settings.devices.anywhere.self')}</p>}
+      {said && <Notice level="trouble">{said.state === 'not-allowed' ? <>{t('settings.devices.anywhere.notAllowed')} <TailscalePage link={said.link} /></> : t(`settings.devices.reach.${said.state}`, { address: said.address ?? '', by: said.by ?? '', words: said.words ?? '' })}</Notice>}
+      {said?.toEnd && <Code text={said.toEnd} />}
+      {trouble && <Notice level="trouble">{trouble}</Notice>}
+      <div className="leaf-acts">
+        {canOpen && <Button label={t('settings.devices.anywhere.open')} onPress={() => turn(true, { way: 'anywhere' })} />}
+        {isChosen && <Button label={t('settings.devices.anywhere.close')} onPress={() => turn(true, { way: 'network' })} />}
+      </div>
     </div>
   );
 }
@@ -116,8 +172,10 @@ export function CodeShown({ code: { code, until, link, picture }, children }: { 
 }
 
 /** A code only on a press: whoever sees the screen can use it. It goes away when it ends, or when a device came in with it. */
-function CodeHere({ devices, look, way }: { devices: Device[]; look: () => void; /** Left out: the best way that is open. */ way?: 'wifi' }) {
-  const [shown, setShown] = useState<{ code: Code; before: string[] } | null>(null);
+function CodeHere({ devices, look, way, asksFirst = false }: { devices: Device[]; look: () => void; /** Left out: the best way that is open. */ way?: 'wifi'; /** The address is open to the internet, and whoever comes from there waits for a yes. */ asksFirst?: boolean }) {
+  const [shown, setShown] = useState<{ code: Code; before: string[]; /** A device has come with it and is asked about: nobody can use it any more. */ isSpent?: boolean } | null>(null);
+  const { value: knocks } = useAnswer(KnocksSchema, asksFirst ? '/api/knocks' : null);
+  if (shown && !shown.isSpent && knocks?.open.some(({ id }) => !shown.before.includes(id))) setShown({ ...shown, isSpent: true });
   const [trouble, setTrouble] = useState<string | null>(null);
   const cameIn = shown && devices.find(({ id }) => !shown.before.includes(id));
   const isOpen = shown !== null && !cameIn;
@@ -134,14 +192,14 @@ function CodeHere({ devices, look, way }: { devices: Device[]; look: () => void;
   const show = async () => {
     setTrouble(null);
     await ask(CodeSchema, '/api/codes', { method: 'POST', body: { way } }).then(
-      (code) => setShown({ code, before: devices.map(({ id }) => id) }),
+      (code) => setShown({ code, before: [...devices, ...(knocks?.open ?? [])].map(({ id }) => id) }),
       (error: Error) => setTrouble(error.message),
     );
   };
   return (
     <>
-      {isOpen ? (
-        <CodeShown code={shown.code}>{opensOnlyHere(shown.code.link) && <p>{t('settings.devices.codeHere')}</p>}</CodeShown>
+      {isOpen && !shown.isSpent ? (
+        <CodeShown code={shown.code}>{opensOnlyHere(shown.code.link) ? <p>{t('settings.devices.codeHere')}</p> : asksFirst && <p>{t('settings.devices.anywhere.code')}</p>}</CodeShown>
       ) : (
         <div className="leaf-acts"><Button label={t(way ? 'settings.devices.wifi.code' : 'settings.devices.showCode')} onPress={show} /></div>
       )}
@@ -151,19 +209,26 @@ function CodeHere({ devices, look, way }: { devices: Device[]; look: () => void;
   );
 }
 
-/** Two ways for a phone, and the person takes either or both: what each is good for stands beside it. */
+/** Three ways for a phone, the best one first, and the person takes any of them: what each is good for stands beside it. */
 function PhoneWays(its: { devices: Device[]; look: () => void }) {
   const reach = useAsked(ReachSchema, '/api/reach');
   const wifi = useAsked(WifiSchema, '/api/wifi');
   const [turns, setTurns] = useState(0);
-  const onTurned = () => setTurns((count) => count + 1);
+  const [isCut, setCut] = useState(false);
+  const onTurned = (now?: Reach | null) => {
+    setTurns((count) => count + 1);
+    // That was the last this page heard over that way: how things stood before must not go on standing there.
+    if (isFromFar() && now && now.way !== 'anywhere') setCut(true);
+  };
+  if (isCut) return <Notice level="info">{t('settings.devices.anywhere.cut')}</Notice>;
   return (
     <>
       <Way name={t('settings.devices.net.name')} note={t('settings.devices.net.note')}><ReachHere asked={reach} onTurned={onTurned} /></Way>
+      <Way name={t('settings.devices.anywhere.name')} note={t('settings.devices.anywhere.note')}><AnywhereHere asked={reach} onTurned={onTurned} /></Way>
       <Way name={t('settings.devices.wifi.name')} note={t('settings.devices.wifi.note')}>
         <WifiHere asked={wifi} onTurned={onTurned}>{!isOverWifi() && <CodeHere key={turns} way="wifi" {...its} />}</WifiHere>
       </Way>
-      {isOverWifi() ? <p className="leaf-words">{t('settings.devices.codeThere')}</p> : <CodeHere key={turns} {...its} />}
+      {isOverWifi() ? <p className="leaf-words">{t('settings.devices.codeThere')}</p> : <CodeHere key={turns} {...its} asksFirst={reach.value?.way === 'anywhere'} />}
     </>
   );
 }
@@ -187,7 +252,7 @@ function DeviceLine({ device: { id, name, seenAt, here, rings, self }, look, onR
   };
   return (
     <>
-      <Line lead={/iphone|ipad|android/i.test(name) ? <Smartphone /> : <Monitor />} name={<bdi>{name}</bdi>} note={facts(...its)}>
+      <Line lead={isPhone(name) ? <Smartphone /> : <Monitor />} name={<bdi>{name}</bdi>} note={facts(...its)}>
         <Menu button={<Button icon={Ellipsis} hint={name} />} items={[{ label: t('settings.devices.rename'), onPress: () => setDraft(name) }, { label: t('settings.devices.remove'), danger: true, onPress: onRemove }]} />
       </Line>
       {draft !== null && (

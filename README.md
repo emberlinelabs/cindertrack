@@ -66,7 +66,7 @@ A chart, a table, a form or a small page stands right in the chat. Press a butto
 
 ### Your phone is enough
 
-Answer a question, choose a picture, allow a command, land a goal. The phone reaches your computer over [Tailscale](https://tailscale.com), with no server of ours in between. Or open it for your Wi-Fi at home.
+Answer a question, choose a picture, allow a command, land a goal. The phone reaches your computer over [Tailscale](https://tailscale.com), with no server of ours in between. Or open it to the internet, or your Wi-Fi.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/phones-night.webp">

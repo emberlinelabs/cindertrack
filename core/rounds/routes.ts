@@ -1,7 +1,8 @@
 import { ProposalWishSchema, ScheduleChangeSchema, ScheduleWishSchema, SwitchWishSchema, TimesWishSchema } from '../../protocol/rounds.ts';
+import { isFar } from '../auth/far.ts';
 import { check, type Route } from '../http.ts';
 import { Refusal } from '../refusal.ts';
-import { isFar, readCall } from './events.ts';
+import { readCall } from './events.ts';
 import type { Rounds } from './rounds.ts';
 
 /** A prompt has up to 100,000 characters, and a character up to 6 bytes in JSON. */

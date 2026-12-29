@@ -33,6 +33,22 @@ struct Device {
     #[serde(rename = "self")]
     is_self: bool,
 }
+/// Who wants in over the address that is open to the internet.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+struct Knocks {
+    open: Vec<Knock>,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+struct Knock {
+    id: Id,
+    name: String,
+    words: String,
+    until: f64,
+}
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 #[serde(default)]
@@ -588,6 +604,7 @@ impl App {
             Ok(None) => return Sheet { rows: vec![Row::one(t!("settings.loading"), FAINT).indent(2)], ..sheet },
             Err(why) => return Sheet { rows: lines(&t!("settings.devices.loadFailed", why = why), MINUS, columns), ..sheet },
         };
+        sheet.rows.extend(self.knock_rows());
         sheet.rows.push(Row::one(t!("settings.devices.showCode"), INK).indent(2).press(on(App::show_code)));
         sheet.rows.push(Row::default());
         for device in devices.iter() {
@@ -597,6 +614,25 @@ impl App {
             sheet.rows.push(Row::new(vec![span(cut(&clean::line(&device.name), columns / 2), INK)]).end(vec![span(says, SOFT)]).indent(2).press(on(move |app| app.open_device(&own))));
         }
         sheet
+    }
+    /// A line for each device that waits for a yes, where somebody looks who has made a code. An older core, and that of a guest, knows none.
+    fn knock_rows(&mut self) -> Vec<Row> {
+        let Ok(Some(knocks)) = self.read::<Knocks>("/api/knocks") else { return Vec::new() };
+        knocks.open.iter().filter(|knock| knock.until > self.now as f64).flat_map(|knock| {
+            let own = knock.clone();
+            [Row::new(vec![span(t!("frame.knock.who", device = clean::line(&knock.name)), INK)]).end(vec![span(clean::line(&knock.words), INK)]).indent(2).press(on(move |app| app.open_knock(&own))), Row::default()]
+        }).collect()
+    }
+    fn open_knock(&mut self, knock: &Knock) {
+        let path = format!("/api/knocks/{}", quoted(&knock.id));
+        let answer = |words: String, is_let_in: bool| {
+            let path = path.clone();
+            item(words, move |app| app.shell_do("POST", &path, Some(json!({ "isLetIn": is_let_in })), |app, _| app.is_other("/api/knocks")))
+        };
+        // The no first: whoever presses Enter without having read lets nobody in.
+        let items = vec![answer(t!("frame.knock.no"), false), answer(t!("frame.knock.yes"), true)];
+        let text = [lines(&clean::line(&knock.words), INK, 64), lines(&t!("frame.knock.onlyIf"), SOFT, 64)].concat();
+        self.open_menu(Menu { text, ..Menu::new(t!("frame.knock.who", device = clean::line(&knock.name)), items) });
     }
     fn open_device(&mut self, device: &Device) {
         let (id, name) = (quoted(&device.id), clean::line(&device.name));
@@ -628,6 +664,7 @@ impl App {
     /// A code to be scanned, always dark on light: many phones read no other.
     pub fn code_sheet(&mut self, columns: usize) -> Sheet {
         let mut sheet = Sheet::new(t!("settings.devices.showCode"));
+        sheet.rows.extend(self.knock_rows());
         let is_near = ["http://127.", "http://localhost"].iter().any(|start| self.code.link.starts_with(start));
         let squares = squares_of(&self.code.picture);
         // A phone that follows a link of this computer only finds itself.
@@ -786,6 +823,7 @@ mod tests {
     fn it_reads_what_the_core_says() {
         examples::read::<Machines>("machines");
         examples::read::<Versions>("versions");
+        examples::read::<Knocks>("knocks");
     }
 
     #[test]

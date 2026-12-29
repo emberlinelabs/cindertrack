@@ -16,7 +16,7 @@ Settings, "API", "New key". It is shown once. A key has
 A key opens nothing but `/api/v1/…`: no settings, no files, and no goals and chats but its own. Taken back, it ends at once: its open lines close, and its goals and chats at work stop. Their branches stay. Its goals do not land any more either: one in line leaves it, and one that is landing ends before its next step, unless its push or merge has begun already. Then it lands whole. What is ready waits for the person.
 
 Every request carries it: `Authorization: Bearer ct_…`. The address is the one you open CinderTrack at. From another computer that is the address under "Devices and people"
-in the settings, inside your own Tailscale network.
+in the settings, inside your own Tailscale network. From outside no key gets in, also when you have opened the app to the internet.
 
 ## With curl
 

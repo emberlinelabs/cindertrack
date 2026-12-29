@@ -40,7 +40,7 @@ export function createPairing<For = null>({ minutes = 5, made }: { minutes?: num
       return { code: `${name}-${code.secret}`, until: code.until, shared: code.shared };
     },
     /** Finds the code and spends it in one step. When `letIn` throws, the code is still good. Null: no such code. */
-    spend<T>(text: string, letIn: (what: For, key?: string) => T, { proof = '', isOverheard = false } = {}): T | null {
+    spend<T>(text: string, letIn: (what: For, key: string | undefined, madeBy: string | null) => T, { proof = '', isOverheard = false } = {}): T | null {
       clear();
       const typed = typedIn(text);
       const name = nameOf(text);
@@ -52,7 +52,7 @@ export function createPairing<For = null>({ minutes = 5, made }: { minutes?: num
         return null;
       }
       if (code.shared !== null ? !isSame(proof, keyed(code.shared, `pair ${typed}`)) : isOverheard) return null;
-      const result = letIn(code.what, code.shared === null ? undefined : keyed(code.shared, 'key'));
+      const result = letIn(code.what, code.shared === null ? undefined : keyed(code.shared, 'key'), code.madeBy);
       codes.delete(name);
       return result;
     },

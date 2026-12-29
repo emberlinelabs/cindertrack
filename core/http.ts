@@ -8,6 +8,7 @@ import { gzip } from 'node:zlib';
 import { z } from 'zod';
 import type { Keys } from './api/keys.ts';
 import type { Devices } from './auth/devices.ts';
+import { stranger } from './auth/far.ts';
 import { notOverheard, type Gate, type Visitor } from './auth/gate.ts';
 import type { Device } from './live/ports.ts';
 import { piecesOf } from './pieces.ts';
@@ -27,7 +28,7 @@ export interface Asked extends Visitor {
   userAgent: string | undefined;
   /** Nobody waits for the answer any more. */
   gone: AbortSignal;
-  /** Lets this answer go out although its own device is being taken off. */
+  /** Lets this answer go out although its own device is being taken off, or the way it came is being closed. */
   outlive(): void;
   /** With which a program asks; always there for a route that is for a `key`, and only there. */
   key?: ApiKey;
@@ -48,6 +49,8 @@ interface Way {
   ticket?: true;
   /** What goes in or out here is a way in or worth money to whoever reads it: not taken where others listen. */
   secret?: true;
+  /** What the page that asks for a code needs: somebody who is not signed in has nothing else over the address that is open to the internet. */
+  far?: true;
 }
 /** `computer`: also someone who can read the owner's files, who has no device. `key`: programs outside; all of these and nothing else lies under `/api/v1/`. */
 export type Route =
@@ -86,8 +89,8 @@ const guards = {
 /** Answers what is asked of another machine; null when it is asked of this one. `named`: the address says which (`/api/machines/<id>/…`). */
 export type PassOn = (route: Route, asked: Asked, named: string | null) => Promise<Answered | null>;
 
-export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pick<Keys, 'letIn'>; routes: Route[]; webFolder: string; passOn?: PassOn }): RequestListener {
-  const { gate, devices, programs, webFolder, passOn } = parts;
+export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pick<Keys, 'letIn'>; routes: Route[]; webFolder: string; passOn?: PassOn; /** This answer goes out although the way it takes is being closed. */ letGo?(response: ServerResponse): void }): RequestListener {
+  const { gate, devices, programs, webFolder, passOn, letGo } = parts;
   const routes = parts.routes.map((route) => ({ ...route, parts: route.path.split('/') }));
   /** Answers on their way, so that a device that is taken off gets no more of them. */
   const held = new Map<string, Set<ServerResponse>>();
@@ -106,19 +109,24 @@ export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pic
     return letGo;
   }
 
-  async function api(request: IncomingMessage, response: ServerResponse, url: URL, visitor: Visitor): Promise<Answered> {
+  async function api(request: IncomingMessage, response: ServerResponse, url: URL, visitor: Visitor, known: () => void): Promise<Answered> {
+    // To which nobody comes from there, also not a page that is in.
+    if (visitor.isFar && url.pathname.startsWith('/api/v1/')) throw stranger();
     // `/api/machines/<id>/agents` is `/api/agents` of that machine.
     const [, named = null, rest] = (passOn && /^\/api\/machines\/([^/]+)(\/.+)$/.exec(url.pathname)) || [];
     const found = findRoute(request.method, rest ? `/api${rest}` : url.pathname);
     // Two doors: no device opens the one of the programs, and no key any other.
     const key = programs && url.pathname.startsWith('/api/v1/') ? programs.letIn(request.headers.authorization) : null;
     const device = key ? null : gate.deviceOf(request) ?? (found?.route.ticket ? gate.byTicket(request) : null);
+    if (device) known();
+    else if (visitor.isFar && (named || !found?.route.far)) throw stranger();
     const maySee = key || device || found?.route.for === 'anyone' || (found?.route.for === 'computer' && gate.isComputer(request));
     // Before "there is no such thing": a stranger learns nothing about what there is.
     if (!maySee) throw new Refusal(401, 'signed-out', 'This device is not signed in.');
     if (!found) throw new Refusal(404, 'not-found', 'There is nothing at this address.');
     if (found.route.secret && visitor.isOverheard) throw notOverheard();
-    const outlive = device ? hold(device.id, response) : () => {};
+    const release = device ? hold(device.id, response) : () => {};
+    const outlive = () => (release(), letGo?.(response));
     const { takes = mostBody } = found.route;
     const body = takes === 'stream' ? undefined : await readBody(request, takes);
     const { headers } = request;
@@ -129,7 +137,9 @@ export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pic
     const passed = key ? null : ((await passOn?.(found.route, asked, named)) ?? null);
     if (passed) return passed;
     // `maySee` has made sure of the device where the route asks for one.
-    return found.route.run(key ? { ...asked, key } : asked, device as Device);
+    const answered = async () => found.route.run(key ? { ...asked, key } : asked, device as Device);
+    // What such a route refuses is meant for a stranger too; what goes wrong in it is not.
+    return visitor.isFar && !device ? answered().catch((error) => { if (error instanceof Refusal) return inWords(error); throw error; }) : answered();
   }
 
   function findRoute(method: string | undefined, pathname: string) {
@@ -165,12 +175,14 @@ export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pic
 
   return async (request, response) => {
     for (const [name, value] of Object.entries(guards)) response.setHeader(name, value);
+    // Until it is known who asks: over the address that is open to the internet a stranger hears one thing, whatever went wrong.
+    let isStranger = gate.isFar(request);
     try {
       const visitor = gate.letNear(request);
       const url = URL.parse(request.url ?? '', 'http://localhost');
       if (!url) throw new Refusal(404, 'not-found', 'This address cannot be read.');
-      if (url.pathname === '/health' && request.method === 'GET') return answer(response, { body: { ok: true, name: 'cindertrack' } });
-      if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return await answer(response, await api(request, response, url, visitor));
+      if (url.pathname === '/health' && request.method === 'GET' && !visitor.isFar) return answer(response, { body: { ok: true, name: 'cindertrack' } });
+      if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return await answer(response, await api(request, response, url, visitor, () => (isStranger = false)));
       if (request.method !== 'GET') throw new Refusal(404, 'not-found', 'There is nothing at this address.');
       await page(request, response, url.pathname, visitor);
     } catch (error) {
@@ -180,12 +192,14 @@ export function answerHttp(parts: { gate: Gate; devices: Devices; programs?: Pic
         response.destroy();
       }
       if (response.destroyed) return;
-      const refusal = error instanceof Refusal ? error : refusalFor(error) ?? new Refusal(500, 'failed', 'CinderTrack could not do this. Its own window says why.');
-      if (refusal !== error) console.error(`${request.method} ${request.url?.split('?')[0]} failed:`, error);
-      await answer(response, { status: refusal.status, body: { error: { ...refusal.more, code: refusal.code, text: refusal.text } } });
+      const refusal = isStranger ? stranger() : error instanceof Refusal ? error : refusalFor(error) ?? new Refusal(500, 'failed', 'CinderTrack could not do this. Its own window says why.');
+      if (!(error instanceof Refusal)) console.error(`${request.method} ${request.url?.split('?')[0]} failed:`, error);
+      await answer(response, inWords(refusal));
     }
   };
 }
+
+const inWords = ({ status, more, code, text }: Refusal): Answered => ({ status, body: { error: { ...more, code, text } } });
 
 const takesOf = ({ headers }: IncomingMessage): (string | undefined)[] =>
   String(headers['accept-encoding'] ?? '').split(',').map((one) => one.trim()).filter((one) => !/;\s*q=0(?:\.0*)?$/.test(one)).map((one) => one.split(';')[0]);

@@ -207,12 +207,12 @@ async function openForOwner(): Promise<void> {
     end();
   };
   const extras = extrasOf({ core, shells, home, stop: end, restart, others: people.holds, logEnd, owner: nameOfOwner() });
-  const door = createDoor({ ...parts, addresses, people, person: extras.person, openIn: extras.openIn, more: { ...core.beside, routes: [...routes, ...commandRoutes({ core, address, home, end, people: people.working, newer: extras.newer }), ...extras.routes], programs: core.programs.keys } });
+  const door = createDoor({ ...parts, addresses, people, news: core.services.news, person: extras.person, openIn: extras.openIn, more: { ...core.beside, routes: [...routes, ...commandRoutes({ core, address, home, end, people: people.working, newer: extras.newer }), ...extras.routes], programs: core.programs.keys } });
   begun(built);
   holdOn({ data: home, address, recovered: core.recovered, after: Number(process.env.CINDERTRACK_TEST_HOLDS) || undefined, fail });
   // For the test that asks every one of them as somebody else: a new one is in it by itself.
   const { CINDERTRACK_TEST_ROUTES: routesFile } = process.env;
-  if (routesFile) writeFileSync(routesFile, JSON.stringify({ lines: door.lines, routes: door.routes.map(({ method, path, for: whom, secret }) => ({ method, path, for: whom, secret })) }));
+  if (routesFile) writeFileSync(routesFile, JSON.stringify({ lines: door.lines, routes: door.routes.map(({ method, path, for: whom, secret, far }) => ({ method, path, for: whom, secret, far })) }));
 
   const noteFile = path.join(home, 'door.json');
   writePrivate(noteFile, { address, secret: door.secret } satisfies DoorNote);

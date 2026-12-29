@@ -66,7 +66,7 @@ Agent 不能只说一句做完了。它要给出一条命令，比如你的测�
 
 ### 有手机就够了
 
-查看进展、回答问题、挑选图片、批准命令、合入任务。手机通过 [Tailscale](https://tailscale.com)，也就是你自己的私有网络连到电脑，中间没有我们的服务器。什么都不想装？在家里连同一个 Wi-Fi 也可以。
+查看进展、回答问题、挑选图片、批准命令、合入任务。手机通过 [Tailscale](https://tailscale.com)，也就是你自己的私有网络连到电脑，中间没有我们的服务器。也可以对互联网开放，或者在家里连同一个 Wi-Fi。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

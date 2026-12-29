@@ -158,7 +158,7 @@
     .finder .hit, .settings-pages a { border-radius: var(--corner-tray); }
 
     /* what lies over the page: as round as a menu, and in a frame where it is a window */
-    .suggestions, .page-list, .address > ul, .way-back, .find-bar, .over-text { --corner-tray: var(--corner-sheet); }
+    .suggestions, .page-list, .address > ul, .way-back, .knocks, .find-bar, .over-text { --corner-tray: var(--corner-sheet); }
     .aside, .quote { border-radius: var(--corner-sheet); }
     @media (width >= 760px) {
       .keys-sheet, .finder, .pictures, .markup { border: var(--space-4) solid var(--frame); border-radius: var(--corner-box); background-clip: padding-box; box-shadow: var(--hairline), 0 12px 32px -16px var(--shade); }

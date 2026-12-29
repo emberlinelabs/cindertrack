@@ -66,7 +66,7 @@ Grafik, tabel, formulir, atau halaman kecil muncul langsung di chat. Tekan tombo
 
 ### Cukup dengan ponsel
 
-Ikuti pekerjaannya, jawab pertanyaan, pilih gambar, izinkan perintah, masukkan tugas. Ponsel menghubungi komputer Anda lewat [Tailscale](https://tailscale.com), jaringan pribadi milik Anda, tanpa server kami di antaranya. Tidak mau memasang apa pun? Di rumah, cukup lewat Wi-Fi yang sama.
+Ikuti pekerjaannya, jawab pertanyaan, pilih gambar, izinkan perintah, masukkan tugas. Ponsel menghubungi komputer Anda lewat [Tailscale](https://tailscale.com), jaringan pribadi milik Anda, tanpa server kami di antaranya. Atau buka ke internet, atau ke Wi-Fi di rumah.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

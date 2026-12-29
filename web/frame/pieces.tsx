@@ -43,6 +43,7 @@ interface Pieces {
   Schedules: { id: string | undefined; change: boolean | undefined };
   ChatList: object;
   MarkedBar: { isAway: boolean };
+  Knocks: object;
   FirstStart: { onBegun: () => void };
   Finder: object;
   Hits: HitsProps;
@@ -80,7 +81,7 @@ const track = () => late(() => import('../layouts/track.tsx'), 1);
 /** Each comes when it is first wanted. */
 const later: Record<Exclude<Name, keyof typeof atOnce>, () => Promise<Module>> = {
   Transcript: talk, Asks: talk, Queued: talk, QuotesHere: talk, AsReply: talk, ChatGoals: talk, GoalMention: talk, GoalBody: talk, GoalMenu: talk, LandBar: talk, AllGoals: talk,
-  ChatMenu: press, ChatMenuOf: press, HelperRunsOn: press, Hits: press, UsagePanel: press, BeginIn: press, ProjectMenu: press, MarkedBar: press, TrustCard: press,
+  ChatMenu: press, ChatMenuOf: press, HelperRunsOn: press, Hits: press, UsagePanel: press, BeginIn: press, ProjectMenu: press, MarkedBar: press, TrustCard: press, Knocks: press,
   Track: track, GoalOnTrack: track,
   Settings: () => late(() => import('../settings/settings.tsx')),
   FirstStart: () => late(() => import('../start/first-start.tsx')),
@@ -116,7 +117,7 @@ function find(name: Name): ComponentType<never> {
 }
 
 /** Most of the time there is nothing of them to see, so nobody misses them. */
-const seldomThere: ReadonlySet<Name> = new Set(['Asks', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track']);
+const seldomThere: ReadonlySet<Name> = new Set(['Asks', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track', 'Knocks']);
 
 /** Before anybody presses a button or opens a chat, so that what comes of it then stands there at once. */
 export async function fetchAhead(): Promise<void> {

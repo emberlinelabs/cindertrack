@@ -66,7 +66,7 @@ Ein Diagramm, eine Tabelle, ein Formular oder eine kleine Seite steht direkt im 
 
 ### Dein Handy reicht
 
-Mitlesen, eine Frage beantworten, ein Bild auswählen, einen Befehl erlauben, eine Aufgabe übernehmen. Das Handy erreicht deinen Computer über [Tailscale](https://tailscale.com), dein eigenes privates Netz, ohne einen Server von uns dazwischen. Ohne etwas zu installieren geht es auch zu Hause, im gemeinsamen WLAN.
+Mitlesen, eine Frage beantworten, ein Bild auswählen, einen Befehl erlauben, eine Aufgabe übernehmen. Das Handy erreicht deinen Computer über [Tailscale](https://tailscale.com), dein eigenes privates Netz, ohne einen Server von uns dazwischen. Oder öffne ihn zum Internet, oder zu Hause für dein WLAN.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

@@ -26,6 +26,7 @@ If a chat hangs, press **Stop** and write again: the agent still knows the chat.
 
 - Is the computer on, and Tailscale connected on both? **Settings**, **Devices and people** says what is missing.
 - The page asks for a code: make a new one with **Show a code for another device**. A code works once.
+- The phone shows two words and waits: it came from outside. Say yes on a device that is signed in.
 - An iPhone does not ring: open the app from the Home Screen, not from Safari.
 
 ## Something was deleted or overwritten

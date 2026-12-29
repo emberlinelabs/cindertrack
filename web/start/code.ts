@@ -38,11 +38,43 @@ export function takeLeftCode(): string | null {
   return code;
 }
 
+// What a page that asks from outside shows with every word (`core/auth/knocks.ts`). It is kept, for a phone loads a page anew that was not looked at for a while.
+const ticketAs = 'cindertrack.ticket';
+/** Where nothing can be stored, it lives as long as the page. */
+let ticket: string | null = null;
+export function ticketHere(): string | null {
+  try {
+    return localStorage.getItem(ticketAs) ?? ticket;
+  } catch {
+    return ticket;
+  }
+}
+export function newTicket(): string {
+  ticket = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replace('=', '');
+  try {
+    localStorage.setItem(ticketAs, ticket);
+  } catch {
+    // Full or forbidden.
+  }
+  return ticket;
+}
+export function dropTicket(): void {
+  ticket = null;
+  try {
+    localStorage.removeItem(ticketAs);
+  } catch {
+    // Then it was never kept.
+  }
+}
+
 /** An iPad calls itself a Mac; only its touch screen tells them apart. */
 const isAppleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const isInstalled = (): boolean => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 /** Here the code is better kept for the app on the Home Screen: only that one can ring. Over Wi-Fi none can. */
 export const shouldInstallFirst = (): boolean => isAppleTouch() && !isInstalled() && !isOverWifi();
+
+/** By the name the core gives a device. */
+export const isPhone = (name: string): boolean => /iphone|ipad|android/i.test(name);
 
 /** A command helps only whoever sits at the computer. */
 export const isThisComputer = (): boolean => /^(localhost|127\.0\.0\.1)$/.test(location.hostname);

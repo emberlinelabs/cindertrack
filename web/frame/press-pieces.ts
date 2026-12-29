@@ -7,3 +7,4 @@ export { ProjectMenu } from '../list/project-menu.tsx';
 export { UsagePanel } from '../list/usage-panel.tsx';
 export { BeginIn } from '../start/where-to-begin.tsx';
 export { MarkedBar } from '../list/marked-bar.tsx';
+export { Knocks } from '../start/knocks.tsx';

@@ -9,11 +9,12 @@ import { promisify } from 'node:util';
 
 import { KeySchema, RoundRunsSchema, SchedulesSchema } from '../../../protocol/rounds.ts';
 import { listed } from '../../agent-tools/tools.ts';
+import { isFar } from '../../auth/far.ts';
 import { until } from '../../chats/tests/world.ts';
 import { levels } from '../../goals/levels.ts';
 import { ringWith } from '../../push/words.ts';
 import { openHouse } from '../../tests/house.ts';
-import { askGithub, framed, isFar, type Happening } from '../events.ts';
+import { askGithub, framed, type Happening } from '../events.ts';
 import { roundTools } from '../tools.ts';
 import { roundsWorld, wish } from './help.ts';
 

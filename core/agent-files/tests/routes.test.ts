@@ -11,7 +11,7 @@ import { abouts } from '../../../adapters/index.ts';
 test('over HTTP only a device gets in, and a long text goes through', async (t) => {
   const { world, home, read } = openHome(t);
   let isIn = false;
-  const gate = { letNear: () => ({ isPage: false, address: '' }), deviceOf: () => (isIn ? { id: 'd' } : null), isComputer: () => true };
+  const gate = { letNear: () => ({ isPage: false, address: '' }), isFar: () => false, deviceOf: () => (isIn ? { id: 'd' } : null), isComputer: () => true };
   const http = createServer(answerHttp({ gate: gate as never, devices: { onGone() {} } as never, routes: agentFileRoutes({ world }), webFolder: home }));
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');

@@ -6,30 +6,38 @@ import { WebSocket as NodeSocket } from 'ws';
 import type { Item } from '../../../protocol/items.ts';
 import { act } from '../act.ts';
 import { closeLive, openLive } from '../here.ts';
+import { keepKey, meet, proof } from '../key.ts';
 import { useChatRows, useLineState, useWaiting } from '../use-store.ts';
 
-let core: ChildProcess;
+/** `outside`: its address is open to the internet. */
+async function begin(...words: 'outside'[]) {
+  const core: ChildProcess = fork(path.join(import.meta.dirname, '../../../tests/house-process.ts'), words);
+  const answers = new Map<number, (result: any) => void>();
+  let calls = 0;
+  core.on('message', ({ id, result }: { id: number; result: unknown }) => answers.get(id)?.(result));
+  const port: number = await new Promise((resolve) => answers.set(0, resolve));
+  const ask = (call: string, ...args: unknown[]) =>
+    new Promise<any>((resolve) => {
+      answers.set(++calls, resolve);
+      core.send({ id: calls, call, args });
+    });
+  return { port, ask, end: () => core.disconnect() };
+}
+let core: Awaited<ReturnType<typeof begin>>;
 let port: number;
 let token: string;
-const answers = new Map<number, (result: any) => void>();
-let calls = 0;
-const ask = (call: string, ...args: unknown[]) =>
-  new Promise<any>((resolve) => {
-    answers.set(++calls, resolve);
-    core.send({ id: calls, call, args });
-  });
+const ask = (call: string, ...args: unknown[]) => core.ask(call, ...args);
 const says = (itemId: string, add: string) => ({ type: 'words', itemId, who: 'agent', add });
 
 beforeAll(async () => {
-  core = fork(path.join(import.meta.dirname, '../../../tests/house-process.ts'));
-  core.on('message', ({ id, result }: { id: number; result: unknown }) => answers.get(id)?.(result));
-  port = await new Promise((resolve) => answers.set(0, resolve));
+  core = await begin();
+  ({ port } = core);
   ({ token } = await ask('pair'));
   await ask('addChat', 'c');
 });
 afterAll(() => {
   closeLive();
-  core.disconnect();
+  core.end();
   vi.unstubAllGlobals();
 });
 
@@ -76,4 +84,40 @@ test('a page sees what the core has: live, after a break, with older pages, and 
   const truth = plain(await ask('rows', 'c'));
   expect(truth).toHaveLength(153);
   await waitFor(() => expect(plain(result.current.chat.rows)).toEqual(truth));
+});
+
+test('a phone that is outside and is signed out from elsewhere learns it, forgets its key and asks no more', async () => {
+  const far = await begin('outside');
+  try {
+    const { id, cookie, key } = await far.ask('letIn');
+    let doors = 0;
+    let lines = 0;
+    vi.stubGlobal('fetch', async (where: string, { method = 'GET', headers }: { method?: string; headers?: object } = {}) => {
+      if (where === '/api/door') doors++;
+      const { status, body } = await far.ask('far', where, { method, headers: { ...headers, cookie } });
+      return new Response(JSON.stringify(body), { status });
+    });
+    keepKey(key);
+    openLive({
+      ready: meet(),
+      open(used) {
+        lines++;
+        const socket = new NodeSocket(`ws://127.0.0.1:${far.port}/live`, { headers: { cookie, host: 'mac.example.ts.net', origin: 'https://mac.example.ts.net', 'tailscale-funnel-request': '?1', 'x-cindertrack-proof': used } });
+        socket.on('error', () => {});
+        return socket as unknown as WebSocket;
+      },
+    });
+    const { result } = renderHook(() => useLineState());
+    await waitFor(() => expect(result.current.is).toBe('on'));
+    const before = [lines, doors];
+    await far.ask('signOut', id);
+    await waitFor(() => expect(result.current.is).toBe('signed-out'));
+    expect(proof()).toBe('');
+    // Whether the core is only a new one it asks once, or twice where it began with a proof for the last.
+    expect(lines - before[0]!).toBeLessThanOrEqual(2);
+    expect(doors - before[1]!).toBeLessThanOrEqual(3);
+  } finally {
+    closeLive();
+    far.end();
+  }
 });

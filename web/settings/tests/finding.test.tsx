@@ -99,3 +99,12 @@ test('an address that leads nowhere shows the first page and says so', async () 
     document.body.innerHTML = '';
   }
 });
+
+/** As a person of each language writes the one word; the other is Tailscale's own name for it. */
+const internet: Record<Language, string> = {
+  en: 'internet', vi: 'internet', de: 'internet', es: 'internet', fr: 'internet', it: 'internet', 'pt-BR': 'internet', id: 'internet', cs: 'internet', ru: 'интернет', tr: 'internet', he: 'אינטרנט', ja: 'インターネット', ko: '인터넷', 'zh-CN': '互联网', 'zh-TW': '網際網路',
+};
+test.each(Object.entries(internet) as [Language, string][])('in %s the way in from the internet is found', async (language, word) => {
+  await open(language);
+  for (const one of [word, 'funnel']) expect(look(one), one).toContain('devices');
+});

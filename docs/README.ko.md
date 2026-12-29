@@ -66,7 +66,7 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 
 ### 휴대폰이면 충분해요
 
-진행 상황을 읽고, 질문에 답하고, 그림을 고르고, 명령을 허용하고, 작업을 반영하세요. 휴대폰은 나만의 사설 네트워크인 [Tailscale](https://tailscale.com)로 컴퓨터에 연결되고, 그 사이에 저희 서버는 없어요. 아무것도 설치하고 싶지 않다면 집에서 같은 Wi-Fi로도 쓸 수 있어요.
+진행 상황을 읽고, 질문에 답하고, 그림을 고르고, 명령을 허용하고, 작업을 반영하세요. 휴대폰은 나만의 사설 네트워크인 [Tailscale](https://tailscale.com)로 컴퓨터에 연결되고, 그 사이에 저희 서버는 없어요. 인터넷에 열거나, 집에서 같은 Wi-Fi로 쓸 수도 있어요.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

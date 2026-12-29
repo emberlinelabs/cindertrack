@@ -85,4 +85,6 @@ These open in the app, in your browser, with one press:
 - the files, tool servers, plugins and hooks of the agents, their environment, API keys, people, push messages to a phone, and the space on the disk
 - remarks on single lines of a change
 
+A device that wants in from outside is asked about only on the page **Phone and devices**, and where a code is shown.
+
 It works with the app on this computer. To use it from another one, open an SSH connection and start it there.

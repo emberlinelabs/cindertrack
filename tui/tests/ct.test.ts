@@ -179,6 +179,35 @@ test('a form of a tool server is filled in line by line, and only what fits is s
   assert.deepEqual((core.acts('answer')[0] as { answer: unknown }).answer, { kind: 'form', sent: true, values: { zone: 'south', count: 3, loud: true } });
 });
 
+test('a device from outside is asked about where one looks after making a code, with its words, and Enter alone lets nobody in', { skip, timeout: 90_000 }, async (t) => {
+  const { core, screen } = await open(t);
+  screen.press(keys.find);
+  await screen.sees('Find chats, messages');
+  screen.press('Phone and devices');
+  await screen.sees(/Phone and devices[^]*Phone and devices/);
+  screen.press(keys.enter);
+  await screen.sees('Show a code for another device');
+  assert.doesNotMatch(screen.text(), /wants in/);
+  const knock = { id: 'k', name: 'iPhone · Safari', words: 'amber otter', until: Date.now() + 300_000, code: 'ABCD' };
+  for (const [press, isLetIn] of [[[keys.enter], false], [[keys.down, keys.enter], true]] as const) {
+    core.knocks = [knock];
+    core.say({ type: 'changed', topics: ['knocks'] });
+    await screen.sees(/iPhone · Safari wants in from outside.*amber otter/);
+    // It may have come over the line one stood at, which stays the chosen one.
+    await screen.sees(() => { if (!/▎ *iPhone/.test(screen.text())) screen.press(keys.up); return /▎ *iPhone/.test(screen.text()); });
+    // For a moment after the lines have moved Enter does nothing.
+    let at = 0;
+    await screen.sees(() => {
+      const isAsked = screen.text().includes('Let it in only if');
+      if (!isAsked && performance.now() - at > 500) { at = performance.now(); screen.press(keys.enter); }
+      return isAsked;
+    });
+    screen.press(...press);
+    await screen.sees(() => core.said.length > 0 && !screen.text().includes('wants in'));
+    assert.deepEqual(core.said.splice(0), [['/api/knocks/k', { isLetIn }]]);
+  }
+});
+
 test('in a pipe it reads nothing by halves, and minds nobody who has gone', { skip: skip || process.platform === 'win32', timeout: 90_000 }, () => {
   const env = { ...process.env, LANG: 'en_US.UTF-8', CINDERTRACK_HOME: path.join(tmpdir(), 'ct-no-such-home') };
   const large = spawnSync(program!, ['-p', 'review this'], { env, input: Buffer.alloc(1_000_001, 'a') });

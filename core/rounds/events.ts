@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
-import { BlockList, isIP } from 'node:net';
 import type { Readable } from 'node:stream';
 
 import { newId } from '../../protocol/ids.ts';
@@ -26,20 +25,6 @@ export interface Call {
   number: string;
   signature: string;
   body: Buffer;
-}
-
-const near = new BlockList();
-near.addSubnet('127.0.0.0', 8);
-near.addAddress('::1', 'ipv6');
-// Tailscale's own addresses.
-near.addSubnet('100.64.0.0', 10);
-near.addSubnet('fd7a:115c:a1e0::', 48, 'ipv6');
-
-/** From another place than this computer and the person's own network. shortcut: a tunnel that does not say where a call came from looks like this computer; there the key alone protects. */
-export function isFar(headers: IncomingHttpHeaders): boolean {
-  if (headers['tailscale-funnel-request'] !== undefined) return true;
-  const through = [headers['x-forwarded-for'] ?? []].flat().join(',').split(',').map((one) => one.trim().replace(/^::ffff:/, '')).filter(Boolean);
-  return through.some((one) => !isIP(one) || !near.check(one, isIP(one) === 6 ? 'ipv6' : 'ipv4'));
 }
 
 /** What was sent, before anything of it is believed. */

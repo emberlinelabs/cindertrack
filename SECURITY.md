@@ -9,6 +9,7 @@ CinderTrack starts programs on your computer and lets a browser steer them. Whoe
 | Who | How |
 |---|---|
 | Somebody else on your network | The app listens on `127.0.0.1` only. Other devices reach it through your Tailscale network, if you switch that on, through a proxy you set up, or [over Wi-Fi](#the-way-in-over-wi-fi) in the networks you open it for |
+| Anybody on the internet | Finds nothing, unless you open it [from anywhere](#the-way-in-from-anywhere). Then they see the page that asks for a code, and get in only when you say yes |
 | Somebody in your Tailscale network | Sees the page that asks for a code, and gets no further without one |
 | A web page open in your browser | Requests that name a foreign address, or come from a page at one, are refused before anything else happens. Only a plain link may open the app. This also stops a foreign name that points at your computer |
 | A program with an API key | Reaches only `/api/v1/`, and there only the places the key names and the goals and chats it began |
@@ -24,6 +25,25 @@ There is no password. A code signs one device in, works once and ends after five
 - Every device of yours has full rights. People you invite have devices of their own, and what those reach is described below.
 
 The command line signs in differently: it reads a secret from `door.json` in the data folder. The secret changes with each start.
+
+## The way in from anywhere
+
+It is off until you press **Open it to the internet**, and the page of devices says so for as long as it is open. Take it only if the phone cannot have Tailscale: inside your own Tailscale network nobody else finds the address at all. It is the public address Tailscale gives your computer, called [Funnel](https://tailscale.com/docs/features/tailscale-funnel). What goes over it is encrypted up to your computer, so Tailscale cannot read it. The address is no secret, because the names of such certificates stand in public lists. So CinderTrack expects anybody there:
+
+- **Whoever is not signed in** gets the page that asks for a code, with its files. These are the same for everybody, and tell which version you run. Everything else gets one and the same answer, which names neither the computer nor what is on it.
+- **A code alone lets nobody in.** The new device shows two words. Wherever you have the app open and signed in, it asks you whether the one with these words may come in. `ct` asks on its page **Phone and devices**, and `npx cindertrack pair` where you ran it. No ring is sent for it. The question ends after five minutes. There are never more than three at once, and each uses up a good code.
+- **Ten wrong codes within an hour** close this way for new devices for an hour. Somebody who wants to annoy you can keep it closed like that. Whoever is signed in notices nothing, and the other ways in stay open.
+- **Only your own pages come in.** Programs with a key, calls of schedules, agents and people you invited are turned away, whatever they show.
+- **A crowd of strangers does not shut you out.** All of them together get 100 answers and lines at once, and the next one is cut off. Who is signed in is not counted. A new device may have to wait then.
+- **Closed, it is closed at once.** Open lines are cut, and CinderTrack lets nobody in from there, even if Tailscale cannot be reached or still leads there. If you opened a Funnel by hand, nobody gets in through it until you press **Keep it open**.
+
+Tailscale marks each request that came through Funnel, and takes away such a mark when a visitor sends it. While this way is open, a request at the address that does not show that it comes from your Tailscale network counts as one from outside. So does all that a proxy of your own brings from outside that network, also from your home network. Until you close this way, that proxy lets in your own signed-in pages alone: a new device waits for your yes, and programs with a key, calls of schedules and guests do not get in through it.
+
+**All this needs Tailscale 1.72 or newer**, and with an older one CinderTrack does not open this way. An older one marks nothing and hands on any name a visitor gives, so a request can look as if it came from this computer itself. If you open a Funnel by hand there, anybody on the internet may come to the door of your own network: a code alone lets a device in, and a key a program. The same holds for Funnel with `--tcp`, whatever the version, and for a CinderTrack from before this way was there, should an update go back to it while the way is open. So do not open a Funnel by hand in these cases. The app warns you when it sees one.
+
+**On an iPhone** the app on the Home Screen signs in with a fresh code that the page in Safari leaves for it in a cookie. From outside, that code is worth what every other is worth: a question. A code cannot prove which phone it lies on, so whoever got hold of it would otherwise be in. You can answer in Safari on the same phone.
+
+**What stays open:** a yes to the wrong device lets a stranger do all you can do, so compare the words. And a fault in this door could be found by anybody, not only by who is in your network. Close it when you do not need it.
 
 ## The way in over Wi-Fi
 
@@ -217,7 +237,7 @@ CinderTrack has no server and collects no usage data. Your agents send your prom
 - **The token of a chosen GitHub account.** If you choose an account of `gh` for a project, its token goes into the environment of the agents and terminals that start there, and so into the copy of the environment named above. Any program they start can read it. CinderTrack takes it out of what agents tell before anything of that is written down, and out of what Git and its hooks say; checks of goals, hooks and invited people do not get it. The repository's settings hold only the name of the account. A terminal shows what is printed in it.
 - **What is sealed, and against what.** In the database, `cindertrack.db`, the values of environment variables you set in the app, the keys of schedules that are called, and what the sign-ins and rings of your devices need are encrypted (AES-256-GCM). The key is `cindertrack.key` beside it. This helps when the database gets away alone: in a backup, a synced folder, a bug report, or as one of the copies made before an update. It does not help against a program that runs as you, or somebody who has the folder, because the key lies there too. If the key file is lost, CinderTrack starts all the same, names what has to be entered again, and your devices sign in anew.
 - **Plain `http` on a network.** On your own computer, `http://127.0.0.1` never leaves the machine. If you name an `http://` address of a proxy in `CINDERTRACK_ADDRESSES`, others on that network can read everything, the sign-in included. Use `https://`.
-- **An address open to the internet.** If you use Tailscale Funnel or a public proxy, anyone can reach the page that asks for a code. The settings warn you about Funnel.
+- **An address open to the internet.** Through a public proxy of your own, anyone can reach the page that asks for a code, and a code alone lets them in. For Tailscale Funnel see [the way in from anywhere](#the-way-in-from-anywhere).
 - **What agents send.** Your prompts and code go to the provider of each agent, under its terms.
 - **What a phone or browser keeps.** So that it opens at once and without a connection, a signed-in browser keeps the lists and the last 60 rows of the ten chats opened last, unencrypted, in its own storage. Left out are what commands printed, the contents of changed files and what was typed as an answer. Signing the device out empties it, from elsewhere at the first moment it reaches the computer again: a lost phone that never comes back keeps them.
 - **Rings.** They are encrypted on the way, but show names and words on a locked screen. A ring also brings the question along, with its command, for the page to show at once; that is not on the locked screen. **Hide what a ring says** leaves all of it out.

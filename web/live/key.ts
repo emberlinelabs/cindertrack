@@ -7,7 +7,7 @@ import { hmac } from './hmac.ts';
 const storedAs = 'cindertrack.key';
 /** For the service worker, which sees no `localStorage`. */
 const forWorker = ['cindertrack', '/key'] as const;
-const DoorSchema = z.object({ door: z.string(), now: z.number(), key: z.string().optional(), program: z.string().optional(), isOverheard: z.boolean().optional() });
+const DoorSchema = z.object({ door: z.string(), now: z.number(), key: z.string().optional(), program: z.string().optional(), isOverheard: z.boolean().optional(), isFar: z.boolean().optional() });
 
 /** Where nothing can be stored, it lives as long as the page. */
 let held: string | null = null;
@@ -15,6 +15,7 @@ let door = '';
 let ahead = 0;
 let program = 'npx cindertrack';
 let isHeard = false;
+let isFar = false;
 let asking: Promise<void> | null = null;
 /** The same address again as long as its ticket is good: another one would load the picture anew. */
 const tickets = new Map<string, { key: string; day: number; address: string }>();
@@ -69,6 +70,7 @@ export function meet(): Promise<void> {
       ahead = said.now - Date.now();
       program = said.program ?? program;
       isHeard = said.isOverheard ?? false;
+      isFar = said.isFar ?? false;
       if (said.key) keepKey(said.key);
     })
     .finally(() => (asking = null));
@@ -80,6 +82,12 @@ export const programThere = (): string => program;
 
 /** Over the same Wi-Fi, as the core sees it: no secret goes that way. A proxy of the person's own is none of that, also by plain HTTP. */
 export const isOverWifi = (): boolean => isHeard;
+
+/** Over the address that is open to the internet, as the core sees it: there a code alone lets nobody in. */
+export const isFromFar = (): boolean => isFar;
+
+/** A time of the core, by the clock of this device: the two may be minutes apart. */
+export const byOurClock = (at: number): number => at - ahead;
 
 /** Whoever listens on the way can read along: plain HTTP, and not from this computer itself. */
 const isPlain = (): boolean => location.protocol === 'http:' && !/^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);

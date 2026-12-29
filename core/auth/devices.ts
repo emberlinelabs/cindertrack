@@ -45,11 +45,11 @@ export function createDevices(table: Ports['devices'], mark = '') {
   return {
     list: table.list,
     here,
-    /** `isPage`: with a key, without which its token is worth nothing. `key`: one that both sides know already. */
-    add(name: string, isPage: boolean, key = newKey()): { device: Device; token: string } {
-      const token = mark + randomBytes(32).toString('base64url');
+    /** `isPage`: with a key, without which its token is worth nothing. `key`: one that both sides know already. `its`: what was settled before it came. */
+    add(name: string, isPage: boolean, key = newKey(), its: { id?: string; token?: string } = {}): { device: Device; token: string } {
+      const { id = newId(), token = mark + randomBytes(32).toString('base64url') } = its;
       const now = Date.now();
-      const device = { id: newId(), name: nameOf(name), tokenHash: hashOf(token), pageKey: isPage ? key : null, createdAt: now, seenAt: now };
+      const device = { id, name: nameOf(name), tokenHash: hashOf(token), pageKey: isPage ? key : null, createdAt: now, seenAt: now };
       table.add(device);
       return { device, token };
     },

@@ -66,6 +66,25 @@ test('without a folder "Begin" says what is missing; to take one is to begin the
   expect(await screen.findByRole('heading', { name: 'Choose a project' })).toBeTruthy();
 });
 
+test('who wants in from outside is asked about where there is no list yet: at the first start, and before the way to the Home Screen', async () => {
+  const knocks = (name: string) => {
+    open(name);
+    const real = fetch;
+    vi.stubGlobal('fetch', async (where: string, init?: RequestInit) => (where === '/api/knocks' ? Response.json({ open: [{ id: 'k', name: 'iPhone · Safari', words: 'amber otter', until: Date.now() + 300_000, code: 'ABCD' }], closedUntil: null }) : real(where, init)));
+  };
+  knocks('first');
+  expect(await screen.findByRole('heading', { name: 'Welcome to CinderTrack' })).toBeTruthy();
+  expect(await screen.findByText('amber otter')).toBeTruthy();
+  cleanup();
+  closeLive();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 19_2 like Mac OS X)');
+  onTestFinished(() => void vi.restoreAllMocks());
+  history.replaceState(null, '', '/#in=K7Q4-M2XP');
+  knocks('');
+  expect(await screen.findByRole('button', { name: 'Go on here' })).toBeTruthy();
+  expect(await screen.findByText('amber otter')).toBeTruthy();
+});
+
 test('when the line is cut the chat stays and says that it is old', async () => {
   history.replaceState(null, '', '/chat/smooth');
   open('');

@@ -159,7 +159,8 @@ export function Shell() {
   useEffect(() => takeLinks((to) => (to.view === 'files' ? void openLink(to) : go(to))), []);
   useEffect(watchKeyboard, []);
   // The list stands: a chat that is opened next is to be there at once, and so are the menus and what the finder finds, also without a line.
-  useEffect(() => void fetchAhead().then(keepApp).catch(() => {}), []);
+  const [isAhead, setAhead] = useState(false);
+  useEffect(() => void fetchAhead().then(() => (setAhead(true), keepApp())).catch(() => {}), []);
 
   const [goalChatId, surfaceChatId] = [goal?.leadChatId ?? null, surface?.chatId ?? null];
   const ofChat = chatOf(place, goalChatId, surfaceChatId);
@@ -277,6 +278,8 @@ export function Shell() {
         {bar && width === 'phone' && <PlacesBar at={bar} />}
       </div>
       <Piece is="Finder" />
+      {/* After the list and the talk, which it would keep waiting over a slow line. */}
+      {isAhead && <Piece is="Knocks" />}
       <KeysSheet />
     </AroundContext>
   );

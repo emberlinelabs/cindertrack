@@ -1,7 +1,9 @@
 import { renderSVG } from 'uqr';
 import { z } from 'zod';
+import { KnockAnswerSchema } from '../protocol/services.ts';
 import { nameOfBrowser, type Devices } from './auth/devices.ts';
 import { cookieFor, notOverheard, type Gate } from './auth/gate.ts';
+import { badCode, type Knocks } from './auth/knocks.ts';
 import type { Pairing } from './auth/pairing.ts';
 import type { PhoneDoor } from './auth/reach.ts';
 import type { WifiDoor } from './auth/wifi.ts';
@@ -11,11 +13,11 @@ import { ours } from './programs.ts';
 import { Refusal } from './refusal.ts';
 import type { Live } from './ws.ts';
 
-const PairSchema = z.object({ code: z.string().max(500), name: z.string().optional(), /** That the page has scanned the picture, where the way there has listeners. */ proof: z.string().regex(/^[0-9a-f]{64}$/).optional() });
+const PairSchema = z.object({ code: z.string().max(500).optional(), name: z.string().optional(), /** Made up by the page: with it, it asks from outside how its question stands. */ ticket: z.string().regex(/^[\w-]{43}$/).optional(), /** That the page has scanned the picture, where the way there has listeners. */ proof: z.string().regex(/^[0-9a-f]{64}$/).optional() });
 const CodeSchema = z.object({ way: z.enum(['wifi']).optional() }).default({});
 const TurnSchema = z.object({ on: z.boolean() });
 const NameSchema = z.object({ name: z.string().trim().min(1) });
-const SwitchSchema = z.object({ on: z.boolean(), /** The program that is gone, whose address is to be taken. */ instead: z.string().optional() });
+const SwitchSchema = z.object({ on: z.boolean(), /** The program that is gone, whose address is to be taken. */ instead: z.string().optional(), way: z.enum(['network', 'anywhere']).optional() });
 const PageSchema = z.object({
   before: z.coerce.number().int().nonnegative().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(60),
@@ -31,11 +33,13 @@ export function apiRoutes(parts: {
   wifi?: WifiDoor;
   live: Pick<Live, 'screens'>;
   cookie: string;
-  gate: Pick<Gate, 'door' | 'keyFor'>;
+  gate: Pick<Gate, 'door' | 'noDoor' | 'isKnown' | 'keyFor'>;
+  /** Who asks to come in over the address that is open to the internet, the owner's alone. */
+  knocks?: Knocks;
   /** For a code that leads to another person's core; null: it is none of those. */
   letInElsewhere?(code: string, asked: Asked): Promise<Answered | null>;
 }): Route[] {
-  const { ports, devices, pairing, reach, wifi, live, cookie, gate, letInElsewhere } = parts;
+  const { ports, devices, pairing, reach, wifi, live, cookie, gate, knocks, letInElsewhere } = parts;
   const { look, switchOn, switchOff } = reach;
 
   return [
@@ -44,24 +48,38 @@ export function apiRoutes(parts: {
       method: 'POST',
       path: '/api/door',
       for: 'anyone',
-      run: ({ headers, isOverheard }) => ({ body: { door: gate.door, now: Date.now(), key: gate.keyFor({ headers }, isOverheard), program: ours, ...(isOverheard && { isOverheard }) } }),
+      far: true,
+      run({ headers, isOverheard, isFar }) {
+        if (isFar && !gate.isKnown({ headers })) return { body: { door: gate.noDoor, now: Date.now(), isFar } };
+        return { body: { door: gate.door, now: Date.now(), key: gate.keyFor({ headers }, { isOverheard, isFar }), program: ours, ...(isOverheard && { isOverheard }), ...(isFar && { isFar }) } };
+      },
     },
     {
       method: 'POST',
       path: '/api/pair',
       for: 'anyone',
+      far: true,
       async run(asked, device) {
-        const { body, isPage, address, userAgent, isOverheard } = asked;
+        const { body, isPage, address, userAgent, isOverheard, isFar } = asked;
         // The code may be meant for another device.
         if (device) return { body: { device: { id: device.id, name: device.name } } };
-        const { code, name, proof } = check(PairSchema, body);
+        const { code, name, proof, ticket } = check(PairSchema, body);
+        // Whoever asked from outside may be in the person's own network by now, and still has only the ticket.
+        if (isFar || (ticket && knocks && code === undefined && !isOverheard)) {
+          // A program gets a token in the answer, and none gets in from there. A guest's code is as good as a wrong one.
+          // And it may have been closed while this was on its way.
+          if (!isPage || !knocks || !ticket || (isFar && !reach.isOpen?.())) throw badCode();
+          const stands = knocks.knock({ code, ticket, name: nameOfBrowser(userAgent) });
+          if ('waits' in stands) return { body: stands };
+          return { headers: { 'set-cookie': cookieFor(cookie, stands.token, address) }, body: { device: { id: stands.device.id, name: stands.device.name }, key: stands.key } };
+        }
+        if (code === undefined) throw badCode();
         // A program would get a token, for all to read.
         if (isOverheard && !isPage) throw notOverheard();
         const elsewhere = isOverheard ? null : await letInElsewhere?.(code, asked);
         if (elsewhere) return elsewhere;
         const paired = pairing.spend(code, (_, key) => devices.add(name ?? nameOfBrowser(userAgent), isPage, key), { proof, isOverheard });
-        // One answer for wrong, used and too old.
-        if (!paired) throw new Refusal(400, 'bad-code', 'This code does not work. Make a new one on your computer.');
+        if (!paired) throw badCode();
         const { id, name: named, pageKey } = paired.device;
         // Who scanned it has the key already, and nobody on the way shall read it.
         const key = proof ? undefined : pageKey;
@@ -130,6 +148,7 @@ export function apiRoutes(parts: {
       run(_, self) {
         devices.removeOthers(self.id);
         pairing.endAllBut(self.id);
+        knocks?.endAllBut(self.id);
         return {};
       },
     },
@@ -147,9 +166,18 @@ export function apiRoutes(parts: {
     },
     ...(look && switchOn && switchOff ? [
       { method: 'GET', path: '/api/reach', for: 'computer', run: async () => ({ body: await look() }) },
-      { method: 'POST', path: '/api/reach', for: 'computer', run: async ({ body }) => {
-        const { on, instead } = check(SwitchSchema, body);
-        return { body: await (on ? switchOn(instead) : switchOff()) };
+      { method: 'POST', path: '/api/reach', for: 'computer', run: async ({ body, outlive }) => {
+        const { on, instead, way } = check(SwitchSchema, body);
+        // Whoever closes it from outside is to hear that it is closed.
+        if (!on || way !== 'anywhere') outlive();
+        return { body: await (on ? switchOn(instead, way) : switchOff()) };
+      } },
+    ] satisfies Route[] : []),
+    ...(knocks ? [
+      { method: 'GET', path: '/api/knocks', for: 'computer', run: () => ({ body: knocks.told() }) },
+      { method: 'POST', path: '/api/knocks/:id', for: 'computer', run({ params, body }) {
+        knocks.answer(params.id!, check(KnockAnswerSchema, body).isLetIn);
+        return { body: knocks.told() };
       } },
     ] satisfies Route[] : []),
     ...(wifi ? [

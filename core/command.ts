@@ -1,11 +1,13 @@
 // The command `cindertrack` of a person. That of an agent in a chat is `cli.ts`.
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { setTimeout as pause } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { renderUnicodeCompact } from 'uqr';
 import { leaveLogin } from './at-login.ts';
+import { askHere } from './command/knocks.ts';
 import { reachCore, type Reached } from './command/reach.ts';
 import type { GoalStanding, Standing } from './command/standing.ts';
 import { holderOf, isHeld } from './hold.ts';
@@ -162,8 +164,16 @@ async function pair(): Promise<number> {
   const isForPhones = !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(link).hostname);
   // A picture is for a phone, and at an address of this computer alone a phone would only find itself.
   const picture = isForPhones ? `${renderUnicodeCompact(link, { border: 4 })}\n` : '';
-  const missing = isForPhones || values.json ? '' : `\n\nThis link is for a browser on this computer. ${whatLacks(await core.call<Reach>('GET', '/api/reach').catch(() => null))}`;
+  const reach = values.json ? null : await core.call<Reach>('GET', '/api/reach').catch(() => null);
+  const missing = isForPhones || values.json ? '' : `\n\nThis link is for a browser on this computer. ${whatLacks(reach)}`;
   say(`${picture}${link}\n\nOr type ${code}. It lets one device in, until ${new Date(until).toLocaleTimeString()}.${missing}`, { code, link, until });
+  if (reach?.way !== 'anywhere' || !process.stdin.isTTY) return 0;
+  console.log('\nA device that comes from outside your Tailscale network is asked about here and in the app. Ctrl+C ends the waiting here.');
+  const lines = createInterface({ input: process.stdin, output: process.stdout });
+  const left = new AbortController();
+  // Ctrl+C closes them, and nothing else does before the end.
+  lines.once('close', () => left.abort());
+  await askHere({ core, code, until, left: left.signal, ask: (question, signal) => lines.question(question, { signal }), say: console.log, wait: () => pause(1000, undefined, { signal: left.signal }).catch(() => {}) }).finally(() => lines.close());
   return 0;
 }
 

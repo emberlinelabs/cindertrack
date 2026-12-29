@@ -9,6 +9,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { holdHome } from '../../core/hold.ts';
 import { writePrivate } from '../../core/private-file.ts';
 import type { Item } from '../../protocol/items.ts';
+import type { Knocks } from '../../protocol/services.ts';
 import { ClientFrameSchema, type Action, type ChatLine, type ServerFrame } from '../../protocol/wire.ts';
 import { answers, chats, goals, projects, rows as shownRows } from '../../web/frame/show-world.ts';
 
@@ -95,6 +96,9 @@ export interface World {
   say(frame: ServerFrame): void;
   /** What it answers to an act; nothing: that it was done. */
   refuse: Partial<Record<Action['type'], { code: string; text: string }>>;
+  /** Who waits for a yes from outside, and what `ct` said to it. */
+  knocks: Knocks['open'];
+  said: unknown[];
   /** Breaks every line, and lets nobody in until `back`. */
   away(): void;
   back(): void;
@@ -109,7 +113,7 @@ export async function openWorld(home: string, { look = 'night', language = 'en',
   const answer = answers({ layout: 'inline', look, name: 'world', language });
   let isAway = false;
   const world: World = {
-    home, address: '', chats, heard, refuse: {},
+    home, address: '', chats, heard, refuse: {}, knocks: [], said: [],
     acts: (type) => heard.flatMap(({ action }) => (action && (!type || action.type === type) ? [action] : [])),
     say: (frame) => { for (const line of lines) line.send(JSON.stringify(frame)); },
     away() { isAway = true; for (const line of lines) line.terminate(); },
@@ -126,6 +130,11 @@ export async function openWorld(home: string, { look = 'night', language = 'en',
     if (pathname === '/api/codes') return say(200, { code: 'ABCD-EFGH' });
     if (pathname === '/api/pair') return say(200, { device: { id: 'd', name: 'ct' }, token: 'ours' });
     if (request.headers.authorization !== 'Bearer ours') return say(401, { error: { code: 'signed-out', text: 'This device is not signed in.' } });
+    if (pathname.startsWith('/api/knocks')) {
+      if (text) { world.said.push([pathname, JSON.parse(text)]); world.knocks = []; }
+      return say(200, { open: world.knocks, closedUntil: null } satisfies Knocks);
+    }
+    if (pathname === '/api/devices') return say(200, []);
     const items = /^\/api\/chats\/(\w+)\/items$/.exec(pathname)?.[1];
     if (items) {
       const older = (all[items]?.() ?? []).slice(0, Number(searchParams.get('before')) - 1);

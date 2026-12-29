@@ -66,7 +66,7 @@ App 內建瀏覽器，手機上也能用。為 Agent 開啟後，它們會打開
 
 ### 有手機就夠了
 
-查看進度、回答問題、挑選圖片、允許指令、併入任務。手機透過 [Tailscale](https://tailscale.com)，也就是你自己的私人網路連到電腦，中間沒有我們的伺服器。什麼都不想裝？在家裡連同一個 Wi-Fi 也可以。
+查看進度、回答問題、挑選圖片、允許指令、併入任務。手機透過 [Tailscale](https://tailscale.com)，也就是你自己的私人網路連到電腦，中間沒有我們的伺服器。也可以對網際網路開放，或者在家裡連同一個 Wi-Fi。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

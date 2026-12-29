@@ -123,7 +123,7 @@ export const pages: SettingsPage[] = [
   },
   {
     id: 'devices', group: 'machine', name: 'settings.devices.name', icon: Smartphone, Page: Devices,
-    holds: ['settings.devices.phone', 'settings.devices.showCode', 'settings.devices.list', 'settings.rings.name', 'settings.rings.hidden', 'settings.rings.on', 'settings.rings.when', 'settings.rings.open', 'settings.rings.sound', 'settings.rings.voice'],
+    holds: ['settings.devices.phone', 'settings.devices.showCode', 'settings.devices.net.name', 'settings.devices.anywhere.name', 'settings.devices.wifi.name', 'settings.devices.list', 'settings.rings.name', 'settings.rings.hidden', 'settings.rings.on', 'settings.rings.when', 'settings.rings.open', 'settings.rings.sound', 'settings.rings.voice'],
   },
   {
     id: 'people', group: 'machine', name: 'settings.people.title', icon: UserRound, Page: PeoplePage, isOwners: true,

@@ -9,7 +9,7 @@ import { MachinesSchema } from '../../protocol/machines.ts';
 import { AgentVersionsSchema, ProgramsSchema, RestartSchema } from '../../protocol/more-settings.ts';
 import { OutsideSchema } from '../../protocol/outside.ts';
 import { RoundRunsSchema, SchedulesSchema } from '../../protocol/rounds.ts';
-import { AgentCommandsSchema, AgentsSchema, AsidesSchema, FoundSchema, HouseSchema, PlanSchema, ProjectsSchema, ProjectStateSchema, RulesSchema, SettingsChangedSchema } from '../../protocol/services.ts';
+import { AgentCommandsSchema, AgentsSchema, AsidesSchema, FoundSchema, HouseSchema, KnocksSchema, PlanSchema, ProjectsSchema, ProjectStateSchema, RulesSchema, SettingsChangedSchema } from '../../protocol/services.ts';
 import { GoalSchema } from '../../protocol/goals.ts';
 import { PlanHistorySchema } from '../../protocol/plan-history.ts';
 import { ActivitySchema, StatsSchema } from '../../protocol/stats.ts';
@@ -21,7 +21,7 @@ import { PageSchema, ServerFrameSchema } from '../../protocol/wire.ts';
 const all: Record<string, z.ZodType> = {
   frame: ServerFrameSchema, page: PageSchema, goal: GoalSchema, house: HouseSchema, plan: PlanSchema, settings: SettingsChangedSchema, projects: ProjectsSchema, agents: AgentsSchema, agentCommands: AgentCommandsSchema,
   found: FoundSchema, schedules: SchedulesSchema, runs: RoundRunsSchema, stats: StatsSchema, machines: MachinesSchema, versions: AgentVersionsSchema, programs: ProgramsSchema, outside: OutsideSchema, trust: TrustSchema, binding: BindingSchema, restart: RestartSchema, projectState: ProjectStateSchema, rules: RulesSchema, asides: AsidesSchema, credits: CreditsSchema,
-  planHistory: PlanHistorySchema, activity: ActivitySchema,
+  planHistory: PlanHistorySchema, activity: ActivitySchema, knocks: KnocksSchema,
 };
 
 /** What `visible` makes of them, `ct` has to make too. */

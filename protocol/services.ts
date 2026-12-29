@@ -604,6 +604,17 @@ export type Plan = z.infer<typeof PlanSchema>;
 /** `POST /api/plan/:agent`: whether it is asked by itself. Answers like `GET`. */
 export const PlanAskWishSchema = z.object({ on: z.boolean() });
 
+/* Who wants in from outside */
+
+/** `GET /api/knocks`: devices with a good code that came over the address open to the internet, and wait for a yes. `closedUntil`: after ten wrong codes no new one gets in that way until then. */
+export const KnocksSchema = z.object({
+  open: z.array(z.object({ id: z.string(), name: z.string(), /** What stands on its screen too. */ words: z.string(), until: z.number(), /** The first half of the code it came with, which is used up: by it whoever made that code knows it again. */ code: z.string() })),
+  closedUntil: z.number().nullable(),
+});
+export type Knocks = z.infer<typeof KnocksSchema>;
+/** `POST /api/knocks/:id`. The first answer holds. Answers like `GET`. */
+export const KnockAnswerSchema = z.object({ isLetIn: z.boolean() });
+
 /* The house */
 
 /** `GET /api/house`: the first thing a page asks for. */

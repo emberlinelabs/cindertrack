@@ -66,7 +66,7 @@ Bir grafik, tablo, form ya da küçük bir sayfa doğrudan sohbette durur. İçi
 
 ### Telefonunuz yeter
 
-Olanı biteni okuyun, bir soruyu yanıtlayın, bir resim seçin, bir komuta izin verin, bir görevi alın. Telefon bilgisayarınıza [Tailscale](https://tailscale.com) ile, yani size ait özel bir ağ üzerinden ulaşır; arada bize ait bir sunucu yoktur. Hiçbir şey kurmak istemiyorsanız evde aynı Wi-Fi ağı da yeter.
+Olanı biteni okuyun, bir soruyu yanıtlayın, bir resim seçin, bir komuta izin verin, bir görevi alın. Telefon bilgisayarınıza [Tailscale](https://tailscale.com) ile, yani size ait özel bir ağ üzerinden ulaşır; arada bize ait bir sunucu yoktur. Ya da onu internete veya evdeki Wi-Fi ağınıza açın.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/phones-night.webp">

@@ -76,7 +76,7 @@ export async function openHouse(options: { mostUpload?: number; askOnce?: AskOnc
   const trust = trustOn({ store, grounds: groundsOfOwner(path.join(folder, 'home')), environment: () => process.env, ownPlaces: () => [], news: services.news });
   const shells = createShells({ home: folder, folderOf: folderOf(store), insistLine: trust.insistLine, agentsMayRead: () => store.settings.get('all', 'agents-read-shells') === true });
   const more = options.more?.(store);
-  const door = createDoor({ http, ports, webFolder, keys: keysIn(folder), shells, services, home: path.join(folder, 'home'), systemBin: async () => false, openIn: options.openIn, mostUpload: options.mostUpload, askOnce: options.askOnce, trust, addresses: options.addresses, run: options.run ?? (async () => null), networkNow: options.networkNow, post: options.post ?? noPost, more: { ...more, routes: [...(more?.routes ?? []), ...trust.routes] } });
+  const door = createDoor({ http, ports, webFolder, keys: keysIn(folder), shells, services, news: services.news, home: path.join(folder, 'home'), systemBin: async () => false, openIn: options.openIn, mostUpload: options.mostUpload, askOnce: options.askOnce, trust, addresses: options.addresses, run: options.run ?? (async () => null), networkNow: options.networkNow, post: options.post ?? noPost, more: { ...more, routes: [...(more?.routes ?? []), ...trust.routes] } });
   const address = `http://127.0.0.1:${port}`;
 
   /** Without `origin` it speaks as a program does. */
