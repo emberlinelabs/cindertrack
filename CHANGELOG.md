@@ -8,6 +8,7 @@ What a person can do with each release. The newest stands first.
 - Where the message box is narrow, the mark of the agent beside its model is no longer cut.
 - What a message names behind "@" is marked like a command, while you write it, among the messages that wait, and in the talk: a preset, a file, another chat or a goal. A preset is marked only where the agent is told of it, so a name with a mistake in it stays plain.
 - The first letters in the message box are no longer cut at the corner while you write, which showed most in the style Pebble. The same holds for a waiting message you change, a commit message and a remark on a change.
+- Where you choose a folder, on the first start above all, a long list of folders scrolls in its box and no longer runs out of it over the buttons below.
 
 ## 0.2.1 (2026-12-29)
 
