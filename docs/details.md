@@ -29,7 +29,7 @@ When the goal is ready, you look at the changes and either ask for more or press
 
 At Nothing added the agent runs as it comes: CinderTrack gives it no goals or skills and says nothing before your first message. Subagents are the exception: they stay as you set them, and a new installation has them on. What has a switch of its own stays: the screens that agents build and the pages they open for you, until you switch them off, and tools you switched on yourself, such as the browser.
 
-Change one switch yourself, and the level reads Custom.
+Change one switch yourself, and the level reads Custom. A goal you set has to pass the tests there too.
 
 A project has its level, and a new chat can have another one for itself alone. When nothing has checked a change, its card says so and offers a review by another agent first. Ask an agent at Frugal for subagents, and the app shows you what it wants to start; with your yes that chat changes to Balanced and they begin.
 

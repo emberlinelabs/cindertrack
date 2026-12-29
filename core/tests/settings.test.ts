@@ -104,6 +104,19 @@ test('the switches of a chat stay as they were when it began', () => {
   assert.equal(settings.ofChat('c2', 'p1').level, 'thorough');
 });
 
+test('a goal of the person asks for tests at "Custom" too, and in that chat all else stays as they set it', () => {
+  const settings = settingsOn(table());
+  settings.change('all', { skills: { ...levels.plain.skills, 'try-it': true } });
+  for (const chatId of ['c1', 'c2']) settings.fix(chatId, 'p1');
+  const before = settings.ofChat('c1', 'p1');
+  assert.deepEqual([before.level, before.wants], ['own', []]);
+  for (const _ of ['once', 'twice']) settings.askForTests('c1', 'p1');
+  assert.deepEqual(settings.ofChat('c1', 'p1'), { ...before, wants: ['tests'] });
+  assert.deepEqual([settings.ofChat('c2', 'p1').wants, settings.of('p1').wants], [[], []], 'nowhere else');
+  settings.change('all', { delegation: { ...standard.delegation, how: 'off' } });
+  assert.equal(settings.helpersOf('c1', 'p1').how, 'off', 'who may help stays a matter of the project');
+});
+
 test('agents may draw unless it is switched off, for all or for one project, and a chat keeps what it began with', () => {
   const settings = settingsOn(table());
   assert.equal(settings.of('p1').surfaces, true);

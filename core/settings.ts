@@ -133,12 +133,17 @@ export function settingsOn(rows: Rows) {
       rows.set(chatId, 'way', { ...own(chatId), ...pick(next, [...switches]) });
       rows.set(chatId, ownHelpers, true);
     },
-    /** What a person sets as a goal has to show that it is reached: a chat to which nothing is added goes up to the first level that asks for tests. */
+    /**
+     * What a person sets as a goal has to show that it is reached. A chat to which nothing is added goes up to the first level that asks for tests. One with
+     * switches of its own keeps them and gets the tests: there is no switch for those, so nobody has ever switched them off.
+     */
     askForTests(chatId: string, projectId: string): void {
       const way = { ...of(projectId), ...own(chatId) };
-      if (way.level !== 'plain') return;
-      rows.set(chatId, 'way', { ...own(chatId), ...pick(changeWay(way, { level: 'saver' }).way, [...switches]) });
-      rows.set(chatId, ownHelpers, true);
+      if (way.wants.includes('tests')) return;
+      const isPlain = way.level === 'plain';
+      const { way: next } = changeWay(way, isPlain ? { level: 'saver' } : { wants: ['tests', ...way.wants] });
+      rows.set(chatId, 'way', { ...own(chatId), ...pick(next, [...switches]) });
+      if (isPlain) rows.set(chatId, ownHelpers, true);
     },
     /**
      * Who may help a chat: what the person said for it alone, or else what holds for its project now, so that switching them off ends it everywhere at once.

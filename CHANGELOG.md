@@ -11,6 +11,7 @@ What a person can do with each release. The newest stands first.
 - The panel can be dragged wider and narrower again after you had one open beside another chat, also when an agent opened its browser or terminal there: it no longer jumps to its smallest width.
 - A long chat stays where you read it, on a phone above all. It no longer falls to its top when you open the panel and come back, or when so much has come that only the newest is there at once. A swipe up through a long answer no longer lands somewhere else, and what an agent writes meanwhile no longer pulls the page back under your finger.
 - When your plan is used up, the message box says when the agent can be used again, and no longer that it goes on then: that was so only with a setting that is off at first. Press **Go on at that time**, and this one chat goes on by itself then, however far off that is, until you press **Never mind**. In `ct` both stand in the same place. For all chats there is still **Go on when a limit ends** in the settings.
+- A goal you set has to pass the tests at the level **Custom** too. Until now it was enough to switch on one skill, such as **Try it**, and your goals had to show nothing.
 
 ## 0.2.0 (2026-12-29)
 
