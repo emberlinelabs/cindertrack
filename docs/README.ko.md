@@ -30,7 +30,7 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 
 [**2분 만에 시작하기**](#시작하기) · [가이드](guide/README.md) · [먼저 알아 둘 점](#먼저-알아-둘-점)
 
-<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="영상 재생, 28초: 공항 안내판 같은 판에 코딩 에이전트 22개가 나온다. 그중 열 개가 작업을 하나씩 맡고, 하나가 질문해 휴대폰에서 답을 받고, 작업 열 개가 모두 main에 반영된다."></a>
+<a href="https://cindertrack.com/#film"><picture><source media="(prefers-reduced-motion: reduce)" srcset="pictures/film.webp"><img src="pictures/film-moving.webp" alt="영상 재생, 28초: 공항 안내판 같은 판에 코딩 에이전트 22개가 나온다. 그중 열 개가 작업을 하나씩 맡고, 하나가 질문해 휴대폰에서 답을 받고, 작업 열 개가 모두 main에 반영된다."></picture></a>
 
 ## 무엇이 다른가요
 

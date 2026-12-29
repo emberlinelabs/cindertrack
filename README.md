@@ -30,7 +30,7 @@ CinderTrack runs Claude Code, Codex and other coding agents on your own computer
 
 [**Start in two minutes**](#start) · [Guides](docs/guide/README.md) · [What to know first](#what-to-know-first)
 
-<a href="https://cindertrack.com/#film"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/film.webp" alt="Play the film, 28 seconds: a board as in an airport lists 22 coding agents. Ten of them work on a goal each, one asks and gets its answer from a phone, and all ten goals land on main."></a>
+<a href="https://cindertrack.com/#film"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/film.webp"><img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/film-moving.webp" alt="Play the film, 28 seconds: a board as in an airport lists 22 coding agents. Ten of them work on a goal each, one asks and gets its answer from a phone, and all ten goals land on main."></picture></a>
 
 ## What is different here
 

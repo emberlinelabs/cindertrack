@@ -30,7 +30,7 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 
 [**2分で始める**](#はじめる) · [ガイド](guide/README.md) · [最初に知っておいてほしいこと](#最初に知っておいてほしいこと)
 
-<a href="https://cindertrack.com/#film"><img src="pictures/film.webp" alt="動画を再生（28秒）。空港のような案内板に22のコーディングエージェントが並ぶ。そのうち10が1つずつタスクに取り組み、1つが質問してスマートフォンから答えをもらい、10件のタスクすべてがmainに取り込まれる。"></a>
+<a href="https://cindertrack.com/#film"><picture><source media="(prefers-reduced-motion: reduce)" srcset="pictures/film.webp"><img src="pictures/film-moving.webp" alt="動画を再生（28秒）。空港のような案内板に22のコーディングエージェントが並ぶ。そのうち10が1つずつタスクに取り組み、1つが質問してスマートフォンから答えをもらい、10件のタスクすべてがmainに取り込まれる。"></picture></a>
 
 ## ほかと違うところ
 
