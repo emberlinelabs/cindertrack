@@ -219,7 +219,7 @@ impl App {
         let from = path.to_string();
         self.open_menu(Menu::prompt(t!("file.newPlace"), path, "", move |app, to| app.file_do("move", json!({ "from": from, "to": to.trim() }), |_, _| {})));
     }
-    /// It goes into our bin, from which the app brings it back for 14 days; a whole folder is asked about.
+    /// It goes into our bin, from which the app brings it back for 30 days; a whole folder is asked about.
     fn delete_file(&mut self, path: &str, is_folder: bool) {
         let (path, name) = (path.to_string(), clean::line(path.rsplit('/').next().unwrap_or(path)));
         let title = t!("file.deleteAsk", name = &name);
