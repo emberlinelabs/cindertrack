@@ -23,7 +23,8 @@ const rules = {
   ask: { '*': 'ask', ...look },
   // It asks for edits too, and `asking.ts` says yes: a pattern here would not see where a link leads.
   edits: { '*': 'ask', ...look },
-  read: { '*': 'deny', ...look, webfetch: 'ask', websearch: 'ask', external_directory: 'ask' },
+  // Since 2.7.0 a page is read by a script. That reaches nothing by itself: whatever it calls has its own rule here.
+  read: { '*': 'deny', ...look, execute: 'allow', webfetch: 'ask', websearch: 'ask', external_directory: 'ask' },
   free: { '*': 'allow' },
 } satisfies Record<string, Rules>;
 type Name = keyof typeof rules;
@@ -156,7 +157,9 @@ function withOwn(ours: Rules, rows: readonly Row[], opens: Rule | null, of: Of):
     const name = action === '*' ? '**' : action;
     all[name] = put(byPlace(all[name]), resource, its, of);
   }
-  return all;
+  // Its own server has every chat of the person, and takes a "yes" to what another chat was asked. So this stands behind all rows, whoever wrote them.
+  const { opencode_api: _, ...others } = all;
+  return { ...others, opencode_api: 'deny' };
 }
 
 /** The person's own configuration in the same variable is kept. */
@@ -178,7 +181,7 @@ export function configFor(given: string | undefined, start: Pick<StartInput, 'he
   }
   if (start.handsOff) {
     // Whatever tool there is, its own, one of a plugin or of a server, is shut but these.
-    const only = (name: Name): Rules => ({ '*': 'deny', question: 'allow', todowrite: 'allow', websearch: 'allow', webfetch: name === 'free' ? 'allow' : 'ask', [ourTools]: hasOurName ? 'ask' : 'allow' });
+    const only = (name: Name): Rules => ({ '*': 'deny', execute: 'allow', question: 'allow', todowrite: 'allow', websearch: 'allow', webfetch: name === 'free' ? 'allow' : 'ask', [ourTools]: hasOurName ? 'ask' : 'allow' });
     const names: [string, Name][] = [...(Object.keys(rules) as Name[]).map((name): [string, Name] => [`${house}-${name}`, name]), ['plan', 'read'], ['build', 'read']];
     // Only a whole one takes the place of theirs.
     const theirs = Object.fromEntries(Object.entries({ ...servers, ...serversIn(config) }).map(([name, one]) => [name, { ...fieldsOf(one), enabled: false, disabled: true }]));

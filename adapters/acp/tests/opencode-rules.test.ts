@@ -48,6 +48,15 @@ test('nothing that a project or the person says opens it: not behind a "no" to a
   }
 });
 
+test('its own server, which has every other chat, is closed in every permission, whatever the person says', () => {
+  const answers = 'POST /api/session/s/permission/p/reply';
+  const all = { '*': 'allow', opencode_api: 'allow' };
+  for (const own of [[], rows('*', ['*', 'deny'], ['*', 'allow']), rows('opencode_api', ['*', 'deny'], ['*', 'allow'])]) {
+    const agents = agentsOf({ rows: own }, { agent: { plan: { permission: all }, build: { permission: all } } });
+    for (const name of [...names, 'plan', 'build']) assert.equal(verdict(agents[name]!.permission, 'opencode_api', answers), 'deny', `${name} ${JSON.stringify(own)}`);
+  }
+});
+
 test('a rule about skills is read by its stars, and one with many of them keeps nobody waiting', () => {
   const [{ kind, says }] = opencodePlaces.person({ home: '/h', environment: {}, project: null }).skillSwitches!.read as [Extract<Switch, { kind: 'rows' }>];
   const says_ = (resource: string, name: string) => says({ action: 'sk?ll', resource, effect: 'deny' }, { name, path: `/skills/${name}` });

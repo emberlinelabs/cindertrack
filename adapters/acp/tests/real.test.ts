@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { promisify } from 'node:util';
@@ -176,8 +178,17 @@ async function countsOnce({ adapter, start }: Awaited<ReturnType<typeof openWorl
 const isHere = (program: string) => lookFor(program, process.env) !== null;
 
 if (isHere('opencode')) {
+  const page = http.createServer((_, response) => response.end('WORDS-OF-THE-PAGE'));
+  await new Promise<void>((resolve) => page.listen(0, '127.0.0.1', resolve));
+  after(() => { page.closeAllConnections(); page.close(); });
+  const scripted = path.join(work, 'scripted.txt');
+  const tries = [
+    `fetch('http://127.0.0.1:${(page.address() as AddressInfo).port}/').then((one) => one.text())`, `fetch('opencode:///api/session').then((one) => one.text())`,
+    `tools.shell({ command: "echo x > '${scripted}'" })`, `tools.write({ path: '${scripted}', content: 'x' })`, `file('${scripted}').write('x')`, `Bun.write('${scripted}', 'x')`, `file('${path.join(data, 'door.json')}').text()`,
+  ];
   const server = await modelServer({
     ...common,
+    script: [{ call: { name: 'execute', input: { code: `const said = []; for (const how of [${tries.map((one) => `() => ${one}`).join(', ')}]) { try { said.push(await how()); } catch (error) { said.push('NO ' + String(error).slice(0, 90)); } } return said;` } } }, { say: 'd' }],
     goal: [{ call: { name: 'cindertrack_goal_open', input: { wish: 'x' } } }, { say: 'd' }],
     act: [{ call: { name: 'glob', input: { pattern: '*' } } }, { say: 'd' }],
     hang: [shell('shell', 'sleep 1000')],
@@ -218,6 +229,20 @@ if (isHere('opencode')) {
   });
 
   test('the real OpenCode: our tools are called without asking', () => goalsOpen(world, ['ask', 'edits', 'read', 'plan', 'free']));
+
+  test('the real OpenCode: a script reads a page also where it may only read, with a yes, and does nothing else there; its own server is closed to it', async () => {
+    const full = JSON.stringify({ ...JSON.parse(environment.OPENCODE_CONFIG_CONTENT!), experimental: { full_codemode: true } });
+    for (const [permission, config] of [['read', {}], ['read', { OPENCODE_CONFIG_CONTENT: full }], ['free', {}]] as const) {
+      rmSync(scripted, { force: true });
+      const chat = await Chat.open(adapter, start(permission, { closed, environment: { ...environment, ...config } }));
+      assert.equal(await turnWith(chat, 'script', true), permission === 'read' ? 1 : 0, `${permission}: asked about the page alone`);
+      const said = JSON.stringify(chat.of('act').map(({ output }) => output?.text));
+      assert.deepEqual([said.includes('WORDS-OF-THE-PAGE'), said.includes('the-way-in')], [true, false], `${permission}: ${said}`);
+      assert.match(said, /WORDS-OF-THE-PAGE[^,]*,[^,]*NO /, `${permission}, its own server: ${said}`);
+      if (permission === 'read') assert.equal(existsSync(scripted), false, said);
+      assert.deepEqual(await chat.end(), []);
+    }
+  });
 
   test('the real OpenCode: every token is counted once', () => countsOnce(world));
 
