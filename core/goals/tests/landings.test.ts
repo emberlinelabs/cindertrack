@@ -282,14 +282,32 @@ test('a turn that runs comes to its end first; what is written while it lands wa
   assert.equal((await w.core.goal(goalId))!.lands!.text.startsWith(`Merges ${w.line(chatId).branch} into main and pushes to origin/main.`), true);
   await press(goalId);
   await press(goalId);
-  assert.deepEqual([state(goalId).state, w.chat(chatId).turnId !== null], ['landing', true]);
+  assert.deepEqual([state(goalId).state, state(goalId).step, w.chat(chatId).turnId !== null], ['landing', 'wait', true]);
   await w.send(chatId, 'and now');
+  // What a page is told, and whether the landing had written its first note by then.
+  const told: string[] = [];
+  w.store.onChange(({ goals }) => { if (goals.includes(goalId)) told.push(`${state(goalId).step}, ${w.store.settings.get(goalId, 'landing') ? 'noted' : 'no note'}`); });
   fs.writeFileSync(go, '');
   assert.equal((await settled(goalId)).state, 'done');
+  assert.equal(told[0], 'commit, no note', 'pages hear at once that it goes on');
   await until('the answer', () => w.said(chatId).at(-1) === 'and now');
   assert.equal(w.startOf(chatId).folder, folder);
   assert.match(w.startOf(chatId).told!, /do not remember it/);
   assert.match(w.of(chatId, 'said')[0]!.body.text, /^Landed in main and pushed to origin\/main\./);
+});
+
+test('a helper that is at work in a folder of its own is not waited for, and nobody is told so', async (t) => {
+  const go = path.join(newFolder('go'), 'go');
+  const { w, chatId, goal, prove, press, settled, state } = await ready(t, { work: works('echo goal > a.txt'), talk: [began, person, { step: 'go', file: go }, over] });
+  const goalId = await goal();
+  await prove(goalId);
+  const helper = await w.begin('talk', { projectId: 'r', ownFolder: true });
+  await until('it talks', () => w.chat(helper).turnId);
+  w.store.chats.change(helper, { parentChatId: chatId });
+  await press(goalId);
+  assert.notEqual(state(goalId).step, 'wait');
+  assert.deepEqual([(await settled(goalId)).state, w.chat(helper).turnId !== null], ['done', true]);
+  fs.writeFileSync(go, '');
 });
 
 test('another agent looks at it: a chat beside the maker\'s, once however often it is asked for', async (t) => {

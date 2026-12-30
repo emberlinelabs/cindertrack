@@ -13,7 +13,7 @@ export function useCommitter(of: { projectId: string; adapter: string } | undefi
   const agent = useNames()({ adapter: of?.adapter ?? '', model: null });
   const its = lands?.commits;
   if (!its) return null;
-  const by = its.agent && answer ? (answer.values.landing.commits ?? 'app') : its.by;
+  const by = its.agent && answer ? (answer.values.landing.commits ?? 'agent') : its.by;
   const what = { count: its.files + more, agent };
   const does = by === 'app' ? t('goal.appWill', what) : t('goal.agentWill', what);
   const item = (who: Committer, label: string, about: string): MenuItem => ({ label, about, on: by === who, onPress: () => change(({ landing }) => ({ set: { landing: { ...landing, commits: who } } })) });

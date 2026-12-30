@@ -37,7 +37,10 @@
     }
     > p { padding: 0 var(--inset) var(--space-4); color: var(--soft); text-wrap: pretty; }
     .goal-proof-name { overflow-wrap: anywhere; text-wrap: pretty; > small { margin-inline: var(--space-6); color: var(--faint); font-size: var(--size-small); } }
-    .goal-proof-about { min-width: 0; color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere; code { font-size: inherit; } }
+    .goal-proof-about { min-width: 0; color: var(--faint); font-size: var(--size-small); overflow-wrap: anywhere;
+      /* the whole of it stands under the press; cut in itself, so that right to left the "…" is at its end too */
+      > code { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-inline-size: 100%; vertical-align: top; font-size: inherit; }
+    }
     &:not([data-proven]) .goal-proof-name { color: var(--soft); > code { display: inline-block; max-inline-size: 100%; font-size: var(--size-small); } }
     .goal-offer {
       display: flex; flex-wrap: wrap; gap: var(--space-8); padding-block: var(--space-4) var(--space-6); padding-inline: calc(var(--inset) + var(--mark)) var(--inset);

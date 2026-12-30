@@ -177,7 +177,7 @@ function LandingPart({ settings }: { settings: SettingsHere }) {
       {landing.how !== 'commit' && <TextLine label={t('settings.projects.into')} note={t('settings.projects.intoNote')} value={landing.into ?? ''} faultOf={(into) => (into === '' || isBranchName(into) ? undefined : t('settings.projects.noBranch'))} onKeep={(into) => land({ into: into || null })} />}
       {(landing.how === 'merge' || landing.how === 'merge-push') && <TextLine label={t('settings.projects.after')} value={landing.after ?? ''} onKeep={(after) => land({ after: after || null })} />}
       <Line name={t('goal.committer')} note={t('settings.projects.committerNote')}>
-        <Choice name={t('goal.committer')} value={landing.commits ?? 'app'} options={[{ value: 'app', label: t('goal.appCommits') }, { value: 'agent', label: t('settings.projects.agentCommits') }]} onChange={(commits) => land({ commits })} />
+        <Choice name={t('goal.committer')} value={landing.commits ?? 'agent'} options={[{ value: 'app', label: t('goal.appCommits') }, { value: 'agent', label: t('settings.projects.agentCommits') }]} onChange={(commits) => land({ commits })} />
       </Line>
       <div className="leaf-switch">
         <Switch label={t('settings.projects.credits')} hint={t('settings.projects.creditsNote')} on={creditLines} onChange={(on) => change({ set: { creditLines: on } })} />

@@ -19,7 +19,7 @@ async function world(t: TestContext, script: Script, open: Record<string, string
   const { folder, server } = newProject({ 'cart.js': text(), 'notes.txt': 'one\n' });
   const w = await openWorld(t, script);
   w.store.projects.add({ id: 'r', name: 'R', path: folder, missing: false });
-  w.core.settings.change('r', { landing: { how: 'commit', into: null, after: null } });
+  w.core.settings.change('r', { landing: { how: 'commit', into: null, after: null, commits: 'app' } });
   for (const [file, its] of Object.entries(open)) put(folder, file, its);
   const chatId = await w.begin('work', { projectId: 'r' });
   await w.turns(chatId, 1);

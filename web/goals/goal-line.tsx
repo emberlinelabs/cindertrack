@@ -57,7 +57,7 @@ function Facts({ goal }: { goal: GoalLine }) {
   const course = courseOf(goal, nameOf);
   if (course) return <span>{course}</span>;
   if (state === 'ready' || state === 'done') return <span>{knownOf(goal)}</span>;
-  if (state === 'landing' && goal.step === 'test') return <span>{t('goal.steps.test')}</span>;
+  if (state === 'landing' && (goal.step === 'wait' || goal.step === 'test')) return <span>{t(`goal.steps.${goal.step}`)}</span>;
   if (state === 'landing' || state === 'dropped') return <span>{stateName(state)}</span>;
   const isAtIt = state === 'working' && doing;
   const mine = state === 'working' && answered?.round === goal.round ? t('goal.youAnswered', { text: answered.text }) : null;

@@ -127,9 +127,11 @@ const setsAll = (start: SettingsAnswer): Answers => {
 };
 /** The second of the second choice: the first ones bring rows with them, which stand below. */
 const aChoice = '.leaf-line .choice input >> nth=5';
+/** Who commits: the agent unless somebody says otherwise, so what changes something is the app. */
+const theApp = '.leaf-line .choice input >> nth=4';
 /** The page and what is pressed on it. */
 const pressed: [page: string, what: string][] = [
-  ['work', '.leaf-switch input >> nth=-1'], ['work?in=cindertrack', '.leaf-switch input >> nth=-1'], ['projects:all', aChoice], ['projects:cindertrack', aChoice],
+  ['work', '.leaf-switch input >> nth=-1'], ['work?in=cindertrack', '.leaf-switch input >> nth=-1'], ['projects:all', theApp], ['projects:cindertrack', theApp],
   ['tools', aChoice], ['tools?in=cindertrack', aChoice], ['chat', '.leaf-switch input >> nth=-1'], ['look', '.leaf-line .choice input >> nth=1'],
 ];
 test.each([['phone', 'en'], ['phone', 'vi'], ['phone', 'de'], ['desk', 'en']] as const)('on a %s in %s the first change on a page moves nothing: each head and each row is as high as before', { timeout: 120_000 }, async (on, language) => {

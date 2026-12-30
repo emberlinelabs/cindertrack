@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 import { kinded } from './tagged.ts';
 
-/** Where a landing that runs is. */
-export const LandingStepSchema = z.enum(['commit', 'merge', 'test', 'push', 'after', 'clear', 'request']);
+/** Where a landing that runs is. `wait`: an agent of the goal is still in a turn, and nothing is touched before that ends. */
+export const LandingStepSchema = z.enum(['wait', 'commit', 'merge', 'test', 'push', 'after', 'clear', 'request']);
 export type LandingStep = z.infer<typeof LandingStepSchema>;
 
 const files = z.array(z.string());

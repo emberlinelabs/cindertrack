@@ -36,9 +36,9 @@ test('two ready goals or more land with two presses, the ones with a common file
 test('one alone has no such button, and one that is pressed already is not counted', async () => {
   page.core([]);
   render(<ChatGoals chatId="c" />);
-  page.shows([ready('a', 1), ready('b', 2, { waitsToLand: 1 }), ready('d', 3, { waitsToLand: 3 }), ready('f', 4, { commitsFirst: true }), goalLine('e', { state: 'landing', step: 'test' })]);
+  page.shows([ready('a', 1), ready('b', 2, { waitsToLand: 1 }), ready('d', 3, { waitsToLand: 3 }), ready('f', 4, { commitsFirst: true }), goalLine('e', { state: 'landing', step: 'test' }), goalLine('g', { state: 'landing', step: 'wait' })]);
   expect(screen.queryByRole('button', { name: /Land all/ })).toBeNull();
-  for (const text of ['Lands next', 'Lands after 2 others', 'Running the tests again after the merge…']) expect(screen.getByText(text)).toBeTruthy();
+  for (const text of ['Lands next', 'Lands after 2 others', 'Running the tests again after the merge…', 'Waiting for the agent to finish its turn…']) expect(screen.getByText(text)).toBeTruthy();
 });
 
 test('one that lands by itself can be held back, or landed at once; one that waits its turn only held back', async () => {

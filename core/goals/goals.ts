@@ -1,5 +1,6 @@
 import type { AgentEvent } from '../../protocol/events.ts';
 import type { Goal, GoalLine, Landing, Level, ProofKind } from '../../protocol/goals.ts';
+import type { LandingStep } from '../../protocol/landing.ts';
 import { movedOn, workedIn } from '../../protocol/worked.ts';
 import { newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
@@ -7,7 +8,7 @@ import { costs } from '../settings.ts';
 import { emptyTree, readDiff } from '../git/diff.ts';
 import type { FileDiff } from '../git/hunks.ts';
 import { groundOf } from '../git/landed.ts';
-import { contains, spotOf } from '../git/look.ts';
+import { checkoutOf, contains, spotOf } from '../git/look.ts';
 import { between } from '../git/states.ts';
 import type { Stuck } from '../git/stuck.ts';
 import { beforeTurn } from '../git/undo.ts';
@@ -93,6 +94,18 @@ export function createGoals(ports: Ports) {
   /** Refused "ready" since the last proof. shortcut: begins anew with the core, which costs an agent two more tries at most. */
   const refusals = new Map<string, number>();
 
+  /** Before its first note a landing lets the turns of its own chats end: those in its checkout, as `chatsBeside` in `landings.ts` has them. */
+  function stepOf({ id, leadChatId, folder }: GoalNow): LandingStep {
+    const note = store.settings.get(id, 'landing') as Note | null;
+    if (note) return shownAs[note.step];
+    const placeOf = (one: string) => checkoutOf(one) ?? one;
+    const isWaitedFor = (chatId: string) => {
+      const chat = store.chats.get(chatId)!;
+      return (chat.turnId !== null || store.outbox.awaitsTurn(chatId)) && (chatId === leadChatId || placeOf(chat.folder) === placeOf(folder));
+    };
+    return store.chats.family(store.goalChats.ofGoal(id).map(({ chatId }) => chatId)).some(isWaitedFor) ? 'wait' : 'commit';
+  }
+
   function line(goal: GoalNow): GoalLine {
     const chat = store.chats.get(goal.leadChatId)!;
     const { question } = goal;
@@ -115,7 +128,7 @@ export function createGoals(ports: Ports) {
       used: goal.usedShare,
       ...((goal.state === 'ready' || goal.state === 'landing') && placeIn(store, goal.id, now())),
       ...(goal.state === 'ready' && commitsFirst(store, goal) && { commitsFirst: true as const }),
-      ...(goal.state === 'landing' && { step: shownAs[(store.settings.get(goal.id, 'landing') as Note | null)?.step ?? 'commit'] }),
+      ...(goal.state === 'landing' && { step: stepOf(goal) }),
       ...(byKey !== null && { byKey }),
       ...(known && { tried: known.state === 'running' ? known.pieces.filter(({ held }) => held !== null).length : -1 }),
       ...(alone > 0 && { decidedAlone: alone }),

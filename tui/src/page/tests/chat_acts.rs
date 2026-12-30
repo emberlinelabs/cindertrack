@@ -119,14 +119,15 @@ fn who_commits_is_said_over_the_button_of_a_goal_and_goes_with_the_press() {
         let x = screen[y].split(words).next().unwrap().chars().count() + 1;
         [Hand::Press, Hand::Release].into_iter().for_each(|hand| app.input(Input::Mouse { hand, x: x as _, y: y as _ }));
     };
-    let mut app = with(json!({}), json!({ "how": "merge" }));
+    let mut app = with(json!({}), json!({ "how": "merge", "commits": "app" }));
     let screen = drawn(&mut app, 100, 40).join("\n");
     assert!(screen.contains("CinderTrack commits 3 files as one commit. Merges it into main."), "{screen}");
     click(&mut app, "Who commits");
     assert_eq!(labels(&app), ["CinderTrack commits", "Claude commits"]);
     assert!(told(&app, "goal-land").is_empty(), "a choice lands nothing");
 
-    let mut app = with(json!({}), json!({ "how": "merge", "commits": "agent" }));
+    // Where nobody has chosen it is the agent.
+    let mut app = with(json!({}), json!({ "how": "merge" }));
     let screen = drawn(&mut app, 100, 40).join("\n");
     assert!(screen.contains("Claude commits 3 files in its own words. Then CinderTrack takes over."), "{screen}");
     click(&mut app, "Commit on");

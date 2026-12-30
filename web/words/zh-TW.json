@@ -70,7 +70,7 @@
     "asking": "正在請求…",
     "apart": { "head": { "other": "{count} 個檔案可能不屬於這個任務" }, "take": "一併帶上 {file}", "unseen": "沒看到誰為了這個任務改過它", "by": "對話 {chats} 改過它", "before": "這個任務開始之前，它就在變更中", "committed": "它已 commit 但還沒 push，push 時會一起帶上", "late": "它在驗證之後又有變更，不能就這樣帶上", "there": "它已經 commit 了", "stay": { "other": "{count} 個可能不屬於這個任務的檔案會保持原樣。" } },
     "ignored": { "head": "不在 commit 中，因為被 Git 忽略", "more": { "other": "以及另外 {count} 個檔案" }, "bring": "把這些檔案放進專案資料夾", "stays": "關閉時，這個任務的資料夾會保留，不會遺失任何內容", "brings": "之後會移除這個任務的資料夾。已經存在的檔案絕不會被覆寫", "again": "會隨這個任務的資料夾一起移除，但可以重新產生：" },
-    "steps": { "commit": "正在 commit…", "merge": "正在合併…", "test": "合併後正在重新執行測試…", "push": "正在 push…", "after": "正在執行專案的指令…", "clear": "正在移除 worktree…", "request": "正在建立 PR…" },
+    "steps": { "wait": "正在等待 Agent 結束這個回合…", "commit": "正在 commit…", "merge": "正在合併…", "test": "合併後正在重新執行測試…", "push": "正在 push…", "after": "正在執行專案的指令…", "clear": "正在移除 worktree…", "request": "正在建立 PR…" },
     "after": { "failed": "程式碼已併入，但之後的指令失敗了。", "cut-off": "程式碼已併入，但之後的指令中途斷了。", "skipped": "程式碼已併入，但之後的指令沒有執行，因為你的資料夾裡還沒有新的程式碼。" },
     "toRequest": "開啟 PR",
     "openRequest": "開啟建立 PR 的頁面",

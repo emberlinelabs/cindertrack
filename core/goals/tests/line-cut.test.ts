@@ -24,7 +24,7 @@ async function cutRow(cut: string) {
   fs.mkdirSync(home);
   const built = path.join(root, 'built');
   const store = openStore(path.join(home, 'cindertrack.db'));
-  settingsOn(store.settings).change('all', { ...frugal, landing: { how: 'merge', into: null, after: `echo built >> '${built}'` }, tests });
+  settingsOn(store.settings).change('all', { ...frugal, landing: { how: 'merge', into: null, after: `echo built >> '${built}'`, commits: 'app' }, tests });
   store.close();
   const script = { one: works('echo 1 > one.txt'), two: works('echo 2 > two.txt; echo 2 > more.txt'), three: works('echo 3 > three.txt') };
   const remote = new Remote({ home, work: folder, environment: scriptedEnvironment(path.join(root, 'script.json'), script), restMs: 60_000 });

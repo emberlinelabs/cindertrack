@@ -15,7 +15,7 @@ export async function row(t: TestContext, made: Record<string, string>, { tests,
   const w = await openWorld(t, Object.fromEntries(Object.entries(made).map(([name, command]) => [name, works(command)])), more);
   w.store.projects.add({ id: 'r', name: 'R', path: folder, missing: false });
   // The tests of a goal are also tried out on a copy in the background: whoever counts the runs would count those too.
-  w.core.settings.change('r', { holds: false, landing: { how: 'merge', into: null, after: null, ...landing }, ...(tests && { tests }) });
+  w.core.settings.change('r', { holds: false, landing: { how: 'merge', into: null, after: null, commits: 'app', ...landing }, ...(tests && { tests }) });
   const goals: Record<string, string> = {};
   const chats: Record<string, string> = {};
   for (const name of Object.keys(made)) chats[name] = await w.begin(name, { projectId: 'r', ownFolder: true });

@@ -49,17 +49,23 @@ test('what the agent commits lands, in its own words and parts, and nothing of o
   assert.equal(order!.body.from, 'app');
 });
 
-test('left out, or chosen for this once, CinderTrack commits as it always did', async (t) => {
+test('chosen for the project or for this once, CinderTrack commits; left out, the agent does', async (t) => {
   const g = await goalOf(t, whenAsked(inTwo));
   await g.w.act({ type: 'goal-land', goalId: g.goalId, seen: (await g.page()).lands!.seen, commits: 'app' });
   assert.equal((await g.settled(g.goalId)).state, 'done');
   assert.equal(log(g.folder)[0], 'the goal');
   assert.equal(g.asked().length, 0);
 
-  const other = await goalOf(t, whenAsked(inTwo), { land: { commits: undefined } });
+  const other = await goalOf(t, whenAsked(inTwo), { land: { commits: 'app' } });
   assert.deepEqual((await other.page()).lands!.commits, { files: 2, by: 'app', agent: true, then: (await other.page()).lands!.text });
   assert.equal((await other.land(other.goalId)).state, 'done');
   assert.equal(log(other.folder)[0], 'the goal');
+
+  const unsaid = await goalOf(t, whenAsked(inTwo), { land: { commits: undefined } });
+  assert.equal((await unsaid.page()).lands!.commits!.by, 'agent');
+  await unsaid.press(unsaid.goalId);
+  assert.equal((await unsaid.looked()).state, 'done');
+  assert.equal(log(unsaid.folder)[0], 'feat: c is new');
 });
 
 test('with nothing left to commit nobody is asked, and it lands at once', async (t) => {

@@ -75,7 +75,7 @@ test('a round that waits for the person is not overtaken, and what they answer f
   assert.equal(world.hows(world.id)[0], 'asks', 'ready means that somebody has to look');
 
   const { lands, apart } = (await world.core.goal(world.goalId))!;
-  await world.act({ type: 'goal-land', goalId: world.goalId, seen: lands!.seen, also: apart.map(({ path: file, mark }) => ({ path: file, mark })) });
+  await world.act({ type: 'goal-land', goalId: world.goalId, seen: lands!.seen, also: apart.map(({ path: file, mark }) => ({ path: file, mark })), commits: 'app' });
   await until('it landed', () => world.goal().state === 'done');
   assert.equal(world.git('log', '-1', '--format=%s'), 'Fresh packages');
   const { landed } = world.core.stats.of({});

@@ -70,7 +70,7 @@
     "asking": "正在请求…",
     "apart": { "head": { "other": "{count} 个文件可能不属于此任务" }, "take": "一并带上 {file}", "unseen": "没看到谁为此任务改过它", "by": "对话 {chats} 改过它", "before": "此任务开始之前它就在改动中", "committed": "它已提交但未推送，推送时会一起带上", "late": "它在验证之后又有改动，不能就这样带上", "there": "它已经提交了", "stay": { "other": "{count} 个可能不属于此任务的文件保持原样。" } },
     "ignored": { "head": "不在提交中，因为被 Git 忽略", "more": { "other": "以及另外 {count} 个文件" }, "bring": "把这些文件放进项目文件夹", "stays": "关闭时，此任务的文件夹会保留，不会丢失任何内容", "brings": "之后会删除此任务的文件夹。已经存在的文件绝不会被覆盖", "again": "会随此任务的文件夹一起删除，但可以重新生成：" },
-    "steps": { "commit": "正在提交…", "merge": "正在合并…", "test": "合并后正在重新运行测试…", "push": "正在推送…", "after": "正在运行项目的命令…", "clear": "正在删除 worktree…", "request": "正在创建 PR…" },
+    "steps": { "wait": "正在等待 Agent 结束本回合…", "commit": "正在提交…", "merge": "正在合并…", "test": "合并后正在重新运行测试…", "push": "正在推送…", "after": "正在运行项目的命令…", "clear": "正在删除 worktree…", "request": "正在创建 PR…" },
     "after": { "failed": "代码已合入，但之后的命令失败了。", "cut-off": "代码已合入，但之后的命令中途断了。", "skipped": "代码已合入，但之后的命令没有运行，因为你的文件夹里还没有新代码。" },
     "toRequest": "打开 PR",
     "openRequest": "打开创建 PR 的页面",

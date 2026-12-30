@@ -54,7 +54,7 @@ export const LandingSchema = z.object({
   after: z.string().nullable(),
   /** Which goals land without a press; left out or null: none. Only a project has it, never all of them. */
   alone: AloneSchema.nullable().optional(),
-  /** Who commits when a person presses; left out: the app. Where nobody presses, or a key does, it is always the app. */
+  /** Who commits when a person presses; left out: the agent, where it can. Where nobody presses, or a key does, it is always the app. */
   commits: CommitterSchema.optional(),
 });
 export type Landing = z.infer<typeof LandingSchema>;

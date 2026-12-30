@@ -150,3 +150,25 @@ test('the answers to a question are as wide as its words, stand on two edges, an
     }
   }
 });
+
+test('a proof takes two lines for its command, however long that is, and shows all of it once opened', { timeout: 180_000 }, async () => {
+  const command = `npm --prefix ${'/a/long/way/to/the/worktree'.repeat(4)} run test:run -- --maxWorkers=4 ${'src/components src/contexts '.repeat(8)}`;
+  for (const place of places) {
+    for (const [layout, language] of [['inline', 'en'], ['beside', 'en'], ['track', 'en'], ['inline', 'he'], ['beside', 'he']] as const) {
+      const page = await open(place, '/goal/ring', layout, language);
+      const proof = page.locator('.goal-proofs[data-proven] li:visible').filter({ has: page.locator('.goal-proof-about > code') }).first();
+      await proof.waitFor();
+      await proof.locator('code').evaluateAll((all, text) => { for (const one of all.slice(0, 2)) one.textContent = text; }, command);
+      const lines = await proof.locator('.goal-proof-about').evaluate((one) => one.getBoundingClientRect().height / parseFloat(getComputedStyle(one).lineHeight));
+      expect(Math.round(lines), `${place.name} ${layout} ${language}`).toBe(2);
+      await fits(page, '.goal-proofs[data-proven]:visible', false);
+      await seen(page, `proof-${place.name}-${layout}-${language}`);
+      await proof.locator('summary').click();
+      const whole = proof.locator('.goal-proof-command');
+      expect(await whole.evaluate((one) => one.scrollHeight - one.clientHeight)).toBeLessThanOrEqual(1);
+      expect((await whole.boundingBox())!.height).toBeGreaterThan((await proof.locator('.goal-proof-about').boundingBox())!.height);
+      await seen(page, `proof-open-${place.name}-${layout}-${language}`);
+      await page.context().close();
+    }
+  }
+});

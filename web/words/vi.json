@@ -70,7 +70,7 @@
     "asking": "Đang nhờ…",
     "apart": { "head": { "other": "{count} file chưa chắc là của việc này" }, "take": "Mang theo {file}", "unseen": "Không thấy agent nào của việc này sửa file này", "by": "Chat {chats} đã sửa file này", "before": "File này đang sửa dở từ trước khi có việc này", "committed": "File này đã commit mà chưa push nên push sẽ mang theo", "late": "File này đổi sau khi chứng minh nên chưa mang theo được", "there": "File này đã commit rồi", "stay": { "other": "{count} file chưa chắc là của việc này sẽ giữ nguyên." } },
     "ignored": { "head": "Không có trong commit vì Git bỏ qua", "more": { "other": "và {count} file nữa" }, "bring": "Chép các file này vào thư mục dự án", "stays": "Khi tắt, thư mục của việc này được giữ lại nên không mất gì", "brings": "Sau đó thư mục của việc này sẽ được dọn. File đã có sẵn thì không bao giờ bị ghi đè", "again": "Sẽ mất cùng thư mục của việc này, nhưng tạo lại được:" },
-    "steps": { "commit": "Đang commit…", "merge": "Đang merge…", "test": "Đang chạy lại test sau khi merge…", "push": "Đang push…", "after": "Đang chạy lệnh của dự án…", "clear": "Đang dọn worktree…", "request": "Đang tạo PR…" },
+    "steps": { "wait": "Đang chờ agent xong lượt…", "commit": "Đang commit…", "merge": "Đang merge…", "test": "Đang chạy lại test sau khi merge…", "push": "Đang push…", "after": "Đang chạy lệnh của dự án…", "clear": "Đang dọn worktree…", "request": "Đang tạo PR…" },
     "after": { "failed": "Code đã về, nhưng lệnh chạy sau đó bị lỗi.", "cut-off": "Code đã về, nhưng lệnh chạy sau đó bị ngắt giữa chừng.", "skipped": "Code đã về, nhưng lệnh sau đó chưa chạy vì thư mục của bạn chưa có code mới." },
     "toRequest": "Mở PR",
     "openRequest": "Mở trang để tạo PR",

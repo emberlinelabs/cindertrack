@@ -146,7 +146,7 @@ exec '${path.join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).tri
 
 async function fill(world: World, clock: (minutesAgo: number) => void, isNow: () => void): Promise<void> {
   const { act, ask, atRest, beginChat, goals } = world;
-  await ask('/api/settings', { set: { level: 'balanced', language: 'en', nameChats: false, keepAwake: 'never', landing: { how: 'merge-push', into: null, after: null } } });
+  await ask('/api/settings', { set: { level: 'balanced', language: 'en', nameChats: false, keepAwake: 'never', landing: { how: 'merge-push', into: null, after: null, commits: 'app' } } });
   const ids = {} as Record<ProjectName, string>;
   for (const name of ['harbour-board', 'seed-ledger', 'paper-kites'] as const) ids[name] = (await ask<{ project: ProjectLine }>('/api/projects', { kind: 'folder', path: path.join(world.work, name) })).project.id;
 

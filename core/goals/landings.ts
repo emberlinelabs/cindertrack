@@ -361,7 +361,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
     if (!closing.signal.aborted) console.error('What an agent was to commit before a landing could not be looked at:', error);
   };
   /** Who commits when this is pressed, as the project has it. */
-  const committerOf = ({ projectId }: GoalNow): Committer => settings.of(projectId).landing.commits ?? 'app';
+  const committerOf = ({ projectId }: GoalNow): Committer => settings.of(projectId).landing.commits ?? 'agent';
   /** What its agent has to commit before it can land; null: nothing, or it is not the one who does it. */
   async function forAgent(goalId: string, { commits, also = [] }: Press): Promise<Asked | null> {
     const goal = goals.get(goalId);
@@ -532,7 +532,11 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
       // One that was begun is ended, or it would stay half done.
       const others = store.settings.get(goalId, 'landing') ? null : besideWork(atWork, goalId);
       if (others) finish(goal, { ...others, state: 'stuck', at: 'commit', commit: null });
-      else await without(gone, held, () => carryOut(goal));
+      else await without(gone, held, () => {
+        // The end of a turn tells of its chat alone, and the first note may take a while: whoever looks would still read that it waits.
+        store.goals.change(goalId, { changedAt: now() });
+        return carryOut(goal);
+      });
     } catch (error) {
       console.error(`The landing of goal ${goalId} broke off:`, error);
       if (closing.signal.aborted) return;

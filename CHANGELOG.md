@@ -4,6 +4,9 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- When you land a goal, its agent commits the work now, in its own words and parts, before CinderTrack merges, pushes or opens the pull request. That takes a turn. Where you want one commit by CinderTrack as before, choose it at the arrow of the button or in the settings of the project; what you have chosen already stays.
+- A goal that lands while its agent is still in a turn says that it waits for that turn to end, no longer "Committing…".
+- A long test command no longer stretches the card of a goal: it takes two lines, and a press on it shows all of it.
 - The settings look and read like those of other apps: groups on cards, the name of a setting at the start of its row and its control at the end, one button **+ Add…** for every list, short explanations, and what few people change folded under **Advanced**.
 - The settings stand in a new order. **How it works** is **Workflow** now, **The agents' files** are **Skills and MCP**, and **Version and space** is **System**. The keyboard shortcuts are a tab of **Chat**. Addresses you kept still open the right page.
 - **Notifications** is a page of its own in the settings, no longer the end of the page about your devices.

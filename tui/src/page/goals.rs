@@ -533,7 +533,7 @@ impl App {
         let can_choose = now.state == GoalState::Ready && goal.lands.as_ref().and_then(|lands| lands.commits.as_ref()).is_some_and(|its| its.agent);
         let settings = if can_choose { self.read::<Settings>(&format!("/api/settings?project={}", door::quoted(&now.project_id))).ok().flatten() } else { None };
         // The setting left out is the app.
-        let committer = settings.as_ref().map(|its| its.values["landing"]["commits"].as_str().unwrap_or("app").to_string());
+        let committer = settings.as_ref().map(|its| its.values["landing"]["commits"].as_str().unwrap_or("agent").to_string());
         let foot = &mut sheet.foot;
         match now.state {
             GoalState::Landing => foot.push(Row::new(vec![span("╼ ", Style::new(Paint::Tip)), span(says(now).0, INK)])),

@@ -54,7 +54,7 @@ test('what was pushed is taken back on the server too, however the project lands
   const r = await row(t, { one: 'echo 1 > one.txt' }, { landing: { how: 'merge-push' } });
   await r.press('one');
   await r.settled('one');
-  r.w.core.settings.change('r', { landing: { how: 'merge', into: null, after: null } });
+  r.w.core.settings.change('r', { landing: { how: 'merge', into: null, after: null, commits: 'app' } });
   assert.deepEqual([(await page(r, 'one')).takesBack!.server, (await page(r, 'one')).takesBack!.keeps], ['origin/main', undefined]);
   const hook = `${r.server}/hooks/pre-receive`;
   fs.mkdirSync(`${r.server}/hooks`, { recursive: true });

@@ -24,7 +24,7 @@ npx cindertrack goal "The list of orders opens in under a second" --wait
 When it is ready, the chat stands under **Awaiting decision**, and the button **All goals** at the foot of the list, on a phone at its top or in the bar below, counts it. The card shows what you asked for, what proves it, and what nobody has checked. If the project has no tests, it says so.
 
 - Not right yet? Press **Request changes…** and say what is missing.
-- Right? Press the orange button. It says what it will do: commit, merge, push, or open a pull request. Its arrow chooses who commits.
+- Right? Press the orange button. It says what it will do: commit, merge, push, or open a pull request. The agent commits its own work first; the arrow lets CinderTrack do it instead.
 - All merged already? Tell the agent that you are content, and it ends the goal.
 - Something is missing after all? Press **Reopen goal** where the chat says that it ended, and write what.
 - Changed your mind later? Open the goal again, and **Take back…** undoes what came with it.

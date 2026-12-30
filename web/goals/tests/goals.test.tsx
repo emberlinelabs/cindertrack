@@ -355,6 +355,8 @@ test('landing: the sentence comes from the core, a second press is the same pres
   await userEvent.click(screen.getByRole('button', { name: /Merge into custom and push|Landing/ }));
   expect(page.actions()).toEqual([{ type: 'goal-land', goalId: 'ready', seen: 'as it stands', also: [], bring: false }]);
   await page.answers();
+  page.tells([{ ...ready, state: 'landing', step: 'wait' }]);
+  expect(screen.getByRole('status').textContent).toBe('Waiting for the agent to finish its turn…');
   page.tells([{ ...ready, state: 'landing', step: 'push' }]);
   expect(screen.getByRole('status').textContent).toBe('Pushing…');
   expect(screen.queryAllByRole('button')).toEqual([]);
@@ -587,7 +589,7 @@ test('what no test would miss stands first; tests that do not notice the change 
 test('who commits is said over the button and chosen in the menu at it; a choice lands nothing, and stays for the project', async () => {
   const user = userEvent.setup();
   const its = { ...lands, commits: { files: 3, by: 'app' as const, agent: true, then: lands.text } };
-  const kept = keepsSettings();
+  const kept = keepsSettings(settings({ values: { ...values, landing: { ...values.landing, commits: 'app' } } }));
   const sent = page.core([{ ...opened, message: 'Mend it', lands: its }], { '/api/settings?project=p': kept['/api/settings'], 'POST /api/settings': kept['POST /api/settings'], '/api/agents': { agents: [agent('scripted', 'Claude')], first: null } });
   render(<LandBar goalId="ready" />);
   page.shows([ready]);

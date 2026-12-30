@@ -19,7 +19,7 @@ export function works(command: string, ...files: string[]): Step[] {
   const done = path.join(newFolder('done'), 'done-{n}');
   return [began, person, { step: 'process', command: ['sh', '-c', `${command}; : > '${done}'`] }, { step: 'go', file: done }, ...(files.length > 0 ? [changes(files)] : []), over];
 }
-export const mergePush: Landing = { how: 'merge-push', into: null, after: null };
+export const mergePush: Landing = { how: 'merge-push', into: null, after: null, commits: 'app' };
 
 export async function ready(t: TestContext, script: Script, landing: Partial<Landing> = {}, ownFolder = true, files: Record<string, string> = {}, more: Partial<CoreOptions> = {}) {
   const { folder, server } = newProject({ 'a.txt': 'one\n', 'b.txt': 'one\n', ...files });
