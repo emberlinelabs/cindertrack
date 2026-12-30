@@ -1,5 +1,5 @@
 import { AppWindow, ChartArea, Plus, RotateCcw, Smartphone, SquareTerminal, Workflow, X, type LucideIcon } from 'lucide-react';
-import { useEffect, type MouseEvent, type ReactNode, type WheelEvent } from 'react';
+import { useEffect, useRef, type MouseEvent, type ReactNode, type WheelEvent } from 'react';
 import { SimulatorThereSchema } from '../../protocol/browser.ts';
 import type { ShellLine } from '../../protocol/shells.ts';
 import { useLayout } from '../layouts/layout.ts';
@@ -14,6 +14,7 @@ import { askCore, wayTo } from '../panels/ask-core.ts';
 import { Button } from '../parts/button.tsx';
 import '../parts/goes-on.css';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
+import { showOpen } from '../parts/open-in-sight.ts';
 import { Tip } from '../parts/tip.tsx';
 import { SurfaceTabs } from '../surfaces/mention.tsx';
 import { useShells } from '../shells/shells-here.ts';
@@ -38,7 +39,7 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
   // Before the chat is there it has no goals, and each tool of the project has its tab.
   const always: readonly Tab[] = projectOfNew(chatId) === null ? ofLayout : ['changes', 'files', 'terminal'];
   const opened = useOpenTabs(chatId);
-  const { goals } = useLists();
+  const { goals, surfaces } = useLists();
   const hasOwn = useChat(chatId)?.ownGoal !== undefined;
   const count = goals.filter((goal) => goal.leadChatId === chatId && goal.state !== 'dropped').length + (hasOwn ? 1 : 0);
   // The browser is one page, whatever file a link brought to it.
@@ -70,9 +71,17 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
     const next = opened[at + 1] ?? opened[at - 1];
     turnTo(next ? { ...next, chatId } : placeOfPage({ tab: always.includes(one.view) ? one.view : always[0]! }, chatId));
   };
+  const row = useRef<HTMLElement>(null);
+  const open = place.view === 'surface' ? place.surfaceId : `${tab} ${now?.path}`;
+  // Looks once at the start too, and again when the panel gets narrower or is shown, or a name gets its letters late.
+  useEffect(() => {
+    const watch = new ResizeObserver(() => showOpen(row.current!));
+    for (const one of [row.current!, ...row.current!.children]) watch.observe(one);
+    return () => watch.disconnect();
+  }, [open, opened.length, surfaces.length]);
   return (
     <>
-      <nav className="tabs goes-on" aria-label={t('frame.panel')} onWheel={alongRow}>
+      <nav ref={row} className="tabs goes-on" aria-label={t('frame.panel')} onWheel={alongRow}>
         {always.map((one) => <span key={one}>{link(placeOfPage({ tab: one }, chatId), one === tab && !current, <>{nameOf(one)}{one === 'goals' && count > 0 && <span>{count}</span>}</>)}</span>)}
         {opened.map((one) => {
           const tab = { onClose: () => close(one), link: (name: ReactNode) => link({ ...one, chatId }, one === current, name) };

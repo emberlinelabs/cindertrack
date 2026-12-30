@@ -15,10 +15,8 @@
   .tabs {
     display: flex; align-self: stretch; gap: var(--space-2); min-width: 0; overflow: auto hidden; scrollbar-width: none;
     scroll-padding-inline: var(--space-16);
-    @supports not (animation-timeline: scroll()) { mask-image: linear-gradient(to left, transparent, black var(--space-8)); &:dir(rtl) { mask-image: linear-gradient(to right, transparent, black var(--space-8)); } }
+    @supports not (animation-timeline: scroll()) { mask-image: linear-gradient(to left, transparent, black var(--space-8)); &:dir(rtl) { mask-image: linear-gradient(to right, transparent, black var(--space-8)); } &:has(> :last-child:is([aria-current], :has(> a[aria-current]))) { mask: none; } }
     > .over-of { flex: none; align-self: center; }
-    /* more tabs than there is room for: the one that is open stays in sight */
-    > :is(a[aria-current], :has(> a[aria-current])) { position: sticky; z-index: 1; inset-inline: 0; background: var(--panel); box-shadow: 0 -12px 6px 6px var(--panel); }
     > span { align-items: center; }
     > span { position: relative; display: flex; flex: none; }
     /* what was opened can be closed: the cross has its place, also while it is not seen */

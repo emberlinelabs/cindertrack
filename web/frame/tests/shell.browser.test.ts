@@ -560,6 +560,34 @@ test('with more tabs than there is room for the first ones are reached by wheel,
   }
 });
 
+test('with more tabs than there is room for the open one stands whole between its neighbours, covers none and does not fade', { timeout: 90_000 }, async () => {
+  const many = Array.from({ length: 7 }, (_, index) => ({ view: 'files', path: `src/a-long-name-${index}.ts` }));
+  for (const [browser, shape, dir, at] of [[chrome, 'cinder', '', 3], [chrome, 'kokonut', '', 6], [safari, 'kokonut', 'rtl', 3]] as const) {
+    const context = await browser.newContext(desk);
+    await context.addInitScript((tabs) => localStorage.setItem('cindertrack.open-tabs', tabs), JSON.stringify([['smooth', many]]));
+    const page = await context.newPage();
+    await page.goto(`http://localhost:${(vite.httpServer!.address() as AddressInfo).port}/frame/show.html?layout=inline&shape=${shape}&dir=${dir}&at=${encodeURIComponent(`/chat/smooth/files?path=${encodeURIComponent(many[at]!.path)}`)}`);
+    await page.waitForSelector('.tabs [data-opened] [aria-current]');
+    const wrong = () => page.evaluate(() => {
+      const row = document.querySelector('.tabs')!;
+      const box = row.getBoundingClientRect();
+      const boxes = [...row.children].map((it) => it.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      const one = row.querySelector('[aria-current]')!.getBoundingClientRect();
+      const [start, end] = ['--goes-on-start', '--goes-on-end'].map((name) => parseFloat(getComputedStyle(row).getPropertyValue(name)));
+      const [left, right] = getComputedStyle(row).direction === 'rtl' ? [end!, start!] : [start!, end!];
+      return [
+        ...(boxes.some((it, index) => index > 0 && it.left < boxes[index - 1]!.right - 1) ? ['covers'] : []),
+        ...(one.left < box.left + left - 1 || one.right > box.right - right + 1 ? ['cut'] : []),
+      ];
+    });
+    await expect.poll(wrong).toEqual([]);
+    // The panel gets narrower with the window.
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await expect.poll(wrong).toEqual([]);
+    await context.close();
+  }
+});
+
 test('from right to left everything is the mirror of itself', { timeout: 90_000 }, async () => {
   const mirrored = (box: number[]) => box.map((x) => 1440 - x).reverse();
   for (const [browser, layout] of [[chrome, 'inline'], [safari, 'beside']] as const) {

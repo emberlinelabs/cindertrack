@@ -105,15 +105,10 @@
     /* the open tab is the full pill in the track */
     :is(.tabs, .page-tabs) {
       align-self: center; padding: var(--space-2); border-radius: var(--corner-pill); background: var(--pit);
-      > :is(a[aria-current], :has(> a[aria-current])) { border-radius: var(--corner-pill); background: none; box-shadow: none; }
       a { height: var(--tall); padding-inline: var(--space-12); border: 0; border-radius: var(--corner-pill); outline-offset: 0; &[aria-current] { background: var(--ink); color: var(--ground); > span { color: inherit; } } @media (width < 760px) { padding-inline: var(--space-8); } }
     }
     .tabs {
       background: var(--track);
-      /* the track has its own end, and the pill is not to fade at it */
-      &:has(> :last-child:is([aria-current], :has(> a[aria-current]))) { mask: none; }
-      /* the tabs that go on beside the open one end at it */
-      > :has(> a[aria-current]) { background: var(--track); border-radius: 0; }
       /* room for the cross, which stands on the pill */
       > [data-opened] {
         > a { padding-inline-end: var(--space-32); @media (pointer: coarse) { &[aria-current] { padding-inline-end: var(--tool); } &:not([aria-current]) { padding-inline-end: var(--space-12); } } }

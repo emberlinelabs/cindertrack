@@ -8,6 +8,7 @@ What a person can do with each release. The newest stands first.
 - The heading **Recent** in the list of chats no longer stands there twice, one over the other.
 - The app says rightly how long a deleted file or a discarded change can be brought back: 30 days, no longer 14. They were kept that long before, too.
 - The README is there in Vietnamese.
+- With more tabs in the panel than there is room for, the open one no longer covers the name beside it or fades at the edge: the row moves to it.
 
 ## 0.2.2 (2026-12-30)
 

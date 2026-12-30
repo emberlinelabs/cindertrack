@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import './goes-on.css';
+import { showOpen } from './open-in-sight.ts';
 import './page-tabs.css';
 
 export interface PageTab { href: string; label: string; lead?: ReactNode; isOpen: boolean }
@@ -12,12 +13,10 @@ export function PageTabs({ name, tabs, onOpen }: { name: string; tabs: PageTab[]
   const row = useRef<HTMLElement>(null);
   const open = tabs.find(({ isOpen }) => isOpen)?.href;
   useEffect(() => {
-    // On a phone the open one may stand past the edge. Only the row is moved: `scrollIntoView` would also move the page.
+    // On a phone the open one may stand past the edge.
+    showOpen(row.current!);
     const one = row.current!.querySelector<HTMLElement>('[aria-current]');
-    if (!one) return;
-    const [all, its] = [row.current!, one].map((part) => part.getBoundingClientRect()) as [DOMRect, DOMRect];
-    row.current!.scrollLeft += its.left + its.width / 2 - all.left - all.width / 2;
-    if (hadFocus) one.focus({ preventScroll: true });
+    if (hadFocus) one?.focus({ preventScroll: true });
     hadFocus = false;
   }, [open, tabs.length]);
   const press = (event: MouseEvent, { href, isOpen }: PageTab) => {

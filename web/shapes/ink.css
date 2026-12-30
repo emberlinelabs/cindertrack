@@ -108,11 +108,9 @@
     /* the open tab stands on the page it opens, and breaks the line over it */
     .panel > .bar:has(> .tabs) { border-color: var(--ink); }
     .panel > .bar > .tabs {
-      /* a drawing does not fade: the frame of the open tab would be cut with it */
-      margin-block-end: -1px; &:has(> :last-child:is([aria-current], :has(> a[aria-current]))) { mask: none; }
+      margin-block-end: -1px;
       > span { align-self: stretch; align-items: end; }
-      /* its shadow would wipe the line beside it, at the very end its own line would be cut off, and the cross stands in its frame */
-      > :is(a[aria-current], :has(> a[aria-current])) { inset-inline: 0 1px; box-shadow: none; }
+      /* the cross stands in its frame */
       > [data-opened] > button { inset-block: auto 0; height: var(--tall); }
       a { align-self: end; height: var(--tall); border: 1px solid transparent; border-block-end: 0; &[aria-current] { border-color: var(--ink); background: var(--panel); font-weight: 400; } }
     }
