@@ -75,6 +75,8 @@ const rules: Rule[] = [
   // Around a talk that grows, a look that asks what stands inside (`:has`) is reckoned anew for all of it at each word: only of a page (`frame/shell.tsx`).
   { name: 'grows', only: /\.css$/, forbidden: /\.talk:has\(|:has\((?:[^()]|\([^()]*\))*\)\s*>\s*\*\s*\{/ },
   // Outside a layer a look would win over every layout.
+  // Safari on an iPhone gives a radio button and a checkbox 16 px of their own, which `inset` does not stretch: only a corner could be pressed.
+  { name: 'covers', only: /\.css$/, forbidden: /\binput\b[^{};]*\{(?=[^{}]*\binset: 0)(?![^{}]*\b(?:width|inline-size):)/ },
   { name: 'layer', only: /\.css$/, forbidden: /^(?!(?:\s|\/\*[\s\S]*?\*\/)*@layer (?:parts|screens|layouts)\b)/, mayIn: /^(?:styles|shapes)\// },
 ];
 const broken = (file: string, text: string) =>
@@ -175,6 +177,7 @@ test('the rules see what they forbid and let the rest pass', () => {
     ['chat/a.css', `@layer screens { [data-shape='affect'] p { margin: 0; } }`, 'shape'],
     ['goals/a.tsx', `<Button kind="main">Commit</Button>\n<Button kind="main">Merge</Button>`, 'main'],
     ['chat/a.css', `/* a line */ p { margin: 0; }`, 'layer'],
+    ['chat/a.css', `@layer screens { p > input { position: absolute; inset: 0; } }`, 'covers'],
     ['chat/a.css', `@layer screens { .talk:has(.start) > .bar { margin: 0; } }`, 'grows'],
     ['chat/a.css', `@layer screens { .leaf { &:has(.layouts) > * { margin: 0; } } }`, 'grows'],
     ['chat/a.tsx', `<p className="flex p-[13px]">`, 'bracket'],
@@ -188,6 +191,7 @@ test('the rules see what they forbid and let the rest pass', () => {
     ['chat/a.tsx', `<a href="#talk" className="border-edge rounded-control">&#8217;</a><Fuse left={0.4} />`],
     ['chat/a.css', `/* a line */\n@layer screens { p { font-size: var(--size-small); inset-inline-start: 0; --left: 1; padding: 0 var(--space-4) calc(1px + env(x, 0px)) var(--space-4); margin: 0 auto 1px; } }`],
     ['chat/a.css', `@layer screens { .talk[data-page]:has(.start) > .bar { margin: 0; } }`],
+    ['chat/a.css', `@layer screens { p > input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; } }`],
     ['parts/fuse.css', `@layer parts { .fuse { animation: burn var(--burn) linear infinite; } }`],
     ['parts/fuse.tsx', `<i style={{ '--left': left }} />`],
     ['chat/a.tsx', `<p className="data-[on]:text-ink">{rows[1]}</p>`],

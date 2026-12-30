@@ -8,6 +8,7 @@ What a person can do with each release. The newest stands first.
 - Change what the built-in skills tell your agents. The pencil beside a skill under **Workflow** opens its text; what you save holds for all projects and outlives updates, and **Restore original** brings ours back.
 - The heading **Recent** in the list of chats no longer stands there twice, one over the other.
 - The app says rightly how long a deleted file or a discarded change can be brought back: 30 days, no longer 14. They were kept that long before, too.
+- On an iPhone a press anywhere on a picture under **Style** chooses it. Only its upper corner did.
 - The README is there in Vietnamese.
 - With more tabs in the panel than there is room for, the open one no longer covers the name beside it or fades at the edge: the row moves to it.
 - In Vietnamese **Run it now** at a schedule no longer reads like a trial run, and in Turkish **Restart** no longer like its opposite.
