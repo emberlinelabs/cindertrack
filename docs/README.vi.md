@@ -47,6 +47,15 @@ Cho nhiều agent làm cùng lúc, mỗi agent trong một thư mục riêng. Kh
   <img src="pictures/land-day.webp" alt="Mọi việc của mọi dự án. Ba việc đã xong, và một nút đưa cả ba về: lần lượt từng việc, việc sau được test trên nền các việc trước.">
 </picture>
 
+### Năm agent trong một chat
+
+Cứ nhờ gọi agent phụ: ở đây Claude giao việc cho Codex, Antigravity, OpenCode, Pi và một Claude nữa. Mở từng agent ngay cạnh chat, hoặc chỉ dừng riêng một agent.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Một chat với Claude, trong đó năm agent phụ cùng làm việc, mỗi agent có logo và việc đang làm. Bên cạnh là agent phụ của Codex đang mở: một trăm yêu cầu chỉ đọc 12 dòng, trước đó là 1.200.">
+</picture>
+
 ### Chat và terminal của agent là một
 
 Mở terminal của chính agent bên cạnh chat: vẫn là cuộc trò chuyện đó. Bạn gõ hay trả lời câu hỏi ở bên nào thì bên kia cũng có. Dùng được với Claude Code, Codex, OpenCode và Antigravity, chưa có trên Windows.
@@ -88,7 +97,6 @@ Cho mỗi việc một phần của gói tuần, chẳng hạn 5%. Dùng hết t
 
 - Đóng app, agent vẫn làm xong lượt của mình
 - Thay đổi, commit và pull request nằm ngay cạnh chat
-- Agent giao việc cho agent của hãng khác
 - Lịch chạy, các máy khác của bạn qua SSH, một API
 - Dòng lệnh, và một app cho terminal mà bạn [tự build](terminal.md)
 - 22 bộ màu, 8 kiểu dáng, 3 bố cục, sáng và tối, trong 16 ngôn ngữ

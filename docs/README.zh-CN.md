@@ -47,6 +47,15 @@ Agent 不能只说一句做完了。它要给出一条命令，比如你的测�
   <img src="pictures/land-day.webp" alt="所有项目的所有任务。其中三个已就绪，一个按钮就能全部合入：逐个进行，每个都在前一个之上重新测试。">
 </picture>
 
+### 一个聊天里五个 Agent
+
+让它去叫子 Agent：这里 Claude 把工作分给了 Codex、Antigravity、OpenCode、Pi 和另一个 Claude。每一个都可以在聊天旁边打开，也可以单独停下。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="和 Claude 的一个聊天，五个子 Agent 同时工作，各自带着标志和正在做的事。旁边打开的是 Codex 的子 Agent：一百次请求只读 12 行，之前是 1,200 行。">
+</picture>
+
 ### 聊天和 Agent 自己的终端是一体的
 
 在聊天旁边打开 Agent 自己的终端：是同一段对话。在哪一边输入或回答问题，两边都会显示。支持 Claude Code、Codex、OpenCode 和 Antigravity，Windows 上不支持。
@@ -88,7 +97,6 @@ Agent 不能只说一句做完了。它要给出一条命令，比如你的测�
 
 - 关掉应用，Agent 也会做完这一轮
 - 聊天旁边就有更改、提交和拉取请求
-- Agent 可以把工作交给别家的 Agent
 - 定时任务、通过 SSH 连接的其他电脑、API
 - 命令行，以及需要[自己构建](terminal.md)的终端应用
 - 22 种颜色主题、8 种风格、3 种布局、日间和夜间，16 种语言

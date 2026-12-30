@@ -47,6 +47,15 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
   <img src="pictures/land-day.webp" alt="すべてのプロジェクトのタスク一覧。3件の準備ができていて、1つのボタンで3件とも、1件ずつ前のものの上でテストしながら取り込める。">
 </picture>
 
+### ひとつのチャットに5つのエージェント
+
+サブエージェントを頼んでみましょう。ここではClaudeがCodex、Antigravity、OpenCode、Pi、そしてもうひとつのClaudeに仕事を渡しています。それぞれをチャットの横に開くことも、ひとつだけ止めることもできます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Claudeとのチャットで、5つのサブエージェントが同時に働いている。それぞれにロゴと、いましていることが付く。横にはCodexのサブエージェントが開いていて、100回のリクエストで読む行が1,200行から12行になった。">
+</picture>
+
 ### チャットとエージェント自身のターミナルはひとつ
 
 チャットの横に、エージェント自身のターミナルを開けます。中身は同じ会話です。どちらで入力しても、質問に答えても、両方に表示されます。Claude Code、Codex、OpenCode、Antigravityで使えます（Windowsを除く）。
@@ -88,7 +97,6 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 
 - アプリを閉じても、エージェントは自分の番を終える
 - チャットの横に、変更、コミット、プルリクエスト
-- 別のメーカーのエージェントに仕事を渡すエージェント
 - スケジュール、SSH経由のほかのコンピューター、API
 - コマンドラインと、[自分でビルドする](terminal.md)ターミナル用アプリ
 - 22のカラーテーマ、8つのスタイル、3つのレイアウト、昼と夜、16の言語

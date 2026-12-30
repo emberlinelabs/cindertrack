@@ -47,6 +47,15 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
   <img src="pictures/land-day.webp" alt="모든 프로젝트의 작업 목록. 세 개가 준비되었고, 버튼 하나로 세 개를 모두, 하나씩 앞의 것 위에서 테스트하며 반영한다.">
 </picture>
 
+### 한 채팅에 다섯 에이전트
+
+서브에이전트를 부탁해 보세요. 여기서는 Claude가 Codex, Antigravity, OpenCode, Pi와 또 다른 Claude에게 일을 맡겨요. 하나씩 채팅 옆에 열어 보거나, 하나만 멈출 수 있어요.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Claude와의 채팅에서 서브에이전트 다섯이 동시에 일한다. 저마다 로고와 지금 하는 일이 보인다. 그 옆에는 Codex의 서브에이전트가 열려 있다. 요청 백 번에 읽는 행이 1,200개에서 12개로 줄었다.">
+</picture>
+
 ### 채팅과 에이전트의 터미널은 하나예요
 
 채팅 옆에 에이전트 자체의 터미널을 여세요. 같은 대화예요. 어느 쪽에서 입력하거나 질문에 답해도 양쪽에 나타나요. Claude Code, Codex, OpenCode, Antigravity에서 되고, Windows에서는 안 돼요.
@@ -88,7 +97,6 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 
 - 앱을 닫아도 에이전트는 자기 차례를 끝내요
 - 채팅 옆에 변경 사항, 커밋, 풀 리퀘스트
-- 다른 회사의 에이전트에게 일을 넘기는 에이전트
 - 일정, SSH로 연결한 다른 컴퓨터, API
 - 명령줄, 그리고 [직접 빌드하는](terminal.md) 터미널용 앱
 - 색상 테마 22개, 스타일 8개, 레이아웃 3개, 낮과 밤, 16개 언어

@@ -47,6 +47,15 @@ Agent 不能只說一句做完了。它要提出一個指令，例如你的測�
   <img src="pictures/land-day.webp" alt="所有專案的所有任務。其中三個已就緒，一個按鈕就能全部併入：逐個進行，每個都在前一個之上重新測試。">
 </picture>
 
+### 一個聊天裡五個 Agent
+
+讓它去叫子 Agent：這裡 Claude 把工作分給了 Codex、Antigravity、OpenCode、Pi 和另一個 Claude。每一個都可以在聊天旁邊打開，也可以單獨停下。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="和 Claude 的一個聊天，五個子 Agent 同時工作，各自帶著標誌和正在做的事。旁邊打開的是 Codex 的子 Agent：一百次請求只讀 12 列，之前是 1,200 列。">
+</picture>
+
 ### 聊天和 Agent 自己的終端機是一體的
 
 在聊天旁邊開啟 Agent 自己的終端機：是同一段對話。在哪一邊輸入或回答問題，兩邊都會顯示。支援 Claude Code、Codex、OpenCode 和 Antigravity，Windows 上不支援。
@@ -88,7 +97,6 @@ App 內建瀏覽器，手機上也能用。為 Agent 開啟後，它們會打開
 
 - 關掉 App，Agent 也會做完這一輪
 - 聊天旁邊就有變更、提交和拉取請求
-- Agent 可以把工作交給別家的 Agent
 - 排程、透過 SSH 連線的其他電腦、API
 - 命令列，以及需要[自己建置](terminal.md)的終端機 App
 - 22 種顏色主題、8 種風格、3 種版面、日間和夜間，16 種語言

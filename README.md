@@ -40,11 +40,20 @@ An agent cannot just say that it is done. It names a command, such as your tests
 
 ### An evening of work lands with one press
 
-Let several agents work at once, each in a folder of its own. When they are ready, one press brings them all into `main`, one after the other, each tested on top of the last. One that fails stops only itself. It costs no tokens unless something conflicts or fails.
+Let several agents work at once, each in its own folder. Once ready, one press brings them all into `main`, one by one, each tested on top of the last. One that fails stops only itself. It costs no tokens unless something conflicts or fails.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/land-night.webp">
   <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/land-day.webp" alt="All goals of all projects. Three of them are ready, and a button lands all three: one after the other, each tested on top of the last.">
+</picture>
+
+### Five agents in one chat
+
+Ask for subagents: here Claude gives work to Codex, Antigravity, OpenCode, Pi and another Claude. Open each beside the chat, or stop it alone.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/five-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/five-day.webp" alt="A chat with Claude in which five subagents work at once, each with its logo and what it does now. Beside it the one from Codex is open: a hundred requests read 12 rows, before it was 1,200.">
 </picture>
 
 ### The chat and the agent's own terminal are one
@@ -77,7 +86,7 @@ Answer a question, choose a picture, allow a command, land a goal. The phone rea
 
 Put an agent **Behind a fence**. On macOS and Linux, your system itself lets it write only in its folder and keeps your keys out of its reach, so it never has to ask. The network stays open.
 
-Give a goal a share of your week, such as 5%. When it is used up, the agent stops and asks you. So far this works with Claude.
+Give a goal a share of your week, such as 5%. When it is used up, the agent stops and asks you. So far only with Claude.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/control-night.webp">
@@ -88,7 +97,6 @@ Give a goal a share of your week, such as 5%. When it is used up, the agent stop
 
 - Close the app, and the agents finish their turn
 - Changes, commits and pull requests beside the chat
-- Agents that hand work to agents of another maker
 - Schedules, your other computers over SSH, an API
 - A command line, and an app for the terminal that you [build yourself](docs/terminal.md)
 - 22 colour themes, 8 styles, 3 layouts, day and night, in 16 languages
@@ -97,15 +105,15 @@ Give a goal a share of your week, such as 5%. When it is used up, the agent stop
 
 ## Start
 
-You need [Node](https://nodejs.org) 24 or newer, Git 2.40 or newer, and one coding agent that is installed and signed in.
+You need [Node](https://nodejs.org) 24 or newer, Git 2.40 or newer, and one coding agent, installed and signed in.
 
 ```sh
 npx cindertrack start --open
 ```
 
-Once npm may fetch CinderTrack, your browser opens, already signed in. Choose the folder of a project, write what you want, and press Enter. For a goal, press the plus in the message box first and choose **Make it a goal**.
+Once npm may fetch CinderTrack, your browser opens, already signed in. Choose a project folder, write what you want, and press Enter. For a goal, press the plus in the message box first and choose **Make it a goal**.
 
-The app runs until you press Ctrl+C. To use it from your phone, open **Settings**, **Devices and people**, and press **Open it for the phone**.
+The app runs until you press Ctrl+C. For your phone, open **Settings**, **Devices and people**, and press **Open it for the phone**.
 
 Or [download the desktop app](https://github.com/emberlinelabs/cindertrack/releases/latest) for macOS, Windows or Linux.
 
@@ -120,11 +128,11 @@ npm ci
 npm run try
 ```
 
-The last command builds the app and opens it. [Update it](docs/details.md#update) later.
+The last command builds and opens the app. [Update it](docs/details.md#update) later.
 
 ## What to know first
 
-- **Agents work with your rights.** Without the fence, an agent can do on your computer what you can do. New chats therefore ask before they act. [SECURITY.md](SECURITY.md) says what holds and what does not.
+- **Agents work with your rights.** Without the fence, an agent can do on your computer what you can. New chats therefore ask before they act. [SECURITY.md](SECURITY.md) says what holds and what does not.
 - **It is young, and used on macOS and an iPhone so far.** On Linux only its tests have run. Nobody has tried Windows yet.
 - **The desktop app for Windows is not signed**: [how to open it](docs/details.md#the-desktop-app).
 
@@ -132,12 +140,12 @@ The last command builds the app and opens it. [Update it](docs/details.md#update
 
 **Claude Code, Codex, Pi, OpenCode, Antigravity and DSH** have been tried.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP and Qwen Code were added from their makers' documents, and the app says so before you start one. An agent of your own can be [taken in](adapters/README.md) too.
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP and Qwen Code were added from their makers' documents, and the app says so before you start one. Your own agent can be [taken in](adapters/README.md) too.
 
 ## Where to read on
 
 - [The guides](docs/guide/README.md): one short page per task
-- [In detail](docs/details.md): how it works, how to update or remove
+- [In detail](docs/details.md): how it works, updates, removal
 - [In a terminal](docs/terminal.md), and [the API](docs/api.md)
 - [When something is wrong](docs/guide/troubles.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md)

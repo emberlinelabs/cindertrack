@@ -47,6 +47,15 @@ Birkaç ajanı aynı anda, her birini kendi klasöründe çalıştırın. Hazır
   <img src="pictures/land-day.webp" alt="Tüm projelerin tüm görevleri. Üçü hazır ve bir düğme üçünü de alıyor: sırayla, her biri öncekinin üzerinde test edilerek.">
 </picture>
 
+### Tek sohbette beş ajan
+
+Alt ajan isteyin: burada Claude; Codex, Antigravity, OpenCode, Pi ve bir Claude’a daha iş veriyor. Her birini sohbetin yanında açın ya da yalnızca onu durdurun.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Claude ile bir sohbet: beş alt ajan aynı anda çalışıyor, her birinin logosu ve o an ne yaptığı görünüyor. Yanında Codex’in alt ajanı açık: yüz istek 12 satır okuyor, önceden 1.200 satırdı.">
+</picture>
+
 ### Sohbet ve ajanın kendi terminali birdir
 
 Sohbetin yanında ajanın kendi terminalini açın: aynı konuşmadır. Hangi tarafta yazarsanız yazın ya da bir soruyu yanıtlayın, ikisinde de görünür. Claude Code, Codex, OpenCode ve Antigravity ile çalışır, Windows'ta çalışmaz.
@@ -88,7 +97,6 @@ Bir göreve haftalık kotanızdan bir pay verin, örneğin %5. Pay bitince ajan 
 
 - Uygulamayı kapatın, ajanlar sıralarını bitirir
 - Sohbetin yanında değişiklikler, commit'ler ve pull request'ler
-- Başka üreticilerin ajanlarına iş veren ajanlar
 - Zamanlamalar, SSH üzerinden diğer bilgisayarlarınız, bir API
 - Bir komut satırı ve [kendinizin derlediği](terminal.md) bir terminal uygulaması
 - 22 renk teması, 8 stil, 3 düzen, gündüz ve gece, 16 dilde

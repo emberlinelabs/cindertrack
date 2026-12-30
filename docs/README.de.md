@@ -47,6 +47,15 @@ Lass mehrere Agenten gleichzeitig arbeiten, jeden in einem eigenen Ordner. Sind 
   <img src="pictures/land-day.webp" alt="Alle Aufgaben aus allen Projekten. Drei davon sind fertig, und ein Knopf übernimmt alle drei: eine nach der anderen, jede getestet mit denen davor.">
 </picture>
 
+### Fünf Agenten in einem Chat
+
+Bitte um Subagenten: Hier gibt Claude Arbeit an Codex, Antigravity, OpenCode, Pi und einen zweiten Claude. Öffne jeden neben dem Chat oder stoppe ihn einzeln.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Ein Chat mit Claude, in dem fünf Subagenten gleichzeitig arbeiten, jeder mit seinem Logo und dem, was er gerade tut. Daneben ist der von Codex offen: Hundert Anfragen lesen 12 Zeilen, vorher waren es 1.200.">
+</picture>
+
 ### Der Chat und das eigene Terminal des Agenten sind eins
 
 Öffne neben dem Chat das eigene Terminal des Agenten: Es ist dieselbe Unterhaltung. Schreib oder beantworte eine Frage auf der einen oder der anderen Seite, und es steht auf beiden. Das geht mit Claude Code, Codex, OpenCode und Antigravity, nicht unter Windows.
@@ -88,7 +97,6 @@ Gib einer Aufgabe einen Anteil deines Wochenlimits, etwa 5 %. Ist er verbraucht,
 
 - Schließ die App, und die Agenten bringen ihren Zug zu Ende
 - Änderungen, Commits und Pull Requests neben dem Chat
-- Agenten, die Arbeit an Agenten anderer Hersteller weitergeben
 - Zeitpläne, deine anderen Computer über SSH, eine API
 - Eine Befehlszeile und eine App fürs Terminal, die du [selbst baust](terminal.md)
 - 22 Farbthemen, 8 Stile, 3 Layouts, Tag und Nacht, in 16 Sprachen

@@ -47,6 +47,15 @@ Biarkan beberapa agen bekerja bersamaan, masing-masing di foldernya sendiri. Saa
   <img src="pictures/land-day.webp" alt="Semua tugas dari semua proyek. Tiga di antaranya siap, dan satu tombol memasukkan ketiganya: satu demi satu, masing-masing diuji di atas yang sebelumnya.">
 </picture>
 
+### Lima agen dalam satu chat
+
+Mintalah subagen: di sini Claude menyerahkan pekerjaan ke Codex, Antigravity, OpenCode, Pi, dan satu Claude lagi. Buka masing-masing di samping chat, atau hentikan satu saja.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Chat dengan Claude tempat lima subagen bekerja bersamaan, masing-masing dengan logonya dan apa yang sedang dikerjakannya. Di sampingnya terbuka subagen dari Codex: seratus permintaan membaca 12 baris, sebelumnya 1.200.">
+</picture>
+
 ### Chat dan terminal milik agen adalah satu
 
 Buka terminal milik agen di samping chatnya: percakapannya sama. Ketik atau jawab pertanyaan di sisi mana pun, dan itu muncul di keduanya. Berlaku untuk Claude Code, Codex, OpenCode, dan Antigravity, tidak di Windows.
@@ -88,7 +97,6 @@ Beri sebuah tugas jatah dari kuota mingguan, misalnya 5%. Begitu habis, agen ber
 
 - Tutup aplikasinya, dan agen menyelesaikan gilirannya
 - Perubahan, commit, dan pull request di samping chat
-- Agen yang menyerahkan pekerjaan ke agen dari pembuat lain
 - Jadwal, komputer Anda yang lain lewat SSH, sebuah API
 - Baris perintah, dan aplikasi untuk terminal yang [Anda build sendiri](terminal.md)
 - 22 tema warna, 8 gaya, 3 tata letak, terang dan gelap, dalam 16 bahasa

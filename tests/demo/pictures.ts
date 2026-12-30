@@ -7,7 +7,7 @@ import path from 'node:path';
 import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright-core';
 
 import { until } from '../../core/chats/tests/world.ts';
-import { asked as says, costly, evening, quay } from './told.ts';
+import { asked as says, costly, evening, market, quay } from './told.ts';
 import { openWorld, type World } from './world.ts';
 
 const target = path.join(import.meta.dirname, '../../docs/pictures');
@@ -105,7 +105,7 @@ const pictures: Record<string, Picture> = {
   } },
 };
 
-/** What stands only in a sheet. The last three put more chats into the list. */
+/** What stands only in a sheet. The last four put more chats into the list. */
 const parts = {
   chat: { on: 'desk', async show(page) {
     await chat(page, 'A quicker board').click();
@@ -177,6 +177,18 @@ const parts = {
     await seen(page.getByText('A market day on the quay'));
     await page.waitForTimeout(500);
   } },
+  five: { on: 'desk', size: { width: 1280, height: 830 }, async show(page, world) {
+    const lead = () => world.chats().find(({ title }) => title === market.title);
+    if (!lead()) await world.act({ type: 'name', chatId: await world.beginChat(await world.project('harbour-board'), 'claude', market.wish, { options: opus.options }), title: market.title });
+    const its = () => world.chats().filter(({ parentChatId }) => parentChatId === lead()?.id);
+    await until('five subagents at work', () => its().length === 5 && its().every(({ doing, title }) => doing?.kind === (title === 'languages' ? 'read' : 'run')));
+    await chat(page, market.title).click();
+    const background = page.locator('.talk .background');
+    const speed = background.getByRole('link', { name: /speed/ });
+    if (!(await speed.isVisible())) await background.locator('.unfold').first().click();
+    await speed.click();
+    await seen(page.locator('.panel').getByText('Now the tests, to see'), page.locator('.talk').getByText('All five are at work'));
+  } },
 } satisfies Record<string, Picture>;
 
 /** Several pictures on one ground, for the README. `html` gets them as addresses, in the order of `of`. */
@@ -218,6 +230,10 @@ const sheets: Record<string, Sheet> = {
     of: [ground('horizon'), parts.land], size: { width: 1400, height: 720 },
     html: ([coals, desk]) => `<img class="ground" src="${coals}">${card(desk!, 'left: 80px; top: 70px; width: 1240px')}`,
   },
+  five: {
+    of: [ground('forge'), parts.five], size: { width: 1400, height: 920 },
+    html: ([coals, desk]) => `<img class="ground" src="${coals}">${card(desk!, 'left: 80px; top: 60px; width: 1240px')}`,
+  },
 };
 
 /** A quarter of the size of a PNG, and every browser and GitHub show it. */
@@ -244,7 +260,7 @@ const unknown = asked.filter((name) => !names.includes(name));
 if (unknown.length > 0) throw new Error(`There is no picture ${unknown.join(', ')}, only ${names.join(', ')}`);
 const failed: string[] = [];
 const servers: ChildProcess[] = [];
-const world = await openWorld(mkdtempSync(path.join(tmpdir(), 'ct-pictures-')));
+const world = await openWorld(mkdtempSync(path.join(tmpdir(), 'ct-pictures-')), { more: true });
 const browsers: Browser[] = [];
 try {
   const chrome = await chromium.launch({ channel: 'chrome' });
