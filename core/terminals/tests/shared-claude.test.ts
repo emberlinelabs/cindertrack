@@ -61,7 +61,10 @@ test('Claude in the chat and in its terminal: every turn stands in the chat once
       await between.press(line!.id, 'say: Four');
       await shows('say: Four', between);
       await between.press(line!.id, '\r');
-      await until('Claude has answered', () => standIn.asked.some(({ prompt }) => prompt === 'say: Four'));
+      // Red now and then beside many other tests, and nobody knows why: what stands in the terminal then may tell.
+      await until('Claude has answered', () => standIn.asked.some(({ prompt }) => prompt === 'say: Four')).catch(async (error: Error) => {
+        throw new Error(`${error.message}. Asked last: ${standIn.asked.at(-1)?.prompt}. The terminal: ${await between.textForAgent(line!.id)}`);
+      });
     } finally {
       // Its line would keep this process alive for ever.
       between.leave();
