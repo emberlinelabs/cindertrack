@@ -179,8 +179,13 @@ test('a form of a tool server is filled in line by line, and only what fits is s
   const { core, screen } = await open(t, {}, { rows });
   await goTo(screen, 'conflicts', 'Fix conflicts');
   await screen.sees('Where shall it go?');
-  // The first press may come too early to count.
-  await screen.sees(() => { if (!screen.text().includes('How many')) screen.press(keys.enter); return screen.text().includes('How many'); });
+  // The first press may come too early to count. The next waits: one too many would go into the form that opens meanwhile.
+  let pressedAt = 0;
+  await screen.sees(() => {
+    const isOpen = screen.text().includes('How many');
+    if (!isOpen && Date.now() - pressedAt > 3_000) (pressedAt = Date.now(), screen.press(keys.enter));
+    return isOpen;
+  });
   screen.press(keys.enter);
   await screen.sees('south');
   screen.press(keys.down, keys.enter, keys.down, keys.enter);
