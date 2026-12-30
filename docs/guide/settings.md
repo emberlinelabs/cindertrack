@@ -54,4 +54,4 @@ The first page also says, once a week at most, when your agents have newer versi
 
 ## Back up your data
 
-**System**, **Space** shows the folder with your chats, settings and keys. Stop the server, then copy all of it, and keep the copy safe.
+**System**, **Space** shows the folder with your chats, settings and keys. Run `npx cindertrack stop --all`, copy it all, and keep the copy safe.

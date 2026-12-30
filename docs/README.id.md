@@ -91,7 +91,7 @@ Beri sebuah tugas jatah dari kuota mingguan, misalnya 5%. Begitu habis, agen ber
 - Agen yang menyerahkan pekerjaan ke agen dari pembuat lain
 - Jadwal, komputer Anda yang lain lewat SSH, sebuah API
 - Baris perintah, dan aplikasi untuk terminal yang [Anda build sendiri](terminal.md)
-- 15 tema warna, 8 gaya, 3 tata letak, terang dan gelap, dalam 16 bahasa
+- 22 tema warna, 8 gaya, 3 tata letak, terang dan gelap, dalam 16 bahasa
 
 <img src="pictures/looks.webp" alt="Satu jendela dalam delapan garis miring, masing-masing dengan tema warna berbeda, gelap di kiri dan terang di kanan.">
 

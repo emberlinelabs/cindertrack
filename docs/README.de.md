@@ -91,7 +91,7 @@ Gib einer Aufgabe einen Anteil deines Wochenlimits, etwa 5 %. Ist er verbraucht,
 - Agenten, die Arbeit an Agenten anderer Hersteller weitergeben
 - Zeitpläne, deine anderen Computer über SSH, eine API
 - Eine Befehlszeile und eine App fürs Terminal, die du [selbst baust](terminal.md)
-- 15 Farbthemen, 8 Stile, 3 Layouts, Tag und Nacht, in 16 Sprachen
+- 22 Farbthemen, 8 Stile, 3 Layouts, Tag und Nacht, in 16 Sprachen
 
 <img src="pictures/looks.webp" alt="Ein Fenster in acht Streifen, jeder in einem anderen Farbthema, links dunkel und rechts hell.">
 

@@ -44,6 +44,6 @@ Choose it under **Settings**, **Workflow**, or for one chat over the words of it
 
 Or lay your own there with **New workflow**: drag steps to their place, and send small and delicate changes different ways with a **Branch**.
 
-A goal you give Claude, Codex, OpenCode or OMP with their own `/goal` stands in the same list, by their word alone: the app checks and lands nothing of it.
+A goal you give Claude, Codex, OpenCode, OMP or DSH in their own way stands in the same list, by their word alone: the app checks and lands nothing of it.
 
-To keep your own open files as they are, let the goal work in [a folder of its own](git.md#work-in-a-folder-of-its-own).
+To keep your open files as they are, let the goal work in [a folder of its own](git.md#work-in-a-folder-of-its-own).

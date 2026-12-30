@@ -91,7 +91,7 @@ Give a goal a share of your week, such as 5%. When it is used up, the agent stop
 - Agents that hand work to agents of another maker
 - Schedules, your other computers over SSH, an API
 - A command line, and an app for the terminal that you [build yourself](docs/terminal.md)
-- 15 colour themes, 8 styles, 3 layouts, day and night, in 16 languages
+- 22 colour themes, 8 styles, 3 layouts, day and night, in 16 languages
 
 <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/looks.webp" alt="One window in eight stripes, each in another colour theme, dark on the left and light on the right.">
 

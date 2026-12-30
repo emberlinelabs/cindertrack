@@ -1,6 +1,6 @@
 # Security
 
-This page says what CinderTrack protects, from whom, and where its protection ends. It describes the code in this repository.
+This page says what CinderTrack protects, from whom, and where its protection ends. It describes the code on the branch `main`.
 
 CinderTrack starts programs on your computer and lets a browser steer them. Whoever gets in can do what you can do there: read your files, open a terminal and run commands. So the way in is what it guards most.
 

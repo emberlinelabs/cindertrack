@@ -5,7 +5,7 @@ Or it begins a chat, and goes on with it message by message. Both stand in the a
 
 ## A key
 
-Settings, "API", "New key". It is shown once. A key has
+Open **Settings**, **API and webhooks**, and press **Add…** beside the keys. Choose what the key opens, then press **Make the key**. It is shown once. A key has
 
 - **places**: the projects and GitHub repositories it opens. Anything else is "not found" to it.
 - **a budget**: the share of your plan's week that all its goals and chats of the last seven days may use together. When it is used up, its goals wait for you and its chats stop. Only agents whose plan can be reckoned work with such a key, also as subagents: today Claude.
@@ -177,7 +177,7 @@ With the header `Idempotency-Key` the same call sent twice is one goal; with ano
 
 `POST /api/v1/goals/:id/…` answers with the goal as it is then.
 
-| | |
+| Address | What it takes and does |
 |---|---|
 | `answer` | `{"text", "question"?}`; with the `id` of the question it is refused once another one is asked |
 | `send-back` | `{"text"}`: what is still to be done, when it is `ready` |
@@ -203,7 +203,7 @@ It ends when the chat rests. With `Last-Event-ID` you go on after a break, and `
 
 `POST /api/v1/chats/:id/…` answers with the chat as it is then.
 
-| | |
+| Address | What it takes and does |
 |---|---|
 | `messages` | `{"text"}`: the next turn, or while it works a message that waits for the end of this one. With an `Idempotency-Key` it is one message, also when it is sent twice |
 | `answer` | `{"text", "question"?}`, as for a goal |

@@ -27,11 +27,13 @@ By default an agent works in the folder of the project, where your editor is ope
 
 ## Undo
 
+This needs a project with Git. It brings back files, not what a command did elsewhere, such as in a database.
+
 | What | How |
 |---|---|
 | Everything since a message | In the menu of that message: **Go back to here, files too** |
 | Only the talk | **Go back to here, keep the files** |
-| One file or some lines | Discard them in the panel. They stay under **Lately discarded** for 14 days |
+| One file or some lines | Discard them in the panel. They stay under **Lately discarded** for 30 days |
 | A goal that is already merged | Open it and press **Take back…** |
 
-Going back can itself be undone.
+Going back can itself be undone, until something new is said in that chat.

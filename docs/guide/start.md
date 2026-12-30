@@ -1,6 +1,6 @@
 # Get started
 
-You need three things on your computer: [Node](https://nodejs.org) 24 or newer, Git, and one coding agent that is installed and signed in, such as Claude Code or Codex. CinderTrack brings no agent and asks for no account of its own.
+You need three things on your computer: [Node](https://nodejs.org) 24 or newer, Git 2.40 or newer, and one coding agent that is installed and signed in, such as Claude Code or Codex. CinderTrack brings no agent and asks for no account of its own.
 
 ## Start it
 

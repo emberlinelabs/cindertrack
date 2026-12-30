@@ -91,7 +91,7 @@ Bir göreve haftalık kotanızdan bir pay verin, örneğin %5. Pay bitince ajan 
 - Başka üreticilerin ajanlarına iş veren ajanlar
 - Zamanlamalar, SSH üzerinden diğer bilgisayarlarınız, bir API
 - Bir komut satırı ve [kendinizin derlediği](terminal.md) bir terminal uygulaması
-- 15 renk teması, 8 stil, 3 düzen, gündüz ve gece, 16 dilde
+- 22 renk teması, 8 stil, 3 düzen, gündüz ve gece, 16 dilde
 
 <img src="pictures/looks.webp" alt="Sekiz eğik şeride bölünmüş tek bir pencere; her şerit başka bir renk temasında, solda koyu, sağda açık.">
 

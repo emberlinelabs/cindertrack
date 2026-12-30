@@ -43,7 +43,7 @@ A project has its level, and a new chat can have another one for itself alone. W
 
 More checking uses more of your plan. After three finished goals at a level with Claude, the app shows what such a goal typically costs you, as a share of your weekly plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.
 
-Your plan pays for Claude. An API key that stands in your shell is left out, unless you switch on **An API key may pay** on Claude's page in the settings; then each request is billed to it.
+Your plan pays for Claude. An API key that stands in your shell is left out, unless you switch on **An API key may pay** on Claude's page in the settings, under **Advanced**; then each request is billed to it.
 
 When the plan is used up, the message box says until when. A chat that was stopped by it goes on by itself then only if you say so: press **Go on at that time** for this one, or switch on **Go on when a limit ends** in the settings for all, which waits for a day at most.
 
@@ -79,7 +79,7 @@ Under **Settings**, **Devices and people**, name a machine as you would after `s
 
 The Node that goes along runs on macOS 13.5 and Linux with glibc 2.28, or newer. On Alpine and on other processors than x64 and ARM, install Node 24 there first.
 
-That machine may be a Windows with WSL. CinderTrack then goes into a Linux of it, asks which when there are several, and does everything in there. The Windows needs its own OpenSSH server, the Linux none. This was tried with a played Windows only, and not on a real one yet.
+That machine may be a Windows with WSL. CinderTrack then goes into a Linux of it, asks which when there are several, and does everything in there. The Windows needs its own OpenSSH server, the Linux none. This was tried with a simulated Windows only, and not on a real one yet.
 
 The agents of that machine stand under its name. You install one and sign it in from here: its own command runs in a terminal over there. The sign-ins of this computer stay where they are. Some agents wait on their own computer until your browser comes back from the sign-in. A browser on this computer finds its way there by itself. From a phone, copy the address at which it stops into the field under the terminal.
 
@@ -101,7 +101,7 @@ An agent can show you a table, a chart, a form or a small page inside the app in
 
 ## What stays on your computer
 
-CinderTrack has no server and collects no usage data. Everything it keeps is in `~/.cindertrack`: your chats and settings, attached files, and the folders in which goals work. `CINDERTRACK_HOME` names another place, `CINDERTRACK_PORT` another port. In your repositories it adds branches named `feat/…`, `bugfix/…`, `goal/…` and hidden Git references under `refs/cindertrack`, which let you undo a turn.
+CinderTrack has no server and collects no usage data. Everything it keeps is in `~/.cindertrack`: your chats and settings, attached files, and the folders in which goals work. `CINDERTRACK_HOME` names another place, `CINDERTRACK_PORT` another port. In your repositories it adds branches named `feat/…`, `bugfix/…`, `goal/…` and hidden Git references under `refs/cindertrack`, which let you undo a turn. The names of the branches are a setting of the project.
 
 Your agents send your prompts and code to their own providers, as they do without CinderTrack. [SECURITY.md](../SECURITY.md#what-leaves-your-computer) lists every call the app itself makes, such as the one to npm that fetches Anthropic's library for Claude.
 
@@ -120,7 +120,7 @@ With the chats of a year: 1,200 of them, one of 500 MB, and 20 agents at work.
 | At rest with 20 chats open, of one processor | 0.6 % |
 | Measured | 2026-12-25, Apple M5 |
 
-`npm run measure` in a copy of this repository repeats it on your computer.
+`npm run measure` in a copy of [the source](https://github.com/emberlinelabs/cindertrack) repeats it on your computer.
 
 ## Update
 
@@ -141,18 +141,19 @@ An older version opens data to which a newer one has only added, and refuses dat
 
 ```sh
 cd ~/.cindertrack
-rm -f cindertrack.db-wal cindertrack.db-shm
+mkdir newer
+mv cindertrack.db* newer/
 cp cindertrack-v17.db cindertrack.db
 rm -rf versions
 ```
 
-Then start the older version. What was said since the update is missing in the copy, and chats you have deleted since are still in it.
+Then start the older version. The newer data stay in `newer` until you delete that folder. What was said since the update is missing in the copy, and chats you have deleted since are still in it.
 
 ## Remove
 
 1. Run `npx cindertrack remove`. It ends everything, agents and terminals too, takes back the start at login and the address for the phone, and says what stays. It deletes nothing.
 2. Delete `~/.cindertrack`, also on other computers you connected, after the same command there. This deletes your chats, and any work in a goal's own folder that was not committed.
-3. In each project, clear what Git still remembers. Branches named `feat/…`, `bugfix/…`, `goal/…` stay until you delete them:
+3. In each project, clear what Git still remembers. Branches named `feat/…`, `bugfix/…`, `goal/…`, or as you set it for the project, stay until you delete them:
 
 ```sh
 git worktree prune
