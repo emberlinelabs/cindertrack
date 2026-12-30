@@ -141,7 +141,8 @@ test.each([['phone', 'en'], ['phone', 'vi'], ['phone', 'de'], ['desk', 'en']] as
     const page = await open(`/settings/${name}`, on, setsAll(start), language);
     const one = page.locator(what);
     await one.scrollIntoViewIfNeeded();
-    const heights = () => page.evaluate(() => [...document.querySelectorAll('.leaf-part > header, .leaf-rows > :not(.levels), .level')].map((it) => `${(it.querySelector('h2, span') ?? it).textContent}: ${Math.round(it.getBoundingClientRect().height)}`));
+    // Not by a span of a drawn picture: it comes over the line, sooner or later than this looks.
+    const heights = () => page.evaluate(() => [...document.querySelectorAll('.leaf-part > header, .leaf-rows > :not(.levels), .level')].map((it) => `${(it.querySelector('h2, span:not([aria-hidden] *)') ?? it).textContent}: ${Math.round(it.getBoundingClientRect().height)}`));
     const [before, at] = [await heights(), await top(one)];
     await one.click();
     await page.locator(':is(.source, .leaf-back) button').first().waitFor();
