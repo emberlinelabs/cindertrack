@@ -83,10 +83,10 @@ const day = '86400000';
 /**
  * Outside of a terminal Claude stops what it left running after half an hour, a server too. The default alone goes no further than the most it may
  * ask for, two hours; that most holds in front as well, so there a command moves behind the turn after ten minutes, as it always did, unless the
- * person has set how long one may take. A subagent's never moves: where it asks for more than ten minutes, it now waits that long.
+ * person has set that one may take longer. A subagent's never moves: where it asks for more than ten minutes, it now waits that long.
  */
 const longCommands = ({ BASH_MAX_TIMEOUT_MS: most, BASH_DEFAULT_TIMEOUT_MS: usual }: NodeJS.ProcessEnv) => ({
-  BASH_DEFAULT_BACKGROUND_TIMEOUT_MS: day, BASH_MAX_TIMEOUT_MS: day, ...(!most && !usual && { CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS: '600000' }),
+  BASH_DEFAULT_BACKGROUND_TIMEOUT_MS: day, BASH_MAX_TIMEOUT_MS: day, ...(![most, usual].some((one) => Number(one) > 600_000) && { CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS: '600000' }),
 });
 
 export async function openClaude(start: StartInput, tell: (event: AgentEvent) => void): Promise<LiveAgent> {

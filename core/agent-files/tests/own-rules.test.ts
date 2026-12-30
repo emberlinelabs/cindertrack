@@ -36,6 +36,10 @@ test('a task of Codex Cloud is told of as soon as it runs there, and one that di
   assert.deepEqual(await begin(), { text: '', id: '0199-ab' });
   codex('echo \'{"type":"thread.started","thread_id":"0199-ab"}\'; echo \'{"type":"error","message":"no such environment"}\'; echo "Try another" >&2; exit 1');
   assert.deepEqual(await begin(), { text: 'no such environment\nTry another', id: null }, 'it has a number there, but nobody works on it');
+  codex('echo \'{"type":"error","message":"full"}\'; echo \'{"type":"turn.failed","error":{"message":"full"}}\'; exit 1');
+  assert.equal((await begin()).text, 'full', 'said once');
+  codex('echo \'{"type":"thread.started","thread_id":"0199-ab"}\'; exit 1');
+  assert.match((await begin()).text, /thread\.started/, 'rather that than nothing');
 });
 
 test('OpenCode\'s rules keep their order, and a row nobody knows is moved whole', async (t) => {

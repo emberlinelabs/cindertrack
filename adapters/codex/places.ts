@@ -56,7 +56,7 @@ export const codexPlaces: Places = {
         // The thread is there before the task is sent to it.
         begunIn: (printed) => (printed.includes('"type":"turn.started"') && /"type":"thread\.started","thread_id":"([\w-]+)"/.exec(printed)?.[1]) || null,
         // Beside its events, one of JSON a line, it says some things in words.
-        troubleIn: (printed) => printed.split('\n').flatMap((line) => {
+        troubleIn: (printed) => [...new Set(printed.split('\n').flatMap((line) => {
           if (!line.startsWith('{')) return [line];
           try {
             const { message, error } = JSON.parse(line);
@@ -64,7 +64,7 @@ export const codexPlaces: Places = {
           } catch {
             return [line];
           }
-        }).join('\n'),
+        }))].join('\n') || printed,
       },
       pluginActs: {
         program: 'codex', example: 'name@marketplace',

@@ -15,6 +15,6 @@ const plans: Record<string, string> = { free: 'ChatGPT Free', go: 'ChatGPT Go', 
 export async function limitsOf(rpc: Rpc): Promise<PlanSaid> {
   const { rateLimits, rateLimitsByLimitId } = AnswerSchema.parse(await rpc.request('account/rateLimits/read', undefined));
   const all = Object.entries(rateLimitsByLimitId ?? {}).map(([id, one]) => ({ ...one, limitId: one.limitId ?? id }));
-  const limits = (all.length > 0 ? all : [rateLimits]).flatMap((one) => [...metersIn(one)].flatMap(({ id, share, resetsAt, blocked }) => limitOf(id, share, whenOf(resetsAt)).map((limit) => ({ ...limit, blocked }))));
+  const limits = (all.length > 0 ? all : [rateLimits]).flatMap((one) => [...metersIn(one)].flatMap(({ id, share, resetsAt, blocked }) => limitOf(id, share, whenOf(resetsAt)).map((limit) => ({ ...limit, blocked: blocked ?? false }))));
   return { limits, plan: plans[rateLimits.planType ?? ''] };
 }

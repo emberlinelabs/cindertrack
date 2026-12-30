@@ -95,7 +95,7 @@ export function* metersIn({ limitId, primary, secondary, individualLimit, spendC
   for (const window of [primary, secondary]) if (window?.windowDurationMins) yield { id: before + windowName(window.windowDurationMins), share: window.usedPercent / 100, resetsAt: window.resetsAt, blocked: window.usedPercent >= 100 };
   const share = Number(individualLimit?.used) / Number(individualLimit?.limit);
   // What the plan itself includes may go on when this is spent, so only Codex says whether it holds the chat.
-  if (!Number.isNaN(share)) yield { id: `${before}month`, share: Math.min(1, share), resetsAt: individualLimit!.resetsAt, blocked: spendControlReached === true };
+  if (!Number.isNaN(share)) yield { id: `${before}month`, share: Math.min(1, share), resetsAt: individualLimit!.resetsAt, blocked: spendControlReached };
 }
 const count = z.number().catch(0);
 
@@ -506,7 +506,7 @@ class Reading {
   limits(said: NewsOf<'account/rateLimits/updated'>['rateLimits']) {
     const before = JSON.stringify(this.state.limits);
     for (const { id, share, resetsAt, blocked } of metersIn(said)) {
-      this.state.limits[id] = { id, share, resetsAt: resetsAt == null ? this.state.limits[id]?.resetsAt ?? null : resetsAt * 1_000, blocked };
+      this.state.limits[id] = { id, share, resetsAt: resetsAt == null ? this.state.limits[id]?.resetsAt ?? null : resetsAt * 1_000, blocked: blocked ?? this.state.limits[id]?.blocked ?? false };
     }
     if (JSON.stringify(this.state.limits) !== before) this.tell({ type: 'limits', limits: Object.values(this.state.limits) });
   }

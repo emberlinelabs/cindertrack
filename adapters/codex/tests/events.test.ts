@@ -197,6 +197,8 @@ test('what one may spend in a month is a limit too, unless it has no bound, and 
   assert.deepEqual(spends('50.00', '12.50'), month(0.25, false));
   assert.deepEqual(spends('0', '3.00'), month(1, false));
   assert.deepEqual(spends('50.00', '51.20', true), month(1, true));
+  assert.deepEqual(spends('50.00', '51.20'), [], 'nothing said of it is no end of it');
+  assert.deepEqual(spends('80.00', '40.00', false), month(0.5, false));
 });
 
 test('a goal is told with its use and its budget, and its end once', () => {
