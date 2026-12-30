@@ -140,7 +140,7 @@ Perintah terakhir membangun aplikasi dan membukanya. Cara [memperbaruinya](detai
 
 **Claude Code, Codex, Pi, OpenCode, Antigravity, dan DSH** sudah dicoba.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP, dan Qwen Code ditambahkan berdasarkan dokumen pembuatnya, dan aplikasi mengatakannya sebelum Anda memulainya. Agen Anda sendiri juga bisa [ditambahkan](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP, dan Qwen Code ditambahkan berdasarkan dokumen pembuatnya, dan aplikasi mengatakannya sebelum Anda memulainya. Agen Anda sendiri juga bisa [ditambahkan](../adapters/README.md).
 
 ## Bacaan selanjutnya
 

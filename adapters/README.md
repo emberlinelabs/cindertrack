@@ -89,15 +89,15 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Goose | 1, `goose acp` | 2 (`run --output-format stream-json`, lines not documented) | no | on macOS it may wait for the keychain where nobody sees it (`GOOSE_DISABLE_KEYRING=1`) |
 | Crush | 1, `crush acp` | 3 (`crush run`) | no | unknown until it answers |
 | Kilo | 1, `kilo acp` | 2 (`run --format json`, lines not documented) | no | unknown until it answers |
-| Kimi CLI | 1, `kimi acp` | 2, `spare/kimi-lines.json`: does everything unasked | no | unknown until it answers |
+| Kimi Code | 1, `kimi acp` | 2, `spare/kimi-lines.json`: does everything unasked, and is still for the Kimi CLI before it | no | unknown until it answers |
 | Droid | 1, `droid exec -o acp` | 2, `spare/droid-lines.json`: the names of some fields are not in its documents today | no | unknown until it answers |
 | Cline | 1, `cline --acp` | 2 (`--json`, partly documented) | no | unknown until it answers |
 | Amp | 2, `cards/amp.json` | | no | it cannot be held back; model and effort stay as the chat began; threads lie on Amp's servers |
 | Aider | 3, `cards/aider.json` | | no | sees only answers; it remembers nothing; pictures |
 | Continue | 3, `cards/continue.json` | 2 (`--format json`: one answer, no events) | no | sees only answers; it remembers nothing; pictures; long messages (a command line holds 120 KB) |
 
-**Signing out**, from the `--help` of each program that was here (Claude, Codex, Pi, OMP, OpenCode, Antigravity, DSH), the source of Hermes and Crush, and the documents of the others, read on 2026-12-29. A command: Claude, Codex, OpenCode, Antigravity, Cursor, Grok, Hermes, Crush, Kilo, Kimi CLI, Amp, Continue; Pi too, but it has to be told of which provider.
-Only within its own program: OMP, Gemini CLI, GitHub Copilot and Droid by `/logout`, Qwen Code by `/auth`, Goose by `goose configure`, DSH on the page of `dsh web`. Cline tells of nothing, and Aider knows only keys.
+**Signing out**, from the `--help` of each program that was here (Claude, Codex, Pi, OMP, OpenCode, Antigravity, DSH), the source of Hermes and Crush, and the documents of the others, read on 2026-12-29. A command: Claude, Codex, OpenCode, Antigravity, Cursor, Grok, Hermes, Crush, Kilo, Amp, Continue; Pi too, but it has to be told of which provider.
+Only within its own program: OMP, Gemini CLI, GitHub Copilot, Kimi Code and Droid by `/logout`, Qwen Code by `/auth`, Goose by `goose configure`, DSH on the page of `dsh web`. Cline tells of nothing, and Aider knows only keys.
 
 ### Hermes
 
@@ -138,7 +138,7 @@ An agent that tells of its own `/goal` says how it stands in one word of `Stands
 | Kilo | `/goal` | nothing found on its ACP side | documents and source, 7.11.3, 2026-12-28 |
 | Cline | `/goal` in its source | not known | source, 4.1.30, 2026-12-28 |
 | Droid | missions; no `/goal` found | not known | documents, 2026-12-28 |
-| Gemini CLI, Goose, Crush, Kimi CLI, Aider, Continue | none found | | source, 2026-12-28 |
+| Gemini CLI, Goose, Crush, Kimi Code, Aider, Continue | none found | | source, 2026-12-28 |
 | Amp | not looked up | | |
 
 Many more speak ACP by the [list of the protocol](https://agentclientprotocol.com/get-started/agents), such as Auggie (`auggie --acp`), Junie (`junie --acp true`), Mistral Vibe (`vibe-acp`), OpenHands (`openhands acp`) and

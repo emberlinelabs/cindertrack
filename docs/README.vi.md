@@ -140,7 +140,7 @@ Lệnh cuối build app và mở nó lên. Sau này bạn [cập nhật](details
 
 **Claude Code, Codex, Pi, OpenCode, Antigravity và DSH** đã được thử.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP và Qwen Code được thêm theo tài liệu của hãng làm ra chúng, và app nói rõ điều đó trước khi bạn chạy. Bạn cũng có thể [đưa agent của riêng mình vào](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP và Qwen Code được thêm theo tài liệu của hãng làm ra chúng, và app nói rõ điều đó trước khi bạn chạy. Bạn cũng có thể [đưa agent của riêng mình vào](../adapters/README.md).
 
 ## Đọc tiếp ở đâu
 

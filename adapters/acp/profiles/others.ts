@@ -90,9 +90,9 @@ const few: Few[] = [
     files: { project: { ...agentsMd, starts: ['.kilo', '.kilocode', '.opencode', 'kilo.json', 'kilo.jsonc', 'opencode.json', 'opencode.jsonc'] } },
   },
   {
-    id: 'kimi', label: 'Kimi CLI',
-    command: ['kimi', 'acp'], home: 'https://moonshotai.github.io/kimi-cli/en/guides/getting-started.html', installBy: 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash', signIn: 'kimi login', signOut: 'kimi logout',
-    files: { person: { skills: ['~/.kimi/skills', '~/.config/agents/skills', '~/.agents/skills'] }, project: { ...agentsMd, starts: ['.kimi'] } },
+    id: 'kimi', label: 'Kimi Code',
+    command: ['kimi', 'acp'], home: 'https://moonshotai.github.io/kimi-code/en/guides/getting-started', installBy: 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash', signIn: 'kimi login', signOut: false,
+    files: { person: { instructions: ['~/.kimi-code/AGENTS.md'], skills: ['~/.kimi-code/skills', '~/.agents/skills'] }, project: { ...agentsMd, skills: ['.kimi-code/skills', '.agents/skills'], starts: ['.kimi-code', '.kimi'] } },
   },
   {
     id: 'droid', label: 'Droid',

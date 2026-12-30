@@ -55,7 +55,7 @@ export const logos: Record<string, Mark> = {
   goose: { name: 'Goose', day: goose, fit: 130 },
   crush: { name: 'Crush', day: crush, fit: 118 },
   kilo: { name: 'Kilo', day: kilo, fit: 94 },
-  kimi: { name: 'Kimi CLI', day: kimi, fit: 94 },
+  kimi: { name: 'Kimi Code', day: kimi, fit: 94 },
   droid: { name: 'Droid', day: droid, fit: 112 },
   cline: { name: 'Cline', day: cline, fit: 108, tint: true },
   aider: { name: 'Aider', day: aider, fit: 94 },

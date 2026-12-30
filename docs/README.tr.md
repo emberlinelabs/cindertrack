@@ -140,7 +140,7 @@ Son komut uygulamayı derler ve açar. Daha sonra [nasıl güncelleneceği](deta
 
 **Claude Code, Codex, Pi, OpenCode, Antigravity ve DSH** denendi.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP ve Qwen Code, üreticilerinin belgelerine bakılarak eklendi; uygulama bunu siz başlatmadan önce söyler. Kendi ajanınızı da [ekleyebilirsiniz](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP ve Qwen Code, üreticilerinin belgelerine bakılarak eklendi; uygulama bunu siz başlatmadan önce söyler. Kendi ajanınızı da [ekleyebilirsiniz](../adapters/README.md).
 
 ## Nereden okumalı
 

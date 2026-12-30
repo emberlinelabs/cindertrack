@@ -140,7 +140,7 @@ npm run try
 
 **Claude Code、Codex、Pi、OpenCode、Antigravity 和 DSH** 已经试用过。
 
-Aider、Amp、Cline、Continue、Crush、Cursor、Droid、Gemini CLI、GitHub Copilot、Goose、Grok、Hermes、Kilo、Kimi CLI、OMP 和 Qwen Code 是根据各家的文档加入的，启动之前应用会说明这一点。你也可以[加入](../adapters/README.md)自己的 Agent。
+Aider、Amp、Cline、Continue、Crush、Cursor、Droid、Gemini CLI、GitHub Copilot、Goose、Grok、Hermes、Kilo、Kimi Code、OMP 和 Qwen Code 是根据各家的文档加入的，启动之前应用会说明这一点。你也可以[加入](../adapters/README.md)自己的 Agent。
 
 ## 接着读什么
 

@@ -2,6 +2,16 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- Begin a task of Codex Cloud on Codex's page again: Codex took its old commands for this away with version 0.175. For listing tasks, reading and taking over their changes it has no new ones, so those buttons are gone.
+- What Claude leaves running in the background, such as a server, is no longer stopped after half an hour. It may run for a day.
+- OpenCode reads web pages again in a chat that may only read, after your yes. Its version 2.7.0 had moved that into a tool which such a chat did not have.
+- Scripts of an OpenCode agent, new in 2.7.0, cannot call OpenCode's own server. Through it they could read your other chats and answer their permission requests.
+- When one of your Claude hooks runs for more than 30 seconds, the chat says which.
+- Where your organization or a gateway sets a monthly spending limit for Codex, it stands with the other limits of your plan.
+- Kimi CLI is Kimi Code now, as its maker calls it, with its new folder for skills.
+
 ## 0.2.3 (2026-12-30)
 
 - Lay a workflow of your own: under **Workflow** press **New workflow**, drag steps to their place, and let branches take small, large and delicate changes different ways. CinderTrack runs your commands itself and calls a goal ready only once every step on its way is shown. A branch can land in its own way: a small change merges by itself a minute after its tests passed, another becomes a pull request. Choose a workflow like a level, for all projects, for one, or for one chat, also in `ct`. Agents keep all their tools and permissions.

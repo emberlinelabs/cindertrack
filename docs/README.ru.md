@@ -140,7 +140,7 @@ npm run try
 
 **Claude Code, Codex, Pi, OpenCode, Antigravity и DSH** опробованы.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI, OMP и Qwen Code добавлены по документации их разработчиков, и приложение говорит об этом до запуска. Своего агента тоже можно [добавить](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP и Qwen Code добавлены по документации их разработчиков, и приложение говорит об этом до запуска. Своего агента тоже можно [добавить](../adapters/README.md).
 
 ## Что читать дальше
 

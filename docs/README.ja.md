@@ -140,7 +140,7 @@ npm run try
 
 **Claude Code、Codex、Pi、OpenCode、Antigravity、DSH**は試しました。
 
-Aider、Amp、Cline、Continue、Crush、Cursor、Droid、Gemini CLI、GitHub Copilot、Goose、Grok、Hermes、Kilo、Kimi CLI、OMP、Qwen Codeは、メーカーの文書をもとに追加したもので、始める前にアプリがそう伝えます。自分のエージェントを[追加する](../adapters/README.md)こともできます。
+Aider、Amp、Cline、Continue、Crush、Cursor、Droid、Gemini CLI、GitHub Copilot、Goose、Grok、Hermes、Kilo、Kimi Code、OMP、Qwen Codeは、メーカーの文書をもとに追加したもので、始める前にアプリがそう伝えます。自分のエージェントを[追加する](../adapters/README.md)こともできます。
 
 ## もっと読む
 
