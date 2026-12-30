@@ -17,7 +17,8 @@ const theOrder = orders.commit.slice(0, 40);
 /** What the agent does when it is asked to commit: whatever else it is told it says back. */
 const whenAsked = (steps: Step[]): Script => ({ work: works('echo goal > a.txt; echo new > c.txt', 'a.txt', 'c.txt'), '*': steps });
 const commitsAs = (...lines: string[]) => works(lines.join('; '));
-const inTwo = commitsAs('git add a.txt', 'git commit -qm "fix: a says goal"', 'git add c.txt', 'git commit -qm "feat: c is new"');
+/** Made anew for each test: the file that says that the command is over would else be there from the one before. */
+const inTwo = () => commitsAs('git add a.txt', 'git commit -qm "fix: a says goal"', 'git add c.txt', 'git commit -qm "feat: c is new"');
 const log = (folder: string, name = 'main') => sh(folder, 'log', '--format=%s', name).trim().split('\n');
 
 async function goalOf(t: TestContext, script: Script, more: { land?: Parameters<typeof ready>[2]; ownFolder?: boolean } = {}) {
@@ -37,7 +38,7 @@ async function goalOf(t: TestContext, script: Script, more: { land?: Parameters<
 }
 
 test('what the agent commits lands, in its own words and parts, and nothing of ours beside it', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  const g = await goalOf(t, whenAsked(inTwo()));
   assert.deepEqual((await g.page()).lands!.commits, { files: 2, by: 'agent', agent: true, then: (await g.page()).lands!.text });
   await g.press(g.goalId);
   assert.equal(g.state(g.goalId).commitsFirst, true);
@@ -50,18 +51,18 @@ test('what the agent commits lands, in its own words and parts, and nothing of o
 });
 
 test('chosen for the project or for this once, CinderTrack commits; left out, the agent does', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  const g = await goalOf(t, whenAsked(inTwo()));
   await g.w.act({ type: 'goal-land', goalId: g.goalId, seen: (await g.page()).lands!.seen, commits: 'app' });
   assert.equal((await g.settled(g.goalId)).state, 'done');
   assert.equal(log(g.folder)[0], 'the goal');
   assert.equal(g.asked().length, 0);
 
-  const other = await goalOf(t, whenAsked(inTwo), { land: { commits: 'app' } });
+  const other = await goalOf(t, whenAsked(inTwo()), { land: { commits: 'app' } });
   assert.deepEqual((await other.page()).lands!.commits, { files: 2, by: 'app', agent: true, then: (await other.page()).lands!.text });
   assert.equal((await other.land(other.goalId)).state, 'done');
   assert.equal(log(other.folder)[0], 'the goal');
 
-  const unsaid = await goalOf(t, whenAsked(inTwo), { land: { commits: undefined } });
+  const unsaid = await goalOf(t, whenAsked(inTwo()), { land: { commits: undefined } });
   assert.equal((await unsaid.page()).lands!.commits!.by, 'agent');
   await unsaid.press(unsaid.goalId);
   assert.equal((await unsaid.looked()).state, 'done');
@@ -69,7 +70,7 @@ test('chosen for the project or for this once, CinderTrack commits; left out, th
 });
 
 test('with nothing left to commit nobody is asked, and it lands at once', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  const g = await goalOf(t, whenAsked(inTwo()));
   sh(g.worktree, 'add', '-A');
   sh(g.worktree, 'commit', '-qm', 'fix: by hand');
   assert.equal((await g.page()).lands!.commits, undefined);
@@ -78,7 +79,7 @@ test('with nothing left to commit nobody is asked, and it lands at once', async 
 });
 
 test('an agent that may only read or plan is not asked', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  const g = await goalOf(t, whenAsked(inTwo()));
   g.w.store.chats.change(g.chatId, { options: { ...g.w.line(g.chatId).options, permission: 'plan' } });
   assert.deepEqual([(await g.page()).lands!.commits!.agent, (await g.page()).lands!.commits!.by], [false, 'app']);
   assert.equal((await g.land(g.goalId)).state, 'done');
@@ -130,7 +131,7 @@ test('in the project\'s own folder a file of the person that went along is named
 
 test('pressed twice it is one order; "Not yet" ends it, and what is committed stays so', async (t) => {
   const go = path.join(newFolder('go'), 'go');
-  const g = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo.slice(2)]));
+  const g = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo().slice(2)]));
   const before = log(g.folder)[0];
   await g.press(g.goalId);
   await g.press(g.goalId);
@@ -148,7 +149,7 @@ test('pressed twice it is one order; "Not yet" ends it, and what is committed st
 
 test('while the agent works on something else it is not asked', async (t) => {
   const go = path.join(newFolder('go'), 'go');
-  const g = await goalOf(t, { ...(whenAsked(inTwo) as Record<string, Step[]>), wait: [began, person, { step: 'go', file: go }, over] });
+  const g = await goalOf(t, { ...(whenAsked(inTwo()) as Record<string, Step[]>), wait: [began, person, { step: 'go', file: go }, over] });
   await g.w.act({ type: 'send', chatId: g.chatId, message: message('wait') });
   await until('its turn', () => (g.w.line(g.chatId).state === 'working' ? true : null));
   await assert.rejects(g.press(g.goalId), { code: 'busy' });
@@ -159,7 +160,7 @@ test('while the agent works on something else it is not asked', async (t) => {
 test('several land with one press, each after its agent has committed', async (t) => {
   // The second one's agent says that it has, and does nothing.
   const idle: Step[] = [began, person, over];
-  const g = await goalOf(t, { ...(whenAsked(inTwo) as Record<string, Step[]>), more: idle, [orders.commit.replace('{files}', 'd.txt')]: idle });
+  const g = await goalOf(t, { ...(whenAsked(inTwo()) as Record<string, Step[]>), more: idle, [orders.commit.replace('{files}', 'd.txt')]: idle });
   const second = newId();
   await g.w.act({ type: 'chat-begin', chatId: second, projectId: 'r', adapter: 'scripted', options: g.w.line(g.chatId).options, message: message('more'), ownFolder: true });
   await g.w.turns(second, 1);
@@ -179,7 +180,7 @@ test('several land with one press, each after its agent has committed', async (t
 test('the next core goes on where the last one ended: before the agent was heard, and between its commit and the landing', async (t) => {
   const go = path.join(newFolder('go'), 'go');
   for (const isThereBefore of [false, true]) {
-    const g = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo.slice(2)]));
+    const g = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo().slice(2)]));
     await g.press(g.goalId);
     await until('the order', () => (g.asked().length > 0 ? true : null));
     await g.w.restart(async () => {
@@ -198,7 +199,7 @@ test('the next core goes on where the last one ended: before the agent was heard
 });
 
 test('a core that ended after the turn was heard, and before it was looked at, is followed by one that does', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  const g = await goalOf(t, whenAsked(inTwo()));
   const { lands } = await g.page();
   const { ids } = g.w.store.settings.get(g.goalId, 'proven') as { ids: Record<string, string> };
   await g.w.restart(() => {
@@ -227,7 +228,7 @@ test('a commit on another branch is not the one that was asked for', async (t) =
 
 test('Stop ends the commit and nothing lands; a word to the agent meanwhile is heard before anything does', async (t) => {
   const go = path.join(newFolder('go'), 'go');
-  const waits: Step[] = [began, person, { step: 'go', file: go }, ...inTwo.slice(2)];
+  const waits: Step[] = [began, person, { step: 'go', file: go }, ...inTwo().slice(2)];
   const g = await goalOf(t, whenAsked(waits));
   const before = log(g.folder)[0];
   await g.press(g.goalId);
@@ -259,7 +260,7 @@ test('an agent may put its own commits together anew; dropped meanwhile, nothing
   assert.deepEqual(log(g.folder).slice(0, 2), ['fix: all in one', 'first']);
 
   const go = path.join(newFolder('go'), 'go');
-  const other = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo.slice(2)]));
+  const other = await goalOf(t, whenAsked([began, person, { step: 'go', file: go }, ...inTwo().slice(2)]));
   await other.press(other.goalId);
   await until('its turn', () => (other.asked().length > 0 ? true : null));
   // Called off and pressed again while it is still at it: it is not asked twice.
@@ -284,7 +285,7 @@ test('sent back while its agent commits and ready again before that turn is over
 });
 
 test('one press for several does not ask an agent in whose chat Stop holds messages: that goal is named, and nothing is written down for it', async (t) => {
-  const g = await goalOf(t, whenAsked(inTwo));
+  const g = await goalOf(t, whenAsked(inTwo()));
   g.w.store.outbox.hold(g.chatId, 'person');
   g.w.store.outbox.add(g.chatId, { id: 'held', text: 'delete the old backups', files: [] }, 1);
   const { seen } = (await g.page()).lands!;
