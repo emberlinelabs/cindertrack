@@ -34,7 +34,7 @@ import { tellsOf } from './tells.ts';
 export interface CrewPorts {
   store: Store;
   settings: Settings;
-  goals: Pick<Goals, 'get' | 'join' | 'left' | 'usedBy' | 'mend' | 'ownFiles'>;
+  goals: Pick<Goals, 'get' | 'join' | 'left' | 'usedBy' | 'mend' | 'ownFiles' | 'wantsPictures'>;
   chats: Pick<Chats, 'queue' | 'questions' | 'alone' | 'isBusy'>;
   files: Pick<Files, 'keep'>;
   /** Our own data folder. */
@@ -304,7 +304,8 @@ export function createCrew(ports: CrewPorts) {
     const folder = await madeUnder(row, from, () => makeCopy);
     store.settings.set(row.id, lookedAt, tree);
     const files = before && folder.tree ? [...(await between(folder.folder, before, folder.tree)).keys()] : null;
-    return { folder, seen: { again: row.run > 1, since: files && { tree: before!, files }, missing: folder.missing } };
+    const pictures = row.role === 'breaker' && (await goals.wantsPictures(goal.id, row.id));
+    return { folder, seen: { again: row.run > 1, since: files && { tree: before!, files }, missing: folder.missing, pictures } };
   }
 
   // ---- Ending

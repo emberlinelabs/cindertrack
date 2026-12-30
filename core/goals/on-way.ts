@@ -1,11 +1,11 @@
 import type { Proof, ProofKind, Way } from '../../protocol/goals.ts';
 import type { Taken } from '../../protocol/way-through.ts';
-import { allSteps, type Check, type StepShown, type Workflow } from '../../protocol/workflows.ts';
+import { allSteps, type Check, showsPictures, type StepShown, type Workflow } from '../../protocol/workflows.ts';
 
 /** Commands the person wrote into it: each may run as the tests of the project may. */
 export const commandsOf = ({ steps }: Pick<Workflow, 'steps'>): Set<string> => new Set(allSteps(steps).flatMap((step) => ('command' in step && step.command !== null ? [step.command] : [])));
 
-type Shown = Pick<Proof, 'kind' | 'ok' | 'old' | 'command' | 'target' | 'chatId' | 'at'>;
+type Shown = Pick<Proof, 'kind' | 'ok' | 'old' | 'command' | 'target' | 'pictures' | 'chatId' | 'at'>;
 export interface Seen {
   /** Those of the round, the oldest first. */
   proofs: Shown[];
@@ -27,7 +27,8 @@ function proofsFor(check: Check, { steps }: Pick<Workflow, 'steps'>, { proofs, t
   switch (check.kind) {
     case 'ask': return [];
     case 'measure': return proofs.filter(({ kind, command, target }) => kind === 'measure' && command === check.command && target === check.target);
-    case 'check': return proofs.filter(({ kind, chatId }) => kind === kindOf[check.does] && (check.who === null || isBy(chatId, check.who)));
+    // What has faults is about to change, so nobody has to show it.
+    case 'check': return proofs.filter(({ kind, ok, chatId, pictures = [] }) => kind === kindOf[check.does] && (check.who === null || isBy(chatId, check.who)) && (!ok || pictures.length > 0 || !showsPictures(check)));
     case 'run': {
       if (check.command !== null) return proofs.filter(({ kind, command }) => kind === 'tests' && command === check.command);
       // What another step names is not what tests the project.
@@ -83,7 +84,7 @@ export function shownOf(checks: Standing[], { lands, decides }: Pick<Taken, 'lan
       const { id, kind, goesOn } = check;
       const its = { id, kind, state: goesOn ? 'failed' : check.state, ...(goesOn && { goesOn }) } as const;
       if (check.kind === 'ask') return { ...its, text: check.question };
-      if (check.kind === 'check') return { ...its, does: check.does, ...(check.who !== null && { text: check.who }) };
+      if (check.kind === 'check') return { ...its, does: check.does, ...(showsPictures(check) && { pictures: true as const }), ...(check.who !== null && { text: check.who }) };
       return { ...its, ...(check.command !== null && { text: check.command }), ...(check.kind === 'measure' && { target: check.target }) };
     }),
     ...(decides ? [{ id: decides.id, kind: 'decide' as const, state: 'open' as const, text: decides.command }] : []),
@@ -105,7 +106,7 @@ export function wantedOf(open: Check[], decides: Taken['decides'], { delegation 
     const does = check.does === 'read' ? 'read' : 'try';
     const uses = check.uses.length > 0 ? `, and tell it to use ${check.uses.join(', ')}` : '';
     if (delegation.how === 'off') return `Another chat has to ${does} it: ask the person for one with goal_ask.`;
-    return `Have a helper ${does} it: helper_start with role "${check.does === 'read' ? 'reader' : 'breaker'}"${check.who === null ? '' : ` and name "${check.who}"`}${uses}.`;
+    return `Have a helper ${does} it: helper_start with role "${check.does === 'read' ? 'reader' : 'breaker'}"${check.who === null ? '' : ` and name "${check.who}"`}${uses}.${showsPictures(check) ? ' It has to show pictures; if it says that none can be taken, ask the person with goal_ask.' : ''}`;
   };
   const how = (check: Check): string => {
     switch (check.kind) {

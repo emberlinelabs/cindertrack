@@ -3,14 +3,15 @@
     width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; background: var(--ground); color: var(--ink);
     padding-block: var(--safe-top) var(--safe-bottom);
 
-    &[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+    &[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
     & header { display: flex; align-items: center; gap: var(--space-4); height: var(--bar); padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line); }
     & header p { display: flex; align-items: baseline; flex: 1; min-width: 0; white-space: nowrap; > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
     & header span { margin-inline-start: var(--space-8); color: var(--faint); font-size: var(--size-small); }
     & header a { display: grid; place-items: center; width: var(--tool); height: var(--tool); color: var(--faint); border-radius: var(--corner); }
-    & figure { display: grid; place-items: safe center; overflow: auto; padding: var(--space-16); }
+    & figure { display: grid; place-items: safe center; overflow: auto; padding: var(--space-16); container-type: size; }
     & figure button { cursor: zoom-in; max-width: 100%; max-height: 100%; min-height: 0; display: grid; }
-    & img { display: block; max-width: 100%; max-height: calc(100dvh - var(--bar) - 2 * var(--space-16)); object-fit: contain; }
+    & img { display: block; max-width: 100%; max-height: 100cqh; object-fit: contain; }
+    & .shows { max-height: 6lh; padding: 0 var(--space-16) var(--space-12); overflow: auto; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
     & [data-large] button { max-width: none; max-height: none; cursor: zoom-out; }
     & [data-large] img { max-width: none; max-height: none; }
     @media (hover: hover) { & header a:hover { color: var(--ink); background: var(--raised); } }

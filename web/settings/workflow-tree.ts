@@ -37,6 +37,16 @@ export const samples = {
     ] },
     { kind: 'land', id: newId(), how: 'pull-request' },
   ] }),
+  /** For what one sees: it costs the most, so it is taken only where files of the interface change. */
+  screens: (question: string) => ({ uses: ['lean'], steps: [
+    newStep('run', ''),
+    { kind: 'branch', id: newId(), cases: [
+      caseOf({ kind: 'files', files: ['web/**', '*.css', '*.scss', '*.html', '*.tsx', '*.jsx', '*.vue', '*.svelte', '*.swift'] }, newStep('check', ''), { kind: 'check', id: newId(), does: 'try', who: null, uses: ['try-it'], pictures: true, ...failing }, newStep('ask', question)),
+      caseOf({ kind: 'large-or-risky', ...large }, newStep('check', '')),
+      caseOf(null),
+    ] },
+    newStep('land', ''),
+  ] }),
   saver: () => ({ uses: [], steps: [newStep('run', ''), newStep('land', '')] }),
   balanced: () => ({ uses: [], steps: [newStep('run', ''), { kind: 'branch', id: newId(), cases: [caseOf({ kind: 'large-or-risky', ...large }, newStep('check', '')), caseOf(null)] } satisfies Branch, newStep('land', '')] }),
   thorough: () => ({ uses: [], steps: [newStep('run', ''), newStep('check', ''), { kind: 'check', id: newId(), does: 'try', who: null, uses: [], ...failing } satisfies Step, newStep('land', '')] }),

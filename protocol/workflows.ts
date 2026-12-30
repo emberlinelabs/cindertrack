@@ -38,11 +38,16 @@ const CheckSchema = kinded('check', {
   who: z.string().min(1).max(80).nullable(),
   /** Skills and tools it is told to use, beside all it has. That it did cannot be known. */
   uses: z.array(z.string().trim().min(1).max(100)).max(20),
+  /** For `try`: that nothing was wrong counts only with pictures of it. They cost tokens, so only the person's own word asks for them. */
+  pictures: z.boolean().optional(),
   ...failing,
 });
 const AskSchema = kinded('ask', { id, question: z.string().trim().min(1).max(500) });
 /** `how` null: as the project has it. `alone`: a merge without a press, under the guards of `Alone`. */
 const LandSchema = kinded('land', { id, how: z.enum(['alone', 'merge', 'merge-push', 'pull-request']).nullable() });
+
+/** Whether this check is a trial that has to show pictures. */
+export const showsPictures = (check: Check): boolean => check.kind === 'check' && check.does === 'try' && check.pictures === true;
 
 export type Check = z.infer<typeof RunSchema> | z.infer<typeof MeasureSchema> | z.infer<typeof CheckSchema> | z.infer<typeof AskSchema>;
 export type Land = z.infer<typeof LandSchema>;
@@ -110,6 +115,8 @@ export const StepShownSchema = z.object({
   text: z.string().optional(),
   target: z.string().optional(),
   does: z.enum(['read', 'try']).optional(),
+  /** It has to show pictures. */
+  pictures: z.literal(true).optional(),
   how: z.enum(['alone', 'merge', 'merge-push', 'pull-request']).optional(),
   /** It failed, and the workflow lets the goal go on all the same. */
   goesOn: z.literal(true).optional(),

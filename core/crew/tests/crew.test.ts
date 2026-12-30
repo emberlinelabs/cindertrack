@@ -71,6 +71,18 @@ test('a reader or breaker gets no write access to the maker\'s folder: a copy wi
   assert.deepEqual(w.store.goalChats.ofGoal(w.core.goals.lines()[0]!.id).map(({ role }) => role), ['maker', 'reader', 'breaker']);
 });
 
+test('whoever tries a change is told to show pictures where the workflow of its maker wants them, and whoever reads it is not', async (t) => {
+  const c = await crewWorld(t);
+  const chatId = await c.lead();
+  const trial = { kind: 'check' as const, id: 'try', does: 'try' as const, who: null, uses: [], pictures: true, fails: 'back' as const, times: 3 };
+  c.w.store.settings.set(chatId, 'way', { ...(c.w.store.settings.get(chatId, 'way') as object), workflow: { id: 'w', name: 'Screens', uses: [], steps: [trial, { kind: 'land', id: 'end', how: null }] } });
+  put(c.w.work, 'a.txt', 'two\n');
+  await c.call(chatId, 'goal_open', { title: 'Two', wish: 'Make it two' });
+  const said = async (role: string) => { const id = await c.start(chatId, { task: 'Look', role }); await c.ended(id); return c.w.said(id)[0]!; };
+  assert.match(await said('breaker'), /The person wants to see it/);
+  assert.doesNotMatch(await said('reader'), /wants to see it/);
+});
+
 test('the parent hears of each end once, also after a restart', async (t) => {
   const c = await crewWorld(t);
   const { w } = c;

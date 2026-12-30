@@ -699,4 +699,6 @@ export const steps: readonly string[] = [
   `,
   // Of a project on another computer whose agents run here: its folder there.
   'ALTER TABLE projects ADD COLUMN far TEXT',
+  // What whoever tried a change saw, as JSON.
+  'ALTER TABLE proofs ADD COLUMN pictures TEXT',
 ];

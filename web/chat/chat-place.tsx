@@ -24,6 +24,8 @@ export interface ChatPlace {
 export interface Shown {
   src: string;
   name: string;
+  /** What it shows, where somebody has said so. */
+  caption?: string | undefined;
 }
 
 const nowhere: ChatPlace = { chatId: '', projectId: '', folder: undefined, named: new Map(), agent: '', adapter: '', fileAt: () => undefined, changesAt: () => undefined, openPicture() {} };

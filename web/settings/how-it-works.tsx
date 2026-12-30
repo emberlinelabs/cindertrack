@@ -87,8 +87,9 @@ function NewWorkflow() {
     if (await all.change((now) => ({ set: { workflows: [...now.workflows, its] } }))) open('work', its.id);
   };
   const items = (Object.keys(samples) as Sample[]).map((sample) => {
-    const label = sample === 'risk' ? t('settings.flow.risk') : t(`settings.levels.${sample}`);
-    return { label, about: sample === 'risk' ? t('settings.flow.riskDoes') : t(`settings.work.does.${sample}`), onPress: () => begin(sample, label) };
+    const isOurs = sample === 'risk' || sample === 'screens';
+    const label = t(isOurs ? `settings.flow.${sample}` : `settings.levels.${sample}`);
+    return { label, about: t(isOurs ? `settings.flow.${sample}Does` : `settings.work.does.${sample}`), onPress: () => begin(sample, label) };
   });
   return (
     <div className="leaf-acts">

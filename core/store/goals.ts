@@ -119,6 +119,7 @@ export function proofsOf(base: Base) {
     target: 'maybe',
     found: 'maybe',
     fixed: 'maybe',
+    pictures: 'json',
     chatId: 'plain',
     at: 'plain',
   });
@@ -136,7 +137,10 @@ export function proofsOf(base: Base) {
       });
     },
     ofGoal(goalId: string): ProofRow[] {
-      return sql('SELECT * FROM proofs WHERE goal_id = ? ORDER BY at').all(goalId).map(table.read);
+      return sql('SELECT * FROM proofs WHERE goal_id = ? ORDER BY at').all(goalId).map((row) => {
+        const { pictures, ...proof } = table.read(row);
+        return { ...proof, ...(pictures && { pictures }) };
+      });
     },
   };
 }

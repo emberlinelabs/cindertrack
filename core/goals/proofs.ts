@@ -4,9 +4,9 @@ import { z } from 'zod';
 
 import { abouts } from '../../adapters/index.ts';
 import type { Fence, Permission } from '../../protocol/commands.ts';
-import type { Proof, ProofKind } from '../../protocol/goals.ts';
+import { mostProofPictures, type Proof, type ProofKind, type ProofPicture } from '../../protocol/goals.ts';
 import { type Taken, wayThrough } from '../../protocol/way-through.ts';
-import { allSteps, type Land, type StepShown } from '../../protocol/workflows.ts';
+import { allSteps, type Land, showsPictures, type StepShown } from '../../protocol/workflows.ts';
 import { newId } from '../../protocol/ids.ts';
 import { agentsIn } from '../../protocol/services.ts';
 import { refusedBy } from '../permissions/judge.ts';
@@ -106,6 +106,10 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     const its = onItsWay(goal, sight);
     return its && { name: workflowOf(goal)!.name, steps: shownOf(its.checks, its) };
   }
+
+  /** Whether a trial by this chat has to show pictures: a step that is still open wants them, and may be taken by it. */
+  const wantsPictures = (goal: GoalNow, sight: Sight, chatId: string): boolean =>
+    onItsWay(goal, sight)?.open.some((check) => showsPictures(check) && 'who' in check && (check.who === null || isBy(chatId, check.who))) ?? false;
 
   const filesOf = ({ own, apart, isBlind }: Sight) => (isBlind ? null : [...own, ...apart.filter(({ mine, by }) => mine || by.length === 0)]);
 
@@ -213,7 +217,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
 
   return {
     /** Its `text` is for the agent, so English; the one in the row is for the person. `tooMuch`: the check of a workflow that has failed more often than the person allows. */
-    async prove(goalId: string, claim: Claim, fromChat: string): Promise<{ proof: Proof; tooMuch: Standing | null }> {
+    async prove(goalId: string, claim: Claim, fromChat: string, pictures: ProofPicture[] = []): Promise<{ proof: Proof; tooMuch: Standing | null }> {
       const goal = book.get(goalId);
       if (goal.endedAt !== null) throw new Refused('goal-state', `This goal is over: it is "${goal.state}".`);
       const roles = store.goalChats.ofGoal(goalId).filter(({ chatId }) => chatId === fromChat);
@@ -222,12 +226,18 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
         throw new Refused('proof-own', 'Another chat than the one that made the change has to do this.');
 
       const { shown, said, ran = null, before } = await check(goal, claim, fromChat);
-      const sight = await sightOf(store, goal);
+      const sight = await see(goalId);
       const changed = before === null ? [] : before.own ? changedSince(asProven(before), sight, 'any') : await changedSinceTree(goal, before.tree, sight);
       const isOld = changed.length > 0;
+      // Nobody pays for pictures that no step wants.
+      const isSeen = claim.kind === 'tried' && (onItsWay(goal, sight)?.checks.some(showsPictures) ?? false);
+      // What this chat showed of the same files before still holds.
+      const seen = !isSeen ? [] : pictures.length > 0 ? pictures : (ofRound(goal).findLast((one) => one.chatId === fromChat && !one.old && one.pictures)?.pictures ?? []);
+      if (isSeen && shown.ok && !isOld && seen.length === 0 && wantsPictures(goal, sight, fromChat))
+        throw new Refused('proof-pictures', `Nothing was shown: the person wants to see it. Call goal_prove again with at least one picture and at most ${mostProofPictures}: {path, caption}, of what this change made look different. If none can be taken, say why in your last message and leave goal_prove.`);
       // It counts for the round it was begun in, and for the files it was begun with.
       const proof = {
-        id: newId(), round: goal.round, kind: claim.kind, ...shown, old: isOld, chatId: fromChat, at: now(),
+        id: newId(), round: goal.round, kind: claim.kind, ...shown, old: isOld, ...(seen.length > 0 && { pictures: seen }), chatId: fromChat, at: now(),
       };
       store.inOne(() => {
         note(goalId, sight);
@@ -241,6 +251,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
       return { proof: { ...proof, text: said ?? proof.text }, tooMuch };
     },
     see,
+    wantsPictures: async (goalId: string, chatId: string): Promise<boolean> => { const sight = await see(goalId); return wantsPictures(book.get(goalId), sight, chatId); },
     /** Has the commands of conditions say which way a goal goes, as far as all before them is shown. Gives back the files as they are then. */
     async decide(goalId: string, first: Sight): Promise<Sight> {
       for (let sight = first; ;) {
@@ -318,6 +329,8 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     },
     /** The landing itself has brought the files to this and has tested them. */
     standsAs: (goalId: string, sight: Sight): void => store.settings.set(goalId, 'proven', asProven(sight)),
+    /** What the last trial that showed something saw, as long as the files are the same. */
+    pictures: (goal: GoalNow): ProofPicture[] => ofRound(goal).findLast(({ old, pictures }) => !old && pictures)?.pictures ?? [],
     /** The last word of each kind in this round, as long as the files are the same. */
     known(goal: GoalNow): Proof[] {
       // The commands of a workflow stand beside each other: one that is red is not green because another came after it.

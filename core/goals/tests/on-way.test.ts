@@ -90,6 +90,16 @@ test('two that read need two agents, and one that is named is not stood in for',
   assert.deepEqual(states([{ kind: 'ask', id: 'sure', question: '?' }], seen([], { agreed: ['sure'] })), ['done']);
 });
 
+test('a trial that has to show pictures counts only with one, unless it found faults, and its page says that it wants them', () => {
+  const tried = { ...check('try', 'try'), pictures: true } as Check;
+  const picture = { name: 'a.png', mime: 'image/png', path: '/files/a.png', bytes: 1 };
+  const by = (ok: boolean, more = {}) => states([tried], seen([proof('tried', ok, { chatId: 'other', ...more })]));
+  assert.deepEqual([by(true), by(true, { pictures: [] }), by(true, { pictures: [picture] }), by(false)], [['open'], ['open'], ['done'], ['failed']]);
+  assert.deepEqual(states([check('try', 'try')], seen([proof('tried', true, { chatId: 'other' })])), ['done'], 'where none are wanted');
+  assert.deepEqual(shownOf(standing([tried, check('any', 'try')], { steps: [tried] }, seen([])), { lands: null, decides: null }).map(({ pictures }) => pictures), [true, undefined]);
+  assert.match(wantedOf([tried], null, levels.thorough), /role "breaker"\. It has to show pictures; if it says that none can be taken, ask the person with goal_ask\./);
+});
+
 test('the person is asked after one failure more than they allow, and failures count from their last word', () => {
   const checks = [run('lint', 'npm run lint', { times: 2 })];
   const reds = [1, 2, 3].map(() => proof('tests', false, { command: 'npm run lint' }));

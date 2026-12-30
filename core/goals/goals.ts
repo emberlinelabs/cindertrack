@@ -1,5 +1,5 @@
 import type { AgentEvent } from '../../protocol/events.ts';
-import type { Goal, GoalLine, Landing, Level, ProofKind } from '../../protocol/goals.ts';
+import type { Goal, GoalLine, Landing, Level, ProofKind, ProofPicture } from '../../protocol/goals.ts';
 import type { LandingStep } from '../../protocol/landing.ts';
 import { movedOn, workedIn } from '../../protocol/worked.ts';
 import { newId } from '../../protocol/ids.ts';
@@ -259,7 +259,9 @@ export function createGoals(ports: Ports) {
 
   const askStep = (goalId: string, sight: Sight, { id, question }: Extract<Standing, { kind: 'ask' }>): void => store.inOne(() => {
     proofs.asks(goalId, sight);
-    book.ask(goalId, { text: question, options: [book.say()('goal.step.yes'), book.say()('goal.step.no')], about: { kind: 'step', stepId: id } });
+    // Seen before the answer.
+    const pictures = proofs.pictures(book.get(goalId));
+    book.ask(goalId, { text: question, options: [book.say()('goal.step.yes'), book.say()('goal.step.no')], ...(pictures.length > 0 && { pictures }), about: { kind: 'step', stepId: id } });
   });
 
   /** The person said yes to a question of the workflow: it goes on behind it, and only what an agent has to do goes to its agent. */
@@ -486,12 +488,13 @@ export function createGoals(ports: Ports) {
       return page(id);
     },
 
-    async prove(goalId: string, claim: Claim, fromChat: string) {
-      const { proof, tooMuch } = await proofs.prove(goalId, claim, fromChat);
+    async prove(goalId: string, claim: Claim, fromChat: string, pictures?: ProofPicture[]) {
+      const { proof, tooMuch } = await proofs.prove(goalId, claim, fromChat, pictures);
       refusals.delete(goalId);
       if (tooMuch) await failedTooOften(goalId, tooMuch);
       return proof;
     },
+    wantsPictures: proofs.wantsPictures,
     /** How an agent is told what is still open, for files as they are now. */
     async wanted(goalId: string): Promise<{ missing: ProofKind[]; says: string; isDone: boolean }> {
       return proofs.wanted(goalId, await proofs.see(goalId));

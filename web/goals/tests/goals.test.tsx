@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { GoalLine } from '../../../protocol/goals.ts';
@@ -574,6 +574,31 @@ test('the way through a workflow stands on the page of its goal: what is shown, 
   expect(within(part).getAllByRole('listitem').map((line) => [within(line).getByRole('img').getAttribute('aria-label'), line.querySelector('.goal-proof-name')!.textContent])).toEqual([
     ['Proven', 'The project’s tests'], ['Not met', 'npm run lint'], ['Not checked', '@review, reviews the change'], ['Not checked', './big.sh decides which way it goes'], ['How it lands', 'Merge by itself'],
   ]);
+});
+
+test('what whoever tried it saw stands under its proof, opens large with what it shows, and one that is gone says so', async () => {
+  const user = userEvent.setup();
+  const picture = (name: string, caption?: string) => ({ name, mime: 'image/png', path: `/data/files/trier0000000/${name}`, bytes: 1, ...(caption && { caption }) });
+  const tried = { id: 't', round: opened.round, kind: 'tried' as const, text: 'It opens.', ok: true, old: false, found: 0, fixed: 0, chatId: 'trier', at: 9, pictures: [picture('a.png', 'The list, phone'), picture('b.png')] };
+  HTMLDialogElement.prototype.showModal ??= () => {};
+  render(<ProofList goal={{ ...opened, proofs: [tried], workflow: { name: 'Screens', steps: [{ id: 's', kind: 'check', state: 'done', does: 'try', pictures: true }] } }} />);
+  expect(screen.getByText('Any agent, tries to break it, with pictures')).toBeTruthy();
+  const seen = screen.getByRole('region', { name: 'Pictures of the trial' });
+  const tiles = () => [...seen.querySelectorAll('.with-words > button')].map((one) => one.textContent);
+  expect(tiles()).toEqual(['The list, phone', 'b.png']);
+  expect(seen.querySelector('img')!.getAttribute('src')).toContain('/api/chats/trier0000000/files/a.png');
+  await user.click(within(seen).getByRole('button', { name: 'The list, phone' }));
+  expect(screen.getByRole('dialog', { name: 'The list, phone', hidden: true })).toBeTruthy();
+  fireEvent.error(seen.querySelectorAll('img')[1]!);
+  expect(await screen.findByText(/b\.png/)).toBeTruthy();
+  expect(tiles()).toEqual(['The list, phone']);
+  // The one before it is lost while it is looked at: it stays.
+  cleanup();
+  render(<ProofList goal={{ ...opened, proofs: [tried] }} />);
+  const [first, second] = screen.getByRole('region', { name: 'Pictures of the trial' }).querySelectorAll('.with-words > button');
+  await user.click(second!);
+  fireEvent.error(first!.querySelector('img')!);
+  expect(screen.getByRole('dialog', { name: 'b.png', hidden: true })).toBeTruthy();
 });
 
 test('a step that failed and may go on is called failed, with that beside it', () => {

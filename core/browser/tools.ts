@@ -7,11 +7,15 @@ import { tool, type Answer, type Tool } from '../agent-tools/tools.ts';
 import { isOwnFolder, isVersionControl, within } from '../files/places.ts';
 import { Refusal } from '../refusal.ts';
 import type { ShowTo } from '../screen/tools.ts';
-import { quoted, type Browser, type Window } from './browser.ts';
+import { phoneSize, quoted, usualSize, type Browser, type Window } from './browser.ts';
 import { outlineOf } from './outline.ts';
 
 const patience = 10_000;
 const number = z.string().regex(/^(f\d+)*e\d+$/, 'take one from page_look, such as e12');
+
+const openShape = z.object({ address: z.string().min(1).max(8000), beside: z.boolean().optional().describe('In a new window'), show: z.boolean().optional().describe('For the person to see it now'), /** Listed for helpers alone (`forHelper`). */ size: z.enum(['phone', 'desk']).optional() });
+/** Whoever tries a change looks at it in the size of a phone too. In the first request of every maker that would only cost, and their caches with it. */
+export const forHelper = (tools: Tool[]): Tool[] => tools.map((one) => (one.name === 'page_open' ? { ...one, shape: openShape.extend({ size: openShape.shape.size.describe('Of the window, kept until you say another') }) } : one));
 
 /** To be made once for all chats. The tools of an agent over the windows it opened itself. Those of the person are not its to see: their pages know the person. */
 export function browserTools(browser: Browser, showTo: ShowTo): Tool[] {
@@ -80,14 +84,15 @@ export function browserTools(browser: Browser, showTo: ShowTo): Tool[] {
     tool({
       name: 'page_open',
       says: 'Open a web page or this project\'s development server in the browser of the app, to see and try what you made, or for the person to see it.',
-      shape: z.object({ address: z.string().min(1).max(8000), beside: z.boolean().optional().describe('In a new window'), show: z.boolean().optional().describe('For the person to see it now') }),
-      run: ({ chat, input: { address, beside, show } }) =>
+      shape: openShape.omit({ size: true }),
+      run: ({ chat, input }) =>
         doing(async (chatId) => {
+          const { address, beside, show, size }: z.infer<typeof openShape> = input;
           const last = current.get(chatId);
           const isThere = last !== undefined && browser.has(chatId, last);
           const its = beside || !isThere ? null : browser.windowOf(chatId, last);
           // What is closed to the agent may well be seen by the person, who asked for it.
-          const open = () => browser.open(chatId, address, 'agent', its?.id).catch((error: unknown) => {
+          const open = () => browser.open(chatId, address, 'agent', its?.id, size && { phone: phoneSize, desk: usualSize }[size]).catch((error: unknown) => {
             throw show && error instanceof Refusal && error.code === 'closed' ? new Refusal(error.status, error.code, `${error.text} For them alone to see it, write its address as a link in your answer: pressed, it opens in the app.`, error.more) : error;
           });
           const window = its ? await shown(its, 'open', { name: address, place: null }, open) : await open();

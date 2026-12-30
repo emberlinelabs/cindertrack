@@ -52,6 +52,14 @@ test('a second look is asked for what was found and what changed since, and noth
   assert.doesNotMatch(again, /git diff abc/);
 });
 
+test('who tries it is told of pictures only where the workflow wants them, and takes them last', () => {
+  const how = { since: null, again: false, missing: [] };
+  const [without, first, again] = [checkText('breaker', goal, '', how), checkText('breaker', goal, '', { ...how, pictures: true }), checkText('breaker', goal, '', { ...how, again: true, pictures: true })];
+  assert.doesNotMatch(without, /picture/);
+  assert.match(first, /Once no fault is left[^]*at most 4[^]*phone/);
+  assert.match(again, /only of what looks different now/);
+});
+
 test('of the rows of a run: its own last words, files once, only the last commands', () => {
   const act = (n: number, body: object) => ({ kind: 'act', itemId: `a${n}`, body }) as unknown as Item;
   const change = (path: string, state = 'ok') => ({ act: { kind: 'change', files: [{ path, how: 'edit' }] }, state });

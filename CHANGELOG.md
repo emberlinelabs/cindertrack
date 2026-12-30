@@ -2,6 +2,12 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- A goal can show you pictures of what was changed. In a workflow of your own switch on **With pictures** at the agent that tries to break it, and what it saw stands on the goal: up to four pictures, each with what it shows. None are taken while there are faults, because pictures cost tokens.
+- **New workflow** has one more to begin with: **Screens**. Changes to what one sees are reviewed, tried with pictures and asked about; of all else only large or risky ones are reviewed.
+- Subagents that use the browser of the app can open a page in the size of a phone.
+
 ## 0.2.4 (2026-12-30)
 
 - The levels under **Workflow** and in a new chat no longer say which share of the week a goal costs. The number was too rough to choose by.

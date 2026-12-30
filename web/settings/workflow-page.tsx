@@ -2,10 +2,10 @@ import { Bot, Ellipsis, GitMerge, Gauge, MessageCircleQuestion, Plug, Plus, Spar
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { ServersSchema, SkillLineSchema } from '../../protocol/agent-files.ts';
-import { SkillIdSchema } from '../../protocol/goals.ts';
+import { mostProofPictures, SkillIdSchema } from '../../protocol/goals.ts';
 import { targetOf } from '../../protocol/measured.ts';
 import { wayThrough, type Taken } from '../../protocol/way-through.ts';
-import { allSteps, ends, WorkflowSchema, type Case, type Condition, type Step, type Workflow } from '../../protocol/workflows.ts';
+import { allSteps, ends, showsPictures, WorkflowSchema, type Case, type Condition, type Step, type Workflow } from '../../protocol/workflows.ts';
 import { goUp } from '../frame/place.ts';
 import { tell } from '../list/way-back.ts';
 import { useLists } from '../live/use-store.ts';
@@ -14,6 +14,7 @@ import { Choice } from '../parts/choice.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Over } from '../parts/over.tsx';
+import { Switch } from '../parts/switch.tsx';
 import { facts, lowerFirst, number, t, upperFirst } from '../words/words.ts';
 import { useAgents, useSettings } from './ask.ts';
 import { useDesk } from './desk/ask.ts';
@@ -41,7 +42,7 @@ export function saysOf(step: Step): string {
   switch (step.kind) {
     case 'run': return step.command ?? t('settings.flow.does.run');
     case 'measure': return t('settings.flow.does.measure', { command: step.command, target: step.target });
-    case 'check': return facts(step.who === null ? t('settings.flow.anyAgent') : `@${step.who}`, lowerFirst(t(`settings.flow.does.${step.does}`)));
+    case 'check': return facts(step.who === null ? t('settings.flow.anyAgent') : `@${step.who}`, lowerFirst(t(`settings.flow.does.${step.does}`)), showsPictures(step) && lowerFirst(t('settings.flow.pictures')));
     case 'ask': return step.question;
     case 'branch': return t('settings.flow.does.branch');
     case 'land': return landsAs(step.how);
@@ -358,8 +359,9 @@ function Settings({ hand, step }: { hand: Hand; step: Step }) {
     );
     case 'check': return (
       <>
-        <Pick name={t('settings.flow.task')} value={step.does} options={(['read', 'try'] as const).map((does) => ({ value: does, label: t(`settings.flow.does.${does}`) }))} onPick={(does) => void set(step, { does })} />
+        <Pick name={t('settings.flow.task')} value={step.does} options={(['read', 'try'] as const).map((does) => ({ value: does, label: t(`settings.flow.does.${does}`) }))} onPick={(does) => void set(step, { does, ...(step.pictures && { pictures: false }) })} />
         <Pick name={t('settings.flow.who')} value={step.who ?? ''} options={[{ value: '', label: t('settings.flow.anyAgent') }, ...presets.flatMap(({ slug }) => (slug ? [{ value: slug, label: `@${slug}` }] : [])), ...(step.who !== null && presets.every(({ slug }) => slug !== step.who) ? [{ value: step.who, label: `@${step.who}` }] : [])]} onPick={(who) => void set(step, { who: who || null })} />
+        {step.does === 'try' && <div className="leaf-switch"><Switch label={t('settings.flow.pictures')} hint={t('settings.flow.picturesNote', { count: mostProofPictures })} on={step.pictures === true} onChange={(pictures) => void set(step, { pictures })} /></div>}
         <Uses uses={step.uses} onUse={(name, isOn) => void keep(use(its, step.id, name, isOn))} />
         {fails(step)}
       </>

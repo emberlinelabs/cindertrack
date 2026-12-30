@@ -500,6 +500,10 @@ impl App {
                 let title = t!("goal.proof");
                 row.press(on(move |app| app.open_text(&title, &text, "")))
             });
+            for picture in &proof.pictures {
+                let (path, name) = (picture.path.clone(), picture.name.clone());
+                sheet.rows.push(Row::new(vec![span("▫ ", SOFT), span(clean::line(picture.caption.as_ref().unwrap_or(&picture.name)), INK)]).indent(2).press(on(move |app| app.open_attached(&path, &name, true))));
+            }
             if proof.old {
                 sheet.rows.extend(lines(&t!("goal.proofOld"), FAINT, measure).into_iter().map(|row| row.indent(2)));
             }
@@ -755,7 +759,7 @@ fn step_name(step: &StepShown) -> String {
     match step.kind.as_str() {
         "run" if text.is_empty() => t!("settings.flow.does.run"),
         "measure" => t!("settings.flow.does.measure", command = text, target = clean::line(step.target.as_deref().unwrap_or_default())),
-        "check" => words::facts([if text.is_empty() { t!("settings.flow.anyAgent") } else { format!("@{text}") }, words::lower_first(&t!(if step.does.as_deref() == Some("try") { "settings.flow.does.try" } else { "settings.flow.does.read" }))]),
+        "check" => words::facts([if text.is_empty() { t!("settings.flow.anyAgent") } else { format!("@{text}") }, words::lower_first(&t!(if step.does.as_deref() == Some("try") { "settings.flow.does.try" } else { "settings.flow.does.read" })), if step.pictures { words::lower_first(&t!("settings.flow.pictures")) } else { String::new() }]),
         "decide" => t!("settings.flow.decides", command = text),
         "land" => match step.how.as_deref() {
             None => t!("settings.flow.does.project"),
@@ -775,6 +779,13 @@ mod tests {
         let proof = Proof { kind: ProofKind::Measure, value: Some("16,4".into()), target: Some("< 17 ms".into()), ok: true, ..Proof::default() };
         assert_eq!(measured(&proof), "16.4 ms, needs under 17 ms");
         assert_eq!(measured(&Proof { value: Some("16.96".into()), ..Proof::default() }), "Measured 16.96", "not rounded past its target");
+    }
+
+    #[test]
+    fn a_step_says_that_it_wants_pictures() {
+        let step = StepShown { kind: "check".into(), does: Some("try".into()), pictures: true, ..StepShown::default() };
+        assert_eq!(step_name(&step), "Any agent, tries to break it, with pictures");
+        assert_eq!(step_name(&StepShown { pictures: false, ..step }), "Any agent, tries to break it");
     }
 
     #[test]

@@ -44,7 +44,7 @@ const notForPersonsHere = [
   // To the agent that called a tool.
   'The person did not answer', 'The person does not want this', 'The person has switched helpers off', 'A {} looks at the change', 'A folder of its own is cut', '"{}" keeps its agent', '"{}" is at work, and its model', '"{}" has not begun yet, so', 'The chat of "{}" was put away',
   'The person does not allow helpers', 'The folder of "{}" is gone', 'A helper gets no helpers', 'Your turn is over', 'You have no helper', 'No helper was begun', 'Only the chat that works', '"{}" is no target', 'The number in "{}" can be read', 'Who made the change', 'You may not run this command', 'This goal is over: it is',
-  'This chat does not work on this goal', 'Another chat than the one', 'The usage limit that stopped you', 'Agents may not read the shells', 'A surface can be', 'There is no surface {} in', '"{}" has to be an object', 'Give only one of',
+  'This chat does not work on this goal', 'Another chat than the one', 'Nothing was shown: the person wants to see it', 'The usage limit that stopped you', 'Agents may not read the shells', 'A surface can be', 'There is no surface {} in', '"{}" has to be an object', 'Give only one of',
   'There is no file "{}"', '"{}" is larger than', '"{}" is no JSON', 'A new surface needs', 'You may not write files', 'There is no version', 'Nothing was changed: version', 'Nothing was done within', 'This is no whole JSON', '"{}" has to be a text',
   'This chat has no tool', 'This chat was begun with a key that has a budget', 'The person has taken over window', 'The person has stopped "{}"', 'The person gave window', 'The person allowed {}',
   'The process that keeps the shells is of an earlier', 'This shell has ended', 'Nothing was stopped. Name',

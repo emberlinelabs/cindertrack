@@ -111,7 +111,7 @@ shape! {
         lands_at: Option<f64>,
     }
     Proof {
-        id: Id, round: u32, kind: ProofKind, text: String, ok: bool, old: bool, command: Option<String>, value: Option<String>, target: Option<String>, found: Option<u32>, fixed: Option<u32>, chat_id: Option<Id>, at: f64,
+        id: Id, round: u32, kind: ProofKind, text: String, ok: bool, old: bool, command: Option<String>, value: Option<String>, target: Option<String>, found: Option<u32>, fixed: Option<u32>, pictures: Vec<Attachment>, chat_id: Option<Id>, at: f64,
     }
     ChangedLine { path: String, added: f64, removed: f64 }
     Apart { path: String, added: f64, removed: f64, mark: String, by: Vec<Id>, before: bool, committed: bool, late: bool }
@@ -132,7 +132,7 @@ shape! {
     }
     /// The way it takes through a workflow of the person's own.
     WayThrough { name: String, steps: Vec<StepShown> }
-    StepShown { id: Id, kind: String, state: String, text: Option<String>, target: Option<String>, does: Option<String>, how: Option<String>, goes_on: bool }
+    StepShown { id: Id, kind: String, state: String, text: Option<String>, target: Option<String>, does: Option<String>, how: Option<String>, goes_on: bool, pictures: bool }
     /// What its agent went on with because nobody answered.
     Decided { id: Id, question: String, answer: String, options: Vec<String> }
     SurfaceLine {

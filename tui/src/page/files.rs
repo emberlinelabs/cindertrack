@@ -383,7 +383,8 @@ impl App {
         }
         self.shown = Shown { of: Some(of.clone()), drawn: None, is_on_screen: self.shown.is_on_screen };
         let place = self.place_of(path);
-        let kept = self.chat.as_ref().and_then(|chat| kept_in(path, chat).map(|name| format!("/api/chats/{chat}/files/{}", door::quoted(name))));
+        let beside = self.chat.clone().unwrap_or_else(|| self.project_id());
+        let kept = kept_in(path).map(|(chat, name)| format!("/api/chats/{}/files/{}", door::id_beside(&beside, chat), door::quoted(name)));
         let way = kept.unwrap_or_else(|| self.files_way("bytes", &format!("path={}", door::quoted(path))));
         let (door, can) = (self.door.clone(), self.pictures);
         self.later(move || {
@@ -397,12 +398,12 @@ impl App {
     }
 }
 
-/// The name of a file that went with a message of this chat: the core has given it, and hands it out by it. What an agent saved beside it is a file like any other.
-fn kept_in<'a>(path: &'a str, chat: &str) -> Option<&'a str> {
-    let name = path.rsplit_once("/files/")?.1.strip_prefix(chat)?.strip_prefix('/')?;
+/// The chat and the name of a file the core has kept, and hands out by them: what a subagent saw for a goal lies with that one, not with the chat on the screen. What an agent saved beside it is a file like any other.
+fn kept_in(path: &str) -> Option<(&str, &str)> {
+    let (chat, name) = path.rsplit_once("/files/")?.1.split_once('/')?;
     let (stem, ending) = name.split_once('.').unwrap_or((name, "x"));
     let is_ours = |text: &str| text.bytes().all(|one| matches!(one, b'a'..=b'z' | b'0'..=b'9'));
-    (stem.len() == 12 && (1..=8).contains(&ending.len()) && is_ours(stem) && is_ours(ending)).then_some(name)
+    (chat.len() == 12 && is_ours(chat) && stem.len() == 12 && (1..=8).contains(&ending.len()) && is_ours(stem) && is_ours(ending)).then_some((chat, name))
 }
 
 #[cfg(test)]
@@ -411,11 +412,10 @@ mod tests {
 
     #[test]
     fn only_what_the_core_has_named_is_asked_for_by_its_name() {
-        let kept = |path: &str| kept_in(path, "llv4qtluxnue").map(str::to_string);
-        assert_eq!(kept("/home/me/.cindertrack/files/llv4qtluxnue/abc123def456.png").as_deref(), Some("abc123def456.png"));
-        assert_eq!(kept("/data/files/llv4qtluxnue/abc123def456").as_deref(), Some("abc123def456"));
-        for path in ["/data/files/llv4qtluxnue/x-cover.png", "/data/files/llv4qtluxnue/whole/abc123def456.png", "/data/files/anotherchat1/abc123def456.png", "/data/files/llv4qtluxnue/abc123def456.", "/p/abc123def456.png"] {
-            assert_eq!(kept(path), None, "{path}");
+        assert_eq!(kept_in("/home/me/.cindertrack/files/llv4qtluxnue/abc123def456.png"), Some(("llv4qtluxnue", "abc123def456.png")));
+        assert_eq!(kept_in("/data/files/anotherchat1/abc123def456"), Some(("anotherchat1", "abc123def456")));
+        for path in ["/data/files/llv4qtluxnue/x-cover.png", "/data/files/llv4qtluxnue/whole/abc123def456.png", "/data/files/another/abc123def456.png", "/data/files/llv4qtluxnue/abc123def456.", "/p/abc123def456.png"] {
+            assert_eq!(kept_in(path), None, "{path}");
         }
     }
 

@@ -1,8 +1,10 @@
 import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
-import type { Goal } from '../../protocol/goals.ts';
+import { useState, type ReactNode } from 'react';
+import type { Goal, Proof } from '../../protocol/goals.ts';
 import { visible } from '../../protocol/visible.ts';
 import type { StepShown } from '../../protocol/workflows.ts';
+import { addressOfFile } from '../chat/uploads.ts';
+import { Viewer } from '../chat/viewer.tsx';
 import { useDevice } from '../frame/device.ts';
 import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
@@ -14,6 +16,29 @@ import { HoldsLine, Loose, unheld } from './holds.tsx';
 import { proofsShown, uncheckedOf, type Shown } from './facts.ts';
 import { useNames } from './names.ts';
 import { useGoalPage } from './use-goal-page.ts';
+
+/** What whoever tried it saw: small, with what each shows under it, and large at a press. */
+function Seen({ proof: { pictures = [], old } }: { proof: Proof }) {
+  const [large, setLarge] = useState<number | null>(null);
+  const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
+  if (pictures.length === 0) return null;
+  const all = pictures.map(({ path, name, caption }) => ({ path, src: addressOfFile(path), name, caption }));
+  return (
+    <section className="goal-seen" aria-label={t('goal.pictures')}>
+      <div className="with-words">
+        {all.map(({ path, src, name, caption = name }, at) => !broken.has(path) && (
+          <button key={path} type="button" title={caption} onClick={() => setLarge(at)}>
+            <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken((known) => new Set([...known, path]))} />
+            <small><bdi>{caption}</bdi></small>
+          </button>
+        ))}
+      </div>
+      {old && <p>{t('goal.proofOld')}</p>}
+      {pictures.filter(({ path }) => broken.has(path)).map(({ path, name, caption = name }) => <p key={path}>{t('ask.pictureMissing', { path: caption })}</p>)}
+      {large !== null && <Viewer pictures={all} first={large} onClose={() => setLarge(null)} />}
+    </section>
+  );
+}
 
 function ProofLine({ shown: { proof, result, about, before } }: { shown: Shown }) {
   const { ok, old, command, text } = proof;
@@ -63,11 +88,11 @@ function Offer({ goal: { id, projectId }, command }: { goal: Goal; command: stri
 
 const marks = { done: 'passed', failed: 'failed', open: 'unchecked' } as const;
 /** A step in the words of the page on which it was laid. */
-function stepName({ kind, text, target = '', does = 'read', how }: StepShown): ReactNode {
+function stepName({ kind, text, target = '', does = 'read', pictures, how }: StepShown): ReactNode {
   switch (kind) {
     case 'run': return text ? <code>{visible(text)}</code> : t('settings.flow.does.run');
     case 'measure': return t('settings.flow.does.measure', { command: visible(text!), target });
-    case 'check': return facts(text ? `@${text}` : t('settings.flow.anyAgent'), lowerFirst(t(`settings.flow.does.${does}`)));
+    case 'check': return facts(text ? `@${text}` : t('settings.flow.anyAgent'), lowerFirst(t(`settings.flow.does.${does}`)), pictures && lowerFirst(t('settings.flow.pictures')));
     case 'ask': return <bdi>{text}</bdi>;
     case 'decide': return t('settings.flow.decides', { command: visible(text!) });
     case 'land': return !how ? t('settings.flow.does.project') : how === 'alone' ? t('settings.flow.does.alone') : t(`settings.projects.how.${how}`);
@@ -107,6 +132,7 @@ export function ProofList({ goal }: { goal: Goal }) {
     <>
       <WayThrough goal={goal} />
       {part(t('goal.proof'), proofs.map((shown) => <ProofLine key={shown.proof.id} shown={shown} />), offers && <Offer goal={goal} command={offers} />, true)}
+      {proofs.map(({ proof }) => <Seen key={proof.id} proof={proof} />)}
       {/* A sentence, not a figure. */}
       <section className="goal-proofs"><ul><HoldsLine holds={goal.holds} /></ul></section>
       <Loose goal={goal} />

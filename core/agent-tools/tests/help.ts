@@ -34,7 +34,7 @@ export function deskWorld(t: TestContext, way: Partial<Way> = {}, more: Paramete
     keep(chatId, path) {
       if (!path.endsWith('.png')) return null;
       kept.push(`${chatId} ${path}`);
-      return { name: path, mime: 'image/png', path: `/files/${chatId}/${path}`, bytes: 1 };
+      return { name: path, mime: path.includes('.svg') ? 'image/svg+xml' : 'image/png', path: `/files/${chatId}/${path}`, bytes: 1 };
     },
     withShown: (_, given) => given,
   };

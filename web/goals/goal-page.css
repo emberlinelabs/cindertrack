@@ -27,6 +27,15 @@
   .goal-body > .goal-wish { padding-block-start: var(--space-2); .goal-question + & { padding-block-start: var(--space-16); } }
   .goal-wish blockquote { padding-block: 0; padding-inline: calc(var(--inset) + var(--mark)) var(--inset); max-inline-size: 68ch; color: var(--soft); white-space: pre-line; text-wrap: pretty; overflow-wrap: anywhere; }
 
+  .goal-seen {
+    padding-block: var(--space-4) var(--space-10); padding-inline: calc(var(--inset) + var(--mark)) var(--inset);
+    & button { text-align: start; }
+    /* a screen is told by its top; one alone is as large as each of many, so that its words have the same room */
+    & .with-words button[type] > img { width: 148px; height: 104px; object-fit: cover; object-position: top; }
+    & small { display: block; max-width: 148px; padding: var(--space-4) var(--space-8); overflow: hidden; color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); text-overflow: ellipsis; white-space: nowrap; }
+    > p { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+  }
+
   /* What a check came to is large, what it stands for small beside it; where there is room they stand side by side. */
   .goal-proofs {
     .goal-proof {

@@ -1,5 +1,5 @@
 import type { Ask } from '../../protocol/events.ts';
-import type { Proof } from '../../protocol/goals.ts';
+import { mostProofPictures, type Proof } from '../../protocol/goals.ts';
 import { order } from '../../protocol/orders.ts';
 import type { Item, ItemOf } from '../../protocol/items.ts';
 import { visible } from '../../protocol/visible.ts';
@@ -46,10 +46,12 @@ export interface Seen {
   missing: string[];
   /** Where others work in the same folder: the goal's own files. */
   own?: string[];
+  /** The workflow of the person wants to see what whoever tries it saw. */
+  pictures?: boolean;
 }
 
 /** The first message of a check, or that of a second look, which is only about what was found and what changed since. */
-export function checkText(role: Role, goal: Goal, task: string, { since, again, missing, own = [] }: Seen): string {
+export function checkText(role: Role, goal: Goal, task: string, { since, again, missing, own = [], pictures = false }: Seen): string {
   const { first, again: before, prove } = does[role];
   const all = goal.base ? `Everything that differs from the commit ${goal.base}, uncommitted files too, is the change: \`git diff ${goal.base}\` and \`git status\`.` : 'The change is in this folder.';
   const changed = since && (since.files.length > 0
@@ -63,6 +65,7 @@ export function checkText(role: Role, goal: Goal, task: string, { since, again, 
     task && `Asked for in particular:\n\n${task}`,
     missing.length > 0 && `Not in your copy, because too large or a repository of its own: ${missing.slice(0, 10).join(', ')}.`,
     prove + (again ? ' Count what you found before, too.' : ''),
+    pictures && `The person wants to see it. Once no fault is left, and not before, take pictures and give them to goal_prove: at least one, at most ${mostProofPictures}, first the screen that changed most, on a desk and in the size of a phone (375 wide) where it is used there. In the caption: which screen, in which state and size. Look at each only once.${again ? ' Take them anew only of what looks different now; for the others pass the paths that goal_prove kept them under.' : ''}`,
   ].filter(Boolean).join('\n\n');
 }
 

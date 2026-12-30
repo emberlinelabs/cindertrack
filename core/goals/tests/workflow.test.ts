@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 
 import type { Preset } from '../../../protocol/services.ts';
 import type { Step, Workflow } from '../../../protocol/workflows.ts';
+import { lookedAt } from '../proofs.ts';
 import { world } from './help.ts';
 
 const run = (id: string, command: string | null, times = 1): Step => ({ kind: 'run', id, command, fails: 'back', times });
@@ -28,6 +30,66 @@ test('ready is refused until each step on the way is shown, and the goal then la
   assert.deepEqual([page.workflow!.name, ...page.workflow!.steps.map(({ kind, state }) => `${kind} ${state}`)], ['Mine', 'run done', 'land open']);
   assert.deepEqual(await goals.ready(id, 'maker'), { ok: true });
   assert.deepEqual([row(id).state, row(id).land.how], ['ready', 'pull-request']);
+});
+
+test('a trial without a fault brings its pictures or is refused; what it found, and what nobody wants pictures of, is taken without', async (t) => {
+  const trial: Step = { kind: 'check', id: 'try', does: 'try', who: null, uses: [], pictures: true, fails: 'back', times: 3 };
+  const { goals, open, makes, addChat } = using(t, workflow(fork({ kind: 'files', files: ['*.css'] }, [trial, { kind: 'ask', id: 'sure', question: 'Good?' }])));
+  const { id } = await open();
+  makes('a.css', 'two\n');
+  addChat('trier', 'free', 'maker');
+  goals.join(id, 'trier', 'breaker');
+  const said = { kind: 'tried', text: 'It opens.', found: 1, fixed: 1 } as const;
+  const picture = { name: 'a.png', mime: 'image/png', path: '/files/a.png', bytes: 1, caption: 'The list, phone' };
+  assert.equal(await goals.wantsPictures(id, 'trier'), true);
+  await assert.rejects(goals.prove(id, said, 'trier'), /at least one picture/);
+  assert.equal((await goals.prove(id, { ...said, fixed: 0 }, 'trier')).ok, false, 'a fault needs none');
+  assert.deepEqual((await goals.prove(id, said, 'trier', [picture])).pictures, [picture]);
+  assert.equal(await goals.wantsPictures(id, 'trier'), false, 'they are there');
+  const page = await goals.page(id);
+  assert.deepEqual([page.proofs.map(({ pictures }) => pictures), page.workflow!.steps[0]!.state], [[undefined, [picture]], 'done']);
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: false, missing: [], asks: true });
+  assert.deepEqual(goals.lines()[0]!.question!.pictures, [picture], 'seen before the person answers');
+  await goals.answer(id, 'Go on');
+  assert.equal(goals.lines()[0]!.state, 'ready');
+
+  makes('a.css', 'three\n');
+  await goals.wanted(id);
+  assert.deepEqual((await goals.page(id)).proofs.map(({ old }) => old), [true, true], 'pictures of what is no more');
+});
+
+test('what a trial showed stays in sight when somebody says "no faults" again without pictures, and nobody else can add any', async (t) => {
+  const trial = (id: string, more = {}): Step => ({ kind: 'check', id, does: 'try', who: null, uses: [], fails: 'back', times: 3, ...more });
+  const { goals, open, makes, addChat, store, folder } = using(t, workflow(trial('seen', { pictures: true }), trial('again'), { kind: 'ask', id: 'sure', question: 'Good?' }));
+  const { id } = await open();
+  makes('a.css', 'two\n');
+  for (const chat of ['trier', 'other']) {
+    addChat(chat, 'free', 'maker');
+    goals.join(id, chat, 'breaker');
+  }
+  const said = { kind: 'tried', text: 'It opens.', found: 0, fixed: 0 } as const;
+  const picture = { name: 'a.png', mime: 'image/png', path: '/files/a.png', bytes: 1, caption: 'The list, phone' };
+  await goals.prove(id, said, 'trier', [picture]);
+  assert.equal((await goals.prove(id, said, 'other')).pictures, undefined, 'the second step wants none');
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: false, missing: [], asks: true });
+  assert.deepEqual(goals.lines()[0]!.question!.pictures, [picture], 'those of the trial before the last');
+  assert.deepEqual((await goals.prove(id, said, 'trier')).pictures, [picture], 'the files are the same');
+  assert.equal((await goals.prove(id, { ...said, kind: 'read' }, 'other', [picture])).pictures, undefined, 'who only reads saw nothing');
+
+  makes('a.css', 'three\n');
+  await assert.rejects(goals.prove(id, said, 'trier'), /at least one picture/, 'what it showed is no more, also when nobody has looked since');
+  store.settings.set('trier', lookedAt, execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: folder, encoding: 'utf8' }).trim());
+  const late = await goals.prove(id, said, 'trier');
+  assert.deepEqual([late.old, late.pictures], [true, undefined], 'files changed under its hands: no pictures of what does not count');
+});
+
+test('where no step wants pictures, none are kept', async (t) => {
+  const { goals, open, makes, addChat } = using(t, workflow({ kind: 'check', id: 'try', does: 'try', who: null, uses: [], fails: 'back', times: 3 }));
+  const { id } = await open();
+  makes('a.css', 'two\n');
+  addChat('trier', 'free', 'maker');
+  goals.join(id, 'trier', 'breaker');
+  assert.equal((await goals.prove(id, { kind: 'tried', text: 'It opens.', found: 0, fixed: 0 }, 'trier', [{ name: 'a.png', mime: 'image/png', path: '/files/a.png', bytes: 1 }])).pictures, undefined);
 });
 
 test('a question of the workflow is asked by the app once all before it is shown; a yes goes on without the agent', async (t) => {

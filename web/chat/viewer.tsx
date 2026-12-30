@@ -11,7 +11,7 @@ export function Viewer({ pictures, first, onClose }: { pictures: Shown[]; first:
   const [at, setAt] = useState(first);
   const [isLarge, setLarge] = useState(false);
   const [broken, setBroken] = useState<string | null>(null);
-  const { src, name } = pictures[at]!;
+  const { src, name, caption } = pictures[at]!;
   useEffect(() => {
     dialog.current!.showModal();
   }, []);
@@ -24,7 +24,7 @@ export function Viewer({ pictures, first, onClose }: { pictures: Shown[]; first:
     <dialog
       ref={dialog}
       className="viewer"
-      aria-label={name}
+      aria-label={caption ?? name}
       onClose={onClose}
       onClick={({ target, currentTarget }) => (target === currentTarget || (target as Element).tagName === 'FIGURE') && currentTarget.close()}
       onKeyDown={({ key }) => {
@@ -33,7 +33,7 @@ export function Viewer({ pictures, first, onClose }: { pictures: Shown[]; first:
       }}
     >
       <header>
-        <p><bdi>{name}</bdi>{pictures.length > 1 && <span>{t('chat.pictureOf', { at: at + 1, count: pictures.length })}</span>}</p>
+        <p>{!caption && <bdi>{name}</bdi>}{pictures.length > 1 && <span>{t('chat.pictureOf', { at: at + 1, count: pictures.length })}</span>}</p>
         {pictures.length > 1 && <Button icon={ChevronLeft} hint={t('chat.previousPicture')} off={at === 0} onPress={() => step(-1)} />}
         {pictures.length > 1 && <Button icon={ChevronRight} hint={t('chat.nextPicture')} off={at === pictures.length - 1} onPress={() => step(1)} />}
         <a href={src} download={name} aria-label={t('chat.downloadPicture')} title={t('chat.downloadPicture')}><Download aria-hidden /></a>
@@ -41,9 +41,10 @@ export function Viewer({ pictures, first, onClose }: { pictures: Shown[]; first:
       </header>
       <figure data-large={isLarge || undefined}>
         {broken === src ? <p>{t('chat.pictureFailed')}: {name}</p> : (
-          <button type="button" aria-label={t('chat.zoom')} aria-pressed={isLarge} onClick={() => setLarge(!isLarge)}><img src={src} alt={name} referrerPolicy="no-referrer" onError={() => setBroken(src)} /></button>
+          <button type="button" aria-label={t('chat.zoom')} aria-pressed={isLarge} onClick={() => setLarge(!isLarge)}><img src={src} alt={caption ?? name} referrerPolicy="no-referrer" onError={() => setBroken(src)} /></button>
         )}
       </figure>
+      {caption && <p className="shows"><bdi>{caption}</bdi></p>}
     </dialog>
   );
 }

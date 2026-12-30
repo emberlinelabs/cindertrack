@@ -86,7 +86,8 @@ export interface Picked {
 
 export type Browser = ReturnType<typeof createBrowser>;
 
-const usualSize: Size = { width: 1280, height: 800, density: 2, phone: false };
+export const usualSize: Size = { width: 1280, height: 800, density: 2, phone: false };
+export const phoneSize: Size = { width: 375, height: 812, density: 2, phone: true };
 /** Words of a page, in quotes and on one line. */
 export const quoted = (text: string, most = 200) => JSON.stringify(text.length > most ? `${text.slice(0, most)}…` : text);
 
@@ -472,6 +473,16 @@ export function createBrowser(ports: Ports) {
     if (!mayTouch(window)) throw new Refusal(409, 'agents', 'The agent works in this window. Take it over first.');
   }
 
+  async function resize(window: Window, size: Size): Promise<void> {
+    const isLower = size.height < window.size.height;
+    window.size = size;
+    await fit(window);
+    // The keyboard of a phone came up: what is written in stays in sight. Not waited for, as a page may be on its way.
+    if (isLower) void window.page.evaluate(() => (document.activeElement as { scrollIntoViewIfNeeded?(): void } | null)?.scrollIntoViewIfNeeded?.()).catch(() => {});
+    window.cast.again();
+    tell(window.chatId, { type: 'windows' });
+  }
+
   return {
     windowOf,
     mayTouch,
@@ -502,7 +513,7 @@ export function createBrowser(ports: Ports) {
       [...downloads.values()].filter((one) => one.chatId === chatId).map(({ id, window, name, address }) => ({ id, window, name, address })),
 
     /** Opens an address in this window, or in a new one. */
-    async open(chatId: string, address: string, by: Who, id?: number): Promise<Window> {
+    async open(chatId: string, address: string, by: Who, id?: number, size?: Size): Promise<Window> {
       const { projectId } = chatOf(chatId);
       const there = id === undefined ? null : windowOf(chatId, id);
       if (there && by === 'person') refuseHeld(there);
@@ -514,6 +525,8 @@ export function createBrowser(ports: Ports) {
       }
       const window = there ?? (await newWindow(chatId, by));
       used(window);
+      // Before the page is there: it may choose how it looks once, as it loads.
+      if (size && size.phone !== window.size.phone) await resize(window, size);
       await go(window, verdict.url);
       return window;
     },
@@ -542,15 +555,7 @@ export function createBrowser(ports: Ports) {
       tell(window.chatId, { type: 'windows' });
     },
     refused: (chatId: string): RefusedHost[] => [...(keptFrom.get(chatId)?.values() ?? [])],
-    async resize(window: Window, size: Size): Promise<void> {
-      const isLower = size.height < window.size.height;
-      window.size = size;
-      await fit(window);
-      // The keyboard of a phone came up: what is written in stays in sight. Not waited for, as a page may be on its way.
-      if (isLower) void window.page.evaluate(() => (document.activeElement as { scrollIntoViewIfNeeded?(): void } | null)?.scrollIntoViewIfNeeded?.()).catch(() => {});
-      window.cast.again();
-      tell(window.chatId, { type: 'windows' });
-    },
+    resize,
     under: ({ cdp }: Window, x: number, y: number): Promise<Thing | null> => thingAt(cdp, x, y),
     async pick(chatId: string, id: number, x: number, y: number): Promise<Picked | null> {
       const window = windowOf(chatId, id);

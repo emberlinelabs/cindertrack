@@ -242,6 +242,34 @@ test('a question about something to be seen brings its pictures, those of the ch
   assert.equal(kept.length, 3, 'each file once');
 });
 
+test('who tries a change shows it: pictures are copied, no more than four, and a drawing is none', async (t) => {
+  const { call, openGoal, goals, addChat, kept, desk, settings, makes } = deskWorld(t);
+  settings.fix('maker', 'p', undefined, { id: 'mine', name: 'Mine', uses: [], steps: [{ kind: 'check', id: 'try', does: 'try', who: null, uses: [], pictures: true, fails: 'back', times: 3 }, { kind: 'land', id: 'end', how: 'pull-request' }] });
+  await openGoal();
+  const { id } = goals.lines()[0]!;
+  makes('a.css', 'two\n');
+  addChat('trier', 'free', 'maker');
+  goals.join(id, 'trier', 'breaker');
+  const tried = (...paths: string[]) => call('goal_prove', { kind: 'tried', text: 'It opens.', found: 0, fixed: 0, pictures: paths.map((path) => ({ path, caption: `Of ${path}` })) }, 'trier');
+  assert.match((await tried('gone.jpg')).text, /Nothing was shown.*gone\.jpg/);
+  assert.match((await tried('drawn.svg.png')).text, /Nothing was shown.*drawn\.svg\.png/);
+  assert.equal((await tried('1.png', '2.png', '3.png', '4.png', '5.png')).ok, false);
+  assert.deepEqual((await goals.page(id)).proofs, []);
+  const { ok, text } = await tried('desk.png', 'phone.png');
+  assert.ok(ok, text);
+  assert.match(text, /Kept: \/files\/trier\/desk\.png, \/files\/trier\/phone\.png/, 'to be passed again at a second look');
+  assert.deepEqual((await goals.page(id)).proofs[0]!.pictures!.map(({ path, caption }) => [path, caption]), [['/files/trier/desk.png', 'Of desk.png'], ['/files/trier/phone.png', 'Of phone.png']]);
+
+  // A second look: what was kept is not copied again, and still says what it shows.
+  const copies = kept.length;
+  const again = await call('goal_prove', { kind: 'tried', text: 'Still.', found: 0, fixed: 0, pictures: [{ path: '/files/trier/desk.png' }, { path: 'new.png' }, { path: 'new.png' }] }, 'trier');
+  assert.ok(again.ok, again.text);
+  assert.deepEqual((await goals.page(id)).proofs[1]!.pictures!.map(({ name, path, caption }) => [name, path, caption]), [['desk.png', '/files/trier/desk.png', 'Of desk.png'], ['new.png', '/files/trier/new.png', undefined]]);
+  assert.deepEqual(kept.slice(copies).filter((one) => one.includes('desk')), []);
+  const fields = (chatId: string) => Object.keys(desk.tools(chatId).find(({ name }) => name === 'goal_prove')!.inputSchema.properties!);
+  assert.deepEqual([fields('maker').includes('pictures'), fields('trier').includes('pictures')], [false, true], 'a maker cannot use it, and its first request stays as it was');
+});
+
 test('nobody is asked to choose between pictures that cannot be shown', async (t) => {
   const { call, openGoal, goals } = deskWorld(t);
   await openGoal();

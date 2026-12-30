@@ -28,7 +28,7 @@ function desk(t: TestContext, open: number[] = []) {
   const its = deskOf({ store: all.store, settings, moreTools: moreTools({ settings, browser: all.browser, simulator: {} as Simulator, showTo }) } as Ports);
   const names = (chatId = 'a') => its.tools(chatId).map(({ name }) => name).filter((name) => name.startsWith('page_'));
   const call = async (name: string, input: unknown = {}, chatId = 'a') => (await its.call(chatId, name, input, never))!;
-  return { ...all, settings, names, call };
+  return { ...all, settings, names, call, tools: its.tools };
 }
 
 test('the tools are there only while the switch is on, and only for chats that began with it', (t) => {
@@ -49,6 +49,23 @@ test('together they cost under 780 tokens', (t) => {
   t.diagnostic(`eight tools: ${Math.round(tokens)} tokens`);
   assert.ok(tokens < 780, `${tokens} tokens`);
   assert.equal(usage(tools[3]!), 'cindertrack page type --what <text> --text <text> [--enter]');
+});
+
+test('a helper can open a page in the size of a phone, and go back to that of a desk; a maker is not told of it', limit, async (t) => {
+  const site = await pages(t, { '/': '<title>Size</title><meta name="viewport" content="width=device-width"><script>const first = innerWidth; addEventListener("load", () => { document.body.textContent = `${first} wide`; })</script><body>' });
+  const { store, settings, tools, call } = desk(t, [site.port]);
+  store.settings.set('all', 'moreTools', { browser: true });
+  store.chats.change('b', { parentChatId: 'a' });
+  settings.fix('b', 'p');
+  const fields = (chatId: string) => Object.keys(tools(chatId).find(({ name }) => name === 'page_open')!.inputSchema.properties!);
+  assert.deepEqual([fields('a').includes('size'), fields('b').includes('size')], [false, true]);
+  // A page may choose how it looks once, as it loads: so the window has its size before.
+  for (const [size, wide] of [['phone', 375], [undefined, 375], ['desk', 1280], ['phone', 375]] as const) {
+    assert.ok((await call('page_open', { address: site.at, ...(size && { size }) }, 'b')).ok);
+    assert.ok((await call('page_wait', { text: `${wide} wide`, seconds: 5 }, 'b')).ok, `${wide}`);
+  }
+  assert.ok((await call('page_open', { address: site.at, size: 'phone' }, 'a')).ok);
+  assert.match((await call('page_look')).text, /1280 wide/);
 });
 
 test('an agent opens, looks, types, chooses and presses, and hears what went wrong', limit, async (t) => {

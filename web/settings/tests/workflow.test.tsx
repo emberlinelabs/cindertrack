@@ -8,6 +8,7 @@ import { closeLive, openLive } from '../../live/here.ts';
 import { FakeSocket, openFake } from '../../live/tests/help.ts';
 import { setLanguage } from '../../words/words.ts';
 import { HowItWorks } from '../how-it-works.tsx';
+import { wayThrough } from '../../../protocol/way-through.ts';
 import { change, copyOf, fits, freeName, main, move, newStep, next, put, samples, take, trialsOf, use } from '../workflow-tree.ts';
 import { agent, agentsOf, coreOf, keepsSettings, settings, values } from './help.ts';
 
@@ -131,6 +132,32 @@ test('a way that runs no tests and merges by itself counts those of the project,
   expect(await screen.findByText('4 of 4 steps, no other agent, asks you once, then it merges by itself')).toBeTruthy();
   rerender(<HowItWorks at="plain" />);
   expect(await screen.findByText('3 of 3 steps, no other agent, asks you once, then it lands as the project has it')).toBeTruthy();
+});
+
+test('pictures are asked of whoever tries a change, by a switch that is off at first and goes with the task', async () => {
+  const user = userEvent.setup();
+  const trial = { ...newStep('check', ''), does: 'try' } as Extract<Step, { kind: 'check' }>;
+  const core = keepsSettings(settings({ values: { ...values, workflows: [{ id: 'w', name: 'Mine', uses: [], steps: [trial, newStep('land', '')] }] } }));
+  coreOf({ ...core, ...desk });
+  render(<HowItWorks at="w" />);
+  const kept = () => core['/api/settings']().values.workflows[0]!.steps[0] as typeof trial;
+  await user.click(await screen.findByRole('button', { name: /^Another agent.*Any agent, tries to break it/ }));
+  const wants = await screen.findByRole('switch', { name: /^With pictures/ });
+  expect((wants as HTMLInputElement).checked).toBe(false);
+  await user.click(wants);
+  await waitFor(() => expect(kept().pictures).toBe(true));
+  expect(await screen.findByRole('button', { name: /tries to break it, with pictures/ })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: /^Task: / }));
+  await user.click(await screen.findByRole('menuitemradio', { name: 'Reviews the change' }));
+  await waitFor(() => expect([kept().does, kept().pictures]).toEqual(['read', false]));
+  expect(screen.queryByRole('switch', { name: /^With pictures/ })).toBeNull();
+});
+
+test('of the samples only the one for screens asks for pictures, and only where files of the interface change', () => {
+  const way = (sample: keyof typeof samples, path: string) => wayThrough({ steps: samples[sample]('Good?').steps }, { files: [{ path, added: 3, removed: 0 }], hasFailed: false, said: {}, needsTests: false }).checks;
+  expect(way('screens', 'src/list/Row.tsx').map((one) => (one.kind === 'check' ? `${one.does}${one.pictures ? ' with pictures' : ''}` : one.kind))).toEqual(['run', 'read', 'try with pictures', 'ask']);
+  expect(way('screens', 'src/server.go').map(({ kind }) => kind)).toEqual(['run']);
+  for (const name of ['risk', 'saver', 'balanced', 'thorough'] as const) expect(JSON.stringify(samples[name]('Good?')), name).not.toContain('pictures');
 });
 
 test('changes that follow each other quicker than the core keeps them are all kept', async () => {

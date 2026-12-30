@@ -91,6 +91,12 @@ export type Way = z.infer<typeof WaySchema>;
 export const GoalStateSchema = z.enum(['working', 'needs-you', 'ready', 'landing', 'done', 'dropped']);
 export type GoalState = z.infer<typeof GoalStateSchema>;
 
+/** So many pictures go with one trial: a few screens in two sizes, and no album. */
+export const mostProofPictures = 4;
+/** Copies that stay when the folder of the trial is thrown away. */
+const ProofPictureSchema = AttachmentSchema.extend({ caption: z.string().optional() });
+export type ProofPicture = z.infer<typeof ProofPictureSchema>;
+
 export const ProofSchema = z.object({
   id: z.string(),
   round: z.number().int(),
@@ -104,6 +110,8 @@ export const ProofSchema = z.object({
   target: z.string().optional(),
   found: z.number().optional(),
   fixed: z.number().optional(),
+  /** What whoever tried it saw. Left out: none. */
+  pictures: z.array(ProofPictureSchema).optional(),
   chatId: z.string().nullable(),
   at: z.number(),
 });

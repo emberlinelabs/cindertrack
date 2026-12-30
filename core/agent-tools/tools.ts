@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { ProofKind, Proof, Way } from '../../protocol/goals.ts';
+import { mostProofPictures, type ProofKind, type ProofPicture, type Proof, type Way } from '../../protocol/goals.ts';
 import { isUnclear, plainly } from '../../protocol/measured.ts';
 import { slugIn } from '../../protocol/preset-names.ts';
 import type { Pictures } from '../chats/pictures.ts';
@@ -114,6 +114,29 @@ export const whenToOpen =
 /** An effort counts from a turn on. */
 const climbs = 'You get more room to think from your next turn on. So change nothing more now and end this one: you are set going again at once.';
 
+const proveShape = z.object({
+  kind: z.enum(['tests', 'measure', 'read', 'tried', 'missing']),
+  command: z.string().max(4000).optional().describe('For tests, measure'),
+  target: line.optional().describe('For measure: "< 17" for the last number printed'),
+  text: z.string().max(20_000).optional().describe('For read, tried, missing'),
+  found: z.number().optional().describe('For read, tried: faults'),
+  fixed: z.number().optional().describe('Of these, mended'),
+});
+async function prove({ goals, store, chat, input }: Call<z.infer<typeof proveShape>>, pictures: ProofPicture[] = []): Promise<Answer> {
+  const claim = ClaimSchema.safeParse(input);
+  if (!claim.success) return no(faults(claim.error, input));
+  const goal = goalOf(store, chat);
+  if (!goal) return noGoal(store, chat);
+  const proof = await goals.prove(goal.id, claim.data, chat.id, pictures);
+  const { says, isDone } = await goals.wanted(goal.id);
+  const isMaker = goal.leadChatId === chat.id;
+  const next = !isMaker ? 'Put what you found into your last message.' : isDone ? 'Nothing more is wanted: call goal_ready.' : says;
+  const { ok, text } = seen(proof);
+  if (isMaker && !proof.ok && goals.wasTooOften(goal.id)) return no(`${text} This has failed as often as the person allows, so they were asked how to go on. End your turn: the answer comes as a message.`);
+  const kept = proof.pictures ? ` Kept: ${proof.pictures.map(({ path }) => path).join(', ')}.` : '';
+  return { ok, text: `${ok ? `${text} ${next}` : `${text}${isMaker && goals.climbsNow(goal.id) ? ` ${climbs}` : ''}`}${kept}` };
+}
+
 const goalTools: Tool[] = [
   tool({
     name: 'goal_open',
@@ -159,27 +182,8 @@ const goalTools: Tool[] = [
       'Show that the goal is reached. For "tests" and "measure" CinderTrack runs your command itself, in the goal\'s folder. ' +
       '"read" and "tried" count only from a chat that did not make the change. "missing" says what was not checked, or that there are no tests.',
     // One plain object, because providers refuse a choice at the top. `ClaimSchema` then says what belongs to which kind.
-    shape: z.object({
-      kind: z.enum(['tests', 'measure', 'read', 'tried', 'missing']),
-      command: z.string().max(4000).optional().describe('For tests, measure'),
-      target: line.optional().describe('For measure: "< 17" for the last number printed'),
-      text: z.string().max(20_000).optional().describe('For read, tried, missing'),
-      found: z.number().optional().describe('For read, tried: faults'),
-      fixed: z.number().optional().describe('Of these, mended'),
-    }),
-    async run({ goals, store, chat, input }) {
-      const claim = ClaimSchema.safeParse(input);
-      if (!claim.success) return no(faults(claim.error, input));
-      const goal = goalOf(store, chat);
-      if (!goal) return noGoal(store, chat);
-      const proof = await goals.prove(goal.id, claim.data, chat.id);
-      const { says, isDone } = await goals.wanted(goal.id);
-      const isMaker = goal.leadChatId === chat.id;
-      const next = !isMaker ? 'Put what you found into your last message.' : isDone ? 'Nothing more is wanted: call goal_ready.' : says;
-      const { ok, text } = seen(proof);
-      if (isMaker && !proof.ok && goals.wasTooOften(goal.id)) return no(`${text} This has failed as often as the person allows, so they were asked how to go on. End your turn: the answer comes as a message.`);
-      return { ok, text: ok ? `${text} ${next}` : `${text}${isMaker && goals.climbsNow(goal.id) ? ` ${climbs}` : ''}` };
-    },
+    shape: proveShape,
+    run: (call) => prove(call),
   }),
   tool({
     name: 'goal_ask',
@@ -232,6 +236,24 @@ const goalTools: Tool[] = [
     },
   }),
 ];
+
+const own = goalTools.find(({ name }) => name === 'goal_prove')!;
+/** The same for a helper, who alone can show what it saw: in the first request of every maker the pictures would only cost. */
+const proveByHelper = tool({
+  ...own,
+  shape: proveShape.extend({ pictures: z.array(z.object({ path: file, caption: line.optional() })).max(mostProofPictures).optional().describe('For tried, only if you were told to take some') }),
+  run(call) {
+    const { pictures: copies, store, chat, input: { pictures = [], ...claim } } = call;
+    // At a second look the same are passed again: no second copy, and what each shows need not be said anew.
+    const known = new Map(store.proofs.ofGoal(goalOf(store, chat)?.id ?? '').filter(({ chatId }) => chatId === chat.id).flatMap((proof) => proof.pictures ?? []).map((one) => [one.path, one]));
+    const kept = pictures.map(({ path, caption }) => ({ path, caption, copy: known.get(path) ?? copies.keep(chat.id, path) }));
+    // A drawing of lines is made, not seen.
+    const lost = kept.filter(({ copy }) => !copy || copy.mime === 'image/svg+xml').map(({ path }) => path);
+    if (lost.length > 0) return Promise.resolve(no(`Nothing was shown, because these are no pictures that can be shown: ${lost.join(', ')}. Pass files that exist, as PNG, JPEG, WebP or GIF.`));
+    const its = new Map(kept.map(({ copy, caption }) => [copy!.path, { ...copy!, ...(caption && { caption }) }]));
+    return prove({ ...call, input: claim }, [...its.values()]);
+  },
+});
 
 const helperStart = tool({
   name: 'helper_start',
@@ -293,7 +315,7 @@ const surfaceTools: Tool[] = [
 /** The tools of a chat, by the settings it began with. A helper only shows what it found: goals, questions and helpers are its parent's. */
 export function toolsFor({ delegation, goals, surfaces = false }: Pick<Way, 'delegation' | 'goals'> & Partial<Pick<Way, 'surfaces'>>, { isHelper = false } = {}): Tool[] {
   const ofHelpers = delegation.how === 'off' ? (goals ? [helperAsk] : []) : helperTools;
-  const its = isHelper ? goalTools.filter(({ name }) => goals && name === 'goal_prove') : [...(goals ? goalTools : []), ...ofHelpers];
+  const its = isHelper ? (goals ? [proveByHelper] : []) : [...(goals ? goalTools : []), ...ofHelpers];
   return surfaces ? [...its, ...surfaceTools] : its;
 }
 
