@@ -155,6 +155,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   // For a machine of its own: `unit node` and `unit web` are the two halves of `unit`.
   const half = what === 'unit' ? base : undefined;
   if (!['all', 'node', 'web', 'unit', 'integration', 'e2e', 'deep', 'changed'].includes(what)) throw new Error(`There is no "${what}": all, node, web, unit, integration, e2e, deep or changed`);
+  // An agent inside CinderTrack runs with those of that app: its data, its port, and that it is the desktop app.
+  for (const name of ['CINDERTRACK_HOME', 'CINDERTRACK_PORT', 'CINDERTRACK_IN_APP']) delete process.env[name];
   const turn = await myTurn();
   // Whoever starts it lower than that may not be raised: the system refuses it.
   if (os.getPriority() < 10) os.setPriority(10);
