@@ -227,7 +227,7 @@ For a computer you can choose that nothing is put on it. The agent then runs her
 - **Files** outside the project's folder over there, also behind a link, are not touched without your yes, unless the chat is set to **Never ask**. Rules and **Always allow** hold there too.
 - **Commands** run over there with all rights of the account you use with `ssh`. They are not held to the folder, and there is no fence: only the permission of the chat and your rules stand before them.
 - **This computer** is what the agent must not reach. An agent is offered only where that was tried against its real program, with a stand-in for its model: Claude, Codex, OpenCode, DSH, Pi, OMP, Antigravity and Gemini CLI. All others are refused there.
-- **What the project over there brings along** does not start here: no hooks, tool servers or plugins. Its `AGENTS.md` or `CLAUDE.md` reaches the agent as words, and a hostile one can try to talk it into something, as in any project.
+- **What the project over there brings along** does not start here: no hooks, MCP servers or plugins. Its `AGENTS.md` or `CLAUDE.md` reaches the agent as words, and a hostile one can try to talk it into something, as in any project.
 - **Your own set-up here**: your tool servers and hooks are left out as well. Antigravity still starts them, but its agent may not call the servers' tools. Your own `~/.claude/CLAUDE.md` still reaches Claude.
 - **What stays here**: no copy of the project, but the talk with what was read, changed and printed, like that of every chat, and the whole of an output that was too long to show.
 

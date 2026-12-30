@@ -244,4 +244,4 @@ const mine = 'sha256=' + createHmac('sha256', key).update(`${time}.${number}.${b
 const isTrue = mine.length === signature.length && timingSafeEqual(Buffer.from(mine), Buffer.from(signature));
 ```
 
-Refuse a call that is older than a few minutes. Answer with a number from 200 to 299. Anything else is tried again after 1, 5 and 30 minutes, 2 and 6 hours, but for a refusal (400 to 499), which counts at once.
+Refuse a call that is older than a few minutes. Answer with a number from 200 to 299. Anything else is tried again after 1, 5 and 30 minutes, 2 and 6 hours, but for a refusal (400 to 499, other than 408, 425 and 429), which counts at once.
