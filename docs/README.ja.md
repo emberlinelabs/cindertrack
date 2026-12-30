@@ -2,7 +2,7 @@
 
 # CinderTrack
 
-[English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · 日本語 · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+[English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · 日本語 · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Tiếng Việt](README.vi.md)
 
 **コーディングエージェントにタスクを渡すと、検証済みで返ってきます。**
 

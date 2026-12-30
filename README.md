@@ -2,7 +2,7 @@
 
 # CinderTrack
 
-English · [Deutsch](docs/README.de.md) · [Bahasa Indonesia](docs/README.id.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Русский](docs/README.ru.md) · [Türkçe](docs/README.tr.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md)
+English · [Deutsch](docs/README.de.md) · [Bahasa Indonesia](docs/README.id.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Русский](docs/README.ru.md) · [Türkçe](docs/README.tr.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Tiếng Việt](docs/README.vi.md)
 
 **Give your coding agents a goal. Get it back proven.**
 
@@ -136,8 +136,8 @@ Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, G
 
 ## Where to read on
 
-- [The guides](docs/guide/README.md): one short page for each task
-- [In detail](docs/details.md): how it works, how to update or remove it
+- [The guides](docs/guide/README.md): one short page per task
+- [In detail](docs/details.md): how it works, how to update or remove
 - [In a terminal](docs/terminal.md), and [the API](docs/api.md)
 - [When something is wrong](docs/guide/troubles.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md)

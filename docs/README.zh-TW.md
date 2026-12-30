@@ -2,7 +2,7 @@
 
 # CinderTrack
 
-[English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · 繁體中文
+[English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [Tiếng Việt](README.vi.md)
 
 **把任務交給程式設計 Agent，拿回來的是驗證過的結果。**
 

@@ -47,7 +47,7 @@ test('each link and picture of a document leads to something', () => {
 });
 
 test('each README in another language has the headings, commands, links and pictures of the English', () => {
-  assert.deepEqual(translations.map((file) => file.slice('docs/README.'.length, -'.md'.length)).sort(), ['de', 'id', 'ja', 'ko', 'ru', 'tr', 'zh-CN', 'zh-TW']);
+  assert.deepEqual(translations.map((file) => file.slice('docs/README.'.length, -'.md'.length)).sort(), ['de', 'id', 'ja', 'ko', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW']);
   const all = ['README.md', ...translations];
   const shapeOf = (file: string) => ({
     headings: headingsOf(file).map(({ level }) => level),
