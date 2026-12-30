@@ -114,7 +114,8 @@ function replyTo(prompt: string, step: number): Reply {
     else if (word === 'calls') reply = { calls: JSON.parse(rest) };
     else if (word === 'long' || line === 'long') reply = { words: Array.from({ length: Number(rest || 200) }, (_, at) => `word${at} `) };
     else if (word === 'say') reply = { words: [rest] };
-    else if (line === 'hang') reply = { words: ['hanging '], hangs: true };
+    // Claude Code puts the words of a `/goal` into a sentence of its own.
+    else if (line === 'hang' || line.includes('condition: "hang"')) reply = { words: ['hanging '], hangs: true };
     else continue;
     steps.push({ ...reply, thought });
     thought = undefined;

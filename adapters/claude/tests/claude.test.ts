@@ -851,6 +851,7 @@ test('a goal outlives a chat that is closed in the middle: nothing is told of it
   const one = await openChat(start);
   await one.say('/goal hang');
   await one.until('the goal', () => one.all('native-goal').length > 0);
+  await one.until('it works', () => one.all('words').some(({ who }) => who === 'agent'));
   await one.agent.stop();
   assert.equal((await one.turns(1)).how, 'stopped');
   await one.agent.close();

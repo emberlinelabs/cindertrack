@@ -10,7 +10,8 @@ const shown = [...read('web/chat/own-tools.ts').split('] as const')[0]!.matchAll
 const unknownIn = (code: string) => [...code.matchAll(/name: '([a-z]+(?:_[a-z]+)?)',\s*(?:description|says)/g)].map(([, name]) => name!).filter((name) => !shown.includes(name));
 
 test('every tool the core has is shown as one of ours in a chat, and none is that is gone; ct takes the names from the web', () => {
-  const core = globSync('core/**/*.ts', { cwd: root }).filter((file) => !file.includes('/tests/')).map(read).join('\n');
+  // Those of `core/hands` stand in a chat as what they do, a command or a change, not as a tool of ours.
+  const core = globSync('core/**/*.ts', { cwd: root }).filter((file) => !/[\\/]tests[\\/]|^core[\\/]hands[\\/]/.test(file)).map(read).join('\n');
   assert.deepEqual(unknownIn(core), []);
   assert.deepEqual(shown.filter((name) => !core.includes(`'${name}'`)), []);
 });
