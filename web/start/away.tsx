@@ -65,7 +65,7 @@ export function MachineNotice({ beside }: { beside: string }) {
         level="info" icon={WifiOff} name={isAway && seenAt !== null ? t('frame.machineAway', { machine: name, time: moment(seenAt) }) : t('frame.machineWaits', { machine: name })}
         answers={isAway ? <Button label={t('frame.connectNow')} off={state === 'connecting'} onPress={connect} /> : <Button label={t('frame.seeMachine')} onPress={() => go({ view: 'settings', page: 'machines' })} />}
       >
-        {t(isAway ? 'frame.machineAwayWhy' : 'frame.machineWaitsWhy')}
+        {t(!isAway ? 'frame.machineWaitsWhy' : machine.way === 'ssh' ? 'hands.away' : 'frame.machineAwayWhy')}
       </Notice>
     </div>
   );

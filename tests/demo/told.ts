@@ -242,6 +242,9 @@ export const asked = {
   spent: 'Write the opening times for the winter',
   full: 'Count the boats of the whole year',
   tests: 'Run all the tests, and keep the board open meanwhile',
+  // On another computer, over ssh alone (`over-ssh.ts`).
+  there: 'Let three apples cost three times as much as one',
+  counts: 'Count slowly to a hundred',
 } as const;
 
 const permission = (command: string, reason: string): Line => ({
@@ -355,5 +358,10 @@ const paths: Book = {
     ),
     say('The tests run, and the board is open beside them. I say what came of it once they are over.')),
   [order('limitOver')]: turn(say('Four thousand boats leave in a year.'), claudeLimits(0.02, 0.42)),
+  [asked.there]: turn(
+    say('I look at how the cart adds up first.', 0), tool('remote_find', { pattern: 'price' }), tool('remote_read', { path: 'src/cart.py' }),
+    tool('remote_edit', { path: 'src/cart.py', old_string: 'item["price"]', new_string: 'item["price"] * item.get("count", 1)' }), tool('remote_run', { command: './test.sh' }),
+    say('`total` now takes the price times the count of each item, and `./test.sh` passes.', 0)),
+  [asked.counts]: turn(tool('remote_run', { command: 'i=0; while [ $i -lt 100 ]; do i=$((i+1)); echo $i; sleep 1; done' }), say('I have counted.', 0)),
 };
 Object.assign(book, paths);

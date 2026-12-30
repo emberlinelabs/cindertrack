@@ -11,6 +11,7 @@ import { go, usePlace } from '../frame/place.ts';
 import { HomeBar } from '../goals/home-bar.tsx';
 import { tell } from '../list/way-back.ts';
 import { forBrowser } from '../live/key.ts';
+import { useOverSsh } from '../live/machines.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { useChat, useGoal, useLineState, useLists, useWorkplace } from '../live/use-store.ts';
 import { askCore } from '../panels/ask-core.ts';
@@ -68,7 +69,9 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
   const [kept, setScope] = useKept<Scope>(`changes scope ${chatId}`, { is: isNew ? 'folder' : 'chat' });
   // A goal that is open in the talk has its files here.
   const goalAt = place.view === 'goal' && goals.some(({ id }) => id === place.goalId) ? place.goalId : null;
-  const scope: Scope = goalAt ? { is: 'goal', id: goalAt } : kept.is === 'goal' && !goals.some(({ id }) => id === kept.id) ? { is: 'chat' } : kept;
+  // Over ssh alone the changes of the folder are read, and no more is done with them from here.
+  const overSsh = useOverSsh(projectId);
+  const scope: Scope = overSsh ? { is: 'folder' } : goalAt ? { is: 'goal', id: goalAt } : kept.is === 'goal' && !goals.some(({ id }) => id === kept.id) ? { is: 'chat' } : kept;
   const [hideSpace, setHideSpace] = useDevice('changes-hide-space', false);
   const [canPair, setCanPair] = useDevice('changes-two-columns', true);
   const [isWrapped, setWrapped] = useDevice('changes-wrap', true);
@@ -140,7 +143,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
 
   // Every listed file is chosen at first. One that came after the list was drawn has been seen by nobody.
   const [out, setOut] = useKept<string[]>(`changes left out ${folder}`, []);
-  const open = useMemo(() => (scope.is === 'goal' ? [] : (here?.files ?? []).filter((file) => file.open !== false && !file.conflict && file.type !== 'repository')), [here, scope.is]);
+  const open = useMemo(() => (scope.is === 'goal' || overSsh ? [] : (here?.files ?? []).filter((file) => file.open !== false && !file.conflict && file.type !== 'repository')), [here, scope.is, overSsh]);
   const known = useRef<Set<string> | null>(null);
   /** What an Undo here brings back is no stranger, also where the list is still the one from before it. */
   const returning = useRef(new Set<string>());
@@ -254,7 +257,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
   }
   const steps = useOpened(() => askCore<{ discarded: KeptStep[] }>(wayOf('steps')).then(({ discarded }) => discarded));
   // Offered whenever its branch is open again.
-  const aside = useAnswer<{ aside: KeptStep[] }>(of, here && wayOf('aside')).answer?.aside ?? [];
+  const aside = useAnswer<{ aside: KeptStep[] }>(of, here && !overSsh ? wayOf('aside') : null).answer?.aside ?? [];
   const [passed, setPassed] = useKept<string[]>(`changes aside passed ${folder}`, []);
   const waiting = here ? aside.filter((one) => one.branch !== null && one.branch === here.branch && !passed.includes(one.id)) : [];
 
@@ -280,18 +283,21 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
     if (goalAt) go({ view: 'changes', chatId }, { replace: true });
   };
   const allFolded = files.length > 0 && files.every(isFolded);
-  const scopes: (MenuItem | 'line')[] = [
+  const ways: MenuItem[] = [
+    { label: t('change.find'), icon: Search, onPress: () => setFinding(true) },
+    { label: t(allFolded ? 'change.unfoldAll' : 'change.foldAll'), icon: FoldVertical, onPress: () => setFolds(Object.fromEntries(files.map((file) => [file.path, !allFolded]))) },
+    ...(overSsh ? [] : [{ label: t('change.hideSpace'), on: hideSpace, onPress: () => setHideSpace(!hideSpace) }]),
+    { label: t('change.twoColumns'), on: canPair, onPress: () => setCanPair(!canPair) },
+    { label: t('file.wrap'), on: isWrapped, onPress: () => setWrapped(!isWrapped) },
+  ];
+  const scopes: (MenuItem | 'line')[] = overSsh ? ways : [
     ...([...(isNew ? [] : ['chat' as const]), 'folder', ...(main && branchName(main) !== here?.branch ? (['branch'] as const) : [])] as const).map((is): MenuItem => ({ label: t(`change.scope.${is}`, { branch: branchName(main) }), on: is === 'branch' ? scope.is === is && against === main : scope.is === is, onPress: () => choose({ is }) })),
     ...(against && against !== main ? [{ label: t('change.scope.branch', { branch: branchName(against) }), on: true, onPress: () => {} }] : []),
     ...(here ? [{ label: t('change.otherBranch'), icon: GitCompare, onPress: () => onView({ is: 'branches', toCompare: true }) }] : []),
     'line',
     ...goals.map((one): MenuItem => ({ label: one.title, on: scope.is === 'goal' && scope.id === one.id, onPress: () => choose({ is: 'goal', id: one.id }) })),
     'line',
-    { label: t('change.find'), icon: Search, onPress: () => setFinding(true) },
-    { label: t(allFolded ? 'change.unfoldAll' : 'change.foldAll'), icon: FoldVertical, onPress: () => setFolds(Object.fromEntries(files.map((file) => [file.path, !allFolded]))) },
-    { label: t('change.hideSpace'), on: hideSpace, onPress: () => setHideSpace(!hideSpace) },
-    { label: t('change.twoColumns'), on: canPair, onPress: () => setCanPair(!canPair) },
-    { label: t('file.wrap'), on: isWrapped, onPress: () => setWrapped(!isWrapped) },
+    ...ways,
     'line',
     ...(here ? [
       { label: t('change.asideList'), icon: Archive, onPress: () => onView({ is: 'aside' }) },
@@ -307,14 +313,15 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
   const hasMore = spaces > 0 || (scope.is === 'chat' && Boolean(here?.others)) || Boolean(here && scope.is !== 'goal' && (here.rest.length > 0 || here.total > here.files.length + (here.others ?? 0)));
 
   if (changes?.state === 'no-repository' && scope.is !== 'goal') {
+    if (overSsh) return <Panel tab="changes"><Nothing name={t('change.noRepository')} /></Panel>;
     return <Panel tab="changes"><Nothing name={t('change.noRepository')} act={<Button label={t('change.makeRepository')} onPress={() => askCore(wayOf('make'), { method: 'POST' }).then(own.again, (error) => setStop(stopOf(error)))} />}>{t('change.noRepositoryHint')}</Nothing></Panel>;
   }
   const uncommitted = plain.changes?.state === 'here' ? plain.changes.total : 0;
   const failed = scope.is === 'goal' ? goal.error : own.error;
   const isKnown = scope.is === 'goal' ? goal.isKnown : here !== null;
-  const foot = here && (view ? view.is !== 'pull' : scope.is !== 'goal') && <>{!view && <HomeBar chatId={chatId} stamp={here.files.map(({ mark: sign }) => sign).join()} />}<BranchLine chatId={chatId} canWrite={canPropose} changes={here} uncommitted={uncommitted} wayOf={wayOf} onPull={(number) => onView({ is: 'pull', number })} onStop={setStop} onCommit={commitThese} onDone={(said) => { if (said) tell(() => said); void plain.again(); void own.again(); }} /></>;
+  const foot = overSsh ? <p className="over-ssh">{t('hands.changes', { machine: overSsh.name })}</p> : here && (view ? view.is !== 'pull' : scope.is !== 'goal') && <>{!view && <HomeBar chatId={chatId} stamp={here.files.map(({ mark: sign }) => sign).join()} />}<BranchLine chatId={chatId} canWrite={canPropose} changes={here} uncommitted={uncommitted} wayOf={wayOf} onPull={(number) => onView({ is: 'pull', number })} onStop={setStop} onCommit={commitThese} onDone={(said) => { if (said) tell(() => said); void plain.again(); void own.again(); }} /></>;
   const stopped = stop && <Stopped stop={stop} chatId={chatId} onClose={() => { setStop(null); setLarge(null); }}>{large && <Button label={t('change.commitLarge')} onPress={() => commit(messageOf(folder), large)} />}</Stopped>;
-  if (view) {
+  if (view && !overSsh) {
     return (
       <Panel tab="changes" foot={foot}>
         <Views view={view} onView={onView} />
@@ -325,7 +332,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
   }
   return (
     <Panel tab="changes" foot={foot}>
-      <Views view={null} onView={onView} />
+      {!overSsh && <Views view={null} onView={onView} />}
       <div className="panel-page changes-page" ref={page}>
         <Head>
           <Menu button={<Open name={name} hint={t('change.whichChanges')} />} items={scopes} />
@@ -335,7 +342,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
         {isFinding && <Seek name={t('change.findHint')} value={text} onChange={setText} onClose={() => { setFinding(false); setText(''); }}>{words && <span role="status">{t('change.matches', { count: files.length, all: listed.length })}</span>}</Seek>}
         {isCommitting && here && <CommitBox isAway={isAway} folder={folder} branch={here.branch} files={chosen.map((file) => `${file.path} ${file.mark}`).join('\n')} onPropose={canPropose ? (signal) => askCore<{ message: string }>(wayOf('sentence'), { method: 'POST', body: { chat: chatId, files: chosen.map((file) => file.path) }, signal }).then((answer) => answer.message) : undefined} chosen={chosen.length} hidden={open.length - shown.length} onCommit={commit} onClose={closeCommit} onDiscard={() => discard(chosen)} />}
         {stopped}
-        {here?.busy && scope.is !== 'goal' && <Half here={plain.changes?.state === 'here' && plain.changes.busy ? plain.changes : here} wayOf={wayOf} chatId={chatId} onStop={setStop} onDone={() => { void plain.again(); void own.again(); }} />}
+        {here?.busy && scope.is !== 'goal' && !overSsh && <Half here={plain.changes?.state === 'here' && plain.changes.busy ? plain.changes : here} wayOf={wayOf} chatId={chatId} onStop={setStop} onDone={() => { void plain.again(); void own.again(); }} />}
         {waiting.length > 0 && scope.is !== 'goal' && (
           <Notice level="info" onClose={() => setPassed([...passed, ...waiting.map(({ id }) => id)])}>
             {t('change.asideHere', { branch: here!.branch! })} <Button label={t('change.see')} onPress={() => onView({ is: 'aside' })} />

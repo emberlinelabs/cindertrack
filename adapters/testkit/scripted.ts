@@ -59,7 +59,7 @@ export function scriptedAdapter(script: Script = {}): Adapter {
     id: 'scripted',
     label: 'Scripted',
     abilities: {
-      steer: true, now: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true,
+      steer: true, now: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true, handsOff: true,
       permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'ours'), fence: 'ours', asks: ['permission', 'question', 'plan'],
       ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, suggests: true, copyInTerminal: 'echo a copy of {session}', signOut: false, sharesTerminal: true,
     },

@@ -177,6 +177,8 @@ export const AgentSchema = z.object({
   /** The person had it looked at again (`look-again`), and it has not answered yet. Told by `changed` when it has, also when nothing is new. */
   isAsked: z.literal(true).optional(),
   installed: z.boolean(),
+  /** It does not work in this project, which lies on a computer that is reached over ssh alone: nobody is sure that it leaves the files of this one alone (`abilities.handsOff`). */
+  barred: z.literal(true).optional(),
   version: z.string().nullable(),
   /** Null: it cannot be known without asking the provider. */
   signedIn: z.boolean().nullable(),
@@ -197,6 +199,8 @@ export const AgentSchema = z.object({
     changeInChat: z.boolean(),
     fold: z.boolean(),
     nativeGoal: z.boolean(),
+    /** It can work in a project on a computer that is reached over ssh alone. */
+    handsOff: z.literal(true).optional(),
     permissions: z.array(PermissionSchema),
     /** It could work behind a fence; whether it can here says `permissions`. */
     fence: z.enum(['own', 'ours']).optional(),
@@ -229,15 +233,21 @@ export const AgentSchema = z.object({
   chosen: z.object({ all: ChosenSchema, project: ChosenSchema.nullable() }),
 });
 export type Agent = z.infer<typeof AgentSchema>;
-/** Whether `POST /api/agents/:id/sign-in` can sign it in: it lacks nothing else, and its command has no `<gap>` to fill in. */
-export const signsInHere = ({ installed, signedIn, toDo }: Pick<Agent, 'installed' | 'signedIn' | 'toDo'>): boolean =>
-  installed && signedIn === false && toDo?.command !== undefined && !/<\w/.test(toDo.command);
+/** A command with a `<gap>` or an "…" is one the person has to finish. */
+const isWhole = (command: string | undefined): command is string => command !== undefined && !/<\w|…/.test(command);
+/** What `POST /api/agents/:id/sign-in` runs, also for one that does not say whether it is signed in. Null: it is, it lacks something else, or the person has to finish the command. */
+export function signInCommand({ installed, signedIn, toDo, signIn }: Pick<Agent, 'installed' | 'signedIn' | 'toDo' | 'signIn'>): string | null {
+  const command = signedIn === false ? toDo?.command : signIn;
+  return installed && signedIn !== true && isWhole(command) ? command : null;
+}
+/** Whether that is offered at once: it says that it is not signed in. */
+export const signsInHere = (agent: Pick<Agent, 'installed' | 'signedIn' | 'toDo'>): boolean => agent.signedIn === false && signInCommand(agent) !== null;
 /** Whether `POST /api/agents/:id/sign-out` can sign it out: somebody may be signed in, and its own command for that has no `<gap>`. */
 export const signsOutHere = ({ installed, signedIn, isFree, abilities: { signOut } }: Pick<Agent, 'installed' | 'signedIn' | 'isFree'> & { abilities: Pick<Agent['abilities'], 'signOut'> }): boolean =>
   installed && signedIn !== false && !isFree && signOut !== false && !/<\w/.test(signOut);
 
 /** Whether `POST /api/agents/:id/install` can put it on this computer: its maker gives a command, and it has no `<gap>`. */
-export const installsHere = ({ installed, state, toDo }: Pick<Agent, 'installed' | 'state' | 'toDo'>): boolean => !installed && state === 'known' && toDo?.command !== undefined && !/<\w/.test(toDo.command);
+export const installsHere = ({ installed, state, toDo }: Pick<Agent, 'installed' | 'state' | 'toDo'>): boolean => !installed && state === 'known' && isWhole(toDo?.command);
 
 const PresetAgentSchema = z.object({
   adapter: z.string(),

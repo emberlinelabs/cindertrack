@@ -71,7 +71,9 @@ export function settingsFor(start: StartInput, { options, isBare, isClosedTo, fo
     fastMode: options.fast && !start.credits, autoContinueAtUsageLimit: false, idleCompaction: false, askUserQuestionTimeout: 'never',
     ...(start.creditLines === false && { attribution: { commit: '', pr: '', sessionUrl: false } }),
     ...(start.serversOff?.length && { deniedMcpServers: start.serversOff.map((serverName) => ({ serverName })) }),
-    permissions: { ...limits, deny: [...(limits.deny ?? []), ...secretsOf(isClosedTo)] },
+    ...(start.handsOff && { disableAllHooks: true, disableSkillShellExecution: true, autoMemoryEnabled: false }),
+    // Its program itself reads a file that is named behind "@" in a message, unless that is closed to it.
+    permissions: { ...limits, deny: [...(limits.deny ?? []), ...secretsOf(isClosedTo), ...(start.handsOff ? ['Read(//**)', 'Edit(//**)'] : [])] },
     // The folder stands here only to be seen in the list of processes, see `endLeftovers`.
     env: { CLAUDE_CODE_TMPDIR: folder, ...withoutKeys(given), ...more },
   } as Settings;

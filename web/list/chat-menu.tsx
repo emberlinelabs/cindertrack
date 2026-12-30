@@ -15,7 +15,7 @@ import { roomForTwo } from '../frame/width.ts';
 import { here } from '../live/here.ts';
 import { AgentsSchema, SettingsSchema, type Agent } from '../../protocol/services.ts';
 import { useAnswer } from '../live/answers.ts';
-import { wayBeside } from '../live/machines.ts';
+import { useOverSsh, wayBeside } from '../live/machines.ts';
 import { isLoose } from '../live/loose.ts';
 import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
@@ -161,7 +161,7 @@ function DeleteQuestion({ chat, onClose }: { chat: ChatLine; onClose: () => void
 const stopAll = (chatId: string) => stopHelpers(chatId).then(() => tell(() => t('crew.did.stopAll')), (error) => tell(() => failed(error)));
 
 /** What is done often, and one step further the rest: of a chat at rest nine stand in the first step, More and Delete among them, and `terminal` where the agent shares one (DESIGN.md). `inList`: the menu of its line, which is a link itself: the browser opens that elsewhere. */
-function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again }: ReturnType<typeof useWhenDone>, inList: boolean, canName: boolean, { copyInTerminal: copies, sharesTerminal }: Terminals, openIn: MenuItem[]): { terminal: MenuItem[]; often: (MenuItem | 'line')[]; rest: (MenuItem | 'line')[] } {
+function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again }: ReturnType<typeof useWhenDone>, inList: boolean, canName: boolean, { copyInTerminal: copies, sharesTerminal }: Terminals, openIn: MenuItem[], overSsh: boolean): { terminal: MenuItem[]; often: (MenuItem | 'line')[]; rest: (MenuItem | 'line')[] } {
   const { id } = chat;
   // They hold while the line has the focus (`list.tsx`); under a finger there are none, and no second window either.
   const hasMouse = matchMedia('(hover: hover)').matches;
@@ -212,16 +212,16 @@ function itemsOf(chat: ChatLine, onPage: (page: MenuPage) => void, { how, again 
     ...(chat.context !== null && !chat.helper && chat.state === 'resting' ? [{ label: t('afresh.menu'), icon: Sunrise, onPress: () => void afresh(id) }] : []),
     'line',
     { label: t('list.menu.branch'), icon: Split, onPress: () => void branchOff(id) },
-    ...(isLoose(chat.projectId) ? [] : [{ label: t('chat.branchOwn'), icon: FolderGit2, onPress: () => void branchOff(id, true) }]),
+    ...(isLoose(chat.projectId) || overSsh ? [] : [{ label: t('chat.branchOwn'), icon: FolderGit2, onPress: () => void branchOff(id, true) }]),
     ...(chat.branch && chat.cutFrom && !chat.helper && !here().store.lists().goals.some((goal) => goal.leadChatId === id && goal.state !== 'dropped') ? [{ label: t('home.menu', { into: chat.cutFrom }), icon: GitMerge, onPress: () => go({ view: 'changes', chatId: id }) }] : []),
     'line',
     // A helper is called as its parent calls it.
     ...(chat.helper || !canName ? [] : [{ label: t('crew.rename.menu'), icon: Tag, onPress: () => void nameAnew(id) }]),
     // Another one is chosen at the head of the chat.
-    ...(chat.issue || isLoose(chat.projectId) ? [] : [{ label: t('change.issues.tie'), icon: CircleDot, onPress: () => onPage('issue') }]),
+    ...(chat.issue || isLoose(chat.projectId) || overSsh ? [] : [{ label: t('change.issues.tie'), icon: CircleDot, onPress: () => onPage('issue') }]),
     // One in a folder of its own is brought home first, and a helper belongs where its parent is.
-    ...(!chat.helper && !chat.branch ? [{ label: t('move.menu'), icon: FolderOutput, onPress: () => onPage('move') }] : []),
-    { label: t('further.menu'), icon: Folders, onPress: () => onPage('folders') },
+    ...(!chat.helper && !chat.branch && !overSsh ? [{ label: t('move.menu'), icon: FolderOutput, onPress: () => onPage('move') }] : []),
+    ...(overSsh ? [] : [{ label: t('further.menu'), icon: Folders, onPress: () => onPage('folders') }]),
     ...(hadOwnFolder(chat, here().store.chat(chat.parentChatId ?? '')) ? [{ label: t('crew.folder.remove'), icon: FolderX, onPress: () => onPage('folder') }] : []),
     { label: t('list.menu.commands'), icon: Play, onPress: () => onPage('commands') },
     'line',
@@ -252,7 +252,8 @@ export function ChatMenuOf({ button, chat, page, onPage, first }: ChatMenuProps)
   const close = () => onPage(null);
   const whenDone = useWhenDone(chat.id);
   const openIn = useOpenIn({ projectId: chat.projectId, chatId: chat.id })('');
-  const { terminal, often, rest } = itemsOf(chat, onPage, whenDone, !first, useCanName(chat), useTerminals(chat), openIn);
+  const overSsh = useOverSsh(chat.id) !== null;
+  const { terminal, often, rest } = itemsOf(chat, onPage, whenDone, !first, useCanName(chat), useTerminals(overSsh ? null : chat), openIn, overSsh);
   const more = [...(first?.rest ?? []), ...rest, ...(first?.last ?? [])];
   return (
     <>
@@ -289,10 +290,11 @@ export function useItemsOf(chatId: string): (MenuItem | 'line')[] {
   const { often: first, rest: near, last } = useTalkItems(chatId);
   const whenDone = useWhenDone(chatId);
   const canName = useCanName(chat);
-  const copies = useTerminals(chat);
+  const overSsh = useOverSsh(chatId) !== null;
+  const copies = useTerminals(overSsh ? null : chat);
   const openIn = useOpenIn({ projectId: chat?.projectId ?? '', chatId })('');
   if (!chat) return [];
   const onPage = (page: MenuPage) => openPage(chatId, page);
-  const { terminal, often, rest } = itemsOf(chat, onPage, whenDone, false, canName, copies, openIn);
+  const { terminal, often, rest } = itemsOf(chat, onPage, whenDone, false, canName, copies, openIn, overSsh);
   return [...first, ...terminal, ...often, ...near, ...rest, ...last, ...lastOf(chat, onPage)];
 }

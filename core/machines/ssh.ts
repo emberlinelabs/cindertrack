@@ -2,10 +2,12 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import type { Readable } from 'node:stream';
+import { PassThrough, type Readable, type Writable } from 'node:stream';
 import type { MachineState } from '../../protocol/machines.ts';
 import { newId } from '../../protocol/ids.ts';
+import type { Tunnel } from './callbacks.ts';
 import type { Target } from './hosts.ts';
+import { distrosIn, inDistro, listing, terminalIn, textOf, wordsIn } from './wsl.ts';
 
 /** Why a machine cannot be reached, as the state it is in from now on. */
 export class Trouble extends Error {
@@ -13,6 +15,13 @@ export class Trouble extends Error {
   constructor(state: MachineState, words: string) {
     super(words);
     this.state = state;
+  }
+}
+
+/** It let us in, and there is no shell that understands us: a Windows, or an account that may run nothing. */
+export class NoShell extends Trouble {
+  constructor(words: string) {
+    super('failed', words);
   }
 }
 
@@ -26,11 +35,26 @@ export interface HostKey {
 export interface Master {
   /** Runs `script` in a shell there. Rejects with `Trouble` when the connection ends before it does. */
   run(script: string, more?: { input?: Readable; within?: number }): Promise<string>;
-  /** A socket of ours that leads to this port of the machine's own `127.0.0.1`. */
+  /** Begins `script` there, to be heard while it runs. */
+  start(script: string): Running;
+  /** A socket of ours that leads to this port of the machine's own `127.0.0.1`, for as long as the connection stands. */
   forward(port: number): Promise<string>;
+  /** The same for a while, and to whatever listens there by the name `localhost`. */
+  tunnel(port: number): Promise<Tunnel>;
   /** Settles with the last words of ssh when the connection has ended, for whatever reason. */
   ended: Promise<string>;
   end(): void;
+}
+
+/** What runs over there and is heard meanwhile. */
+export interface Running {
+  in: Writable;
+  out: Readable;
+  said: Readable;
+  /** Its code, null once it was let go of. Rejects with `Trouble` when the connection ends before it does. */
+  over: Promise<number | null>;
+  /** Nobody hears it any more. All it notices is that its input has ended. */
+  drop(): void;
 }
 
 /** A person may have to touch a hardware key. */
@@ -53,6 +77,11 @@ const settled = {
 };
 const options = (all: Record<string, string>) => Object.entries(all).flatMap(([name, value]) => ['-o', `${name}=${value}`]);
 const lastLine = (said: string) => said.trim().split('\n').at(-1)?.trim() ?? '';
+/** How a script becomes a command line over there: one word in single quotes, which every login shell takes as it is. */
+export function lineFor(script: string): string {
+  if (script.includes("'")) throw new Error('A script for another machine holds a single quote');
+  return `sh -c '${script}'`;
+}
 const quoted = (file: string) => `"${file}"`;
 
 export type Ssh = ReturnType<typeof createSsh>;
@@ -70,24 +99,34 @@ export function createSsh({ config, folder, program = 'ssh' }: { config: string 
     return spawn(program, args, { detached: true, stdio: [stdin, 'pipe', 'pipe'], env: { ...process.env, SSH_ASKPASS_REQUIRE: 'never' } });
   }
 
-  function hear(child: ChildProcess, input?: Readable): Promise<{ code: number | null; out: string; said: string }> {
+  /** Our ends go too: over a connection that stands, the connection itself keeps the others open until that program has ended over there, which may be never. */
+  function letGo(child: ChildProcess): void {
+    child.kill('SIGKILL');
+    for (const stream of child.stdio) stream?.destroy();
+  }
+
+  /** `printed`: all of it, as it came. */
+  function hear(child: ChildProcess, input?: Readable, { into = child.stdin, from = child.stdout }: { into?: Writable | null; from?: Readable | null } = {}): Promise<{ code: number | null; out: string; said: string; printed: Buffer }> {
     return new Promise((resolve, reject) => {
       const pieces = { out: [] as Buffer[], said: [] as Buffer[] };
       let bytes = 0;
       const keep = (name: 'out' | 'said') => (piece: Buffer) => {
         bytes += piece.length;
-        if (bytes > mostSaid) return void child.kill('SIGKILL');
+        if (bytes > mostSaid) return letGo(child);
         pieces[name].push(piece);
       };
-      child.stdout!.on('data', keep('out'));
+      from!.on('data', keep('out'));
       child.stderr!.on('data', keep('said'));
       child.on('error', (error: NodeJS.ErrnoException) => reject(new Trouble('failed', error.code === 'ENOENT' ? 'There is no program ssh on this computer.' : error.message)));
-      child.on('close', (code) => resolve({ code, out: Buffer.concat(pieces.out).toString('utf8'), said: Buffer.concat(pieces.said).toString('utf8') }));
-      if (!input) return;
+      child.on('close', (code) => {
+        const [out, said] = [Buffer.concat(pieces.out), Buffer.concat(pieces.said)];
+        resolve({ code, out: out.toString('utf8'), said: textOf(said), printed: Buffer.concat([out, said]) });
+      });
       // It may end before it has read everything; its code says why.
-      child.stdin!.on('error', () => {});
-      input.on('error', () => child.kill('SIGKILL'));
-      input.pipe(child.stdin!);
+      into?.on('error', () => {});
+      if (!input) return void into?.end();
+      input.on('error', () => letGo(child));
+      input.pipe(into!);
     });
   }
 
@@ -115,24 +154,49 @@ export function createSsh({ config, folder, program = 'ssh' }: { config: string 
     }
   }
 
-  /** `known`: our own file of keys the person agreed to, beside theirs. */
-  async function open(target: Target, known: string): Promise<Master> {
+  /** What every connection to it goes with; `known`: our own file of keys the person agreed to, beside theirs. */
+  async function agreed(target: Target, known: string): Promise<string[]> {
     const { known: theirs } = await resolve(target);
+    return ['-a', '-x', '-T', ...options({ ...settled, StrictHostKeyChecking: 'yes', UserKnownHostsFile: [...theirs, known].map(quoted).join(' ') })];
+  }
+
+  /**
+   * For a terminal of the person: a connection of its own, which stays when this core goes, and asks in that terminal where it needs a word from them. `script` begins there.
+   */
+  async function terminal(target: Target, known: string, script: string, distro: string | null = null): Promise<{ program: string; words: string[] }> {
+    const { known: theirs } = await resolve(target);
+    const asks = { ...settled, BatchMode: 'no', StrictHostKeyChecking: 'yes', UserKnownHostsFile: [...theirs, known].map(quoted).join(' ') };
+    return { program, words: [...own, '-a', '-x', '-t', '-S', 'none', ...options(asks), ...to(target), distro === null ? lineFor(script) : terminalIn(distro, script)] };
+  }
+
+  /** The Linux systems of a Windows, the one it takes by itself first. `said`: why there is none, in its words. Rejects where it is no Windows. */
+  async function distros(target: Target, known: string): Promise<{ all: string[]; said: string }> {
+    const { code, said, printed } = await hear(start([...own, '-S', 'none', ...(await agreed(target, known)), ...to(target), listing], 'ignore'));
+    const all = distrosIn(printed);
+    // Only `wsl.exe` speaks so, and what it ends with when it has none to name is no word of ssh.
+    if (all.length > 0 || printed.includes(0)) return { all, said: all.length > 0 ? '' : wordsIn(printed) };
+    if (code === 255) throw whyNot(said, lastLine(said) || 'The connection has ended.');
+    throw new NoShell(wordsIn(printed) || 'It let us in and ended at once.');
+  }
+
+  /** `distro`: it is a Windows, and all goes into this Linux of it. That stays awake as long as the connection stands. */
+  async function open(target: Target, known: string, distro: string | null = null): Promise<Master> {
     const socket = path.join(folder, newId());
-    const names = [...theirs, known].map(quoted).join(' ');
-    const child = start([
-      ...own, '-a', '-x', '-T', '-M', '-S', socket, ...options({ ...settled, StrictHostKeyChecking: 'yes', UserKnownHostsFile: names }), ...to(target),
-      // It lives as long as our end of its input: a core that is killed leaves no connection behind.
-      'echo ct-ready; exec cat',
-    ], 'pipe');
+    // It lives as long as our end of its input: a core that is killed leaves no connection behind.
+    const child = start([...own, '-M', '-S', socket, ...(await agreed(target, known)), ...to(target), distro === null ? 'exec cat' : inDistro(distro, 'cat')], 'pipe');
     child.stdin!.on('error', () => {});
-    let said = '';
-    child.stderr!.on('data', (piece) => (said = (said + piece).slice(-8192)));
+    child.stdin!.write('ct-ready\n');
+    let heard = Buffer.alloc(0);
+    child.stderr!.on('data', (piece: Buffer) => (heard = Buffer.concat([heard, piece]).subarray(-8192)));
     let isReady = false;
     let isOver = false;
+    let exit: number | null = null;
     const ended = new Promise<string>((resolve) => {
       child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT' ? 'There is no program ssh on this computer.' : error.message));
-      child.on('close', () => resolve(lastLine(said) || 'The connection has ended.'));
+      child.on('close', (code) => {
+        exit = code;
+        resolve(lastLine(textOf(heard)) || 'The connection has ended.');
+      });
     }).finally(() => (isOver = true));
     const end = () => void (isOver || child.kill('SIGTERM'));
 
@@ -152,7 +216,11 @@ export function createSsh({ config, folder, program = 'ssh' }: { config: string 
       }),
     ]);
     clearTimeout(giveUp);
-    if (!isReady) throw whyNot(said, await ended);
+    if (!isReady) {
+      const last = await ended;
+      // 255 is what ssh itself ends with. `wsl.exe` may too, but nobody else speaks in UTF-16.
+      throw (exit !== null && exit !== 255) || heard.includes(0) ? new NoShell(wordsIn(heard) || last) : whyNot(heard.toString('utf8'), last);
+    }
 
     // With no config, and with no way of its own: should the connection be gone, it must not make another one.
     const through = ['-F', '/dev/null', '-S', socket, ...options({ BatchMode: 'yes', ControlMaster: 'no', ProxyCommand: 'false', LogLevel: 'ERROR' })];
@@ -162,16 +230,57 @@ export function createSsh({ config, folder, program = 'ssh' }: { config: string 
       return first.value;
     };
 
+    async function lead(host: string, port: number): Promise<Tunnel> {
+      const socketPath = path.join(folder, newId());
+      const ask = (what: 'forward' | 'cancel') => orEnded(hear(start([...through, '-O', what, '-L', `${socketPath}:${host}:${port}`, '--', target.host], 'ignore')));
+      const { code, said } = await ask('forward');
+      if (code !== 0) throw new Trouble('failed', lastLine(said) || 'ssh made no tunnel.');
+      return {
+        socketPath,
+        async end() {
+          // With the connection it has ended already.
+          await ask('cancel').catch(() => {});
+          rmSync(socketPath, { force: true });
+        },
+      };
+    }
+
+    /** Begins a script over there. `into` and `from` are its own input and output, whatever it took to get it there. */
+    function begin(script: string): { child: ChildProcess; into: Writable; from: Readable } {
+      if (distro === null) {
+        const child = start([...through, '-T', '--', target.host, lineFor(script)], 'pipe');
+        return { child, into: child.stdin!, from: child.stdout! };
+      }
+      const child = start([...through, '-T', '--', target.host, inDistro(distro, 'sh')], 'pipe');
+      child.stdin!.on('error', () => {});
+      // Whole before anything of it runs. A shell may read ahead of the line it is at, so what the script is to read goes after its first word.
+      child.stdin!.write(`{ cd\necho ct-go\n${script}\nexit\n}\n`);
+      const [into, from] = [new PassThrough(), new PassThrough()];
+      let early = Buffer.alloc(0);
+      const listen = (piece: Buffer) => {
+        early = Buffer.concat([early, piece]);
+        const begins = /(?:^|\n)ct-go\r?\n/.exec(early.toString('latin1'));
+        if (!begins) return;
+        child.stdout!.off('data', listen);
+        from.write(early.subarray(begins.index + begins[0].length));
+        child.stdout!.pipe(from);
+        into.pipe(child.stdin!);
+      };
+      child.stdout!.on('data', listen);
+      child.stdout!.on('close', () => from.end());
+      return { child, into, from };
+    }
+
     return {
       ended,
       end,
       async run(script, { input, within = 60_000 } = {}) {
-        // As one word in single quotes, which every login shell takes as it is.
-        if (script.includes("'")) throw new Error('A script for another machine holds a single quote');
-        const running = start([...through, '-T', '--', target.host, `sh -c '${script}'`], input ? 'pipe' : 'ignore');
-        const late = setTimeout(() => running.kill('SIGKILL'), within);
+        const { child: running, ...ways } = begin(script);
+        const late = setTimeout(() => letGo(running), within);
         try {
-          const { code, out, said } = await orEnded(hear(running, input));
+          const { code, out: printed, said } = await orEnded(hear(running, input, ways));
+          // PowerShell gives each line an end of its own.
+          const out = distro === null ? printed : printed.replaceAll('\r\n', '\n');
           // 255 is ssh's own: the connection went, and its end is about to be told.
           if (code === 255) throw new Trouble('away', lastLine(said) || 'The connection has ended.');
           if (code !== 0) throw new Trouble('failed', lastLine(said) || lastLine(out) || `The machine did not answer within ${within / 1000} seconds.`);
@@ -181,16 +290,30 @@ export function createSsh({ config, folder, program = 'ssh' }: { config: string 
           input?.destroy();
         }
       },
-      async forward(port) {
-        const here = path.join(folder, newId());
-        const { code, said } = await orEnded(hear(start([...through, '-O', 'forward', '-L', `${here}:127.0.0.1:${port}`, '--', target.host], 'ignore')));
-        if (code !== 0) throw new Trouble('failed', lastLine(said) || 'ssh made no tunnel.');
-        return here;
+      start(script) {
+        const { child: running, into, from } = begin(script);
+        let isDropped = false;
+        const closed = new Promise<number | null>((resolve, reject) => {
+          running.on('error', (error) => reject(new Trouble('failed', error.message)));
+          running.on('close', resolve);
+        });
+        const over = orEnded(closed).then((code) => {
+          if (isDropped) return null;
+          if (code === 255 || code === null) throw new Trouble('away', 'The connection has ended.');
+          return code;
+        }, (error) => { if (isDropped) return null; throw error; });
+        // Whoever only listens to what it prints is not told twice.
+        over.catch(() => {});
+        // It may end before it has read everything.
+        into.on('error', () => {});
+        return { in: into, out: from, said: running.stderr!, over, drop: () => { isDropped = true; letGo(running); } };
       },
+      forward: async (port) => (await lead('127.0.0.1', port)).socketPath,
+      tunnel: (port) => lead('localhost', port),
     };
   }
 
-  return { resolve, keyOf, open };
+  return { resolve, keyOf, distros, open, terminal };
 }
 
 function whyNot(said: string, last: string): Trouble {

@@ -8,6 +8,9 @@ import type { Found } from '../contract.ts';
 import { trouble } from './link.ts';
 import { models } from './models.ts';
 
+/** An extension for Pi and OMP that gives the model our tools, where it has no shell to call them in (`StartInput.handsOff`). */
+export const handsFile = path.join(import.meta.dirname, 'hands.ts');
+
 export const homeOf = (environment: NodeJS.ProcessEnv) => environment.HOME || os.homedir();
 /** Pi's own folder: settings, sign-ins, sessions. */
 export const agentFolderOf = (environment: NodeJS.ProcessEnv) => environment.PI_CODING_AGENT_DIR || path.join(homeOf(environment), '.pi', 'agent');

@@ -765,6 +765,12 @@
     "foreignNoAddress": "İstekte adres yok, bu yüzden CinderTrack için olup olmadığı bilinemiyor.",
     "foreignOther": "Bunu başka bir adresteki sayfa istedi. CinderTrack yalnızca kendi sayfalarına yanıt verir."
   },
+  "hands": {
+    "notYet": "Bu, yalnızca ssh ile bağlanılan {machine} üzerinde henüz çalışmıyor.",
+    "agent": "{label} ajanının bu bilgisayarın dosyalarına dokunmayacağı kesin değil, bu yüzden {machine} üzerinde ssh ile henüz çalışmıyor. Başka bir ajan seçin.",
+    "fence": "Çit bu bilgisayarda kurulur ve {machine} üzerinde hiçbir şeyi tutmaz. Başka bir izin seçin.",
+    "noSh": "O bilgisayarda “sh” yok ve bu yol ona ihtiyaç duyuyor."
+  },
   "machines": {
     "answeredTo": "{what} için {status} yanıtını verdi.",
     "outOfReach": "{name} erişilemez durumda.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} yarıda kesildi.",
     "otherKey": "Bu, bilgisayarın şimdi gösterdiği anahtar değil. Bir kez daha bakın.",
     "nothingNewer": "Oraya gönderilecek daha yeni bir CinderTrack yok.",
+    "littleRoomThere": "O bilgisayarda çok az yer var: {free} MB boş, {needed} MB gerekiyor.",
+    "notWhatWasSent": "Ulaşan, gönderilenle aynı değil.",
+    "notUnpackedThere": "Açılamadı. {why}",
+    "nodeWontRun": "Node orada çalışmıyor. {why}",
+    "signInSilent": "Oradaki oturum açma işlemi yanıt vermedi.",
+    "otherAddress": "Oturum açma orada bitmiyor. Doğru adresin başı: {address}",
+    "addressNotTaken": "Ajan bu adresi kabul etmedi. Oturum açmayı yeniden başlatın.",
+    "noSignInWaits": "Adres bekleyen bir oturum açma işlemi yok.",
+    "noSuchLinux": "Orada şu anda seçilecek böyle bir Linux yok.",
+    "linuxNotHeld": "Orada bu Linux'u uyanık tutacak bir şey başlatılamadı. Bağlantı koparsa Windows onu birkaç saniye sonra ajanlarıyla birlikte kapatır.",
+    "portNotHandedOn": "O Windows'un {port} portunda hiçbir CinderTrack yanıt vermiyor. WSL bu portu ancak .wslconfig içinde localhostForwarding açıkken ve hiçbir Windows programı portu kullanmıyorken iletir.",
+    "letInAndEnded": "Bizi içeri aldı ve hemen sona erdi.",
     "busyThere": "Orada zaten bir işlem sürüyor.",
     "isThisOne": "{name} zaten bu bilgisayar.",
     "noSuch": "Böyle bir bilgisayar yok.",

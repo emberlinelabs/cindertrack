@@ -40,7 +40,7 @@ if (!fs.existsSync(folder)) {
     },
   });
   // Pi loads it by its path.
-  fs.copyFileSync(path.join(import.meta.dirname, 'adapters/pi/gate.ts'), path.join(fresh, 'gate.ts'));
+  for (const extension of ['gate.ts', 'hands.ts']) fs.copyFileSync(path.join(import.meta.dirname, 'adapters/pi', extension), path.join(fresh, extension));
   // The cards of agents are read when somebody asks for them.
   fs.cpSync(path.join(import.meta.dirname, 'adapters/lines/cards'), path.join(fresh, 'lines/cards'), { recursive: true });
   for (const part of ['core', 'protocol']) fs.cpSync(path.join(import.meta.dirname, part, 'words'), path.join(fresh, 'words', part), { recursive: true, filter: (file) => !file.endsWith('.ts') && path.basename(file) !== 'tests' });

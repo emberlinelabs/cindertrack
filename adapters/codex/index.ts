@@ -13,7 +13,7 @@ import { askServer } from './server.ts';
 export const codex: Adapter = {
   ...about,
   abilities: {
-    steer: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true,
+    steer: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true, handsOff: true,
     permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'own'), fence: 'own', asks: ['permission', 'question', 'plan'],
     ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, layers: true, copyInTerminal: 'codex fork {session}', signOut: 'codex logout',
     // It speaks over a socket that is a file.

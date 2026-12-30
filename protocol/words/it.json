@@ -765,6 +765,12 @@
     "foreignNoAddress": "La richiesta non indica un indirizzo, quindi non si può sapere se è per CinderTrack.",
     "foreignOther": "La richiesta viene da una pagina di un altro indirizzo. CinderTrack risponde solo alle proprie pagine."
   },
+  "hands": {
+    "notYet": "Questo non funziona ancora su {machine}, raggiunto solo via ssh.",
+    "agent": "Non è certo che {label} lasci intatti i file di questo computer, quindi non funziona ancora su {machine} via ssh. Scegli un altro agente.",
+    "fence": "Il recinto è costruito su questo computer e non trattiene nulla su {machine}. Scegli un altro permesso.",
+    "noSh": "Su quel computer non c'è «sh», e questa modalità ne ha bisogno."
+  },
   "machines": {
     "answeredTo": "Ha risposto {status} a {what}.",
     "outOfReach": "{name} non è raggiungibile.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} si è interrotto a metà.",
     "otherKey": "Questa non è la chiave che il computer mostra ora. Ricontrollala.",
     "nothingNewer": "Non c'è un CinderTrack più recente da inviare lì.",
+    "littleRoomThere": "Su quel computer c’è troppo poco spazio: {free} MB liberi, ne servono {needed}.",
+    "notWhatWasSent": "Quello che è arrivato non è quello che è stato inviato.",
+    "notUnpackedThere": "Non è stato possibile estrarlo. {why}",
+    "nodeWontRun": "Node non si avvia lì. {why}",
+    "signInSilent": "L'accesso lì non ha risposto.",
+    "otherAddress": "L'accesso non finisce lì. L'indirizzo giusto comincia con {address}",
+    "addressNotTaken": "L'agente non ha accettato questo indirizzo. Ricomincia l'accesso.",
+    "noSignInWaits": "Nessun accesso attende un indirizzo.",
+    "noSuchLinux": "Un Linux così non si può scegliere lì adesso.",
+    "linuxNotHeld": "Lì non si è potuto avviare nulla che tenga sveglio questo Linux. Se la connessione cade, Windows lo chiude dopo qualche secondo, e con lui i suoi agenti.",
+    "portNotHandedOn": "Nessun CinderTrack risponde alla porta {port} di quel Windows. WSL la inoltra solo se localhostForwarding è attivo in .wslconfig e nessun programma di Windows usa quella porta.",
+    "letInAndEnded": "Ci ha fatto entrare e ha chiuso subito.",
     "busyThere": "Lì c'è già un'operazione in corso.",
     "isThisOne": "{name} è già questo computer.",
     "noSuch": "Questo computer non esiste.",

@@ -765,6 +765,12 @@
     "foreignNoAddress": "The request names no address, so nobody can tell whether it is for CinderTrack.",
     "foreignOther": "A page of another address asked for this. CinderTrack answers only its own pages."
   },
+  "hands": {
+    "notYet": "This does not work yet on {machine}, which is reached over ssh alone.",
+    "agent": "It is not certain that {label} leaves the files of this computer alone, so it does not work on {machine} over ssh yet. Choose another agent.",
+    "fence": "The fence is built on this computer and holds nothing on {machine}. Choose another permission.",
+    "noSh": "There is no \"sh\" on that computer, and this way needs one."
+  },
   "machines": {
     "answeredTo": "It answered {status} to {what}.",
     "outOfReach": "{name} is out of reach.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} broke off in the middle.",
     "otherKey": "This is not the key the machine shows now. Look at it once more.",
     "nothingNewer": "There is no newer CinderTrack to send there.",
+    "littleRoomThere": "There is too little room on that computer: {free} MB are free, and {needed} MB are needed.",
+    "notWhatWasSent": "What arrived is not what was sent.",
+    "notUnpackedThere": "It could not be unpacked. {why}",
+    "nodeWontRun": "Node does not run there. {why}",
+    "signInSilent": "The sign-in over there did not answer.",
+    "otherAddress": "This is not where the sign-in ends. That address begins with {address}",
+    "addressNotTaken": "The agent did not take this address. Begin the sign-in again.",
+    "noSignInWaits": "No sign-in waits for an address.",
+    "noSuchLinux": "There is no such Linux to choose there now.",
+    "linuxNotHeld": "Nothing could be started there that keeps this Linux awake. When the connection breaks, Windows ends it after some seconds, and its agents with it.",
+    "portNotHandedOn": "No CinderTrack answers at port {port} of that Windows. WSL hands it on only while localhostForwarding is on in .wslconfig and no program of Windows has that port.",
+    "letInAndEnded": "It let us in and ended at once.",
     "busyThere": "Something is being done there already.",
     "isThisOne": "{name} is this machine already.",
     "noSuch": "There is no such machine.",

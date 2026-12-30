@@ -366,13 +366,18 @@ export function draftsOf({ sql, inOne, tell }: Base) {
   };
 }
 
+/** `far`: it lies in this folder of another computer, which its id names (`hands/far.ts`). Then `path` is an empty folder of ours, so that nobody takes one of this computer for it. */
+export interface KeptProject extends ProjectLine {
+  far?: string;
+}
+
 export function projectsOf(base: Base) {
   const { sql, inOne, tell } = base;
-  const table = tableOf<Omit<ProjectLine, 'icon'>>(base, 'projects', { id: 'plain', name: 'plain', path: 'plain', missing: 'bool', sign: 'maybe', place: 'maybe' });
+  const table = tableOf<Omit<KeptProject, 'icon'>>(base, 'projects', { id: 'plain', name: 'plain', path: 'plain', missing: 'bool', sign: 'maybe', place: 'maybe', far: 'maybe' });
   /** Found in their folders, and found anew after a start: they stand in no table. */
   const icons = new Map<string, NonNullable<ProjectLine['icon']>>();
   return {
-    add(project: ProjectLine): void {
+    add(project: KeptProject): void {
       inOne(() => {
         table.add(project);
         tell({ projects: [project.id] });
@@ -393,8 +398,8 @@ export function projectsOf(base: Base) {
       else icons.delete(id);
       inOne(() => tell({ projects: [id] }));
     },
-    list(): ProjectLine[] {
-      return sql('SELECT * FROM projects ORDER BY place IS NULL, place, name').all().map(table.read).map((line): ProjectLine => (icons.has(line.id) ? { ...line, icon: icons.get(line.id)! } : line));
+    list(): KeptProject[] {
+      return sql('SELECT * FROM projects ORDER BY place IS NULL, place, name').all().map(table.read).map((line): KeptProject => (icons.has(line.id) ? { ...line, icon: icons.get(line.id)! } : line));
     },
     /** These stand first, in this order; an empty list gives the order back to what was used last. */
     order(ids: string[]): void {

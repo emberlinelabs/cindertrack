@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 import { looseProject, newId } from '../../protocol/ids.ts';
+import { machineOf } from '../../protocol/machines.ts';
 import type { Folders, Project, ProjectState } from '../../protocol/services.ts';
 import type { ProjectLine, Topic } from '../../protocol/wire.ts';
 import { insist, type Grounds } from '../files/grounds.ts';
@@ -86,7 +87,8 @@ export function createProjects({ store, home, grounds, now, news }: { store: Sto
   let isOver = false;
   /** Notices folders that are gone or back. The only one that asks the disk for all of them: whoever wants the list gets what was seen last. */
   async function look(): Promise<void> {
-    const all = Promise.all(shown().filter(({ id }) => !asked.has(id)).map(async ({ id, path: folder, missing }) => {
+    // What lies on another computer is looked at when somebody asks for it.
+    const all = Promise.all(shown().filter(({ id }) => !asked.has(id) && machineOf(id) === null).map(async ({ id, path: folder, missing }) => {
       asked.add(id);
       const isGone = await stat(folder).then((there) => !there.isDirectory(), ({ code }) => (code === 'ENOENT' || code === 'ENOTDIR' ? true : missing));
       const isMeant = () => !isOver && lineOf(id)?.path === folder;
@@ -129,7 +131,8 @@ export function createProjects({ store, home, grounds, now, news }: { store: Sto
       }
       return answerFor(looseProject);
     },
-    list: (): Project[] => withChats(shown().filter(({ id }) => id !== looseProject)),
+    /** Those of this computer; pages hear of the others with the lists. */
+    list: (): Project[] => withChats(shown().filter(({ id }) => id !== looseProject && machineOf(id) === null)),
     /** Back on the list, also while its folder is gone: then nobody could choose that anew. */
     putBack(id: string): Project {
       if (!lineOf(id)) refuse(404, 'not-found', 'There is no such project.');

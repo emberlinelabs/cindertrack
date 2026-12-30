@@ -1,0 +1,10 @@
+@layer screens {
+  .machine-agents {
+    display: grid; gap: var(--space-12);
+    &[data-away]:not(:has(.agent-sign-in)) { display: none; }
+    > .machine-agent { display: grid; gap: var(--space-8); }
+    > .machine-agent + .machine-agent { margin-block-start: calc(-1 * var(--space-12)); }
+    /* a command or a terminal under one agent keeps its room to the next */
+    > .machine-agent:has(> .leaf-line + *) { padding-block-end: var(--space-12); }
+  }
+}

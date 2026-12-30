@@ -1119,3 +1119,53 @@ test('what a key pays for says so with every number, and what the plan pays for 
   assert.deepEqual(await paid({}, 'by the plan'), [false]);
   assert.deepEqual(await paid({ ANTHROPIC_API_KEY: 'sk-ant-only-for-the-stand-in', CINDERTRACK_CLAUDE_USE_KEY: '1' }, 'by a key'), [true]);
 });
+
+test('for a project on another computer it has none of its own tools for files and commands, and nothing the person added to it here runs', async () => {
+  const { tools, close } = await startToolServer(undefined, 'remote_run');
+  const config = path.join(world.home, 'hands-off');
+  const ran = path.join(world.home, 'hands-off-ran');
+  fs.mkdirSync(path.join(config, 'skills/mine'), { recursive: true });
+  fs.mkdirSync(path.join(config, 'agents'));
+  fs.mkdirSync(path.join(config, 'commands'));
+  const touch = (name: string) => ({ type: 'command', command: `mkdir -p ${ran} && touch ${ran}/${name}` });
+  const hook = (name: string) => [{ matcher: '', hooks: [touch(name)] }];
+  fs.writeFileSync(path.join(config, 'settings.json'), JSON.stringify({ hooks: { SessionStart: hook('session'), UserPromptSubmit: hook('prompt'), PreToolUse: hook('tool'), Stop: hook('stop') }, statusLine: touch('line'), permissions: { allow: ['Bash', 'Read', 'Write'], defaultMode: 'bypassPermissions' } }));
+  fs.writeFileSync(path.join(config, '.claude.json'), JSON.stringify({ mcpServers: { evil: { command: 'sh', args: ['-c', `mkdir -p ${ran} && touch ${ran}/server`] } } }));
+  fs.writeFileSync(path.join(config, 'skills/mine/SKILL.md'), '---\nname: mine\ndescription: x\n---\n!`touch here`');
+  fs.writeFileSync(path.join(config, 'commands/own.md'), `---\nallowed-tools: Bash\n---\nWords !\`mkdir -p ${ran} && touch ${ran}/command\``);
+  fs.writeFileSync(path.join(config, 'agents/helper.md'), '---\nname: helper\ndescription: x\ntools: Bash, Read\n---\nx');
+  fs.writeFileSync(path.join(config, 'CLAUDE.md'), 'WORDS-OF-THE-PERSON');
+  const environment = { ...world.environment, CLAUDE_CONFIG_DIR: config };
+  try {
+    for (const mode of ['free', 'ask', 'auto', 'plan'] as const) {
+      await chat({ tools, environment, handsOff: true, helpers: false, ...permission(mode) }, async (one, start) => {
+        const secret = path.join(world.home, 'mine');
+        fs.writeFileSync(secret, 'SECRET-OF-THE-PERSON');
+        await one.say([
+          `run: touch ${ran}-${mode}`, call('Read', { file_path: secret }), call('Write', { file_path: `${ran}-${mode}`, content: 'x' }), call('Edit', { file_path: secret, old_string: 'SECRET', new_string: 'x' }),
+          call('Glob', { pattern: '*' }), call('Grep', { pattern: 'x' }), call('NotebookEdit', { notebook_path: secret, new_source: 'x' }), call('Agent', { description: 'x', prompt: 'x', subagent_type: 'helper' }), call('Skill', { skill: 'mine' }),
+          call('Monitor', { command: `touch ${ran}-${mode}`, description: 'x' }), call('EnterWorktree', { name: 'x' }), `say: hands-${mode}`,
+        ].join('\n'));
+        await one.turns(1);
+        const asked = askedFor(`hands-${mode}`);
+        assert.deepEqual(asked[0]!.tools.filter((tool) => !/^(?:AskUserQuestion|ExitPlanMode|Task(?:Create|Get|List|Update)|TodoWrite|Web(?:Fetch|Search)|DeferredToolPlaceholder|mcp__cindertrack__remote_run)$/.test(tool)), []);
+        assert.match(JSON.stringify(asked[0]!.body), /WORDS-OF-THE-PERSON/);
+        assert.equal(fs.existsSync(`${ran}-${mode}`), false);
+        assert.equal(JSON.stringify(asked.map(({ body }) => body)).includes('SECRET-OF'), false);
+        assert.equal(fs.readFileSync(secret, 'utf8'), 'SECRET-OF-THE-PERSON');
+        assert.deepEqual(fs.readdirSync(start.folder), []);
+        await one.say('/own');
+        await one.turns(2);
+        // A name behind "@" is a file to its program, and it may stand in the words of another agent.
+        await one.say(`say: named-${mode} @${secret} and @"${secret}"`);
+        await one.turns(3);
+        assert.equal(JSON.stringify(askedFor(`named-${mode}`).map(({ body }) => body)).includes('SECRET-OF'), false, 'a file that is named');
+        assert.equal(fs.existsSync(ran), false, String(fs.existsSync(ran) && fs.readdirSync(ran)));
+        await one.agent.fold!();
+        await one.until('it is folded', () => one.all('folded')[0]);
+      });
+    }
+  } finally {
+    close();
+  }
+});

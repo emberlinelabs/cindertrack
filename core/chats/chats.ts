@@ -38,6 +38,8 @@ export interface ChatsPorts extends Voice, Hearers, StartPorts {
   /** What the agent of this chat does with one of our tools. */
   callTool(chatId: string, ...call: Parameters<NonNullable<Hearing['call']>>): Promise<ToolAnswer | null>;
   pictures: Pick<Pictures, 'addTo'>;
+  /** What an agent tells of a call to a tool of ours that works on another computer, as what was done there. */
+  asItWas?(chatId: string, event: AgentEvent): AgentEvent;
   /** Answers what the person has answered once for all. */
   judge: Pick<Judge, 'judge' | 'offer' | 'asOnce'>;
   turnFiles: Pick<TurnFiles, 'keep' | 'over'>;
@@ -189,7 +191,7 @@ export function createChats(ports: ChatsPorts) {
   function keep(chatId: string, numbered: NumberedEvent[]): void {
     store.inOne(() => {
       const { epoch, runnerSeq } = store.chats.get(chatId)!;
-      const fresh = numbered.filter(({ seq }) => seq > runnerSeq).map((one) => ({ ...one, event: asStopped(chatId, one.event) }));
+      const fresh = numbered.filter(({ seq }) => seq > runnerSeq).map((one) => ({ ...one, event: asStopped(chatId, ports.asItWas?.(chatId, one.event) ?? one.event) }));
       let folded = 0;
       const decided = new Map<string, Decided>();
       for (const [place, one] of fresh.entries()) {

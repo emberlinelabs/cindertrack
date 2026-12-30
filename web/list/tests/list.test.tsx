@@ -540,7 +540,7 @@ test('all goals: who waits first, the done ones folded', async () => {
 test('a chat of another machine names it; out of reach it is quiet, says since when, and its goal does not lead the list', async () => {
   const far = 'studiostudio';
   let state = 'on';
-  const machine = () => ({ id: far, name: 'studio', host: 'studio', state, seenAt: Date.now() - 5 * minute, words: '', fingerprint: null, there: null, offers: null });
+  const machine = () => ({ id: far, name: 'studio', host: 'studio', state, seenAt: Date.now() - 5 * minute, words: '', fingerprint: null, there: null, offers: null, way: 'app' });
   const before = answer;
   answer = (address) => (address === '/api/machines' ? { machines: [machine()], hosts: [], version: '2.0.0' } : before(address));
   render(<ChatList />);

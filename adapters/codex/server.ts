@@ -11,6 +11,8 @@ import { whyOf } from '../why.ts';
 
 export const trouble = (code: string, text: string) => Object.assign(new Error(text), { code });
 export const install = 'npm install -g @openai/codex';
+/** By its maker's own program, for a computer without npm: it brings Codex as one file that needs no Node. */
+export const installAlone = 'curl -fsSL https://chatgpt.com/codex/install.sh | sh';
 
 /** The first `codex` in the PATH, as a shell takes it. Looked for anew each time: an update replaces it. */
 export function codexIn(environment: NodeJS.ProcessEnv): string | null {

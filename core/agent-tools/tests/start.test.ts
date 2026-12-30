@@ -4,6 +4,7 @@ import { test, type TestContext } from 'node:test';
 
 import { StartInputSchema } from '../../../protocol/commands.ts';
 import type { Way } from '../../../protocol/goals.ts';
+import { farId } from '../../../protocol/machines.ts';
 import { fillShelf, shelfOf } from '../../skills/shelf.ts';
 import { startsWith } from '../start.ts';
 import { deskWorld } from './help.ts';
@@ -54,6 +55,17 @@ test('an agent without either gets the commands and the skills as words', (t) =>
   assert.match(its.preface!, /cindertrack goal prove --kind/);
   assert.match(its.preface!, /A landing that got stuck/);
   assert.equal(its.preface!.split('Open a goal when').length, 2, 'said once');
+});
+
+test('in a project over ssh it has no shell of its own, and nobody tells it of commands there', (t) => {
+  const { store, settings, start } = world(t, { level: 'balanced' });
+  const [projectId, id] = [farId('studiostudio', 'p'), farId('studiostudio', 'maker')];
+  store.projects.add({ ...store.projects.list()[0]!, id: projectId, path: '/nowhere' });
+  settings.change(projectId, { delegation: settings.of('p').delegation });
+  store.chats.add({ ...store.chats.get('maker')!, id, projectId });
+  const its = start(id, { tools: 'command', skills: 'as-text' });
+  assert.deepEqual(its.offers.map(({ name }) => name), ['helper_start', 'helper_wait', 'helper_look']);
+  assert.doesNotMatch(its.preface ?? '', /In your shell|Open a goal/);
 });
 
 test('what is off leaves no word anywhere, but for the way to ask for helpers', (t) => {

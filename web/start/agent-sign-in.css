@@ -2,6 +2,7 @@
   .agent-sign-in {
     display: grid; gap: var(--space-8); margin-block-end: var(--space-12);
     > p { color: var(--soft); }
-    > div { display: flex; flex-direction: column; height: 320px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--corner-tray); }
+    > form { display: grid; justify-items: start; gap: var(--space-8); > p { color: var(--soft); text-wrap: pretty; } > .field { inline-size: 100%; } }
+    > div { display: flex; flex-direction: column; height: min(320px, 40dvh); overflow: hidden; border: 1px solid var(--line); border-radius: var(--corner-tray); }
   }
 }

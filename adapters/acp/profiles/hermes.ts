@@ -37,11 +37,13 @@ export const hermes: Profile = {
   note: 'Hermes asks before edits. Commands run without asking, but for those it finds dangerous. Even one of these a model of Hermes may allow by itself, and then nobody asks you: that is its own setting "approvals.mode", as it comes. A chat starts its own service, and with it the bots you have set up there.',
   commands: [['hermes', 'acp']],
   home: 'https://hermesagent.com',
+  installBy: 'curl -fsSL https://hermesagent.com/install.sh | bash',
   abilities: {
     steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: false,
     permissions: ['ask', 'edits', 'free'], asks: ['permission', 'question'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', goesOnAlone: true, signOut: 'hermes logout',
   },
   signIn: 'hermes model',
+  signInAway: 'hermes model --no-browser',
   // The way to sign in is always among them; a provider only where one is set up.
   hasAccount: ({ authMethods = [] }) => authMethods.some(({ id }) => id !== 'hermes-setup'),
   oldest: '1.0.8',

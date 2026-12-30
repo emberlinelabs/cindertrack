@@ -8,6 +8,7 @@ import type { AgentOptions } from '../protocol/commands.ts';
 import type { AgentEvent } from '../protocol/events.ts';
 import type { Goal, Level } from '../protocol/goals.ts';
 import { newId } from '../protocol/ids.ts';
+import { machineOf } from '../protocol/machines.ts';
 import { saidOfHub } from '../protocol/pulls.ts';
 import { agentsIn } from '../protocol/services.ts';
 import type { Action, ProjectLine } from '../protocol/wire.ts';
@@ -50,6 +51,11 @@ import { closedIn } from './closed.ts';
 import { furtherOf } from './chats/move.ts';
 import { fenceOf } from './fence.ts';
 import { creditRoutes } from './credits/routes.ts';
+import { createFar } from './hands/far.ts';
+import { gateOn } from './hands/gate.ts';
+import { handsLeave } from './hands/leave.ts';
+import { handsRows } from './hands/rows.ts';
+import { remoteTools } from './hands/tools.ts';
 import { createCrew, namedOf, type Crew } from './crew/crew.ts';
 import { helperRoutes } from './crew/routes.ts';
 import { accountEnvNow, withoutAccounts } from './git/account.ts';
@@ -177,6 +183,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const trees = treesOn(store, home);
   const environment = environments.of;
   const services = createServices({ store, settings, shelf, home, grounds, guest: guest && { of: guest.of, terminal: guest.terminal }, person, onlyAsk: guest?.asks, now, environment, newPlaces: options.newPlaces, letsLoad: (projectId, agent) => trust.letsLoad(projectId, agent), readSoFar: () => outsideWords.soFar() });
+  const far = createFar({ store, home, news: services.news });
   const closed = closedIn(home, guest !== null);
   const fence: NonNullable<StartPorts['fence']> = (at) => fenceOf({ ...at, home: homedir(), closed, dataFolder: realpathSync(home), starts: (folder) => trust.startsIn(at.projectId, folder) });
   const judge = judgeOn({ store, home: homedir(), closed, forGoal: (chatId, act) => goals.beginning.allows(chatId, act) });
@@ -282,7 +289,17 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     if (services.valueOf(projectId, 'agentsShells')) return inShells.run;
     return services.valueOf(projectId, 'agentsReadShells') ? inShells.read : [];
   };
-  const moreTools = (chat: Chat): Tool[] => [...beside.tools(chat), ...toOthers(chat), ...shellsFor(chat), ...screen.tools(chat), ...(mayPropose(chat) ? roundTools(rounds) : [])];
+  const rowsThere = handsRows((chatId) => far.folderOf(store.chats.get(chatId)!.projectId));
+  const remote = remoteTools({
+    far, may: handsLeave({ store, leave, ruleOnFile: judge.ruleOnFile }), folderOf: files.folderOf,
+    did(chatId, name, input, done) {
+      rowsThere.did(chatId, name, input, done);
+      if (done.act.kind === 'change' || done.output) far.changed(store.chats.get(chatId)!.projectId);
+    },
+    patienceOf: async ({ adapter }) => (await services.agents.adapterFor(adapter)).longestCall ?? null,
+  });
+  /** All the others work on this computer or read what stands on it, and what is read could go over there. */
+  const moreTools = (chat: Chat): Tool[] => machineOf(chat.projectId) !== null ? remote.tools : [...beside.tools(chat), ...toOthers(chat), ...shellsFor(chat), ...screen.tools(chat), ...(mayPropose(chat) ? roundTools(rounds) : [])];
   const helpers = { start: (...given: Parameters<Crew['start']>) => crew.start(...given), wait: (...given: Parameters<Crew['wait']>) => crew.wait(...given), look: (...given: Parameters<Crew['look']>) => crew.look(...given), atWork: (chatId: string) => crew.atWork(chatId) };
   // Only what the settings of its project let help.
   const presets = ({ id, adapter, projectId }: Chat) => {
@@ -299,7 +316,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     // Of one that the program brings along only the name is known: it has the words itself.
     return own ?? (services.agents.bringsOf(adapter).some((one) => one.name === name) ? { name, words: '', model: null } : undefined);
   };
-  const starts = { store, files, grounds, environment, closed, roleOf, ownAgent: services.agents.ownOf, ownCard: services.agents.cardOf, argsOf: environments.argsOf, agreed: trust.forAgent, startsWith: startsWith({ store, settings, desk, shelf, wantsLook: (folder) => launchesIn(folder).looks }), commands: commandsIn(home), fence };
+  const starts = { machineName: far.nameOf, store, files, grounds, environment, closed, roleOf, ownAgent: services.agents.ownOf, ownCard: services.agents.cardOf, argsOf: environments.argsOf, agreed: trust.forAgent, startsWith: startsWith({ store, settings, desk, shelf, far, wantsLook: (folder) => launchesIn(folder).looks }), commands: commandsIn(home), fence };
   const callTool: ChatsPorts['callTool'] = async (chatId, name, input, gone, isAgain) => {
     if (shared.isFor(name)) return shared.call(chatId, name, input, gone, isAgain);
     const answer = await desk.call(chatId, name, input, gone, isAgain);
@@ -309,6 +326,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     return { ...said, ...(picture && { picture: { mime: picture.mime, data: picture.data.toString('base64') } }) };
   };
   function heard(chatId: string, event: AgentEvent) {
+    if (event.type === 'turn-over' && event.how !== 'done') remote.stop(chatId);
     if (event.type === 'turn-began' && store.settings.get(chatId, leftFolder)) store.settings.set(chatId, leftFolder, null);
     for (const one of [services, stats, credits, rounds, surfaces, names, letters, programs]) one.heard(chatId, event);
     if (foldsOnly(store, chatId, event)) return Promise.resolve();
@@ -319,8 +337,14 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const credits = createCredits({ store, home, adapterOf: services.agents.adapterFor, environment, language, now, news: services.news, chats: () => chats });
   const shared = sharedOn({ store, abilitiesOf, labelOf, mayOpen: guest?.terminal !== false, isByKey: credits.payer.isOn, say: (...given) => chats.say(...given) });
   const [withAnswered, withNamed] = [answeredOn({ store, files }), presetsNamedOn({ store, files, presets: services.agents.presets })];
+  /** What has to be there before an agent begins: what was said before, and for a project on another computer what is known of it. */
+  async function bringForRun(chatId: string): Promise<void> {
+    const { projectId } = store.chats.get(chatId)!;
+    if (machineOf(projectId) !== null) await far.prepare(projectId);
+    await outside.bring(chatId);
+  }
   const chats = createChats({
-    ...starts, language, now, clock, abilitiesOf, timing, heard, callTool, pictures, judge, turnFiles, isOpenElsewhere: outside.isOpenElsewhere, bring: outside.bring, lookThere: outside.lookThere, ready: (chatId) => newFolders.ready(chatId), staysAwake: () => isReal && mayStayAwake(store.settings),
+    ...starts, language, now, clock, abilitiesOf, timing, heard, callTool, pictures, judge, turnFiles, isOpenElsewhere: outside.isOpenElsewhere, bring: bringForRun, asItWas: rowsThere.asItWas, lookThere: outside.lookThere, ready: (chatId) => newFolders.ready(chatId), staysAwake: () => isReal && mayStayAwake(store.settings),
     runs: path.join(home, 'run'), credits: credits.payer, terminal: shared, fill: (chatId, message) => withNamed(chatId, withAnswered(chatId, message)), onGiven: (...given) => goals.written(...given),
     // A goal whose words nobody got is none.
     onTakenBack: (messageId) => { if (store.goals.get(messageId)?.endedAt === null) goals.drop(messageId); },
@@ -526,12 +550,14 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     const project = store.projects.list().find(({ id }) => id === its);
     if (project) insist(grounds, project.path);
   }
+  const gate = gateOn({ projectOf: (chatId) => store.chats.get(chatId)?.projectId ?? null, nameOf: far.nameOf, abilitiesOf, labelOf });
   /** Every press of a person, and of a program with a key. `id`: what it was sent with; the same again does nothing more. */
   async function press(action: Action, by: string, { id, ready }: { id?: string; ready?: () => Promise<unknown> } = {}): Promise<void> {
     if (closing) refuse('closing', 'CinderTrack is closing. Nothing was changed.');
     mayAct(action);
     const work = async () => {
       insistOnTurn(store, action);
+      await gate(action);
       const isGoal = (action.type === 'chat-begin' || action.type === 'send') && action.goal;
       const again = action.type === 'send' && action.again;
       await crew.around(action, () => act(action, by, again ? () => reopen({ store, goals, makeFolder }, action.chatId, action.message.id, again) : isGoal ? () => openFor(action) : ready));
@@ -588,7 +614,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   recovered.catch((error) => console.error('What the last core left could not be taken up:', error)).finally(() => closing ?? (void goals.begin().catch((error) => console.error('What the tests of goals hold could not be looked at:', error)), landings.begin(), surfaces.begin(), rounds.begin(), pulls.begin(), left.begin(), earlyFold.begin(), void tidy.look(), programs.start(), outsideWords.begin(), renewSearch(store, () => closing !== null).catch((error) => console.error('The search could not be renewed:', error))));
 
   return {
-    store, settings, goals, files, rules, trust, asides, desk, askOnce, surfaces, shows, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
+    store, settings, goals, files, far, rules, trust, asides, desk, askOnce, surfaces, shows, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
     /** What the core itself says in a chat. */
     say: chats.say,
     /** What else the door has to answer. */

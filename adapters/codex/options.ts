@@ -23,6 +23,13 @@ const freedoms: Record<Permission, Freedom> = {
   fenced: { sandbox: 'fenced', approvalPolicy: onlyQuestions, approvalsReviewer: 'user' },
 };
 
+/** The features that give the model a tool, besides those that come with an environment. */
+export const withoutTools = Object.fromEntries(['shell_tool', 'unified_exec', 'multi_agent', 'multi_agent_v2', 'image_generation', 'goals', 'plugins', 'apps', 'memories', 'sleep_tool', 'browser_use', 'computer_use', 'tool_suggest', 'view_image'].map((name) => [name, false]));
+/** No environment is there for a shell or a patch (`StartInput.handsOff`). It stands with each turn too: a thread that is taken up again would have the one of its folder. */
+const withoutHands = { environments: [] };
+/** And nothing of the person's runs here. Its own goal touches no file. */
+const { goals: _, ...othersOff }: Record<string, boolean> = withoutTools;
+
 /** What Codex runs with when nothing is chosen: its answer to the start of the thread. */
 export interface Defaults { model: string; effort: string | null }
 
@@ -65,12 +72,13 @@ export function permissionIn({ approvalPolicy, approvalsReviewer, sandboxPolicy:
 }
 
 /** For `thread/start`, `thread/resume` and `thread/fork`. */
-export function threadParams({ folder, moreFolders, options, helpers, layers, tools, serversOff = [], closed = [], fence, as }: StartInput, projects?: object) {
+export function threadParams({ folder, moreFolders, options, helpers, layers, tools, serversOff = [], closed = [], fence, as, handsOff }: StartInput, projects?: object) {
   const { sandbox, ...approval } = freedoms[options.permission];
   if (options.permission === 'fenced' && !fence) throw Object.assign(new Error('No fence could be put around the agent, so it was not started.'), { code: 'no-fence' });
   const permissions = nameFor(sandbox, closed);
   return {
     cwd: folder,
+    ...(handsOff && withoutHands),
     runtimeWorkspaceRoots: [folder, ...moreFolders],
     ...(options.model && { model: options.model }),
     ...approval,
@@ -79,6 +87,7 @@ export function threadParams({ folder, moreFolders, options, helpers, layers, to
     config: {
       // `--profile` is not for app-server (0.174), so what the profile says is said here.
       ...as?.settings,
+      ...(handsOff && { features: { ...othersOff, hooks: false }, notify: [], skills: { include_instructions: false } }),
       ...((closed.length > 0 || fence) && { permissions: profilesFor(closed, moreFolders, fence) }),
       ...(projects && { projects }),
       // Its second way of having helpers (`multi_agent_v2`) does not read `max_depth`.
@@ -103,7 +112,7 @@ const policies = {
 };
 
 /** For every `turn/start`, always all of it: Codex keeps for the thread what was sent once, full access to the disk too. */
-export function turnParams(options: AgentOptions, start: Pick<StartInput, 'moreFolders' | 'closed'>, defaults: Defaults, models: readonly ModelChoice[]) {
+export function turnParams(options: AgentOptions, start: Pick<StartInput, 'moreFolders' | 'closed' | 'handsOff'>, defaults: Defaults, models: readonly ModelChoice[]) {
   const { sandbox, ...approval } = freedoms[options.permission];
   const permissions = nameFor(sandbox, start.closed);
   const model = options.model ?? defaults.model;
@@ -111,6 +120,7 @@ export function turnParams(options: AgentOptions, start: Pick<StartInput, 'moreF
   const effort = options.effort ?? own ?? models.find(({ id }) => id === model)?.defaultEffort ?? null;
   return {
     ...approval,
+    ...(start.handsOff && withoutHands),
     ...(permissions ? { permissions } : { sandboxPolicy: policies[sandbox](start.moreFolders) }),
     model,
     ...(effort && { effort }),

@@ -13,6 +13,7 @@ import { here } from './live/here.ts';
 import { useLineState, useLists } from './live/use-store.ts';
 import { RingsAloud } from './rings/aloud.ts';
 import { NoCore } from './start/away.tsx';
+import { usePicking } from './start/begin-in.tsx';
 import { leaveCode, shouldInstallFirst, takeCode } from './start/code.ts';
 import { useCodeForHomeScreen } from './start/home-screen.ts';
 import { SignIn, ToHomeScreen } from './start/sign-in.tsx';
@@ -64,6 +65,9 @@ function Inside() {
     const { shape, palette, layout } = settings.values;
     void Promise.all([setLanguage(language), fetchShape(shape, palette), hasTrack[layout] && fetchTrack()]).then(() => setDrawn(language));
   }, [language]);
+  // A folder of another computer is chosen on the page of a new chat, so whoever goes there has begun.
+  const [picking] = usePicking();
+  useEffect(() => { if (picking) setBegun(true); }, [picking]);
   useEffect(() => { if (place.view === 'pair') go({ view: 'settings', page: 'devices' }, { replace: true }); }, [place]);
 
   // Until it is known how the page is to look, nothing is drawn that would change a moment later.
@@ -71,6 +75,6 @@ function Inside() {
   // Beside the list `Shell` brings it.
   const knocks = <Piece is="Knocks" />;
   if (spare) return <><ToHomeScreen code={spare} answer={t('frame.goOnHere')} onHere={() => setSpare(null)} />{knocks}</>;
-  if (chats.length === 0 && !hasBegun && (place.view === 'list' || place.view === 'new')) return <><Piece is="FirstStart" onBegun={() => setBegun(true)} />{knocks}</>;
+  if (chats.length === 0 && !hasBegun && !picking && (place.view === 'list' || place.view === 'new')) return <><Piece is="FirstStart" onBegun={() => setBegun(true)} />{knocks}</>;
   return <><Shell key={document.documentElement.lang} /><RingsAloud /></>;
 }

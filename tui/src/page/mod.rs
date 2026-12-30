@@ -12,6 +12,7 @@ mod files;
 mod form;
 mod goals;
 mod known;
+mod lacks;
 mod laid;
 pub mod list;
 mod menu;

@@ -5,6 +5,7 @@ import { idBeside } from '../../protocol/machines.ts';
 import { go } from '../frame/place.ts';
 import { act } from '../live/act.ts';
 import { isLoose } from '../live/loose.ts';
+import { useOverSsh } from '../live/machines.ts';
 import { useChat } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
@@ -18,6 +19,7 @@ const reasonOf = (error: unknown) => (error instanceof Error ? error.message : S
 /** The ways back to right before the row `itemId`, null: the end of the chat. `later`: so many turns go with it. `asks` belongs into the page beside the button. */
 export function useBackHere(chatId: string, itemId: string | null, later: number): { branch(): Promise<void>; branchItem: MenuItem; folderItems: MenuItem[]; backItems: MenuItem[]; asks: ReactNode } {
   const chat = useChat(chatId);
+  const overSsh = useOverSsh(chatId) !== null;
   const [back, setBack] = useState<{ files: boolean; talk: boolean } | null>(null);
   const [way, setWay] = useState<Way | null>(keepFiles);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -50,11 +52,14 @@ export function useBackHere(chatId: string, itemId: string | null, later: number
     branch: () => branch(),
     branchItem: { label: t('chat.branch'), icon: GitFork, onPress: () => branch() },
     // Without a project there is no repository to cut a folder from.
-    folderItems: chat && !isLoose(chat.projectId) ? [{ label: t('chat.branchThen'), icon: FolderGit2, onPress: () => branch(true) }] : [],
+    folderItems: chat && !isLoose(chat.projectId) && !overSsh ? [{ label: t('chat.branchThen'), icon: FolderGit2, onPress: () => branch(true) }] : [],
     backItems: [
       { label: t('chat.backToHere'), icon: Undo2, onPress: () => ask(false) },
-      { label: t('chat.backWithFiles'), icon: Undo2, onPress: () => ask(true) },
-      { label: t('chat.backOnlyFiles'), icon: FileClock, onPress: () => ask(true, false) },
+      // How the files were is kept of this computer only.
+      ...(overSsh ? [] : [
+        { label: t('chat.backWithFiles'), icon: Undo2, onPress: () => ask(true) },
+        { label: t('chat.backOnlyFiles'), icon: FileClock, onPress: () => ask(true, false) },
+      ]),
     ],
     asks: (
       <>

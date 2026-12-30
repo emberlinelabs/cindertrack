@@ -1,6 +1,6 @@
 //! What can be done with a chat, a message, an answer: every menu, and the one field in which all of it can be found.
 
-use super::{App, Focus, Press, at_hour, list, menu::{self, Menu, item, plain}, on, panel::{Page, Sheet}, talk::Kind};
+use super::{App, Focus, Press, at_hour, lacks::way_on, list, menu::{self, Menu, item, plain}, on, panel::{Page, Sheet}, talk::Kind};
 use crate::{
     clean,
     door::{self, Refused},
@@ -341,9 +341,10 @@ impl App {
         let message = Outgoing { id: door::new_id(), text: t!("tui.goOnWords"), ..Outgoing::default() };
         self.act(json!({ "type": "send", "chatId": chat, "message": message }));
     }
-    pub fn look_again(&mut self, agent: Option<&str>) {
+    /// `machine`: the other computer the agents are on; nothing for this one.
+    pub fn look_again(&mut self, machine: Option<&str>, agent: Option<&str>) {
         let body = agent.map_or(json!({}), |agent| json!({ "id": agent }));
-        self.post("/api/agents/look-again".into(), body, |app, answer: Result<Json, _>| {
+        self.post(way_on(machine, "agents/look-again"), body, |app, answer: Result<Json, _>| {
             app.asked.retain(|path| !path.starts_with("/api/agents"));
             if let Err(why) = answer {
                 app.failed(&why);

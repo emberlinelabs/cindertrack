@@ -13,8 +13,8 @@ const here = import.meta.dirname;
 const next = path.join(here, '..');
 const stage = path.join(here, 'out/stage');
 
-/** The sums are those of https://nodejs.org/dist/<version>/SHASUMS256.txt; both are changed together. */
-const node = JSON.parse(fs.readFileSync(path.join(here, 'node.json'), 'utf8'));
+/** The one that is also sent to other computers. The sums are those of https://nodejs.org/dist/<version>/SHASUMS256.txt; all of it is changed together. */
+const node = JSON.parse(fs.readFileSync(path.join(next, 'core/machines/node.json'), 'utf8'));
 /** Each system: what Node and npm call it, and what is made for it. */
 const systems = {
   // The zip is what the app brings itself (`ways.ts`): a Mac takes no newer version out of a dmg.

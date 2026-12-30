@@ -23,7 +23,11 @@ export function textOf(place: string): string | null | undefined {
 export function changeOnDisk(place: string, next: (before: string) => string | null): Omit<FileChange, 'path'> | null {
   const before = textOf(place);
   const after = before === undefined ? null : next(before ?? '');
-  if (after === null) return null;
+  return after === null ? null : changeOf(before ?? null, after);
+}
+
+/** What stands between two texts of a file. `before` null: it is new. */
+export function changeOf(before: string | null, after: string): Omit<FileChange, 'path'> {
   const lines = differenceOf(before ?? '', after).split('\n');
   const count = (sign: string) => lines.filter((line) => line.startsWith(sign)).length;
   const diff = lines.join('\n');

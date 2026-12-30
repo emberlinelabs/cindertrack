@@ -7,7 +7,7 @@ import { newId } from '../../protocol/ids.ts';
 import { bringsOf, mayLoad } from '../brings.ts';
 import type { LiveAgent } from '../contract.ts';
 import { beginTurn, endTurn, newCourse } from '../pi/events.ts';
-import { homeOf } from '../pi/find.ts';
+import { handsFile, homeOf } from '../pi/find.ts';
 import { createLine } from '../pi/line.ts';
 import { trouble } from '../pi/link.ts';
 import { bodyOf } from '../pi/message.ts';
@@ -35,7 +35,8 @@ const wanted = [
   'agent_start', 'message_start', 'message_update', 'message_end', 'tool_execution_start', 'tool_execution_update', 'tool_execution_end', 'notice',
   'auto_compaction_start', 'auto_compaction_end', 'manual_compaction_start', 'manual_compaction_end', 'auto_retry_start', 'retry_fallback_applied', 'goal_updated',
 ];
-const modeOf = (permission: Permission) => (permission === 'free' ? 'yolo' : 'always-ask');
+/** Without hands every call is held against the list of ours (`asks.ts`), also in "Never ask": an extension of the person may bring a tool. */
+const modeOf = (permission: Permission, handsOff?: boolean) => (permission === 'free' && !handsOff ? 'yolo' : 'always-ask');
 /** The name of a model may hold a slash too. */
 const partsOf = (model: string) => ({ provider: model.slice(0, model.indexOf('/')), modelId: model.slice(model.indexOf('/') + 1) });
 /** All levels OMP knows. Anything else behind a colon belongs to the name of the model. */
@@ -140,13 +141,15 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
     const id = session?.isKept ? session.id : start.resume?.agentSession;
     const file = id && ((session?.isKept && session.file) || fileIn(sessionFolders(environment), id));
     if (file) checkFolder(file, start.folder);
-    mode = modeOf(options.permission);
+    mode = modeOf(options.permission, start.handsOff);
     const args = ['--approval-mode', mode];
     if (options.model) args.push('--model', options.model);
     if (options.effort) args.push('--thinking', options.effort);
     for (const skill of words.standing.skills) args.push('--skill', skill.folder);
-    for (const folder of start.moreFolders) args.push('--add-dir', folder);
+    for (const folder of start.handsOff ? [] : start.moreFolders) args.push('--add-dir', folder);
     if (words.standing.preface) args.push('--append-system-prompt', words.standing.preface);
+    // Nothing of its own, of the person's extensions or of a server stays: only ours, brought by an extension.
+    if (start.handsOff) args.push('-e', handsFile, '--tools', start.tools?.names.join() || 'none', '--only-mcp=none', '--no-lsp', '--no-skills');
     args.push(...(start.moreArgs ?? []));
     const next = startOmp({ path: omp, args, folder: start.folder, environment, hear });
     link = next;
@@ -189,7 +192,7 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
   /** The process that runs, or another one where this one asks otherwise than was chosen meanwhile. */
   async function ready(): Promise<OmpLink> {
     const before = link;
-    if (before && mode !== modeOf(options.permission)) {
+    if (before && mode !== modeOf(options.permission, start.handsOff)) {
       link = null;
       await before.end();
     }
@@ -220,7 +223,11 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
     announce();
   }
 
-  const outgoing = (message: Outgoing) => bodyOf(message, model?.input?.includes('image') === true);
+  const outgoing = (message: Outgoing) => {
+    const body = bodyOf(message, model?.input?.includes('image') === true);
+    // OMP itself reads each file that is named behind "@", of this computer. A sign nobody sees before it makes it a word like any other.
+    return start.handsOff ? { ...body, message: body.message.replaceAll('@', '\u2060@') } : body;
+  };
 
   async function compact(to: OmpLink, keep?: string): Promise<void> {
     folding = true;

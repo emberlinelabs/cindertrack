@@ -697,4 +697,6 @@ export const steps: readonly string[] = [
   CREATE INDEX chats_by_going_on ON chats (goes_on_at) WHERE goes_on_at IS NOT NULL;
   CREATE INDEX chats_by_warmth ON chats (warm_until) WHERE warm_until IS NOT NULL;
   `,
+  // Of a project on another computer whose agents run here: its folder there.
+  'ALTER TABLE projects ADD COLUMN far TEXT',
 ];

@@ -17,7 +17,12 @@ export function keepWholeIn(where: string | null, hide = clean): void {
 /** Puts to a text that was cut where all of it lies. `given` says what was cut out of `text`. */
 export function withWhole(all: string, given: Pick<Output, 'text' | 'cut'>): Pick<Output, 'text' | 'cut' | 'whole'> {
   if (!given.cut || folder === null || all.length > most) return given;
-  const text = clean(all);
+  const whole = keptWhole(folder, clean(all));
+  return whole ? { ...given, whole } : given;
+}
+
+/** Writes a text into this folder, and says where it lies. Null: it could not be written. */
+export function keptWhole(folder: string, text: string): NonNullable<Output['whole']> | null {
   // Named after what is in it: an output that is told twice is kept once.
   const file = path.join(folder, `${createHash('sha256').update(text).digest('hex').slice(0, 32)}.txt`);
   try {
@@ -26,10 +31,10 @@ export function withWhole(all: string, given: Pick<Output, 'text' | 'cut'>): Pic
       fs.writeFileSync(`${file}.new`, text, { mode: 0o600 });
       fs.renameSync(`${file}.new`, file);
     }
-    return { ...given, whole: { path: file, bytes: Buffer.byteLength(text), lines: text.replace(/\n$/, '').split('\n').length } };
+    return { path: file, bytes: Buffer.byteLength(text), lines: text.replace(/\n$/, '').split('\n').length };
   } catch (error) {
     // The disk is full: the beginning and the end are there all the same.
     console.error(error);
-    return given;
+    return null;
   }
 }

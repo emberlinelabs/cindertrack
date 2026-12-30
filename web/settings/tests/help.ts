@@ -31,7 +31,7 @@ export function coreOf(answers: Record<string, unknown>) {
   vi.stubGlobal('fetch', vi.fn(async (where: string, how: RequestInit = {}) => {
     const { method = 'GET', body } = how;
     // A glance at the agents changes nothing, and every page of an agent has one.
-    if (method !== 'GET' && where !== '/api/agents/glance') sent.push({ method, where, body: body && JSON.parse(String(body)) });
+    if (method !== 'GET' && !where.endsWith('/agents/glance')) sent.push({ method, where, body: body && JSON.parse(String(body)) });
     const known = answers[`${method} ${where}`] ?? answers[where];
     const answer = typeof known === 'function' ? await known(body && JSON.parse(String(body))) : known;
     if (answer === undefined) return Response.json({ error: { code: 'not-found', text: `Nothing at ${method} ${where}` } }, { status: 404 });

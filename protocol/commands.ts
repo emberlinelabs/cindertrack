@@ -90,6 +90,11 @@ export const StartInputSchema = z.object({
   suggests: z.literal(true).optional(),
   /** Tool servers of the person's own, by name, that this chat does without. */
   serversOff: z.array(z.string()).optional(),
+  /**
+   * The project lies on another computer. The agent gets no tool of its own for files and commands, and nothing the person or a folder added to it here (tool servers, hooks,
+   * plugins, skills): all of that would work on this one. What it gets is in `tools`. Only for one with `Abilities.handsOff`.
+   */
+  handsOff: z.literal(true).optional(),
   /** Words the agent is told once, before the first message. */
   preface: z.string().nullable(),
   /** Whether the session in `resume` has heard the preface already. Left out: it has. One begun in the agent's own program has not. */

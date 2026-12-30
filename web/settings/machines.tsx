@@ -11,12 +11,21 @@ import { Field } from '../parts/field.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { moment, said, t } from '../words/words.ts';
+import { MachineAgents } from './machine-agents.tsx';
+import { PickDistro } from './machine-distro.tsx';
+import { NotPut, Through, ToPut } from './machine-put.tsx';
+import { isUndecided, MachineWay } from './machine-way.tsx';
 import { Form, Leaf, Line, Part, useAttempt } from './pieces.tsx';
 
 const nothing = z.unknown();
 const wayOf = (id: string) => `/api/machines/${encodeURIComponent(id)}`;
 
-function standing({ state, seenAt, there, words }: Machine): string {
+function standing(machine: Machine): string {
+  const { state, seenAt, there, words, way, putting, distro } = machine;
+  if (isUndecided(machine)) return t('settings.machineWay.choose');
+  if (state === 'pick-distro') return t(distro?.all.length ? 'settings.machineThere.isWindows' : 'settings.machineThere.noLinux');
+  if (putting) return t(`settings.machineThere.putting.${putting.step}`);
+  if (state === 'on' && way === 'ssh') return t('settings.machineWay.on');
   if (state === 'away') return seenAt === null ? t('settings.machines.state.neverReached') : t('settings.machines.state.away', { time: moment(seenAt) });
   if (state === 'on') return t('settings.machines.state.on', { version: there?.version ?? '' });
   return t(`settings.machines.state.${state}`, { machine: words });
@@ -41,14 +50,13 @@ function Waits({ machine, ours, wish }: { machine: Machine; ours: string; wish: 
     case 'not-let-in':
       return <><p>{t('settings.machines.letInWhy')}</p><Code text={`ssh ${sshWords(host)}`} /></>;
     case 'no-node':
-      return <><p>{there?.node ? t('settings.machines.nodeOld', { version: there.node }) : t('settings.machines.nodeWhy')}</p><Code text={'nvm install 24\nbrew install node@24'} /></>;
     case 'no-app':
-      return offers === null ? <p>{t('settings.machines.noPack')}</p> : (
-        <>
-          <p>{t('settings.machines.putWhat', { folder: `~/.cindertrack/app/${offers}`, node: there?.node ?? '' })}</p>
-          <div className="leaf-acts"><Button label={t('settings.machines.putYes')} onPress={async () => void (await wish({ do: 'put' }))} /></div>
-        </>
-      );
+    case 'putting':
+      return <ToPut machine={machine} onYes={() => wish({ do: 'put' })} />;
+    case 'pick-distro':
+      return <PickDistro machine={machine} onPick={(distro) => wish({ do: 'distro', distro })} />;
+    case 'on':
+      return <NotPut why={words} />;
     case 'other-protocol':
       return <p>{offers === null ? t('settings.machines.updateHere', { version: there?.version ?? '?', ours }) : t('settings.machines.updateWhat')}</p>;
     case 'failed':
@@ -64,10 +72,10 @@ function sshWords(host: string): string {
   return port ? `-p ${port} ${before.replace(/\[(.*)\]/, '$1')}` : host;
 }
 
-const again: Partial<Record<Machine['state'], 'again' | 'startThere' | 'pairAgain'>> = { away: 'again', failed: 'again', 'not-let-in': 'again', 'no-node': 'again', 'no-app': 'again', 'other-protocol': 'again', stopped: 'startThere', 'signed-out': 'pairAgain' };
+const again: Partial<Record<Machine['state'], 'again' | 'startThere' | 'pairAgain'>> = { away: 'again', failed: 'again', 'not-let-in': 'again', 'no-node': 'again', 'no-app': 'again', 'other-protocol': 'again', stopped: 'startThere', 'signed-out': 'pairAgain', 'pick-distro': 'again' };
 
 function MachineLine({ machine, ours, onRemove }: { machine: Machine; ours: string; onRemove: () => void }) {
-  const { id, name, host, state, offers } = machine;
+  const { id, name, host, state, offers, distro } = machine;
   const { trouble, attempt } = useAttempt();
   const [draft, setDraft] = useState<string | null>(null);
   const send = (what: MachineWish) => ask(nothing, wayOf(id), { method: 'POST', body: what });
@@ -76,21 +84,24 @@ function MachineLine({ machine, ours, onRemove }: { machine: Machine; ours: stri
     await send({ do: 'name', name: draft!.trim() });
     setDraft(null);
   };
-  const way = again[state];
-  const canUpdate = offers !== null && state !== 'no-app';
-  const waits = <Waits machine={machine} ours={ours} wish={wish} />;
+  const [isChanging, setChanging] = useState(false);
+  const isOpen = isUndecided(machine);
+  const way = isOpen ? undefined : again[state];
+  const canUpdate = offers !== null && state !== 'no-app' && !isOpen;
+  const waits = isOpen || isChanging ? <MachineWay machine={machine} wish={(what) => wish(what).then(() => setChanging(false))} /> : <Waits machine={machine} ours={ours} wish={wish} />;
   return (
     <div className="machine" role="group" aria-label={name}>
-      <Line lead={<Monitor />} name={<bdi>{name}</bdi>} note={<>{name !== host && <><bdi>{host}</bdi>, </>}<span role="status">{standing(machine)}</span></>}>
+      <Line lead={<Monitor />} name={<bdi>{name}</bdi>} note={<>{name !== host && <><bdi>{host}</bdi>, </>}{distro?.its && <><bdi>{distro.its}</bdi>, </>}<span role="status">{standing(machine)}</span><Through machine={machine} /></>}>
         {canUpdate ? <Button label={t('settings.machines.updateTo', { version: offers })} onPress={async () => void (await wish({ do: 'put' }))} />
           : way && !(state === 'no-app' && offers !== null) && <Button label={t(`settings.machines.${way}`)} onPress={async () => void (await wish({ do: 'again' }))} />}
         <Menu button={<Button icon={Ellipsis} hint={name} />} items={[
           { label: t('settings.machines.rename'), onPress: () => setDraft(name) },
           ...(canUpdate && way ? [{ label: t(`settings.machines.${way}`), onPress: () => void wish({ do: 'again' }) }] : []),
+          ...(machine.way ? [{ label: t('settings.machineWay.change'), onPress: () => setChanging(true) }] : []),
           { label: t('settings.machines.remove'), danger: true, onPress: onRemove },
         ]} />
       </Line>
-      <div className="machine-waits">{waits}</div>
+      <div className="machine-waits">{waits}<MachineAgents machine={machine} /></div>
       {draft !== null && (
         <Form act={t('settings.machines.save')} off={!draft.trim()} onDo={save} onLeave={() => setDraft(null)}>
           <Field look="row" label={t('settings.machines.newName')} value={draft} onChange={setDraft} />
@@ -130,7 +141,7 @@ export function Machines() {
     setLeaving(null);
   };
   return (
-    <Leaf name={t('settings.machines.name')} note={t('settings.machines.about')}>
+    <Leaf name={t('settings.machines.name')} note={t('settings.machineWay.about')}>
       {error && !value && <Notice level="trouble">{t('settings.machines.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={load} /></Notice>}
       {value && (
         <Part

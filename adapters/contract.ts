@@ -30,6 +30,8 @@ export interface Abilities {
   /** The context can be folded on the person's word. */
   fold: boolean;
   nativeGoal: boolean;
+  /** All its own tools for files and commands can be switched off for one chat, with all that the person added to it here, and it still gets ours (`StartInput.handsOff`). For a project that lies on another computer. */
+  handsOff?: true;
   permissions: readonly Permission[];
   asks: ReadonlyArray<'permission' | 'question' | 'plan' | 'form'>;
   /** The agent's own helpers. */
@@ -212,6 +214,8 @@ export interface About {
   install?: { command?: string; address?: string };
   /** The command with which a person signs in. */
   signIn?: string;
+  /** The same for whoever sits at another computer, where that one would wait for a browser on its own screen. Left out: `signIn` does for both. */
+  signInAway?: string;
   /** Made from public documents: nobody has run it here yet. */
   untried?: boolean;
   /** In `auto` its judge looks at a call of `goal_prove` or `terminal_run`, with the command in it, before the tool is called. */

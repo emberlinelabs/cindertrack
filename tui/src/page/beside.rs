@@ -1,7 +1,7 @@
 //! A side question: a branch of the chat answers it, may only read where its agent can be held to that, and is out of the list again once it has answered.
 //! And what was allowed for good, to be taken back.
 
-use super::{App, menu::{Menu, item}, on, panel::{Page, Sheet}};
+use super::{App, lacks::machine_in, menu::{Menu, item}, on, panel::{Page, Sheet}, settings::{Machine, Machines}};
 use crate::{
     clean,
     door::{id_beside, new_id, quoted},
@@ -13,7 +13,7 @@ use crate::{
     words,
 };
 use serde::Deserialize;
-use serde_json::{Value as Json, json};
+use serde_json::json;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
@@ -149,16 +149,20 @@ impl App {
         sheet
     }
 }
-/// Machines by their ids, for the list to name them.
-pub fn machine_names(said: &Json) -> std::collections::HashMap<Id, String> {
-    said["machines"].as_array().into_iter().flatten().filter_map(|one| Some((one["id"].as_str()?.to_string(), clean::line(one["name"].as_str()?)))).collect()
-}
 impl App {
-    /// The other computer this chat lives on; nothing for this one.
+    /// The other computer something with this id is on; nothing for this one, and until the list of them is there.
+    fn computer_of(&mut self, id: &str) -> Option<Machine> {
+        let machine = machine_in(id)?;
+        self.read::<Machines>("/api/machines").ok().flatten()?.machines.iter().find(|one| one.id == machine).cloned()
+    }
+    /// How the person calls the other computer this chat lives on.
     pub fn machine_of(&mut self, id: &str) -> Option<String> {
-        let (machine, _) = id.split_once('~')?;
-        let said = self.read::<Json>("/api/machines").ok().flatten()?;
-        machine_names(&said).remove(machine)
+        self.computer_of(id).map(|one| clean::line(&one.name))
+    }
+    /// The other computer on which the agents of this project run; nothing for this one, also where the project lies on another that is reached over ssh alone.
+    pub fn agents_at(&mut self, id: &str) -> Option<String> {
+        let is_over_ssh = self.computer_of(id).is_some_and(|one| one.is_over_ssh());
+        machine_in(id).filter(|_| !is_over_ssh).map(str::to_string)
     }
 }
 
@@ -169,6 +173,5 @@ mod tests {
     #[test]
     fn it_reads_what_the_core_says() {
         examples::read::<Rules>("rules");
-        assert_eq!(machine_names(&json!({ "machines": [{ "id": "m", "name": "studio" }, { "id": 7 }] })).get("m").map(String::as_str), Some("studio"));
     }
 }

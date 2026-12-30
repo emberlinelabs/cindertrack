@@ -31,8 +31,10 @@ export function createShells(parts: {
   environmentOf?(projectId: string | null, folder?: string): Record<string, string>;
   /** The switch of the person, off at first. */
   agentsMayRead?(): boolean;
+  /** For projects that lie on another computer: `run` shows a shell over there, null for all others; `seen` is a terminal as pages know it. */
+  there?: { run(projectId: string, line?: string): Promise<Run | null> | null; seen(shell: ShellLine): ShellLine };
 }) {
-  const { home, folderOf, mayOpen = () => true, insistLine, environmentOf = () => ({}), agentsMayRead = () => false } = parts;
+  const { there, home, folderOf, mayOpen = () => true, insistLine, environmentOf = () => ({}), agentsMayRead = () => false } = parts;
   const listeners = new Set<(shells: ShellLine[]) => void>();
   const keepers = new Map<string, Keeper>();
 
@@ -45,7 +47,8 @@ export function createShells(parts: {
     for (const folder of foldersIn(home)) keeperOf(folder);
     return [...keepers.values()];
   };
-  const known = () => all().flatMap((one) => one.shells()).sort((a, b) => a.createdAt - b.createdAt);
+  const known = () => all().flatMap((one) => one.shells()).sort((a, b) => a.createdAt - b.createdAt).map(seen);
+  const seen = (shell: ShellLine): ShellLine => there?.seen(shell) ?? shell;
 
   /** A shell that is not in the list counts as closed: so nobody hears of a list that lacks those of one process. */
   function told(): void {
@@ -91,6 +94,8 @@ export function createShells(parts: {
       const where = projectId === null ? homedir() : folderOf(projectId, { goalId, chatId });
       if (!where || !mayOpen(where)) throw new Refusal(404, 'not-found', 'There is no such project, goal or chat.');
       if (typed !== undefined && !isOneLine(typed)) throw badLine();
+      const run = projectId === null ? null : await there?.run(projectId, typed);
+      if (run) return seen(await openNew({ do: 'open', projectId, folder: where, byAgent, name: name && plain(name, longestName), run }));
       if (projectId !== null && typed !== undefined) insistLine?.(projectId, where, typed);
       return openNew({ do: 'open', projectId, folder: where, byAgent, line: typed, name: name && plain(name, longestName), environment: environmentOf(projectId, where) });
     },
@@ -122,7 +127,11 @@ export function createShells(parts: {
     close: (id: string, force: boolean): Promise<void> => ask({ do: 'close', id, force }),
     async again(id: string): Promise<ShellLine> {
       const its = (await list()).find((shell) => shell.id === id);
-      return ask({ do: 'again', id, environment: environmentOf(its?.projectId ?? null, its?.folder) });
+      const run = its?.projectId ? await there?.run(its.projectId) : null;
+      if (!its?.projectId || !run) return ask({ do: 'again', id, environment: environmentOf(its?.projectId ?? null, its?.folder) });
+      if (its.state === 'running') throw new Refusal(409, 'running', 'This shell is still running.');
+      // Its process knows of no shell elsewhere, only of a program that takes the place of one before.
+      return seen((await (await keeperWith(id)).open({ do: 'open', projectId: its.projectId, folder: folderOf(its.projectId, {})!, byAgent: its.byAgent, run, in: id })) ?? refuseShell());
     },
     /** Types a line into a shell of an agent, and enters it. */
     async type(id: string, line: string): Promise<void> {

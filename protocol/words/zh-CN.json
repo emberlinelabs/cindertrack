@@ -765,6 +765,12 @@
     "foreignNoAddress": "这个请求没有写明地址，因此无法判断是不是发给 CinderTrack 的。",
     "foreignOther": "这个请求来自其他地址的网页。CinderTrack 只响应自己的页面。"
   },
+  "hands": {
+    "notYet": "{machine} 只通过 ssh 连接，还不支持此操作。",
+    "agent": "无法确定 {label} 不会动这台电脑上的文件，因此它还不能通过 ssh 在 {machine} 上使用。请选择其他 Agent。",
+    "fence": "围栏建在这台电脑上，对 {machine} 什么也拦不住。请选择其他权限。",
+    "noSh": "那台电脑上没有“sh”，而这种方式需要它。"
+  },
   "machines": {
     "answeredTo": "它对 {what} 返回了 {status}。",
     "outOfReach": "无法连接 {name}。",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} 中途断开了。",
     "otherKey": "这不是那台电脑现在给出的密钥。请再看一遍。",
     "nothingNewer": "没有更新的 CinderTrack 可以发送过去。",
+    "littleRoomThere": "那台电脑的空间太少：剩余 {free} MB，需要 {needed} MB。",
+    "notWhatWasSent": "收到的内容和发送的不一样。",
+    "notUnpackedThere": "无法解压。{why}",
+    "nodeWontRun": "Node 在那边无法运行。{why}",
+    "signInSilent": "那边的登录没有应答。",
+    "otherAddress": "登录不是在这里结束的。正确的地址以 {address} 开头",
+    "addressNotTaken": "Agent 没有接受这个地址。请重新开始登录。",
+    "noSignInWaits": "没有登录在等待地址。",
+    "noSuchLinux": "那边现在没有这样的 Linux 可选。",
+    "linuxNotHeld": "那边无法启动让这个 Linux 保持运行的程序。连接中断后，Windows 会在几秒后结束它以及其中的 Agent。",
+    "portNotHandedOn": "那台 Windows 的端口 {port} 上没有 CinderTrack 应答。只有 .wslconfig 中开启了 localhostForwarding，并且没有 Windows 程序占用该端口时，WSL 才会转发它。",
+    "letInAndEnded": "它让我们进入后立即结束了。",
     "busyThere": "那边已经有操作在进行。",
     "isThisOne": "{name} 就是这台电脑。",
     "noSuch": "没有这台电脑。",

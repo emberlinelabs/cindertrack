@@ -1000,3 +1000,15 @@ fn the_terminal_of_an_agent_is_closed_by_way_of_its_chat_whose_turn_ends_first()
     app.close_shell(&shell);
     assert_eq!(app.store.out.iter().map(|one| one["action"].clone()).collect::<Vec<_>>(), vec![json!({ "type": "terminal", "chatId": "rest", "on": false })]);
 }
+
+/// One answer, read by the list, the box and the page: as two shapes the page would load for ever.
+#[test]
+fn an_agent_is_on_the_computer_of_its_project_but_where_that_is_reached_over_ssh_alone() {
+    let mut app = app("en");
+    let known = json!({ "machines": [{ "id": "m", "name": "studio", "way": "app" }, { "id": "n", "name": "office", "way": "ssh", "state": "on" }], "hosts": [] });
+    app.keep_answer::<settings::Machines>("/api/machines", serde_json::from_value(known).unwrap());
+    assert_eq!(["m~p", "n~p", "o~p", "p"].map(|id| app.agents_at(id)), [Some("m".into()), None, Some("o".into()), None]);
+    assert_eq!(["m~p", "n~p", "o~p", "p"].map(|id| app.machine_of(id)), [Some("studio".into()), Some("office".into()), None, None]);
+    let page: Vec<String> = app.machines_sheet(80).rows.iter().map(|row| row.plain()).collect();
+    assert!(page.iter().any(|row| row.contains("office") && row.contains("Connected over ssh")), "{page:?}");
+}

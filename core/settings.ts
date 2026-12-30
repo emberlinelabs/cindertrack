@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Abilities } from '../adapters/contract.ts';
 import { WaySchema, type Level, type Way } from '../protocol/goals.ts';
+import { machineOf } from '../protocol/machines.ts';
 import { levels } from './goals/levels.ts';
 
 /** How a new person begins. */
@@ -95,7 +96,12 @@ export function settingsOn(rows: Rows) {
   const pick = (way: Partial<Way>, some: Name[]) => Object.fromEntries(some.map((name) => [name, way[name]])) as Partial<Way>;
   const ownMore = (scope: string) => (rows.get(scope, 'moreTools') ?? {}) as Partial<MoreTools>;
   const moreOf = (projectId: string): MoreTools => ({ browser: false, simulator: false, looks: false, ...ownMore('all'), ...ownMore(projectId) });
-  const of = (projectId: string): Way => ({ ...standard, ...own('all'), ...own(projectId) });
+  const of = (projectId: string): Way => ({ ...standard, ...own('all'), ...own(projectId), ...without(projectId) });
+  /** Goals, their skills and screens of an agent's own all work on folders of this computer. A project that is reached over ssh alone has none of them yet, whatever is set. */
+  const without = (projectId: string): Partial<Way> => {
+    const { delegation: _, ...plain } = levels.plain;
+    return machineOf(projectId) === null ? {} : { level: 'plain', ...plain, surfaces: false, holds: false };
+  };
 
   return {
     /** The settings of a project; `all` gives the general ones. */
@@ -155,7 +161,7 @@ export function settingsOn(rows: Rows) {
       return mine ? { ...mine, atOnce: delegation.atOnce, parentAllows: delegation.parentAllows } : delegation;
     },
     /** The switches a chat began with, and everything else as it is now. */
-    ofChat: (chatId: string, projectId: string): Way => ({ ...of(projectId), ...own(chatId) }),
+    ofChat: (chatId: string, projectId: string): Way => ({ ...of(projectId), ...own(chatId), ...without(projectId) }),
     /** The tools beside those of the goals, for `all` or a project. */
     moreOf,
     /** Those a chat began with. */

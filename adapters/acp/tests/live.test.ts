@@ -708,6 +708,12 @@ test('a terminal is gone for the agent the moment its turn is over, not only onc
 test('find: not installed, too old, signed out are three things, each with what to do', async () => {
   const none = await (await import('../index.ts')).acpAdapter({ ...opencode, commands: [['no-such-program-here']] }).find({});
   assert.deepEqual(none, { installed: false, version: null, path: null, signedIn: null, toDo: { command: 'curl -fsSL https://opencode.ai/v2/install | bash', address: 'https://opencode.ai' } });
+  // A computer need not have npm: then its page says what else there is.
+  const byNpm = acpAdapter({ ...opencode, commands: [['no-such-program-here']], installBy: 'npm install -g it' });
+  assert.deepEqual((await byNpm.find({ PATH: '/nowhere' })).toDo, { address: 'https://opencode.ai' });
+  const withNpm = newFolder();
+  writeFileSync(path.join(withNpm, 'npm'), '', { mode: 0o755 });
+  assert.deepEqual((await byNpm.find({ PATH: withNpm })).toDo, { command: 'npm install -g it', address: 'https://opencode.ai' });
   const two = standIn(dsh, 'dsh');
   const old = await two.adapter.find({ ...two.environment, STAND_IN_VERSION: '0.1.9' });
   assert.deepEqual([old.installed, old.version, old.toDo], [true, '0.1.9', { address: dsh.home }]);

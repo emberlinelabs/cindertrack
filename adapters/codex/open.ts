@@ -16,6 +16,7 @@ import { turnEndingWith } from './cut.ts';
 import { errorOf, forget, fresh, gone, ourName, planOver, read, signIn, type Awaited, type News, type State } from './events.ts';
 import { accountOf } from './find.ts';
 import { modelsOf, ownDefaults } from './models.ts';
+import { serversIn } from './once.ts';
 import { faultOf, settingsOf, threadParams, turnParams, type Defaults } from './options.ts';
 import { pictureKeeper } from './pictures.ts';
 import { codexPlaces } from './places.ts';
@@ -76,6 +77,9 @@ function textsIn(folders: string[]): string {
   return files.map((file) => `Instructions of this project, from ${file}:\n\n${readFileSync(file, 'utf8')}`).join('\n\n').slice(0, mostTexts);
 }
 
+/** With `handsOff`: tools of servers are never in the first request, and the one for patches always is (0.180). */
+const whereTools = 'You find the remote tools with tool_search, by the word "remote". Your own apply_patch reaches no file here.';
+
 class Chat {
   #start: StartInput;
   #pass: (event: AgentEvent) => void;
@@ -123,7 +127,7 @@ class Chat {
     const { folder, options, resume, skills, preface, as, moreArgs = [], fence } = this.#start;
     const environment = options.permission === 'fenced' && fence ? (inFence(fence, this.#start.environment) as Record<string, string>) : this.#start.environment;
     const { projects, texts } = trustIn(this.#start);
-    const instructions = [as?.words, texts, preface].filter(Boolean).join('\n\n');
+    const instructions = [as?.words, texts, preface, this.#start.handsOff && whereTools].filter(Boolean).join('\n\n');
     const args = ['-c', `projects={${Object.entries(projects).map(([place, { trust_level }]) => `${JSON.stringify(place)}={trust_level="${trust_level}"}`).join()}}`, ...moreArgs];
     const place = this.#beside && placeFor(this.#start.scratch);
     this.#server = await startServer({ environment, folder, args, socket: place?.socket }, {
@@ -136,6 +140,7 @@ class Chat {
       const account = await accountOf(rpc);
       this.#signedIn = account.signedIn;
       if (skills.length) await rpc.request('skills/extraRoots/set', { extraRoots: skills.map((skill) => skill.folder) });
+      if (this.#start.handsOff) this.#start = { ...this.#start, serversOff: await serversIn(rpc) };
       const params = threadParams(this.#start, projects);
       const answer = !resume ? rpc.request('thread/start', { ...params, ...(instructions && { developerInstructions: instructions }) })
         : resume.asNew || resume.upTo ? this.#branch(resume, params)

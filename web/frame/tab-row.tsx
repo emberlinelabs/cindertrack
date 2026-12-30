@@ -7,6 +7,7 @@ import { tabsOf } from '../layouts/places.ts';
 import { act } from '../live/act.ts';
 import { useAnswer } from '../live/answers.ts';
 import { useGuest } from '../live/guest.ts';
+import { useOverSsh } from '../live/machines.ts';
 import { useChat, useLists } from '../live/use-store.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
@@ -128,6 +129,8 @@ function OpenMoreMenu({ chatId, inRow, onOpen, onShow, shells }: MoreProps & { s
   const projectId = useChat(chatId)?.projectId;
   const { value: simulator } = useAnswer(SimulatorThereSchema, '/api/simulator/there');
   const guest = useGuest();
+  // Both would show this computer.
+  const overSsh = useOverSsh(chatId) !== null;
   if (!projectId) return null;
   const newShell = async () => {
     const { id } = await askCore<ShellLine>('/api/shells', { method: 'POST', body: { projectId, chatId } });
@@ -152,7 +155,7 @@ function OpenMoreMenu({ chatId, inRow, onOpen, onShow, shells }: MoreProps & { s
         button={<Button icon={Plus} hint={t('frame.openMore')} />} find={t('frame.fileByName')} look={files}
         items={[
           ...(guest?.terminal === false ? [] : [{ label: t('frame.newTerminal'), icon: SquareTerminal, onPress: newShell }]),
-          ...single.filter(([view]) => (view !== 'simulator' || simulator?.there) && !inRow.includes(view)).map(([view, icon]) => ({ label: nameOf(view), icon, onPress: () => onOpen({ view }) })),
+          ...single.filter(([view]) => !overSsh && (view !== 'simulator' || simulator?.there) && !inRow.includes(view)).map(([view, icon]) => ({ label: nameOf(view), icon, onPress: () => onOpen({ view }) })),
           'line',
           ...ofTheChat.filter(([view]) => !inRow.includes(view)).map(([view, icon]) => ({ label: nameOf(view), icon, ...keyFact(keyOf(`frame.${view}`)), onPress: () => onOpen({ view }) })),
           { label: t('frame.reopenTab'), icon: RotateCcw, off: tab || screen ? undefined : t('frame.noneClosed'), onPress: reopen },

@@ -159,7 +159,7 @@ export function createDoor(parts: {
   http.on('upgrade', (request, socket, head) => void (!mayStay(request, socket) || (!isOwnersOnly(request) && people?.line(request, socket, head, cookie)) || lines.emit('upgrade', request, socket, head)));
   // Only what is shown and what rings knows of other machines. Whatever opens a folder or a file gets `ports`, and finds nothing of theirs there.
   const beside = { ...more?.lines, ...machines?.lines };
-  const live = createLive({ http: lines, gate, devices, ports: machines?.among(ports) ?? ports, elsewhere: machines?.through, looks: createLooks(rooms, createWatch(), heard.hear), beside });
+  const live = createLive({ http: lines, gate, devices, ports: machines?.among(ports) ?? ports, elsewhere: machines?.through, looks: createLooks(rooms, createWatch(), heard.hear, machines?.onChange), beside });
   const shellLines = createShellLines({ http: lines, gate, devices, ports, shells });
   const sender = createSender({ keys, subscriptions: ports.subscriptions, post });
   const bell = createBell({ ports: machines?.among(ports, true) ?? ports, screens: live.screens, sender });

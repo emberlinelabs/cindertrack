@@ -100,6 +100,8 @@ export const beyond: Record<string, 'safe' | 'asks'> = {
   screen_show: 'safe', screen_propose: 'safe',
   // A tab stands outside the fence.
   terminal_read: 'safe', terminal_run: 'asks', terminal_end: 'safe',
+  // Only a chat has them whose project lies on another computer, and that can have no fence.
+  remote_read: 'asks', remote_find: 'asks', remote_edit: 'asks', remote_write: 'asks', remote_run: 'asks',
   // A browser of its own, which opens no files, and is handed only those of the project.
   page_open: 'safe', page_look: 'safe', page_press: 'safe', page_type: 'safe', page_key: 'safe', page_file: 'safe', page_wait: 'safe', page_windows: 'safe',
   phone_open: 'safe', phone_look: 'safe', phone_touch: 'safe', phone_type: 'safe', phone_devices: 'safe',

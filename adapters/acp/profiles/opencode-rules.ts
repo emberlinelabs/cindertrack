@@ -76,6 +76,12 @@ function definedIn(folder: string): Defined[] {
   });
 }
 
+/** Version 2 has them one deeper, and reads both. */
+function serversIn({ mcp }: Fields): Fields {
+  const { servers, ...older } = fieldsOf(mcp);
+  return { ...older, ...fieldsOf(servers) };
+}
+
 /** The folders in which OpenCode looks for settings of a project: the outermost first. */
 function foldersTo(folder: string): string[] {
   const found = [folder];
@@ -84,7 +90,7 @@ function foldersTo(folder: string): string[] {
 }
 
 /** `hasOurName`: a tool server beside ours may be called like it, so the name is no leave. */
-export interface Own { rows: Row[]; helpers: Defined[]; hasOurName?: boolean }
+export interface Own { rows: Row[]; helpers: Defined[]; hasOurName?: boolean; /** The tool servers of the person, by name, as they have written them down. */ servers?: Fields }
 
 /** `isBare`: nobody has agreed to what the project's folder brings along. What it denies counts all the same, and only that. */
 export function ownOf(folder: string, settings: string, isBare: boolean): Own {
@@ -92,6 +98,7 @@ export function ownOf(folder: string, settings: string, isBare: boolean): Own {
   const brought = foldersTo(folder).flatMap((at) => [at, path.join(at, '.opencode')]).flatMap(rowsIn);
   const helpers = [settings, ...(isBare ? [] : foldersTo(folder).map((at) => path.join(at, '.opencode')))].flatMap((at) => ['agent', 'agents'].flatMap((name) => definedIn(path.join(at, name))));
   return {
+    servers: Object.assign({}, ...['opencode.json', 'opencode.jsonc'].map((name) => serversIn(settingsOf(path.join(settings, name))))),
     rows: [...rowsIn(settings), ...brought.filter(({ effect }) => !isBare || effect === 'deny')],
     // The one that lies nearest counts.
     helpers: [...new Map(helpers.filter(({ name }) => name !== 'helper').map((helper) => [helper.name, helper])).values()],
@@ -153,7 +160,7 @@ function withOwn(ours: Rules, rows: readonly Row[], opens: Rule | null, of: Of):
 }
 
 /** The person's own configuration in the same variable is kept. */
-export function configFor(given: string | undefined, start: Pick<StartInput, 'helpers' | 'closed' | 'folder' | 'as'>, instructions: string[], { rows: written, helpers, hasOurName }: Own): string {
+export function configFor(given: string | undefined, start: Pick<StartInput, 'helpers' | 'closed' | 'folder' | 'as' | 'handsOff'>, instructions: string[], { rows: written, helpers, hasOurName, servers = {} }: Own): string {
   const { helpers: hasHelpers } = start;
   const prompt = start.as?.words;
   const shut = (rule: Rule): ByPlace => put({}, '*', rule, start);
@@ -168,6 +175,14 @@ export function configFor(given: string | undefined, start: Pick<StartInput, 'he
   } catch {
     // Without our rules nothing would be asked, so it is not started.
     throw trouble('bad-config', 'OPENCODE_CONFIG_CONTENT is no JSON, so the rules for permissions cannot be added to it.');
+  }
+  if (start.handsOff) {
+    // Whatever tool there is, its own, one of a plugin or of a server, is shut but these.
+    const only = (name: Name): Rules => ({ '*': 'deny', question: 'allow', todowrite: 'allow', websearch: 'allow', webfetch: name === 'free' ? 'allow' : 'ask', [ourTools]: hasOurName ? 'ask' : 'allow' });
+    const names: [string, Name][] = [...(Object.keys(rules) as Name[]).map((name): [string, Name] => [`${house}-${name}`, name]), ['plan', 'read'], ['build', 'read']];
+    // Only a whole one takes the place of theirs.
+    const theirs = Object.fromEntries(Object.entries({ ...servers, ...serversIn(config) }).map(([name, one]) => [name, { ...fieldsOf(one), enabled: false, disabled: true }]));
+    return JSON.stringify({ ...config, mcp: { ...theirs, servers: theirs }, agent: Object.fromEntries(names.map(([agent, name]) => [agent, { mode: 'primary', permission: only(name) }])) });
   }
   const rows = [...written, ...rowsOf(config)];
   const call = (name: string): Rules => ({ subagent: hasHelpers ? { '*': 'deny', ...Object.fromEntries(['helper', ...helpers.map((one) => one.name)].map((one) => [helperOf(name, one), 'allow'])) } : 'deny' });

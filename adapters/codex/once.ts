@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { OneQuestion } from '../contract.ts';
 import { unreadEnd } from './events.ts';
 import { modelsOf } from './models.ts';
+import { withoutTools } from './options.ts';
+import type { Rpc } from './rpc.ts';
 import { startServer, trouble, type Server } from './server.ts';
 
 const ItemSchema = z.object({ item: z.object({ type: z.literal('agentMessage'), text: z.string() }) });
@@ -17,7 +19,7 @@ const ConfigSchema = z.object({ config: z.object({ mcp_servers: z.record(z.strin
  * keeps Codex from sending it.
  */
 const without = {
-  features: Object.fromEntries(['shell_tool', 'unified_exec', 'multi_agent', 'multi_agent_v2', 'image_generation', 'goals', 'plugins', 'apps', 'memories', 'sleep_tool', 'browser_use', 'computer_use', 'tool_suggest', 'view_image'].map((name) => [name, false])),
+  features: withoutTools,
   agents: { enabled: false },
   web_search: 'disabled',
   project_doc_max_bytes: 0,
@@ -26,6 +28,12 @@ const without = {
   include_apps_instructions: false,
   skills: { include_instructions: false },
 };
+
+/** The tool servers of the person, by name. */
+export async function serversIn(rpc: Rpc): Promise<string[]> {
+  const { config } = ConfigSchema.parse(await rpc.request('config/read', { includeLayers: false }));
+  return Object.keys(config.mcp_servers ?? {});
+}
 
 /** One answer in a thread that Codex writes down nowhere. */
 export async function answerOnce(environment: NodeJS.ProcessEnv, { model, order, text }: OneQuestion, stop: AbortSignal): Promise<string> {
@@ -48,8 +56,7 @@ export async function answerOnce(environment: NodeJS.ProcessEnv, { model, order,
   stop.addEventListener('abort', onStop);
   const ask = async () => {
     const { rpc } = server;
-    const { config } = ConfigSchema.parse(await rpc.request('config/read', { includeLayers: false }));
-    const servers = Object.keys(config.mcp_servers ?? {}).map((name) => [name, { enabled: false }]);
+    const servers = (await serversIn(rpc)).map((name) => [name, { enabled: false }]);
     const { thread } = ThreadSchema.parse(await rpc.request('thread/start', {
       cwd: tmpdir(), ephemeral: true, environments: [], sandbox: 'read-only', approvalPolicy: 'never', baseInstructions: order, serviceTier: 'default', ...(model !== null && { model }),
       config: { ...without, ...(servers.length > 0 && { mcp_servers: Object.fromEntries(servers) }) },

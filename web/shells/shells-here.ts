@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { machineOf } from '../../protocol/machines.ts';
+import { useOverSsh } from '../live/machines.ts';
 import type { ShellLine } from '../../protocol/shells.ts';
 import { watchShells } from './link.ts';
 
@@ -33,7 +34,9 @@ function subscribeTo(machine: string | null, listener: () => void): () => void {
 
 /** All shells of all projects of the machine where `beside` lives, on one line as long as somebody shows them; null until the first word of it. */
 export function useShells(beside: string): ShellLine[] | null {
-  const machine = machineOf(beside);
+  // A terminal over ssh is one of this computer, with a shell of the other in it.
+  const isHere = useOverSsh(beside) !== null;
+  const machine = isHere ? null : machineOf(beside);
   const subscribe = useCallback((listener: () => void) => subscribeTo(machine, listener), [machine]);
   return useSyncExternalStore(subscribe, () => watched.get(machine)?.shells ?? null);
 }

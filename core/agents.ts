@@ -12,10 +12,11 @@ import { readCard, type Card } from '../adapters/lines/card.ts';
 import { noticesOf } from '../adapters/notices.ts';
 import type { Places } from '../adapters/places.ts';
 import { tryAgent } from '../adapters/try.ts';
+import { machineOf } from '../protocol/machines.ts';
 import type { BroughtAgent } from '../protocol/agent-files.ts';
 import { AgentOptionsSchema, type AgentOptions, type Permission, type StartInput } from '../protocol/commands.ts';
 import {
-  AgentsSchema, AgentStartWishSchema, CardWishSchema, LookAgainWishSchema, OwnAgentWishSchema, installsHere, signsInHere, signsOutHere, type Agent, type AgentCommand, type AgentModel, type Agents, type CardTried,
+  AgentsSchema, AgentStartWishSchema, CardWishSchema, LookAgainWishSchema, OwnAgentWishSchema, installsHere, signInCommand, signsOutHere, type Agent, type AgentCommand, type AgentModel, type Agents, type CardTried,
 } from '../protocol/services.ts';
 import { forAgent, stepsFor } from '../protocol/efforts.ts';
 import type { Topic } from '../protocol/wire.ts';
@@ -83,6 +84,15 @@ function askingFirst(adapter: Adapter): Adapter {
   if (left().length === 0) throw new Refusal(409, 'cannot', `${adapter.label} cannot ask before it does something. Whoever let you in here wants agents that do.`);
   // Read anew each time: some learn what they can do only from the answers of their program.
   return Object.create(adapter, { abilities: { get: () => ({ ...adapter.abilities, permissions: left() }) } }) as Adapter;
+}
+
+/** The same agent in a project on another computer that is reached over ssh alone. A fence, an agent of the person's own and its program in a terminal all work on this one. */
+function overThere(adapter: Adapter): Adapter {
+  const left = () => {
+    const { beginsAs: _, sharesTerminal: __, copyInTerminal: ___, fence: ____, permissions, ...abilities } = adapter.abilities;
+    return { ...abilities, permissions: permissions.filter((mode) => mode !== 'fenced') };
+  };
+  return Object.create(adapter, { abilities: { get: left } }) as Adapter;
 }
 
 /** What agents there are, asked side by side: none waits for another. */
@@ -279,6 +289,9 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     return steps.length > 0 ? { ...start, effort: steps[0]!, climbs: steps } : { ...forAgent(start), effort: start.climbs ? most : start.effort };
   }
 
+  const isThere = (projectId: string | null): boolean => projectId !== null && machineOf(projectId) !== null;
+  const adapterIn = async (id: string, projectId: string | null): Promise<Adapter> => (isThere(projectId) ? overThere(await adapterFor(id)) : adapterFor(id));
+
   /** `only`: nobody else is asked anything. */
   async function list(projectId: string | null, only?: string[]): Promise<Agents> {
     if (projectId !== null) checkProject(projectId);
@@ -287,7 +300,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     for (const id of all) if (isDue(id)) ask(id, false);
     const agents = await Promise.all(all.map(async (id): Promise<Agent[]> => {
       // One whose code cannot even be loaded is not worth the others.
-      const adapter = await adapterFor(id).catch(() => null);
+      const adapter = await adapterIn(id, projectId).catch(() => null);
       if (!adapter) return [];
       const { path: _, stamp: __, ...told } = facts.get(id) ?? unknown;
       const known = { ...told, models: ownModels.withOwn(id, told.models) };
@@ -298,6 +311,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       return [{
         id, label: adapter.label, own: ownLine(id), ...known, ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
         ...(untried && { untried, isMet: isKnownHere(adapter) }), ...(adapter.answerOnce && { canName: true }), notices: noticesOf(adapter, adapter.abilities),
+        ...(isThere(projectId) && !abilities.handsOff && { barred: true as const }),
         abilities: { ...abilities, permissions: [...permissions], asks: [...asks] },
         start: startOf(adapter, known.models, projectId), ...(last?.of[id] && { last: lastOf(adapter, known.models, projectId!, last.of[id]) }),
         ...(adapter.forget && { forgetsRules: true }), ...(files?.rules && { hasRules: true }), ...(files?.cloud && { hasCloud: true }),
@@ -315,7 +329,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
   }
 
   function firstOf(agents: Agent[], projectId: string | null): string | null {
-    const there = agents.filter((agent) => agent.installed && agent.isMet !== false);
+    const there = agents.filter((agent) => agent.installed && agent.isMet !== false && !agent.barred);
     const last = [lastIn(projectId)?.adapter, projectId !== null && store.shown.lastAgent(projectId), store.shown.lastAgent(null)].find((id) => there.some((agent) => agent.id === id));
     return last || (there.find((agent) => agent.signedIn !== false) ?? there[0])?.id || null;
   }
@@ -541,7 +555,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     /** What a new chat with this agent begins with now, and in which modes it can work. */
     async startFor(id: string, projectId: string): Promise<{ options: AgentOptions; permissions: readonly Permission[] }> {
       checkAgent(id);
-      const adapter = await adapterFor(id);
+      const adapter = await adapterIn(id, projectId);
       return { options: startOf(adapter, ownModels.withOwn(id, (facts.get(id) ?? unknown).models), projectId), permissions: adapter.abilities.permissions };
     },
     list,
@@ -561,12 +575,13 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       const all = await Promise.allSettled(ids().map(adapterFor));
       return all.flatMap((one) => (one.status === 'fulfilled' ? [{ id: one.value.id, label: one.value.label, meters: one.value.meters }] : []));
     },
-    /** The command that signs it in, as its adapter says it; none where something else is missing, or a part is left to the person. */
-    async signInOf(id: string): Promise<{ label: string; command: string }> {
+    /** The command that signs it in, as its adapter says it; none where something else is missing, or a part is left to the person. `isAway`: whoever asks sits at another computer. */
+    async signInOf(id: string, isAway = false): Promise<{ label: string; command: string }> {
       checkAgent(id);
-      const known = facts.get(id) ?? unknown;
-      if (!signsInHere(known)) throw new Refusal(409, 'cannot', 'There is no command that signs this agent in.');
-      return { label: (await adapterFor(id)).label, command: known.toDo!.command! };
+      const { label, signIn, signInAway } = await adapterFor(id);
+      const command = signInCommand({ ...(facts.get(id) ?? unknown), signIn });
+      if (command === null) throw new Refusal(409, 'cannot', 'There is no command that signs this agent in.');
+      return { label, command: (isAway && signInAway) || command };
     },
     /** The command of its own that signs it out; none where nobody is signed in, or a part is left to the person. */
     async signOutOf(id: string): Promise<{ label: string; command: string }> {

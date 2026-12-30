@@ -13,6 +13,7 @@ import { go } from '../frame/place.ts';
 import { Beside } from '../list/beside.tsx';
 import { act } from '../live/act.ts';
 import { isLoose } from '../live/loose.ts';
+import { useOverSsh } from '../live/machines.ts';
 import { Button } from '../parts/button.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { useNewSchedule } from '../schedules/draft.ts';
@@ -87,7 +88,8 @@ export function PlusMenu({ name, chatId, projectId, chat, adapter, agent, option
   const mayBeginAnew = chat !== null && !chat.helper && resume === true && seen !== 'terminal';
   // A schedule is of this computer, and holds words only.
   const mayRepeat = projectId !== '' && !isLoose(projectId) && machineOf(projectId) === null;
-  const addFolder = chat ? () => setPage('folders') : onAddFolder;
+  const overSsh = useOverSsh(projectId) !== null;
+  const addFolder = overSsh ? undefined : chat ? () => setPage('folders') : onAddFolder;
 
   const items = (choose: () => void): (MenuItem | 'line')[] => [
     { label: t('box.addFiles'), icon: Paperclip, onPress: choose },

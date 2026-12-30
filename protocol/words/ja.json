@@ -765,6 +765,12 @@
     "foreignNoAddress": "リクエストにアドレスがないため、CinderTrack宛てかどうか判断できません。",
     "foreignOther": "別のアドレスのページからの要求です。CinderTrackが応答するのは、自身のページだけです。"
   },
+  "hands": {
+    "notYet": "sshだけで接続している{machine}では、まだ使えません。",
+    "agent": "{label}がこのコンピュータのファイルに触れないことを確認できていないため、sshでつなぐ{machine}ではまだ使えません。別のエージェントを選んでください。",
+    "fence": "柵はこのコンピュータに立つもので、{machine}では何も守れません。別の権限を選んでください。",
+    "noSh": "向こうのコンピュータに「sh」がありません。この方法には必要です。"
+  },
   "machines": {
     "answeredTo": "{what}への応答は{status}でした。",
     "outOfReach": "{name}に接続できません。",
@@ -772,6 +778,18 @@
     "brokeOff": "{name}との接続が途中で切れました。",
     "otherKey": "コンピュータが現在提示している鍵とは異なります。もう一度確認してください。",
     "nothingNewer": "送れる新しいバージョンのCinderTrackはありません。",
+    "littleRoomThere": "接続先の空き容量が足りません。空きは{free} MB、必要なのは{needed} MBです。",
+    "notWhatWasSent": "届いたものが、送ったものと違います。",
+    "notUnpackedThere": "展開できませんでした。{why}",
+    "nodeWontRun": "接続先でNodeが動きません。{why}",
+    "signInSilent": "そこでのログインが応答しませんでした。",
+    "otherAddress": "ログインはそこでは終わりません。正しいアドレスは {address} で始まります",
+    "addressNotTaken": "エージェントはこのアドレスを受け付けませんでした。ログインをやり直してください。",
+    "noSignInWaits": "アドレスを待っているログインはありません。",
+    "noSuchLinux": "そこでは今そのLinuxを選べません。",
+    "linuxNotHeld": "このLinuxを動かし続けるものをそこで起動できませんでした。接続が切れると、Windowsは数秒後にこのLinuxをエージェントごと終了します。",
+    "portNotHandedOn": "そのWindowsのポート{port}でCinderTrackが応答しません。WSLがこのポートを渡すのは、.wslconfigでlocalhostForwardingが有効で、Windowsのプログラムがそのポートを使っていない間だけです。",
+    "letInAndEnded": "入れましたが、すぐに終了しました。",
     "busyThere": "接続先ではすでに別の処理が進んでいます。",
     "isThisOne": "{name}はこのコンピュータです。",
     "noSuch": "そのコンピュータはありません。",

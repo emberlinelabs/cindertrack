@@ -4,10 +4,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { forAgent } from '../../protocol/efforts.ts';
 import type { Abilities } from '../../adapters/contract.ts';
 import type { Fence, StartInput } from '../../protocol/commands.ts';
+import { machineOf } from '../../protocol/machines.ts';
 import { fenceWords } from '../fence.ts';
 import type { OwnAgent } from '../agent-files/own-agents.ts';
 import type { startsWith } from '../agent-tools/start.ts';
 import { insist, type Grounds } from '../files/grounds.ts';
+import { insistOnHands } from '../hands/gate.ts';
 import type { Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import { programAt } from '../programs.ts';
@@ -42,6 +44,8 @@ export interface StartPorts {
   fence?(at: { projectId: string; folder: string; moreFolders: string[] }): Fence;
   /** One of the person's own agents or profiles, by its name. */
   roleOf?(chat: Pick<Chat, 'adapter' | 'projectId'>, name: string): Pick<OwnAgent, 'name' | 'words' | 'model' | 'settings'> | undefined;
+  /** How the person calls a computer that is reached over ssh alone. */
+  machineName?(machine: string): string;
   /** Tools, skills and words by the settings of the chat. */
   startsWith: ReturnType<typeof startsWith>;
 }
@@ -61,10 +65,12 @@ const idsOf = (skills: StartInput['skills']) => skills.map(({ id }) => id);
 export const lookedAtAnew = (start: Chat['start']): Chat['start'] => start && { ...start, program: '', toolNames: [] };
 
 /** What the next runner of this chat is begun with. */
-export function startFor({ store, now: time, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed, fence: fenceFor }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
+export function startFor({ store, now: time, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed, fence: fenceFor, machineName = (machine) => machine }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
   const { id, adapter, folder, options } = chat;
   // Whatever begins an agent, a person, a schedule or another agent, comes by here.
   for (const place of [folder, store.projects.list().find((project) => project.id === chat.projectId)!.path]) insist(grounds, place);
+  const machine = machineOf(chat.projectId);
+  if (machine !== null) insistOnHands(abilities, { label: 'This agent', machine: machineName(machine) });
   const now = startsWith(id, abilities);
   const resume = sessionOf(chat, abilities);
   const program = programAt('runner/main');
@@ -127,7 +133,8 @@ export function startFor({ store, now: time, files, grounds, environment, starts
     environment: Object.fromEntries(known),
     outputs: path.join(files.folderOf(id), 'whole'),
     agreed: agreed(chat.projectId, adapter),
-    moreArgs: argsOf?.(adapter),
+    // They could bring back what an agent has to do without there.
+    ...(machine === null ? { moreArgs: argsOf?.(adapter) } : { handsOff: true as const }),
     ownAgent: ownAgent?.(adapter),
     ownCard: ownCard?.(adapter),
     ...(credits && { credits }),

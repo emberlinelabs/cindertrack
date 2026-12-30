@@ -39,7 +39,7 @@ const refuse = (text: string): never => {
   throw new Refused('helper-choice', `${text} Nothing was begun.`);
 };
 export const isNamed = (name: string, { id, label }: { id: string; label: string }) => [id, label].some((one) => one.toLowerCase() === name.trim().toLowerCase());
-const isUsable = (agent: Agent | undefined) => agent !== undefined && agent.installed && agent.signedIn !== false;
+const isUsable = (agent: Agent | undefined) => agent !== undefined && agent.installed && !agent.barred && agent.signedIn !== false;
 
 /** One that names what is not there any more is not used silently. Of an agent that may not help here `choose` says so. */
 export function insistOn(preset: PresetAgent & Pick<Preset, 'name'>, agents: Agent[]): void {
@@ -70,6 +70,7 @@ export function choose({ delegation, parent, agents, wish, isCheck }: Order): { 
   const agent = agentOf(taken.adapter);
   if (!agent) return refuse(`The agent "${taken.adapter}" is not there any more.`);
   if (!agent.installed) return refuse(`${agent.label} is not installed on this computer.`);
+  if (agent.barred) return refuse(`${agent.label} does not work in this project, which lies on another computer: it could not be kept from the files of this one.`);
   if (agent.signedIn === false) {
     const { command, address } = agent.toDo ?? {};
     return refuse(`${agent.label} is not signed in${command || address ? `; the person can do that with: ${command ?? address}` : ''}.`);

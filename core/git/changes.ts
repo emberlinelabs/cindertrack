@@ -130,6 +130,12 @@ export type Compared = {
 export async function compare(top: string, within: string, from: string, more: string[], env: Record<string, string> = {}): Promise<Map<string, Compared>> {
   const only = within ? ['--', pathspec(within)] : [];
   const words = list(await git(top, [...plainDiff, '--raw', '--no-abbrev', '--numstat', '-z', from, ...more, ...only], { env: { ...env, ...exactNames }, time: minute }));
+  // Against the folder, Git takes a file for deleted that it only may not look at.
+  return comparedIn(words, (path) => more.length === 0 && isClosed(top, path));
+}
+
+/** What `git diff --raw --numstat -z` says. `isKept`: this one is there, although Git says that it was deleted. */
+export function comparedIn(words: string[], isKept: (path: string) => boolean = () => false): Map<string, Compared> {
   const found = new Map<string, Compared>();
   let at = 0;
   // First all files with modes and ids, then all again with their numbers. A renamed one has two names each time.
@@ -137,8 +143,7 @@ export async function compare(top: string, within: string, from: string, more: s
     const [was = '', is = '', id = '', , letter = ''] = words[at]!.slice(1).split(' ');
     const isTwo = /^[RC]/.test(letter);
     const path = words[at + (isTwo ? 2 : 1)]!;
-    // Against the folder, Git takes a file for deleted that it only may not look at.
-    if (letter !== 'U' && !(letter === 'D' && more.length === 0 && isClosed(top, path))) {
+    if (letter !== 'U' && !(letter === 'D' && isKept(path))) {
       const how = letter === 'A' ? 'new' : letter === 'D' ? 'delete' : isTwo ? 'move' : 'edit';
       found.set(path, { path, from: isTwo ? words[at + 1]! : null, how, modes: [was, is], id, added: 0, removed: 0, binary: false });
     }

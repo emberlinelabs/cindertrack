@@ -1,4 +1,5 @@
 import type { Act, AgentEvent, Answer, Ask, BackgroundItem, Doing, FileChange, NumberedEvent } from '../../protocol/events.ts';
+import { machineOf } from '../../protocol/machines.ts';
 import type { Cursor, Item, ItemKind, ItemOf } from '../../protocol/items.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { movedOn, type Pause } from '../../protocol/worked.ts';
@@ -278,6 +279,9 @@ export function workOn(base: Base, chatId: string) {
   return { chat, native, nextEvent, set, find, idFor, touch, hold, change, withNested, endTurn, foldingOver, restate, ask, closeAsk, reopenAsk, undoAsk, finish };
 }
 
+/** What lies on another computer has the names it has there: none of its links can be followed on this one. */
+const oneName = ({ projectId, folder }: Chat, act: Act): Act => (machineOf(projectId) === null ? withOneName(act, folder) : act);
+
 /** A question may carry the id of the act it is about, so its row gets one that no act has. */
 const askRow = (askId: string) => `ask:${askId}`;
 
@@ -556,7 +560,7 @@ function foldOne({ sql, tell }: Base, work: Work, event: AgentEvent, at: number,
       grow(hold(event.itemId, 'thought', at, event.parent ?? null, () => ({ text: '' })), event);
       break;
     case 'act': {
-      const told = withOneName(event.act, chat.folder);
+      const told = oneName(chat, event.act);
       const act = hold(event.itemId, 'act', at, event.parent ?? null, () => ({ act: told, state: 'running' as const, endedAt: null }));
       const old = act.item.body;
       const output = event.output ?? old.output;
@@ -582,7 +586,7 @@ function foldOne({ sql, tell }: Base, work: Work, event: AgentEvent, at: number,
     }
     case 'ask': {
       const { ask } = event;
-      work.ask(event.askId, ask.kind === 'permission' ? { ...ask, act: withOneName(ask.act, chat.folder) } : ask, at, event.itemId, decided?.get(event.askId));
+      work.ask(event.askId, ask.kind === 'permission' ? { ...ask, act: oneName(chat, ask.act) } : ask, at, event.itemId, decided?.get(event.askId));
       break;
     }
     case 'ask-over':

@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 
 import type { Agent } from '../../protocol/services.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
+import { Piece } from '../frame/pieces.tsx';
 import { act } from '../live/act.ts';
+import { useAgentsAt } from '../live/machines.ts';
 import type { LineState } from '../live/connection.ts';
 import { Button } from '../parts/button.tsx';
 import { guard } from '../parts/whole.ts';
 import { megabytes, moment, said, t } from '../words/words.ts';
 import { lookAgain, useHeldUntil, type Meter } from './asked.ts';
-import { webAddress } from './form.ts';
 
 /** Why a message cannot go now. `waits`: it can be sent all the same, and goes when that is over. */
 export type Block =
@@ -48,6 +49,7 @@ const limitWords = (agent: string, until: number | null) => (until === null ? t(
 
 /** Says which it is, and gives the way out. The words in the box stay. */
 export function Blocked({ block, chat, beside, onNewChat }: { block: Block; /** Null: a new one. */ chat: ChatLine | null; /** The project it is about. */ beside: string; onNewChat?: () => void }): ReactNode {
+  const agentsAt = useAgentsAt(beside);
   const again = (id?: string) => <Button onPress={() => lookAgain(id, beside).then(() => {}, () => {})} label={t('box.lookAgain')} />;
   if (block.why === 'away') return <p className="blocked" role="status">{t('box.away')}</p>;
   if (block.why === 'no-project') return <p className="blocked" role="status">{t('box.noProject')}</p>;
@@ -64,14 +66,6 @@ export function Blocked({ block, chat, beside, onNewChat }: { block: Block; /** 
   if (block.why === 'folder') {
     return <div className="blocked" role="status"><p>{t('box.missingFolder', { path: block.path })}</p>{onNewChat && <Button onPress={onNewChat} label={t('box.newChat')} />}</div>;
   }
-  if (block.why === 'no-agent') return <div className="blocked" role="status"><p>{t('box.noAgent')}</p>{again()}</div>;
-  const { id, label, toDo } = block.agent;
-  const page = toDo?.address ? webAddress(toDo.address) : null;
-  return (
-    <div className="blocked" role="status">
-      <p>{t(block.why === 'not-installed' ? 'box.missingAgent' : 'box.signedOutAgent', { agent: label })}{toDo?.command && <> {t('box.runThis')} <code dir="ltr">{toDo.command}</code></>}</p>
-      {page && <Button onPress={() => void window.open(page, '_blank', 'noopener,noreferrer')} label={t('box.openPage')} />}
-      {again(id)}
-    </div>
-  );
+  if (block.why === 'no-agent' && agentsAt === null) return <div className="blocked" role="status"><p>{t('box.noAgent')}</p>{again()}</div>;
+  return <Piece is="AgentLacks" agent={block.why === 'no-agent' ? null : block.agent} beside={beside} />;
 }

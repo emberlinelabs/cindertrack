@@ -183,6 +183,15 @@ export function judgeOn({ store, home, closed = [], forGoal = () => false }: { /
       }
       return null;
     },
+    /** The first rule that speaks of a file the app itself would read or change for the agent of a chat, by a whole path. It may lie on another computer: there `project` and `home` are too. */
+    ruleOnFile({ projectId, options: { permission } }: Pick<Chat, 'projectId' | 'options'>, file: string, { project, home }: { project: string; home: string }): { how: OwnRule['how']; text: string } | null {
+      if (permission === 'free') return null;
+      for (const how of ['refuse', 'ask', 'allow'] as const) {
+        const its = rulesFor(projectId, how, 'file').find(({ text }) => patternOf(text, project, home).test(file));
+        if (its) return { how, text: its.text };
+      }
+      return null;
+    },
     /** A rule that an agent's runner keeps for exactly these words holds no more once another one refuses them, or wants to be asked. */
     overrules: (projectId: string, words: string): boolean => (['refuse', 'ask'] as const).some((how) => wordsFor(projectId, how).some((rule) => speaksOf(rule.words, words))),
   };

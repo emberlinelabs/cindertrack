@@ -11,6 +11,8 @@ import { newId } from '../../../protocol/ids.ts';
 export interface Reply {
   thought?: string;
   words?: string;
+  /** Looks for tools that were not named in the request, by these words. */
+  search?: string;
   /** `custom`: a tool that takes free text, such as `apply_patch`. */
   calls?: { name: string; namespace?: string; input: object | string }[];
   /** The answer begins and never ends. */
@@ -103,6 +105,10 @@ export async function standIn(courses: Record<string, Course>) {
       item({ type: 'message', role: 'assistant', content: [] }, (item_id, output_index) => {
         for (const delta of words.match(/[\s\S]{1,7}/gu) ?? []) tell('response.output_text.delta', { item_id, output_index, content_index: 0, delta });
       }, { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: words, annotations: [] }] });
+    }
+    if (reply.search !== undefined) {
+      const call = { type: 'tool_search_call', call_id: `call-${newId()}`, execution: 'client', arguments: { query: reply.search } };
+      item(call, () => {}, call);
     }
     for (const { name, namespace, input } of reply.calls ?? []) {
       const call_id = `call-${newId()}`;

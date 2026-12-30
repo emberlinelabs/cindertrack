@@ -2,8 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import { beginsMark, isBeginning, type Act, type Ask } from '../../protocol/events.ts';
 import { visible } from '../../protocol/visible.ts';
+import { useOverSsh } from '../live/machines.ts';
 import { Button } from '../parts/button.tsx';
 import { around, facts, t, type WordKey } from '../words/words.ts';
+import { isOfFiles } from './act-words.ts';
 import type { AnswerProps } from './ask-card.tsx';
 import { partOf } from './ask-fields.ts';
 import { useUnsent } from './asks.ts';
@@ -42,8 +44,10 @@ function isInChange({ name, value }: Permission['fields'][number], files: Extrac
 }
 
 /** Everything the agent sent, whole: what is shown above is not said twice, and nothing else is left out. */
-export function WhatIsAsked({ ask, agent }: { ask: Permission; agent: string }): ReactNode {
+export function WhatIsAsked({ ask, agent, chatId = '' }: { ask: Permission; agent: string; chatId?: string }): ReactNode {
   const { act, reason } = ask;
+  const over = useOverSsh(chatId);
+  const there = over && isOfFiles(act) && t('list.onMachine', { machine: over.name });
   const home = useHome();
   const { what } = wantsOf(act);
   const folder = act.kind === 'run' ? act.folder : act.kind === 'search' ? act.where : undefined;
@@ -54,9 +58,9 @@ export function WhatIsAsked({ ask, agent }: { ask: Permission; agent: string }):
   return (
     <>
       <div className="what">
-        {act.kind === 'change' ? <Changes files={act.files} /> : <pre tabIndex={0} dir="ltr"><code>{visible(what)}</code></pre>}
+        {act.kind === 'change' ? <Changes files={act.files} there={there} /> : <pre tabIndex={0} dir="ltr"><code>{visible(what)}</code></pre>}
         {act.kind === 'run' && <CopyButton text={what} label={t('frame.copy')} />}
-        {folder && <span className="folder" title={visible(folder)}><span className="word">{t('ask.folder')}</span> <code dir="ltr">{short && visible(short)}</code></span>}
+        {(folder || there) && act.kind !== 'change' && <span className="folder" title={folder && visible(folder)}><span className="word">{t('ask.folder')}</span> {short && <code dir="ltr">{visible(short)}</code>} {there && <bdi>{there}</bdi>}</span>}
       </div>
       {reason && <p className="reason"><span className="word">{t('ask.says', { agent })}<span className="colon">:</span></span> <q><bdi>{reason}</bdi></q></p>}
       {fields.length > 0 && (
@@ -70,12 +74,12 @@ export function WhatIsAsked({ ask, agent }: { ask: Permission; agent: string }):
   );
 }
 
-function Changes({ files }: { files: Extract<Act, { kind: 'change' }>['files'] }): ReactNode {
+function Changes({ files, there }: { files: Extract<Act, { kind: 'change' }>['files']; there: string | false | null }): ReactNode {
   return (
     <div className="changes" tabIndex={0}>
       {files.map((file, at) => (
         <figure key={`${at} ${file.path}`}>
-          <figcaption><code dir="ltr">{visible(file.from ? `${file.from} → ${file.path}` : file.path, true)}</code> <span>{t(`ask.changes.${file.how}`)}</span></figcaption>
+          <figcaption><code dir="ltr">{visible(file.from ? `${file.from} → ${file.path}` : file.path, true)}</code> <span><bdi>{facts(t(`ask.changes.${file.how}`), there)}</bdi></span></figcaption>
           {file.diff && (
             <pre dir="ltr"><code>{visible(file.diff).split('\n').map((line, index) => (
               <span key={index} data-sign={line[0] === '+' || line[0] === '-' ? line[0] : undefined}>{`${line}\n`}</span>

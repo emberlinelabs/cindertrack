@@ -23,8 +23,11 @@ export type Looks = ReturnType<typeof createLooks>;
 /** What can be opened by nobody stands for the changes Git sees in the folder. */
 const changes = '.git';
 
-/** What each open page looks at, and the word to it when that has changed. `hear` tells when the changes in a folder are to be read again. */
-export function createLooks(rooms: Pick<Rooms, 'of' | 'placesOf'>, watch: Watch, hear?: (folder: Room, tell: () => void) => Promise<() => void>) {
+/**
+ * What each open page looks at, and the word to it when that has changed. `hear` tells when the changes in a folder are to be read again. `there`: for a project on another computer, where
+ * nothing can be watched: it tells when something was done to it from here; null for one of this computer.
+ */
+export function createLooks(rooms: Pick<Rooms, 'of' | 'placesOf'>, watch: Watch, hear?: (folder: Room, tell: () => void) => Promise<() => void>, there?: (projectId: string, tell: () => void) => (() => void) | null) {
   const pages = new Map<object, Page>();
 
   /** Null: it cannot be looked at. A file that is not there (any more) can, by the place it would have. */
@@ -80,6 +83,8 @@ export function createLooks(rooms: Pick<Rooms, 'of' | 'placesOf'>, watch: Watch,
               page.changed.clear();
             }, gathered);
           };
+          const letGo = there?.(projectId, tellOfIt);
+          if (letGo) return void (look.stop = letGo);
           if (name === changes) {
             const stop = (await hear?.(folder, tellOfIt).catch(() => null)) ?? (() => {});
             if (look.isOver) stop();

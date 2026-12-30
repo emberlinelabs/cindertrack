@@ -22,7 +22,7 @@ export const claude: Adapter = {
     images: true,
     changeInChat: true,
     fold: true,
-    nativeGoal: true,
+    nativeGoal: true, handsOff: true,
     permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'own'),
     fence: 'own',
     asks: ['permission', 'question', 'plan', 'form'],

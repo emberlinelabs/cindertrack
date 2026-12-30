@@ -1,6 +1,6 @@
 //! What pages show of the core's answers: asked for once, shown as long as nothing newer is there, and asked again when the core says that it is another.
 
-use super::App;
+use super::{App, lacks::machine_in};
 use crate::{door::Refused, shapes::{Credits, Id}, words};
 use serde::de::DeserializeOwned;
 use serde_json::{Value as Json, json};
@@ -51,7 +51,11 @@ impl App {
         let slot = &self.shelf.slots[path];
         match (&slot.value, &slot.error) {
             (_, Some(error)) => Err(error.clone()),
-            (Some(value), _) => Ok(value.clone().downcast::<T>().ok()),
+            (Some(value), _) => {
+                let its = value.clone().downcast::<T>().ok();
+                debug_assert!(its.is_some(), "{path} is read as two shapes: the second would wait for ever");
+                Ok(its)
+            }
             _ => Ok(None),
         }
     }
@@ -66,8 +70,9 @@ impl App {
     pub fn all_other(&mut self) {
         self.is_other("");
         // One may have signed in there.
-        if self.agent().is_some_and(|agent| agent.signed_in == Some(false)) {
-            self.look_again(None);
+        if self.agent().is_some_and(|agent| !agent.installed || agent.signed_in == Some(false)) {
+            let project = self.project_id();
+            self.look_again(machine_in(&project), None);
         }
     }
 

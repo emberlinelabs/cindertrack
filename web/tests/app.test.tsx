@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import type { ClientFrame, ServerFrame } from '../../protocol/wire.ts';
 import { App } from '../app.tsx';
+import { keep } from '../frame/kept.ts';
 import { go } from '../frame/place.ts';
 import { answers, chats, socketOf } from '../frame/show-world.ts';
 import { closeLive, openLive } from '../live/here.ts';
@@ -49,6 +50,15 @@ test('the first time it shows the agents, the folders and one button; after that
   await act(async () => screen.getByRole('button', { name: 'Begin' }).click());
   expect(await screen.findByRole('heading', { name: 'aurora-shop' })).toBeTruthy();
   expect(location.pathname + location.search).toBe('/new?in=aurora-shop');
+});
+
+test('whoever goes on to a folder of another computer has begun, also while there is no chat', async () => {
+  open('first');
+  await screen.findByRole('heading', { name: 'Welcome to CinderTrack' });
+  await act(async () => keep('new folder', { id: 'studiostudio', name: 'studio', state: 'on' }));
+  expect(await screen.findByRole('region', { name: 'Choose a folder on studio' })).toBeTruthy();
+  await act(async () => keep('new folder', false));
+  expect(screen.queryByRole('heading', { name: 'Welcome to CinderTrack' })).toBeNull();
 });
 
 test('without a folder "Begin" says what is missing; to take one is to begin there, and the page does not come back', async () => {

@@ -1,4 +1,4 @@
-import { FolderOpen } from 'lucide-react';
+import { FolderOpen, Monitor } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AgentsSchema, HouseSchema, ProjectsSchema, installsHere, signsInHere, type Agent } from '../../protocol/services.ts';
 import { glance } from '../chat/asked.ts';
@@ -89,6 +89,7 @@ export function FirstStart({ onBegun }: { onBegun: () => void }) {
               ) : known && (
                 <button type="button" className="hello-other" onClick={() => setPicking(true)}><FolderOpen />{t('frame.otherFolder')}</button>
               )}
+              <button type="button" className="hello-other" onClick={() => go({ view: 'settings', page: 'machines' })}><Monitor />{t('settings.machineThere.elsewhere')}</button>
             </section>
             <div className="hello-begin">
               <Button kind="main" label={t('frame.begin')} off={!projectId} onPress={() => begin(projectId!)} />

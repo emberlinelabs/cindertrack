@@ -8,7 +8,7 @@ import { outside } from './outside.ts';
 export const omp: Adapter = {
   ...about,
   abilities: {
-    steer: true, takesBack: true, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: true,
+    steer: true, takesBack: true, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: true, handsOff: true,
     // No fence of ours: tool servers and services that stay run in a process OMP shares with all its windows, which would stand outside.
     permissions, asks: ['permission', 'question'], ownHelpers: 'always-on', skills: 'per-chat', tools: 'command', copyInTerminal: 'omp --fork {session}',
     // `omp login` has no counterpart: only `/logout` in its own program.

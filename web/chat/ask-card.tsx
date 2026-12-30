@@ -309,7 +309,7 @@ function AskCard({ row, chat, agent, more, isForParent }: { row: AskRow; chat: C
         </div>
         {row.turnId !== null && <Button kind="bare" icon={Stop} label={t('chat.stop')} hint={`${t('ask.stops')}${ask.kind === 'permission' ? '' : ' (Esc)'}`} off={!stop} onPress={() => stop?.()} />}
       </header>
-      {ask.kind === 'permission' && <WhatIsAsked ask={ask} agent={agent} />}
+      {ask.kind === 'permission' && <WhatIsAsked ask={ask} agent={agent} chatId={chat.id} />}
       {count > 0 && <div className="see-again"><Button onPress={seeing.open} label={t('ask.seePictures', { count })} /></div>}
       {!seeing.isOpen && (
         <>

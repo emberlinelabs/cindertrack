@@ -1,6 +1,6 @@
 //! The message box: what is written, what goes with it, what waits over it, and with which model it goes.
 
-use super::{App, Focus, field::Field, menu::{self, Menu, item, plain}, on};
+use super::{App, Focus, field::Field, lacks::{machine_in, mends}, menu::{self, Menu, item, plain}, on};
 use crate::{
     clean, door,
     keys::{Code, Key},
@@ -298,7 +298,10 @@ impl App {
         }
     }
 
-    fn block(&self) -> Option<Block> {
+    fn block(&mut self) -> Option<Block> {
+        let (at, machine) = { let project = self.project_id(); (self.agents_at(&project), self.machine_of(&project)) };
+        // What an agent lacks, it lacks where it runs.
+        let machine = machine.filter(|_| at.is_some());
         let says = |text: String| Some(Block { text, waits: false, press: None });
         let line = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat));
         let project = self.store.project(line.map_or(&self.new.project, |line| &line.project_id));
@@ -309,18 +312,29 @@ impl App {
         let agent = self.agent();
         if let (None, None, Some(known)) = (line, agent, self.known.agents.get(&project.id)) {
             let is_looking = known.agents.iter().any(|agent| agent.state == "looking");
-            let again = || (t!("box.lookAgain"), on(|app: &mut App| app.look_again(None)));
+            let again = || (t!("box.lookAgain"), on({ let machine = machine_in(&project.id).map(str::to_string); move |app: &mut App| app.look_again(machine.as_deref(), None) }));
             return Some(Block { text: t!(if is_looking { "frame.lookingForAgents" } else { "frame.noAgents" }), waits: false, press: (!is_looking).then(again) });
         }
         if let Some(agent) = agent.filter(|agent| agent.state != "looking") {
-            let again = agent.id.clone();
-            let press = Some((t!("box.lookAgain"), on(move |app: &mut App| app.look_again(Some(&again)))));
-            let to_do = agent.to_do.as_ref().and_then(|to_do| to_do.command.clone()).map(|command| format!(" {} {command}", t!("box.runThis"))).unwrap_or_default();
-            if !agent.installed {
-                return Some(Block { text: t!("box.missingAgent", agent = &agent.label) + &to_do, waits: false, press });
-            }
-            if agent.signed_in == Some(false) {
-                return Some(Block { text: t!("box.signedOutAgent", agent = &agent.label) + &to_do, waits: false, press });
+            if !agent.installed || agent.signed_in == Some(false) {
+                let (what, there) = if agent.installed { ("box.signedOutAgent", "settings.machineThere.signedOutAgent") } else { ("box.missingAgent", "settings.machineThere.missingAgent") };
+                let text = match &machine {
+                    Some(machine) => t!(there, agent = &agent.label, machine = machine),
+                    None => t!(what, agent = &agent.label),
+                };
+                let id = agent.id.clone();
+                // Mended in a terminal of that computer where the core can, and looked at anew once one comes out of it.
+                if let Some((does, command)) = mends(agent) {
+                    let label = match (does, &at) {
+                        ("sign-in", _) => t!("frame.signInAgent"),
+                        (_, Some(_)) => t!("settings.machineThere.install", agent = &agent.label),
+                        (_, None) => t!("settings.agent.install", agent = &agent.label),
+                    };
+                    let (text, command) = (format!("{text} {command}"), command.to_string());
+                    return Some(Block { text, waits: false, press: Some((label, on(move |app: &mut App| app.mend_agent(at.as_deref(), &id, does, &command)))) });
+                }
+                let to_do = agent.to_do.as_ref().and_then(|to_do| to_do.command.clone()).map(|command| format!(" {} {command}", t!("box.runThis"))).unwrap_or_default();
+                return Some(Block { text: text + &to_do, waits: false, press: Some((t!("box.lookAgain"), on(move |app: &mut App| app.look_again(at.as_deref(), Some(&id))))) });
             }
         }
         // Without a line nobody knows which agent a new chat would have, so nothing of it waits.
@@ -991,9 +1005,11 @@ impl App {
         let mut items = Vec::new();
         let agents: Vec<Agent> = self.agents().iter().filter(|agent| if is_begun { Some(&agent.id) == of.as_ref() } else { agent.installed && agent.is_met != Some(false) }).cloned().collect();
         for agent in agents {
-            let is_ready = agent.installed && agent.signed_in != Some(false);
+            let is_ready = agent.installed && agent.signed_in != Some(false) && !agent.barred;
             let mut top = menu::head(agent.label.clone());
-            if !is_ready {
+            if agent.barred {
+                top.label = t!("hands.agent", agent = &agent.label);
+            } else if !is_ready {
                 top.label = format!("{}  {}", agent.label, t!(if agent.installed { "box.notSignedIn" } else { "box.notHere" }));
             }
             items.push(top);

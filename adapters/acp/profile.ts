@@ -203,5 +203,5 @@ export interface Profile extends Omit<About, 'install'> {
 export const fieldsOf = (value: unknown): Fields => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : {});
 export const trouble = (code: string, text: string): Error & { code: string } => Object.assign(new Error(text), { code });
 
-export const aboutOf = ({ id, label, mark, meters, places, home, installBy, signIn, untried, note }: Profile): About =>
-  ({ id, label, mark, meters, places, install: home ? { ...(installBy && { command: installBy }), address: home } : undefined, signIn, untried, note });
+export const aboutOf = ({ id, label, mark, meters, places, home, installBy, signIn, signInAway, untried, note }: Profile): About =>
+  ({ id, label, mark, meters, places, install: home ? { ...(installBy && { command: installBy }), address: home } : undefined, signIn, ...(signInAway && { signInAway }), untried, note });

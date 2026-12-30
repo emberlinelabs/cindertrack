@@ -10,6 +10,7 @@ import { chromium, devices, webkit, type Browser, type BrowserContext, type Page
 import { languages, type Language } from '../../protocol/languages.ts';
 import { PaletteSchema } from '../../protocol/services.ts';
 import { faultsIn, isNoFault, wordsFor } from './faults.ts';
+import { openOverSsh } from './over-ssh.ts';
 import { makeChat, openFull, scenes, screens, type Known } from './screens.ts';
 import { openWorld, type World } from './world.ts';
 
@@ -71,6 +72,7 @@ const heightOf = (width: string) => (isNarrow(width) ? 844 : width === '1024' ? 
 
 const known = await openFull(mkdtempSync(path.join(tmpdir(), 'ct-sheets-world-')));
 let bare = null as World | null;
+let shop = null as Awaited<ReturnType<typeof openOverSsh>> | null;
 let browser = null as Browser | null;
 let context = null as BrowserContext | null;
 let page!: Page;
@@ -128,7 +130,9 @@ async function take(shot: Shot): Promise<void> {
   const name = nameOf(shot);
   troubles = [];
   if (screen.how === 'bare') bare ??= await openWorld(mkdtempSync(path.join(tmpdir(), 'ct-sheets-bare-')), { bare: true });
-  const world = screen.how === 'bare' ? bare! : known.world;
+  if (screen.how === 'ssh') shop ??= await openOverSsh(mkdtempSync('/tmp/ct-sheets-ssh-'));
+  const its = screen.how === 'ssh' ? shop! : known;
+  const world = screen.how === 'bare' ? bare! : its.world;
   await wearIt(shot, world);
   if (screen.isMade && made !== shot.language) {
     await makeChat(known, 'Opening times for the winter', screen.isMade);
@@ -137,10 +141,10 @@ async function take(shot: Shot): Promise<void> {
   const height = heightOf(shot.width);
   await pageFor(shot, world, screen.how !== 'out');
   await page.setViewportSize({ width: Number(shot.width), height });
-  await page.goto(world.address + screen.at(known));
+  await page.goto(world.address + screen.at(its));
   if (screen.waits) await page.locator(screen.waits).filter({ visible: true }).first().waitFor();
   await settle();
-  if (screen.then) { await screen.then(page, known); await settle(); }
+  if (screen.then) { await screen.then(page, its); await settle(); }
   if (screen.how === 'away') {
     await world.kill('SIGTERM');
     // It says so only after a moment, for a short break is nobody's concern.
@@ -158,12 +162,12 @@ async function take(shot: Shot): Promise<void> {
   const file = path.join(to, 'pictures', `${name.replaceAll(' ', '-')}.jpg`);
   await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
   taken.push({ name, file, width: shot.width });
-  let its = await page.evaluate(faultsIn, { isPhone: isNarrow(shot.width), ...wordsFor(shot.language as Language) });
+  let faulty = await page.evaluate(faultsIn, { isPhone: isNarrow(shot.width), ...wordsFor(shot.language as Language) });
   // While it is away it cannot answer, and nobody is let in without a code.
-  if (!screen.how) its.push(...new Set(troubles));
+  if (!screen.how || screen.how === 'ssh') faulty.push(...new Set(troubles));
   // The list and the panel are dimmed then on purpose: what one sees in them is old.
-  if (screen.how === 'away') its = its.filter((one) => !one.startsWith('contrast'));
-  if (its.length > 0) faults.push(`${name}\n${its.map((one) => `  ${one}`).join('\n')}`);
+  if (screen.how === 'away') faulty = faulty.filter((one) => !one.startsWith('contrast'));
+  if (faulty.length > 0) faults.push(`${name}\n${faulty.map((one) => `  ${one}`).join('\n')}`);
   if (screen.how === 'away') await world.begin();
 }
 
@@ -188,6 +192,7 @@ async function lay(): Promise<void> {
 async function end(): Promise<void> {
   await browser?.close().catch(() => {});
   await bare?.stop();
+  await shop?.stop();
   await known.world.stop();
 }
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void end().finally(() => process.exit(1)));

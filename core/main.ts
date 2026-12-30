@@ -140,7 +140,10 @@ function build(options: Pick<CoreOptions, 'address' | 'guest' | 'mark' | 'person
   const core = createCore({ isReal: !options.guest, home, environment: () => process.env, newPlaces: () => addNewPlaces(process.env, process.execPath), outsideOf: adapters, ...options });
   const keys = keysIn(home);
   const ports = portsOf(core.store, { act: (action, by, id) => core.act(action, by.name, id), bring: core.bring, goalLines: core.goals.lines, onNews: core.services.onNews, surfaces: core.surfaces, shows: core.shows, stuck: core.stuck });
-  const shells = createShells({ home, folderOf: folderOf(core.store), mayOpen: options.grounds.has, insistLine: core.trust.insistLine, environmentOf: core.environments.ofProject, agentsMayRead: () => core.store.settings.get('all', 'agents-read-shells') === true });
+  const isThere = (projectId: string | null) => projectId !== null && core.far.folderOf(projectId) !== null;
+  const shells = createShells({
+    there: { run: (projectId, line) => (isThere(projectId) ? core.far.terminalIn(projectId, line) : null), seen: (shell) => (isThere(shell.projectId) ? core.far.seenShell(shell) : shell) },
+    home, folderOf: folderOf(core.store), mayOpen: options.grounds.has, insistLine: core.trust.insistLine, environmentOf: core.environments.ofProject, agentsMayRead: () => core.store.settings.get('all', 'agents-read-shells') === true });
   core.terminals.use(shells);
   core.shared.use(shells);
   core.agentShells.use(shells);
@@ -154,6 +157,7 @@ function build(options: Pick<CoreOptions, 'address' | 'guest' | 'mark' | 'person
   core.store.settings.set('all', 'core-id', id);
   const machines = createMachines({
     home, sshConfig, self: { id, version, protocol }, name: hostname().replace(/\.local$/, ''), pack: () => packOf(version, path.join(home, 'machines'), pack),
+    nodes: process.env.CINDERTRACK_TEST_NODES ? JSON.parse(readFileSync(process.env.CINDERTRACK_TEST_NODES, 'utf8')) : undefined, far: core.far,
   });
   const parts = { http, machines, ports, keys, shells, services: core.services, home, askOnce: core.askOnce, trust: core.trust, grounds: options.grounds, agents: mcpOver({ enter: core.enter }) };
   return { core, shells, machines, webhooks, routes, parts };

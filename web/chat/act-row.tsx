@@ -6,7 +6,8 @@ import { movedOn, workedIn, type Pause } from '../../protocol/worked.ts';
 import { Button } from '../parts/button.tsx';
 import { Counts } from '../parts/counts.tsx';
 import { number, t, took } from '../words/words.ts';
-import { codeOf, fieldsOf, gistOf, howCut, lineOf, ownOf } from './act-words.ts';
+import { useOverSsh } from '../live/machines.ts';
+import { codeOf, fieldsOf, gistOf, howCut, isOfFiles, lineOf, ownOf } from './act-words.ts';
 import { useChatPlace, type Shown } from './chat-place.tsx';
 import { Mark } from '../parts/mark.tsx';
 import { Clock } from './clock.tsx';
@@ -96,10 +97,16 @@ export const Acting = memo(function Acting({ entry, isOpen, onOpen }: { entry: E
       {why && <p className="why-line" dir="ltr">{why}</p>}
       {/* Those of a run stand under its line. */}
       {!entry.inRun && <><Made acts={[row]} /><OpenedPages acts={[row]} /></>}
-      {isOpen && <div className="inside"><Inside row={row} />{act.kind !== 'run' && <Raw act={act} />}</div>}
+      {isOpen && <div className="inside"><There act={act} /><Inside row={row} />{act.kind !== 'run' && <Raw act={act} />}</div>}
     </div>
   );
 });
+
+/** On which computer it was done, where that is not the one the agent runs on. */
+function There({ act }: { act: Act }) {
+  const over = useOverSsh(useChatPlace().projectId);
+  return over && isOfFiles(act) && <p className="note"><bdi>{t('list.onMachine', { machine: over.name })}</bdi></p>;
+}
 
 /** The act as its agent told it, for whoever wants every one of its parameters. Of a command that is the line itself. */
 function Raw({ act }: { act: Act }) {

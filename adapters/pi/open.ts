@@ -13,7 +13,7 @@ import { about } from './about.ts';
 import { actOf } from './acts.ts';
 import { createDialogs, dialogAsk, permissionAsk, reply } from './asks.ts';
 import { beginTurn, callToAsk, endTurn, newCourse, read } from './events.ts';
-import { homeOf, usablePi } from './find.ts';
+import { handsFile, homeOf, usablePi } from './find.ts';
 import { gateName } from './gate.ts';
 import { mayGo, type Where } from './judge.ts';
 import { createLine } from './line.ts';
@@ -147,6 +147,8 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
     } catch {
       return confirm(false);
     }
+    // Without hands there is nothing else, whoever brought it. The core asks for ours itself.
+    if (start.handsOff) return confirm(!course.stopping && (start.tools?.names.includes(question.toolName) ?? false));
     const call = callToAsk(course, question.toolCallId);
     if (call) call.asked = true;
     // Pi has no place for a reason, so it hears that of a no.
@@ -195,6 +197,7 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
     for (const skill of words.standing.skills) args.push('--skill', skill.folder);
     if (words.standing.preface) args.push('--append-system-prompt', words.standing.preface);
 
+    if (start.handsOff) args.push('-e', handsFile, '--tools', start.tools?.names.join() || 'none', '--no-mcp', '--no-skills');
     args.push(...(start.moreArgs ?? []));
     const fence = options.permission === 'fenced' ? fenceWith(start, ownDataOf(environment)) : undefined;
     const next = startPi({ path: pi, args, folder: start.folder, environment: fence ? inFence(fence, environment) : environment, fence, hear });
@@ -221,7 +224,7 @@ export async function open(start: StartInput, pass: (event: AgentEvent) => void)
       if (!state.sessionId || (from && (state.sessionId === from.id) === (asNew || isCut))) throw trouble('session-gone', `${label} began another chat instead of this one, nothing was sent`);
       commands = new Set(known.commands.filter((command: any) => command.source === 'extension').map((command: any) => command.name));
       hasGate = known.commands.some((command: any) => command.name === gateName && command.sourceInfo?.path === gateFile);
-      if (!hasGate && options.permission !== 'free') throw trouble('no-gate', `Pi did not load what asks before a tool runs, nothing was sent. ${next.printed()}`);
+      if (!hasGate && (options.permission !== 'free' || start.handsOff)) throw trouble('no-gate', `Pi did not load what asks before a tool runs, nothing was sent. ${next.printed()}`);
       if (options.model && (nameOf(state.model) !== options.model || !models.some((one) => nameOf(one) === options.model))) {
         if (!mayFetch) throw trouble('model-gone', `Pi does not know the model ${options.model}, nothing was sent. Run \`pi update --models\`, or choose another model.`);
         link = null;

@@ -67,7 +67,15 @@ A folder can hold things that start by themselves: hooks, MCP servers, plugins, 
 
 ## Your other computers
 
-Under **Settings**, **Devices and people**, name a machine as you would after `ssh`. Its chats and goals then stand in the same list as your own. That machine needs Node 24 and runs a CinderTrack of its own, so its agents go on when the connection breaks.
+Under **Settings**, **Devices and people**, name a machine as you would after `ssh`. After your yes, a CinderTrack of its own is put there over that connection, with a Node for it where the machine has none that fits. It lands in `~/.cindertrack`, needs no root, and changes nothing else there. Its chats and goals then stand in the same list as your own, and its agents go on when the connection breaks.
+
+The Node that goes along runs on macOS 13.5 and Linux with glibc 2.28, or newer. On Alpine and on other processors than x64 and ARM, install Node 24 there first.
+
+That machine may be a Windows with WSL. CinderTrack then goes into a Linux of it, asks which when there are several, and does everything in there. The Windows needs its own OpenSSH server, the Linux none. This was tried with a played Windows only, and not on a real one yet.
+
+The agents of that machine stand under its name. You install one and sign it in from here: its own command runs in a terminal over there. The sign-ins of this computer stay where they are. Some agents wait on their own computer until your browser comes back from the sign-in. A browser on this computer finds its way there by itself. From a phone, copy the address at which it stops into the field under the terminal.
+
+Where nothing may be put on that machine, choose **Over ssh alone** for it. Agents then run on this computer, with the sign-in you have here, and read, edit and run commands over there through the connection. Nothing of CinderTrack is put there, and Node is not needed. They wait while this computer sleeps. Goals, worktrees, schedules and commits from the app do not work there yet, and only agents that can do without their own tools are offered. You can change the way later in the menu of that computer.
 
 ## Other people
 

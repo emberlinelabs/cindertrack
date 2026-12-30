@@ -1,10 +1,34 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { personsFiles } from '../../fence.ts';
 import { readAntigravity } from '../limits.ts';
 import { fieldsOf, type Profile } from '../profile.ts';
+import { furnish } from '../antigravity/launch.ts';
 import { antigravityPlaces } from '../places/antigravity.ts';
 import { antigravityApp } from './antigravity-app.ts';
+
+/**
+ * Without hands (`StartInput.handsOff`) a chat begins as an agent of ours that has these of the program's own tools and no other (https://antigravity.google/docs/subagents). The
+ * tools of servers come beside them, so a hook lets only ours through. One that fails would let the call pass: whatever goes wrong in it is a no.
+ */
+const withoutHands = ['ask_question', 'search_web', 'update_steps'];
+const agentOfOurs = `---
+name: cindertrack-far
+description: Works on another computer
+mainAgent: true
+tools:
+${withoutHands.map((name) => `  - ${name}\n`).join('')}---
+You are a coding agent.
+`;
+const onlyThese = (names: string[]) => `const no = JSON.stringify({ decision: 'deny', reason: 'The project lies on another computer. Use the remote tools.' });
+const end = (said) => process.stdout.write(said, () => process.exit(0));
+process.on('uncaughtException', () => end(no));
+let given = '';
+for await (const part of process.stdin.setEncoding('utf8')) given += part;
+end(${JSON.stringify(names)}.includes(JSON.parse(given).toolCall.name) ? '{}' : no);
+`;
+const quoted = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`;
 
 /** Google Antigravity's `agy`. Starting `agy acp` can take a conversation over from another one that works on it, so it is started for chats only. */
 export const antigravity: Profile = {
@@ -13,12 +37,14 @@ export const antigravity: Profile = {
   places: antigravityPlaces,
   commands: [['agy', 'acp']],
   home: 'https://antigravity.google',
+  installBy: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
   abilities: {
-    steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
+    steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false, handsOff: true,
     permissions: ['ask', 'edits', 'auto', 'free', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours', signOut: 'agy logout',
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },
   signIn: 'agy login',
+  signInAway: 'agy login --no-browser',
   signedIn: { words: ['login', '--status'], read: (code) => (code === 0 ? true : code === 1 ? false : null) },
   limits: { read: readAntigravity },
   mayProbe: false,
@@ -26,6 +52,15 @@ export const antigravity: Profile = {
   // It can begin in `auto`, so a mode is set every time. For `free` we say yes to each request ourselves: that can be taken back at once.
   modes: { ask: 'default', edits: 'accept-edits', auto: 'auto', free: 'default', plan: 'plan' },
   ownData: ({ home, environment }) => ({ write: [path.join(home, '.gemini')], closed: [path.join(home, '.gemini/config'), path.join(home, '.gemini/settings.json'), ...personsFiles(antigravityPlaces.person({ home, environment, project: null }))] }),
+  start({ start, write }) {
+    if (!start.handsOff) return {};
+    const script = write('only-these.mjs', onlyThese([...withoutHands, ...(start.tools?.names ?? []).map((name) => `mcp_cindertrack_${name}`)]));
+    const folder = path.dirname(script);
+    furnish(folder, { cindertrack: { PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: `${quoted(process.execPath)} ${quoted(script)}`, timeout: 60 }] }] } }, null);
+    mkdirSync(path.join(folder, '.agents/agents'));
+    writeFileSync(path.join(folder, '.agents/agents/cindertrack-far.md'), agentOfOurs);
+    return { words: ['--add-dir', folder, '--agent', 'cindertrack-far'] };
+  },
   steer: 'prompt',
   // It never says that a command went to the background, only by going on without its result.
   endsAnswer: ({ antigravity: its }) => fieldsOf(its).turnUsage !== undefined,

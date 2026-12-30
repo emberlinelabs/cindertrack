@@ -338,8 +338,8 @@ shape! {
     ToDo { command: Option<String>, address: Option<String> }
     Abilities { shares_terminal: bool, steer: bool, resume: bool, branch: bool, cut_back: bool, images: bool, change_in_chat: bool, fold: bool, permissions: Vec<Permission>, own_helpers: String, now: bool, takes_back: bool, copy_in_terminal: Option<String>, seen: Option<String> }
     Agent {
-        id: Id, label: String, state: String, trouble: Option<String>, installed: bool, version: Option<String>, signed_in: Option<bool>, is_met: Option<bool>, account: Option<String>, to_do: Option<ToDo>, install: Option<ToDo>, abilities: Abilities,
-        can_name: bool, models: Vec<ModelLine>, start: Options,
+        id: Id, label: String, state: String, trouble: Option<String>, installed: bool, version: Option<String>, signed_in: Option<bool>, is_met: Option<bool>, account: Option<String>, to_do: Option<ToDo>, install: Option<ToDo>, sign_in: Option<String>, abilities: Abilities,
+        can_name: bool, barred: bool, models: Vec<ModelLine>, start: Options,
     }
     /// `slug`: what names it behind "@"; `gone`: nothing begins with it.
     Preset { id: Id, name: String, note: String, slug: Option<String>, gone: Option<String> }

@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { mostAttached, type Attachment } from '../../protocol/events.ts';
-import { newId } from '../../protocol/ids.ts';
+import { idSigns, newId } from '../../protocol/ids.ts';
 import { insist, type Grounds } from '../files/grounds.ts';
 import { within } from '../files/places.ts';
 import { refuse } from './refuse.ts';
 
-const ourId = /^[a-z0-9]{12}$/;
+const ourId = new RegExp(`^${idSigns}$`);
 const ourName = /^[a-z0-9]{12}(\.[a-z0-9]{1,8})?$/;
 
 /** An id from outside becomes the name of a folder: it has to look like one of ours. */

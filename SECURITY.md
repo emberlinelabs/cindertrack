@@ -212,7 +212,24 @@ Do not type passwords into a page or form made by an agent. What you enter goes 
 
 CinderTrack uses your own `ssh` with your configuration and keys. It never asks for or stores a password or an SSH key. You confirm the key a machine shows the first time, unless your `ssh` knows it already. If the key changes, nothing connects.
 
+After your yes, CinderTrack is put on that machine, and where it has no Node that fits, also the official build from nodejs.org, fetched by this computer. Both go through the same connection into `~/.cindertrack` there, as the account you sign in with and never as root. The Node has to match a checksum that belongs to this version of CinderTrack, here and again there, and nothing of it runs before. Only CinderTrack uses that Node: agents and terminals there find the one they always did, or none.
+
+Of a Windows, CinderTrack goes into one Linux of its WSL, by the ssh server of that Windows. It puts nothing into Windows and changes none of its settings. A small script in `~/.cindertrack` of that Linux, started by WSL's own `wsl.exe`, keeps the Linux awake as long as anything of CinderTrack runs in it, so that agents outlive a connection that breaks. None of this was tried on a real Windows yet.
+
+Each agent is signed in on the machine it runs on, by its own command in a terminal there. No sign-in of this computer is copied, lent or passed on. Some agents wait on a port of their own `localhost` until your browser comes back from the sign-in. While one of them signs in, for 15 minutes at most, CinderTrack opens that one port on the `localhost` of this computer too, and passes on to it what your browser asks for. It takes nothing but the opening of a page, leaves out cookies and all else that says who asks, and what comes back can run no script. No other computer reaches it.
+
 The CinderTrack on that machine treats this one as a signed-in device, and the sign-in for it is stored in your data folder. Whoever controls this computer therefore controls the connected ones too. The other way round, a connected machine gets no way in here.
+
+### Over ssh alone
+
+For a computer you can choose that nothing is put on it. The agent then runs here, with its own tools for files and commands switched off, and gets five tools of CinderTrack that act over there.
+
+- **Files** outside the project's folder over there, also behind a link, are not touched without your yes, unless the chat is set to **Never ask**. Rules and **Always allow** hold there too.
+- **Commands** run over there with all rights of the account you use with `ssh`. They are not held to the folder, and there is no fence: only the permission of the chat and your rules stand before them.
+- **This computer** is what the agent must not reach. An agent is offered only where that was tried against its real program, with a stand-in for its model: Claude, Codex, OpenCode, DSH, Pi, OMP, Antigravity and Gemini CLI. All others are refused there.
+- **What the project over there brings along** does not start here: no hooks, tool servers or plugins. Its `AGENTS.md` or `CLAUDE.md` reaches the agent as words, and a hostile one can try to talk it into something, as in any project.
+- **Your own set-up here**: your tool servers and hooks are left out as well. Antigravity still starts them, but its agent may not call the servers' tools. Your own `~/.claude/CLAUDE.md` still reaches Claude.
+- **What stays here**: no copy of the project, but the talk with what was read, changed and printed, like that of every chat, and the whole of an output that was too long to show.
 
 ## What leaves your computer
 
@@ -228,7 +245,7 @@ CinderTrack has no server and collects no usage data. Your agents send your prom
 - **A report of a bug**: only when you press **Open on GitHub**. The page of GitHub then opens with your words, the versions of the app, the system, your agents and the browser, and the last errors of the log in its address. Folders, names, addresses, keys and what other programs said are taken out before, by rules that can miss something: read it, and delete what nobody should see.
 - **Notifications**: if you switch them on, an encrypted message goes through the push service of your browser's maker, such as Apple or Google.
 - **Webhooks**: only if you add one. CinderTrack then calls that address when something happens, signed with a key of its own. It tells what happened and the ids of the chat, never its words unless you switch that on, and never a command. A name that leads to this computer or its network is not called, and no answer leads a call elsewhere; such an address works only if you type its number.
-- **Your other computers**: over SSH. When CinderTrack is installed there, npm on that machine downloads two packages, and Claude's library when you choose Claude there.
+- **Your other computers**: over SSH. When CinderTrack is put there, npm on that machine downloads two packages, and Claude's library when you choose Claude there. Where that machine has no Node that fits, this computer fetches it from nodejs.org after your yes, or from the address in `NODEJS_ORG_MIRROR`.
 - **The built-in browser and MCP servers**: they connect to the addresses you or an agent open, and to the servers you set up.
 - **A newer version**: an installed CinderTrack, the desktop app too, asks GitHub's public list of releases once a day. The question names nobody, and you can switch it off under System. A checkout does not ask this. The desktop app then downloads the file for your system from that release by itself, unless you switch that off, and changes over only when you press, on a Mac also when you quit. It takes only a file whose SHA-256 stands in the `SHA256SUMS.txt` of the same release, and compares it once more before it is taken; a `.deb` is compared where only the system can change it, for it is installed with all rights. On a Mac the system also checks that the same maker has signed it. On Windows and Linux nothing but the release on GitHub vouches for it.
 - **A CinderTrack elsewhere**: the desktop app opens the address you type in a window of its own, which gets nothing of the app and nothing of this computer's CinderTrack.

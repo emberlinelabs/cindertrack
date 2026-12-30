@@ -37,6 +37,14 @@ What a person can do with each release. The newest stands first.
 - A full disk no longer ends CinderTrack when an agent is slow to answer or a goal has just become ready.
 - On the usage page of a provider, a press anywhere on the line of a week or a month opens it, not only on its dates. On the curve itself a pointer or a finger reads that point: when it was, and how much was used.
 - A subagent opens in the panel, beside the chat it works for, and no longer takes the place of that chat. One with a chat of its own has its message box and its questions there; one that an agent called by itself shows what it was asked and all it does. Its name is a menu of all subagents of the chat, and **Open in the middle** shows it as before. On a phone it has the whole screen, as until now.
+- Another computer needs nothing prepared any more but `ssh`. Where it has no Node that fits, the one CinderTrack needs goes along with it after your yes, checked and for CinderTrack alone. You see what is under way and how much of it is through. Where the connection breaks or CinderTrack is ended in the middle, it goes on by itself.
+- The agents of another computer stand under its name, and you install them and sign them in from here, in a terminal over there. Where an agent waits on its own computer until the browser comes back to it, yours finds the way by itself, and from a phone you hand it the address. The first start leads to other computers too, for whoever has no project on this one.
+- In `ct` the page of the other computers opens again while a chat of one of them is in the list. Until now it said "Loading" for ever.
+- What hangs on another computer is given up when its time is over. Until now CinderTrack waited until it ended over there, which could be never.
+- Another computer may be a Windows with WSL: CinderTrack goes into a Linux of it, and asks which when there are several. This was not tried on a real Windows yet.
+- An agent that is missing or not signed in is installed or signed in right at the message box, on this computer as on another one.
+- One press installs Antigravity, Cline, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi CLI and Qwen Code, which until now only had a link. What needs npm is offered so only where npm is. Aider comes by its maker's own installer, which needs no Python.
+- Work on code on another computer where you may install nothing: under **Devices and people**, choose **Over ssh alone** for it. Agents run here, with the sign-in you have here, and read, edit and run commands over there. Changes, files and a terminal of over there stand in the panel, and each question names the computer. Goals, worktrees, schedules and commits from the app do not work there yet. Claude, Codex, OpenCode, DSH, Pi, OMP, Antigravity and Gemini CLI can do it.
 
 ## 0.2.1 (2026-12-29)
 

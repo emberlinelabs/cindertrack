@@ -52,6 +52,7 @@ const notForPersonsHere = [
   'The time of this call', 'The signature does not fit', 'Calls are taken from',
   // Never leaves the core.
   'What the version before left', 'The page is not given out',
+  'A strange Linux', 'A chat lies on the computer', 'A name or a command cannot hold',
   'The runner {} is not', 'A fence stands around a process from its beginning', 'This is no JPEG', 'Nobody has said where libraries', 'This CinderTrack keeps no tool server', 'Older rows: {}', 'A machine said more at once',
 ];
 

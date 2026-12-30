@@ -1431,7 +1431,8 @@ test('when nothing can be sent the box says which, and keeps the words', async (
   answers['/api/agents'] = { agents: [{ ...agents[0]!, signedIn: false, toDo: { command: 'claude login' } }], first: null };
   await open();
   inReact(() => writeDraft(chatId, () => ({ text: 'kept', files: [] })));
-  expect((await screen.findByText(/Claude is not signed in/)).textContent).toContain('claude login');
+  await screen.findByText(/Claude is not signed in/);
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   fireEvent.keyDown(field(), { key: 'Enter' });
   expect(did()).toEqual([]);
   expect(field().value).toBe('kept');

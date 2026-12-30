@@ -35,14 +35,17 @@ const types: Record<string, [Media, string]> = {
   '.pdf': ['pdf', 'application/pdf'],
 };
 
+/** What a file is by its name. Null: a text, or something no browser shows. */
+export const typeOf = (name: string): [Media, string] | null => types[path.extname(name).toLowerCase()] ?? null;
+
 /** The type of a picture a browser can show; null: this is none. */
 export function pictureType(name: string): string | null {
-  const [media, type] = types[path.extname(name).toLowerCase()] ?? [];
+  const [media, type] = typeOf(name) ?? [];
   return media === 'picture' ? type! : null;
 }
 
 async function mediaOf(handle: FileHandle, name: string): Promise<[Media, string] | null> {
-  const known = types[path.extname(name).toLowerCase()] ?? null;
+  const known = typeOf(name);
   // A page that calls itself a PDF would run in the app.
   if (known?.[0] === 'pdf' && !(await readAt(handle, 0, 5)).equals(Buffer.from('%PDF-'))) return null;
   return known;

@@ -16,7 +16,7 @@ const setupLimit = 30_000;
 interface Ports {
   course: Course;
   tell(event: AgentEvent): void;
-  start: Pick<StartInput, 'folder' | 'moreFolders' | 'tools' | 'closed'>;
+  start: Pick<StartInput, 'folder' | 'moreFolders' | 'tools' | 'closed' | 'handsOff'>;
   home: string;
   /** As they are now: the permission may change in a chat. */
   options: Pick<AgentOptions, 'permission'>;
@@ -41,6 +41,8 @@ export function createAsking({ course, tell, start, home, options, link, isOpen 
     };
     const [first = '', ...lines] = String(request.title).split('\n');
     const tool = first.replace('Allow tool: ', '');
+    // Without hands there is nothing else, whoever brought it. The core asks for ours itself.
+    if (start.handsOff) return choose(!course.stopping && (tools?.names.includes(tool) ?? false));
     // A tool that a command calls has no row of its own.
     const isNested = request.parentToolCallId !== undefined;
     const row = course.calls.findLast(({ callId }) => callId === (request.parentToolCallId ?? request.toolCallId));

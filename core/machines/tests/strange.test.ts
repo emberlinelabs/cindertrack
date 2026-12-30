@@ -1,68 +1,22 @@
 // A machine that is not what it says. ssh is played here; everything behind it is a server that answers as it likes.
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { createServer, type RequestListener } from 'node:http';
-import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import type { RequestListener } from 'node:http';
 import { Readable } from 'node:stream';
-import { test, type TestContext } from 'node:test';
-import { WebSocketServer, type WebSocket } from 'ws';
+import { test } from 'node:test';
+import type { WebSocket } from 'ws';
 import { idBeside, machineOf } from '../../../protocol/machines.ts';
 import type { ClientFrame, ServerFrame } from '../../../protocol/wire.ts';
+import type { Device } from '../../live/ports.ts';
 import type { Asked, Route } from '../../http.ts';
 import { until } from '../../tests/house.ts';
-import { createMachine, isNewer, type Self } from '../machine.ts';
+import { isNewer } from '../machine.ts';
 import { passOn } from '../pass.ts';
-import type { Master, Ssh } from '../ssh.ts';
+import { farShells } from '../shells.ts';
 import { createThrough } from '../through.ts';
+import { id, json, lists, self, strangeMachine } from './strange.ts';
 
-const id = 'machinemachi';
-const token = 'a'.repeat(43);
 const megabyte = 1024 * 1024;
-const self: Self = { id: 'ours', version: '2.1.0', protocol: 1 };
-const lists = (more: object = {}) => ({ type: 'lists', whole: true, projects: [], chats: [], goals: [], gone: [], ...more });
-const json = (value: unknown): RequestListener => (_, response) => void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(value));
-
-async function strangeMachine(t: TestContext, plays: { http?: Record<string, RequestListener>; line?(socket: WebSocket, said: any): void; status?: string; start?(): void } = {}) {
-  const folder = realpathSync(mkdtempSync('/tmp/ct-odd-'));
-  const socketPath = path.join(folder, 's');
-  const http = createServer((request, response) => {
-    const answers = { '/api/self': json({ id: 'theirs', version: '2.0.0', protocol: 1 }), ...plays.http };
-    const where = request.url!.split('?')[0]!;
-    (answers[where as keyof typeof answers] ?? ((_, no) => void no.writeHead(404, { 'content-type': 'application/json' }).end('{}')))(request, response);
-  }).listen(socketPath);
-  await once(http, 'listening');
-  const door = new WebSocketServer({ server: http });
-  const heard: any[] = [];
-  door.on('connection', (socket) => {
-    socket.on('error', () => {});
-    socket.on('message', (data) => {
-      const said = JSON.parse(data.toString());
-      heard.push(said);
-      if (plays.line) return plays.line(socket, said);
-      if (said.type === 'hello') socket.send(JSON.stringify(lists()));
-    });
-  });
-  const forwarded: number[] = [];
-  const master: Master = {
-    run: async (script) => (script.includes('nohup') && plays.start?.(), `ct-runs yes\nct-node 26.0.0\nct-own ${plays.status ?? '{"running":true,"version":"2.0.0","address":"http://127.0.0.1:3010"}'}\n`),
-    forward: async (port) => (forwarded.push(port), socketPath),
-    ended: new Promise(() => {}),
-    end() {},
-  };
-  const ssh = { open: async () => master } as unknown as Ssh;
-  const machine = createMachine({ id, host: 'odd', name: 'odd', seenAt: null, token, device: null, core: null }, {
-    ssh, folder, self: () => self, name: 'here', pack: () => ({ version: '2.1.0', file: async () => assert.fail('It was packed') }), keep() {}, told() {}, turned() {}, changed() {}, news() {}, sameAs: (core) => (core === self.id ? 'here' : null),
-  });
-  t.after(() => {
-    machine.close();
-    http.closeAllConnections();
-    http.close();
-    rmSync(folder, { recursive: true, force: true });
-  });
-  await machine.connect();
-  return { machine, heard, forwarded };
-}
 
 const ask = (part: Partial<Asked> = {}): Asked => ({
   params: {}, query: new URLSearchParams(), body: undefined, sent: Readable.from([]), headers: {}, userAgent: undefined, gone: new AbortController().signal, outlive() {}, address: '', isPage: true, ...part,
@@ -124,7 +78,7 @@ test('what is passed on is never a page, a cookie or a sign-out of ours', async 
       },
     },
   });
-  const pass = passOn((one) => (one === id ? machine : null));
+  const pass = passOn((one) => (one === id ? machine : null), async () => null);
   const project = { params: { id: `${id}~p` } };
   const bytes = (await pass(route('/api/projects/:id/files/bytes'), ask(project), null))!;
   assert.deepEqual(Object.keys(bytes.headers!).sort(), ['content-security-policy', 'content-type']);
@@ -146,17 +100,57 @@ test('the text of a file is not touched, whatever it looks like', async (t) => {
   let got = '';
   const { machine } = await strangeMachine(t, { http: { '/api/projects/p/files/save': (request, response) => void request.on('data', (piece) => (got += piece)).on('end', () => json({})(request, response)) } });
   const text = `${id}~p`;
-  await passOn(() => machine)(route('/api/projects/:id/files/save', 'POST'), ask({ params: { id: `${id}~p` }, body: { path: text, text } }), null);
+  await passOn(() => machine, async () => null)(route('/api/projects/:id/files/save', 'POST'), ask({ params: { id: `${id}~p` }, body: { path: text, text } }), null);
   assert.deepEqual(JSON.parse(got), { path: text, text });
 });
 
 test('a draft put aside over there has its id and its project over there, and is taken up by them', async (t) => {
   const aside = { id: 'a', projectId: 'p', text: 'x', files: [], at: 1 };
   const { machine } = await strangeMachine(t, { http: { '/api/asides': json({ asides: [aside] }), '/api/asides/a/take': json(aside) } });
-  const pass = passOn(() => machine);
+  const pass = passOn(() => machine, async () => null);
   const far = { ...aside, id: `${id}~a`, projectId: `${id}~p` };
   assert.deepEqual((await pass(route('/api/asides'), ask({ query: new URLSearchParams({ project: `${id}~p` }) }), null))!.body, { asides: [far] });
   assert.deepEqual((await pass(route('/api/asides/:id/take', 'POST'), ask({ params: { id: far.id }, body: {} }), null))!.body, far);
+});
+
+test('an agent over there is signed in for somebody who sits here, in a terminal of that computer', async (t) => {
+  const terminal = { id: 'shellshellsh', projectId: null, name: 'Codex' };
+  const got: Record<string, unknown> = {};
+  const answer = (value: unknown): RequestListener => (request, response) => {
+    let body = '';
+    request.on('data', (piece) => (body += piece)).on('end', () => {
+      got[`${request.method} ${request.url}`] = body && JSON.parse(body);
+      json(value)(request, response);
+    });
+  };
+  const { machine, forwarded } = await strangeMachine(t, {
+    http: { '/api/agents/codex/sign-in': answer(terminal), '/api/agents/codex/install': answer(terminal), '/api/shells/shellshellsh': answer({}), '/api/shells': answer(terminal) },
+    line(socket, said) {
+      if (said.type === 'hello') socket.send(JSON.stringify(lists()));
+      if (said.type === 'join') socket.send(Buffer.from('https://auth.example/authorize?redirect_uri=http%3A%2F%2Flocalhost%3A48417%2Fcallback\r\n'));
+    },
+  });
+  const pass = passOn(() => machine, async () => null);
+  const far = { ...terminal, id: `${id}~${terminal.id}` };
+  assert.deepEqual((await pass(route('/api/agents/:id/sign-in', 'POST'), ask({ params: { id: 'codex' } }), id))!.body, far);
+  assert.deepEqual((await pass(route('/api/agents/:id/install', 'POST'), ask({ params: { id: 'codex' }, body: { command: 'npm i' } }), id))!.body, far);
+  assert.deepEqual(got, { 'POST /api/agents/codex/sign-in': { away: true }, 'POST /api/agents/codex/install': { command: 'npm i' } });
+
+  // What the agent prints comes by here on its way to the page: where it waits for the browser is opened for it.
+  const page = Object.assign(new EventEmitter(), { readyState: 1, bufferedAmount: 0, send(_: unknown, __?: unknown, done?: () => void) { done?.(); }, pause() {}, resume() {}, close() {} });
+  farShells(() => machine)(page as unknown as WebSocket, new URLSearchParams({ shell: far.id }), {} as Device);
+  t.after(() => page.emit('close'));
+  page.emit('message', Buffer.from('{"type":"join","after":null}'), false);
+  await until(() => machine.line().callback !== null);
+  assert.deepEqual([machine.line().callback, forwarded.at(-1)], [{ address: 'http://localhost:48417/', isOpen: true }, 48417]);
+  await pass(route('/api/shells/:id', 'DELETE'), ask({ params: { id: far.id } }), null);
+  assert.equal(machine.line().callback, null, 'the person has left that terminal');
+
+  // Some sign in by a command one has to finish by hand, in a terminal that belongs to no project. One of a project is for other work.
+  for (const [projectId, isHeard] of [[`${id}~p`, false], [null, true]] as const) {
+    await pass(route('/api/shells', 'POST'), ask({ body: { projectId } }), id);
+    assert.equal(machine.signIns.window(terminal.id) !== null, isHeard);
+  }
 });
 
 test('a machine speaks only of what it was asked', async (t) => {

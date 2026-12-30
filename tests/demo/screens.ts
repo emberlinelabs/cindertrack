@@ -7,6 +7,7 @@ import type { Page } from 'playwright-core';
 import { newId } from '../../protocol/ids.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import type { AppUpdate } from '../../web/frame/desktop.ts';
+import { showMachines, showSignedOut } from './machines.ts';
 import { asked } from './told.ts';
 import { openWorld, type World } from './world.ts';
 import { until } from '../../core/chats/tests/world.ts';
@@ -25,8 +26,8 @@ export interface Screen {
   then?(page: Page, known: Known): Promise<unknown>;
   /** The window grows to all that can be scrolled to. */
   isTall?: true;
-  /** `out`: nobody is signed in. `bare`: in a world with nothing in it. `away`: the core goes down while one looks. */
-  how?: 'out' | 'bare' | 'away';
+  /** `out`: nobody is signed in. `bare`: in a world with nothing in it. `away`: the core goes down while one looks. `ssh`: in the world of `over-ssh.ts`. */
+  how?: 'out' | 'bare' | 'away' | 'ssh';
   /** Made anew in each language, because the core writes its words down. */
   isMade?: string;
   only?: 'desk' | 'phone';
@@ -119,7 +120,18 @@ export const screens: Record<string, Screen> = {
   'app-ready': inApp({ step: 'ready' }, true),
   'app-failed': inApp({ step: 'failed', why: 'SHA256SUMS.txt: 404 Not Found' }),
   away: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', how: 'away' },
+  'ssh-way': {
+    ...settings('machines'), waits: '.machine', how: 'ssh',
+    async then(page) { await press('.machine [aria-haspopup="menu"]')(page); await page.locator('[role="menuitem"]').filter({ visible: true }).nth(-2).click(); await page.locator('.machine [type="radio"]').first().waitFor(); },
+  },
+  'ssh-new': { at: ({ project }) => `/new?in=${project('shop')}`, waits: '.home-box > small', how: 'ssh' },
+  'ssh-permission': { at: ({ chat }) => `/chat/${chat('A price for each apple')}`, waits: '.ask-card', how: 'ssh' },
+  'ssh-done': { at: ({ chat }) => `/chat/${chat('The cart counts')}`, waits: '.transcript', how: 'ssh' },
+  'ssh-changes': { ...beside('The cart counts', 'changes', '.over-ssh'), how: 'ssh' },
+  'ssh-files': { ...beside('The cart counts', 'files', '.panel-body *', 'src/cart.py'), how: 'ssh' },
   ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
+  'settings-machines': { ...settings('machines'), then: (page) => showMachines(page) },
+  'settings-machine-sign-in': { ...settings('machines'), then: (page) => showMachines(page, true) },
   'settings-projects-all': settings('projects:all'),
   'settings-project': { ...settings(''), at: ({ project }) => `/settings/projects:${project('harbour-board')}` },
   'settings-list': { at: () => '/settings', waits: '.settings-pages a', isTall: true, only: 'phone' },
@@ -132,6 +144,7 @@ export const screens: Record<string, Screen> = {
   'settings-projects-none': { ...settings('projects'), how: 'bare' },
   // With one project chosen: what a change holds for then.
   ...Object.fromEntries(['work', 'tools', 'skills'].map((page) => [`settings-${page}-one`, { ...settings(page), at: ({ project }: Known) => `/settings/${page}?in=${project('harbour-board')}` }])),
+  'signed-out': { at: ({ project }) => `/new?in=${project('harbour-board')}`, waits: '.composer', then: showSignedOut },
 };
 
 /** The made-up world, and what else is needed to see every screen. */

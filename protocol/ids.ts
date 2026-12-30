@@ -2,6 +2,9 @@ const signs = 'abcdefghijklmnopqrstuvwxyz0123456789';
 // Bytes from here on are thrown away: with them the first signs would come up more often.
 const limit = 256 - (256 % signs.length);
 
+/** An id of ours within a pattern. That of a chat, a goal or a screen may have the computer before it on which its project lies (`farId`). */
+export const idSigns = '(?:[a-z0-9]{12}~)?[a-z0-9]{12}';
+
 export function newId(): string {
   let id = '';
   while (id.length < 12) {

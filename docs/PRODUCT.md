@@ -34,6 +34,7 @@ Where two of these pull apart, the upper one wins.
 | A subagent opens in the panel of the chat it works for, in one tab for all of them. The middle of the window is one press further | Who looks at a part of the work does not want to lose sight of the whole |
 | All layouts, styles, colour themes and pictures of a new chat stay, and a change is drawn for each. A look changes only by the person's hand | It is their room |
 | At most eleven pages of settings [test], and nine lines in the menu of a chat at rest [test] | A long list is read by nobody |
+| Another computer is worked on in one of two ways, chosen for each: with CinderTrack there, or over ssh alone with nothing put there. In the second an agent runs here without its own tools for files and commands, and one that cannot do without them is not offered | Not everybody may install something where their code lies, and an agent with its own tools would work on the wrong computer |
 | The phone has a web page and no app from a store | It rings and stands on the Home Screen all the same, and desk and phone share one page, with no store in between |
 
 **[test]** = a test keeps it. The first value of each setting stands in `core/settings.ts` and `core/setting-table.ts`.

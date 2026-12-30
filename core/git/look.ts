@@ -88,7 +88,16 @@ export type Change = {
 export async function changes(folder: string, { within = '', ...options }: { within?: string } & Pick<RunOptions, 'env' | 'time' | 'size'> = {}): Promise<Change[]> {
   const only = within ? ['--', `:(top,literal)${within}`] : [];
   const { out } = await git(folder, ['status', '--porcelain=v2', '-z', '--untracked-files=all', '--no-renames', '--ignore-submodules=none', ...only], options);
-  const found = out
+  const found = changesIn(out);
+  // On a Mac a file that is stored with its accents apart is listed a second time, as a new one with the accents composed.
+  if (!found.some((change) => change.kind === 'untracked' && /[^\0-\x7f]/.test(change.path))) return found;
+  const apart = new Set(list(await git(folder, ['ls-files', '-z'], options)).filter((file) => file !== file.normalize('NFC')).map((file) => file.normalize('NFC')));
+  return found.filter((change) => change.kind !== 'untracked' || !apart.has(change.path));
+}
+
+/** What `git status --porcelain=v2 -z` says. */
+export const changesIn = (out: Buffer): Change[] =>
+  out
     .toString('latin1')
     .split('\0')
     .slice(0, -1)
@@ -108,11 +117,6 @@ export async function changes(folder: string, { within = '', ...options }: { wit
         inside: /^S.*[MU]/.test(submodule),
       };
     });
-  // On a Mac a file that is stored with its accents apart is listed a second time, as a new one with the accents composed.
-  if (!found.some((change) => change.kind === 'untracked' && /[^\0-\x7f]/.test(change.path))) return found;
-  const apart = new Set(list(await git(folder, ['ls-files', '-z'], options)).filter((file) => file !== file.normalize('NFC')).map((file) => file.normalize('NFC')));
-  return found.filter((change) => change.kind !== 'untracked' || !apart.has(change.path));
-}
 
 /** Where a folder lies: the top of its checkout, and the way from there, which is empty or ends in `/`. */
 export type Spot = { top: string; within: string };

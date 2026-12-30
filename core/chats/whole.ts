@@ -2,6 +2,7 @@ import { open, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 
+import { idSigns } from '../../protocol/ids.ts';
 import type { WholePiece } from '../../protocol/talk.ts';
 import { check, type Route } from '../http.ts';
 import { Refusal } from '../refusal.ts';
@@ -9,6 +10,7 @@ import type { Store } from '../store/open.ts';
 import type { Files } from './files.ts';
 
 const pieceBytes = 256 * 1024;
+const ourFile = new RegExp(`^${idSigns}/whole/[0-9a-f]{32}\\.txt$`);
 const FromSchema = z.object({ from: z.coerce.number().int().nonnegative().default(0) });
 
 /** The whole of an output that stands in its row with a piece cut out, piece after piece. */
@@ -26,7 +28,7 @@ export function wholeRoutes({ store, files }: { store: Pick<Store, 'chats' | 'ro
         const file = row?.kind === 'act' ? row.body.output?.whole?.path : undefined;
         // The path comes from a row, which an adapter wrote. Only what lies among our own files is read; after a branch in another chat's folder.
         const inside = file && path.relative(path.dirname(files.folderOf(chatId)), file).split(path.sep);
-        if (!file || !inside || !/^[a-z0-9]{12}\/whole\/[0-9a-f]{32}\.txt$/.test(inside.join('/'))) throw gone;
+        if (!file || !inside || !ourFile.test(inside.join('/'))) throw gone;
         const bytes = await stat(file).then(({ size }) => size, () => null);
         if (bytes === null) throw gone;
         const handle = await open(file);

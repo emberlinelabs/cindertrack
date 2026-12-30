@@ -69,6 +69,7 @@ go the first way here, to begin your own from. The least one:
 | `nativeGoal` | does not see a goal that was set with the agent's own `/goal` |
 | `ownHelpers: "always-on"` | cannot switch its helpers off |
 | `signOut` | is told to sign out in the agent's own program |
+| `handsOff` | cannot use it in a project on another computer that is reached over ssh alone: its own tools would work on this one |
 
 ## Agents and their ways
 

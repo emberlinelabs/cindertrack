@@ -765,6 +765,12 @@
     "foreignNoAddress": "La solicitud no indica ninguna dirección, así que no se sabe si es para CinderTrack.",
     "foreignOther": "Lo pidió una página de otra dirección. CinderTrack solo responde a sus propias páginas."
   },
+  "hands": {
+    "notYet": "Esto aún no funciona en {machine}, al que solo se llega por ssh.",
+    "agent": "No es seguro que {label} deje intactos los archivos de este equipo, así que aún no funciona en {machine} por ssh. Elige otro agente.",
+    "fence": "La valla está en este equipo y no protege nada en {machine}. Elige otro permiso.",
+    "noSh": "En ese equipo no hay «sh», y este modo lo necesita."
+  },
   "machines": {
     "answeredTo": "Respondió {status} a {what}.",
     "outOfReach": "No se puede acceder a {name}.",
@@ -772,6 +778,18 @@
     "brokeOff": "La conexión con {name} se cortó a la mitad.",
     "otherKey": "Esta no es la clave que muestra ahora el equipo. Mírala otra vez.",
     "nothingNewer": "No hay un CinderTrack más nuevo que enviar allí.",
+    "littleRoomThere": "En ese equipo hay muy poco espacio: quedan {free} MB libres y hacen falta {needed} MB.",
+    "notWhatWasSent": "Lo que llegó no es lo que se envió.",
+    "notUnpackedThere": "No se pudo descomprimir. {why}",
+    "nodeWontRun": "Node no funciona allí. {why}",
+    "signInSilent": "El inicio de sesión de allí no respondió.",
+    "otherAddress": "El inicio de sesión no termina ahí. Esa dirección empieza por {address}",
+    "addressNotTaken": "El agente no aceptó esta dirección. Empieza de nuevo el inicio de sesión.",
+    "noSignInWaits": "Ningún inicio de sesión espera una dirección.",
+    "noSuchLinux": "Ahora no hay allí un Linux así para elegir.",
+    "linuxNotHeld": "Allí no se pudo iniciar nada que mantenga activo este Linux. Si se corta la conexión, Windows lo cierra a los pocos segundos, y con él sus agentes.",
+    "portNotHandedOn": "Ningún CinderTrack responde en el puerto {port} de ese Windows. WSL solo lo pasa mientras localhostForwarding esté activado en .wslconfig y ningún programa de Windows use ese puerto.",
+    "letInAndEnded": "Nos dejó entrar y terminó enseguida.",
     "busyThere": "Ya se está haciendo algo allí.",
     "isThisOne": "{name} es este mismo equipo.",
     "noSuch": "No existe ese equipo.",

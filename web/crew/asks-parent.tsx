@@ -18,7 +18,7 @@ export function AsksParent({ row, chat, agent, onTake }: { row: ItemOf<'ask'>; c
         <Clock since={row.at} />
       </header>
       {ask.kind === 'question' && ask.questions.map(({ id, text }) => <AskedText key={id} text={text} />)}
-      {ask.kind === 'permission' && <WhatIsAsked ask={ask} agent={agent} />}
+      {ask.kind === 'permission' && <WhatIsAsked ask={ask} agent={agent} chatId={chat.id} />}
       <div className="answers"><Button label={t('crew.take')} onPress={onTake} /></div>
     </section>
   );

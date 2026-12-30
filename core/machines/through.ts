@@ -218,6 +218,8 @@ export function createThrough(find: (id: string) => FarMachine | null) {
       const machines = machinesIn(frame.type === 'do' ? (frame.action as Named) : (frame as Named));
       const [id] = machines;
       if (machines.size === 0 || (machines.size === 1 && id === null)) return false;
+      // Of a project whose agents run here.
+      if (machines.size === 1 && find(id!)?.kept.way === 'ssh') return false;
       if (machines.size > 1) {
         refuse(page, frame, 'cannot', 'That would lead from one computer to another.');
         return true;

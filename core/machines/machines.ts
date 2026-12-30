@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { faultsIn } from '../../protocol/fault.ts';
+import type { Far } from '../hands/far.ts';
+import { handsDoor } from '../hands/door.ts';
 import { newId } from '../../protocol/ids.ts';
 import { MachineAddWishSchema, MachineWishSchema, type Machine } from '../../protocol/machines.ts';
 import type { ChatLine, Topic } from '../../protocol/wire.ts';
@@ -13,6 +15,7 @@ import { Refusal } from '../refusal.ts';
 import type { Elsewhere } from '../ws.ts';
 import { hostsIn, targetOf } from './hosts.ts';
 import { createMachine, KeptSchema, type FarMachine, type Kept, type Self } from './machine.ts';
+import { bringNode, nodes as pinned, type Nodes } from './node.ts';
 import { passOn } from './pass.ts';
 import { farShells } from './shells.ts';
 import { createSsh, Trouble } from './ssh.ts';
@@ -31,11 +34,15 @@ export interface MachinesPorts {
   /** How this computer is called on the others. */
   name: string;
   pack(): Pack | null;
+  /** In place of the Node that goes to computers without one. */
+  nodes?: Nodes;
+  /** The projects on those that are reached over ssh alone: they are kept here. */
+  far: Far;
 }
 export type Machines = ReturnType<typeof createMachines>;
 
 /** The other computers of the person, each with a whole CinderTrack of its own. */
-export function createMachines({ home, sshConfig, self, name, pack }: MachinesPorts) {
+export function createMachines({ home, sshConfig, self, name, pack, nodes = pinned, far }: MachinesPorts) {
   const folder = path.join(home, 'machines');
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   // Tokens stand in it, as in no other place of ours: whoever reads this file gets in over there.
@@ -54,11 +61,13 @@ export function createMachines({ home, sshConfig, self, name, pack }: MachinesPo
     for (const listener of changes) listener({ ...which, rows: [] });
   };
   const find = (id: string) => all.get(id) ?? null;
+  far.use((id) => { const machine = find(id); return machine?.kept.way === 'ssh' ? { name: machine.kept.name, hands: machine.hands } : null; });
   const through = createThrough(find);
 
   function make(kept: Kept): FarMachine {
     const machine: FarMachine = createMachine(kept, {
-      ssh, folder, name, pack, keep, changed,
+      ssh, folder, name, pack, nodes, keep, changed,
+      bringNode: (build, its, told) => bringNode(build, its, process.env, told),
       self: () => self,
       told: () => tell('machines'),
       turned() {
@@ -88,19 +97,27 @@ export function createMachines({ home, sshConfig, self, name, pack }: MachinesPo
 
   const theOne = (id: string): FarMachine => find(id) ?? (() => { throw new Refusal(404, 'not-found', 'There is no such machine.'); })();
 
+  /** What agents of this computer do over there would lose its hands in the middle. */
+  function insistOnRest(id: string): void {
+    const chats = far.busyOn(id);
+    if (chats.length > 0) throw new Refusal(409, 'busy', `Agents are at work in ${theOne(id).kept.name}. Stop them first: ${chats.join(', ')}`, { chats });
+  }
+
+  const placeOf = async (host: string): Promise<string> => (await ssh.resolve(targetOf(host)!)).place;
+
   async function add(host: string): Promise<Machine> {
     const target = targetOf(host);
     if (!target) throw new Refusal(400, 'no-host', 'This is no name ssh can go to. It looks like studio, or like person@studio.example:22.');
     if (all.size >= most) throw new Refusal(409, 'too-many', `There are ${most} machines already.`);
-    const place = async (text: string) => (await ssh.resolve(targetOf(text)!)).place;
-    const mine = await place(host).catch((error) => {
+    const mine = await placeOf(host).catch((error) => {
       throw error instanceof Trouble ? new Refusal(409, 'no-ssh', error.message) : error;
     });
     // Two names of the config can lead to one place. What only the machine itself can tell comes out when it is reached (`twice`).
-    const places = await Promise.all([...all.values()].map(async (one) => ({ name: one.kept.name, place: await place(one.kept.host).catch(() => null) })));
+    const places = await Promise.all([...all.values()].map(async (one) => ({ name: one.kept.name, place: await placeOf(one.kept.host).catch(() => null) })));
     const same = places.find((one) => one.place === mine);
     if (same) throw new Refusal(409, 'twice', `${same.name} is this machine already.`, { name: same.name });
-    const machine = make({ id: newId(), host: host.trim(), name: target.host, seenAt: null, token: null, device: null, core: null });
+    const before = far.idBefore(mine);
+    const machine = make({ id: before && !all.has(before) ? before : newId(), host: host.trim(), name: target.host, seenAt: null, token: null, device: null, core: null, puts: null, distro: null, way: null });
     keep();
     tell('machines');
     void machine.connect();
@@ -120,12 +137,21 @@ export function createMachines({ home, sshConfig, self, name, pack }: MachinesPo
     { method: 'POST', path: '/api/machines', for: 'device', run: async ({ body }) => ({ body: { machine: await add(check(MachineAddWishSchema, body).host) } }) },
     {
       method: 'POST', path: '/api/machines/:id', for: 'device',
-      run({ params, body }) {
+      async run({ params, body }) {
         const machine = theOne(params.id!);
         const wish = check(MachineWishSchema, body);
         if (wish.do === 'again') machine.again();
         else if (wish.do === 'trust') machine.trust(wish.fingerprint);
         else if (wish.do === 'put') machine.put();
+        else if (wish.do === 'distro') machine.pick(wish.distro);
+        else if (wish.do === 'came-back') await machine.signIns.visit(wish.address);
+        else if (wish.do === 'way') {
+          insistOnRest(machine.id);
+          machine.choose(wish.way);
+          // Those of the way before leave the list, and those of this one come back.
+          changed(far.idsOf(machine.id));
+          changed(machine.lists.all());
+        }
         else machine.rename(wish.name);
         return { body: { machine: machine.line() } };
       },
@@ -134,11 +160,14 @@ export function createMachines({ home, sshConfig, self, name, pack }: MachinesPo
       method: 'DELETE', path: '/api/machines/:id', for: 'device',
       async run({ params }) {
         const machine = theOne(params.id!);
+        insistOnRest(machine.id);
+        await placeOf(machine.kept.host).then((place) => far.remember(machine.id, place), () => {});
         all.delete(machine.id);
         keep();
         through.drop(machine.id);
         await machine.takeOff();
         changed(machine.lists.all());
+        changed(far.idsOf(machine.id));
         tell('machines');
         return {};
       },
@@ -154,7 +183,7 @@ export function createMachines({ home, sshConfig, self, name, pack }: MachinesPo
   };
 
   const farLists = (asKnown: boolean, which?: Which): Lists =>
-    [...all.values()].reduce<Lists>((sum, machine) => {
+    [...all.values()].filter(({ kept }) => kept.way !== 'ssh').reduce<Lists>((sum, machine) => {
       const its = machine.lists.lists(which);
       return bothOf(sum, asKnown || machine.isOn() ? its : { ...its, chats: its.chats.map(quiet) });
     }, { projects: [], chats: [], goals: [], surfaces: [] });
@@ -163,14 +192,15 @@ export function createMachines({ home, sshConfig, self, name, pack }: MachinesPo
     routes,
     lines: { '/live/shells': farShells(find) },
     through: elsewhere,
-    passOn: passOn(find),
+    onChange: far.onChange,
+    passOn: passOn(find, handsDoor(far)),
     /** Their projects, chats and goals among ours, for those who show them; `asKnown`: those of a machine that is away as they were last. */
     among: (ports: Ports, asKnown = false): Ports => ({
       ...ports,
-      lists: (which) => bothOf(ports.lists(which), farLists(asKnown, which)),
-      firstLists: () => joined(ports.firstLists(), partsOf(farLists(asKnown)).first(Date.now())),
-      olderLists: (part, after) => joined(ports.olderLists(part, after), partsOf(farLists(asKnown)).older(part, after)),
-      listsAround: (...ids) => bothOf(ports.listsAround(...ids), partsOf(farLists(asKnown)).around(...ids)),
+      lists: (which) => bothOf(far.asSeen(ports.lists(which)), farLists(asKnown, which)),
+      firstLists: () => joined(far.asSeen(ports.firstLists()), partsOf(farLists(asKnown)).first(Date.now())),
+      olderLists: (part, after) => joined(far.asSeen(ports.olderLists(part, after)), partsOf(farLists(asKnown)).older(part, after)),
+      listsAround: (...ids) => bothOf(far.asSeen(ports.listsAround(...ids)), partsOf(farLists(asKnown)).around(...ids)),
       onChange(listener) {
         const stop = ports.onChange(listener);
         changes.add(listener);

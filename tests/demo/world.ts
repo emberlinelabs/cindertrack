@@ -14,6 +14,7 @@ import { Reader } from '../../core/tests/house.ts';
 import type { AgentOptions } from '../../protocol/commands.ts';
 import type { GoalLine } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
+import { idBeside } from '../../protocol/machines.ts';
 import type { ScheduleWish } from '../../protocol/rounds.ts';
 import type { Action, ProjectLine } from '../../protocol/wire.ts';
 import type { StateFile } from '../../runner/life.ts';
@@ -26,8 +27,8 @@ const day = 24 * 60;
 
 export type World = Awaited<ReturnType<typeof openWorld>>;
 
-/** `bare`: the home and the projects on the disk, and nothing in the app yet. */
-export async function openWorld(folder: string, { bare = false } = {}) {
+/** `bare`: the home and the projects on the disk, and nothing in the app yet. `ssh`: a config that names other computers, for whoever tries the app by hand a container or a real one. */
+export async function openWorld(folder: string, { bare = false, ssh = process.env.CINDERTRACK_SSH_CONFIG }: { bare?: boolean; ssh?: string | undefined } = {}) {
   assert.ok(!existsSync(folder) || readdirSync(folder).length === 0, `${folder} is not empty, and it is deleted at the end`);
   assert.ok(existsSync(path.join(root, 'web/dist/index.html')), 'The web app is not built: npm run build:web');
   mkdirSync(folder, { recursive: true });
@@ -74,6 +75,7 @@ exec '${path.join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).tri
     const child = (core = spawn(process.execPath, [path.join(root, 'core/main.ts')], {
       env: {
         ...environment, CINDERTRACK_HOME: data, CINDERTRACK_PORT: door.address ? new URL(door.address).port : '0', CINDERTRACK_DEMO_CLOCK: at('clock'), CINDERTRACK_DEMO_BOOK: at('book.json'),
+        ...(ssh && { CINDERTRACK_SSH_CONFIG: ssh }),
         NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'inside.ts')).href}`,
       },
       stdio: ['ignore', 'pipe', 'inherit'],
@@ -119,7 +121,7 @@ exec '${path.join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).tri
     pass: (hours: number) => setClock(hours * 60 * minute),
     atRest: (id: string) => until(`the end of the turn in "${chat(id)?.title}"`, () => chat(id)?.state === 'resting' && chat(id)?.queue.length === 0),
     async beginChat(projectId: string, adapter: string, text: string, { options = {}, ownFolder = false }: { options?: Partial<AgentOptions>; ownFolder?: boolean } = {}): Promise<string> {
-      const chatId = newId();
+      const chatId = idBeside(projectId, newId());
       await act({ type: 'chat-begin', chatId, projectId, adapter, options: { model: null, effort: null, permission: 'auto', fast: false, ...options }, message: { id: newId(), text, files: [] }, ownFolder });
       await until('the new chat', () => chat(chatId));
       return chatId;

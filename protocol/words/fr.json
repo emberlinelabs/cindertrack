@@ -765,6 +765,12 @@
     "foreignNoAddress": "La requête n’indique aucune adresse, on ne peut donc pas savoir si elle est pour CinderTrack.",
     "foreignOther": "La demande vient d’une page d’une autre adresse. CinderTrack ne répond qu’à ses propres pages."
   },
+  "hands": {
+    "notYet": "Ce n’est pas encore possible sur {machine}, joignable par ssh seulement.",
+    "agent": "Il n’est pas certain que {label} laisse intacts les fichiers de cet ordinateur, il ne fonctionne donc pas encore sur {machine} par ssh. Choisissez un autre agent.",
+    "fence": "L’enclos est bâti sur cet ordinateur et ne retient rien sur {machine}. Choisissez une autre autorisation.",
+    "noSh": "L’autre ordinateur n’a pas de « sh », et ce mode en a besoin."
+  },
   "machines": {
     "answeredTo": "La réponse à {what} a été {status}.",
     "outOfReach": "{name} est injoignable.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} s’est interrompu au milieu.",
     "otherKey": "Ce n’est pas la clé que l’ordinateur présente maintenant. Regardez-la encore une fois.",
     "nothingNewer": "Il n’y a pas de CinderTrack plus récent à envoyer là-bas.",
+    "littleRoomThere": "Il y a trop peu de place sur l’autre ordinateur : {free} Mo libres pour {needed} Mo nécessaires.",
+    "notWhatWasSent": "Ce qui est arrivé n’est pas ce qui a été envoyé.",
+    "notUnpackedThere": "Impossible de le décompresser. {why}",
+    "nodeWontRun": "Node ne démarre pas là-bas. {why}",
+    "signInSilent": "La connexion là-bas n’a pas répondu.",
+    "otherAddress": "La connexion ne se termine pas là. La bonne adresse commence par {address}",
+    "addressNotTaken": "L’agent n’a pas accepté cette adresse. Recommencez la connexion.",
+    "noSignInWaits": "Aucune connexion n’attend d’adresse.",
+    "noSuchLinux": "Ce Linux ne peut pas être choisi là-bas pour l’instant.",
+    "linuxNotHeld": "Rien n’a pu être lancé là-bas pour garder ce Linux éveillé. Si la connexion se coupe, Windows l’arrête après quelques secondes, et ses agents avec lui.",
+    "portNotHandedOn": "Aucun CinderTrack ne répond au port {port} de ce Windows. WSL ne le transmet que si localhostForwarding est activé dans .wslconfig et qu’aucun programme de Windows n’utilise ce port.",
+    "letInAndEnded": "L’ordinateur nous a laissé entrer, puis tout s’est arrêté aussitôt.",
     "busyThere": "Une opération est déjà en cours là-bas.",
     "isThisOne": "{name} est cet ordinateur lui-même.",
     "noSuch": "Cet ordinateur n’existe pas.",

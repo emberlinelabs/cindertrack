@@ -25,7 +25,7 @@ import { act, dropWaiting, takeUnsent } from '../live/act.ts';
 import { noLine } from '../live/connection.ts';
 import { here } from '../live/here.ts';
 import { isLoose } from '../live/loose.ts';
-import { useLineTo } from '../live/machines.ts';
+import { useLineTo, useOverSsh } from '../live/machines.ts';
 import { useChat, useGoal, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Switch } from '../parts/switch.tsx';
@@ -245,9 +245,10 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
     return () => void (isHere.current = false);
   }, []);
   const { is } = useLineTo(projectId);
+  const overSsh = useOverSsh(projectId);
   const agents = known?.agents;
   // On another computer it may not be there.
-  const chosen = agents?.some(({ id }) => id === wish?.adapter) ? wish : undefined;
+  const chosen = agents?.some(({ id, barred }) => id === wish?.adapter && !barred) ? wish : undefined;
   const shown = going ?? chosen;
   const agent = agents?.find(({ id }) => id === (shown?.adapter ?? known?.first));
   // An effort that was chosen here is one, and does not climb because the last chat did.
@@ -351,7 +352,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
   return (
     <Composer
       name={name} chatId={chatId} projectId={projectId} chat={null} project={project} adapter={agent?.id ?? ''} agents={agents} presets={known?.presets} agent={agent} options={options}
-      {...around} more={projectId === '' || isLoose(projectId) ? [] : [{ label: t('change.issues.from'), icon: CircleDot, onPress: () => setAsking(true) }]}
+      {...around} more={projectId === '' || isLoose(projectId) || overSsh ? [] : [{ label: t('change.issues.from'), icon: CircleDot, onPress: () => setAsking(true) }]}
       isWorking={false} isGoing={going !== null} trouble={trouble} onTrouble={setTrouble} onSend={(message, _, as) => void begin(message, as?.goal)} onChange={change}
       notes={<>
         {(is !== 'on' || !going) && begins.length > 0 && (
@@ -374,7 +375,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
         )}
         {isAsking && <Suspense><Issues projectId={projectId} foot={around.onOwnFolder && <Switch label={t('frame.inOwn')} on={ownFolder} onChange={around.onOwnFolder} />} onTake={(text) => putBehind(name, text)} onClose={() => setAsking(false)} /></Suspense>}
       </>}
-      several={{ marked: several, cannot: canSplit ? null : t('compare.needsGit'), onMark: setSeveral }}
+      several={{ marked: several, cannot: canSplit ? null : overSsh ? t('hands.notYet', { machine: overSsh.name }) : t('compare.needsGit'), onMark: setSeveral }}
       onPick={({ adapter, model, options: its }) => {
         if (its) return setChosen({ adapter, options: { model, ...its } });
         const next = agents!.find(({ id }) => id === adapter)!;
@@ -432,7 +433,8 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   // Each agent of a preset has a permission of its own, so what is chosen here holds for none of them.
   const marked = several?.marked ?? [];
   const ofPreset = marked.length > 1 && marked.some((one) => one.options) && facts(...new Set(marked.map((one) => t(`box.permissions.${one.options?.permission ?? options.permission}`))));
-  const mayBeGoal = !change && (several?.marked?.length ?? 0) < 2 && agent !== undefined && (!chat || (agent.abilities.seen !== 'terminal' && !chat.parentChatId)) && projectId !== '' && !isLoose(projectId);
+  const overSsh = useOverSsh(projectId) !== null;
+  const mayBeGoal = !change && !overSsh && (several?.marked?.length ?? 0) < 2 && agent !== undefined && (!chat || (agent.abilities.seen !== 'terminal' && !chat.parentChatId)) && projectId !== '' && !isLoose(projectId);
   // One that went on or was dropped elsewhere meanwhile is not reopened: then the words are words, and go to the goal as it is.
   const again = (mayBeGoal && draft.again && (!reopened || mayReopen(reopened, draft.again.round, goals)) && draft.again) || undefined;
   const isGoal = (mayBeGoal && !again && draft.goal) || undefined;

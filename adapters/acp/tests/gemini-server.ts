@@ -37,7 +37,7 @@ export async function geminiServer(): Promise<GeminiServer> {
     }
     const body = JSON.parse(whole) as Fields;
     const contents = (body.contents ?? []) as { role: string; parts?: Part[] }[];
-    const wordsOf = (parts: Part[] = []) => parts.flatMap(({ text = '' }) => /<USER_REQUEST>\n([\s\S]*?)\n<\/USER_REQUEST>/.exec(text)?.[1] ?? /<((?:run|write): [^>]*)>/.exec(text)?.[1] ?? []).at(-1);
+    const wordsOf = (parts: Part[] = []) => parts.flatMap(({ text = '' }) => /<USER_REQUEST>\n([\s\S]*?)\n<\/USER_REQUEST>/.exec(text)?.[1] ?? /<((?:run|write): [^>]*)>/.exec(text)?.[1] ?? []).at(-1) ?? parts.findLast(({ text }) => /^(?:say|call|run|write): /.test(text ?? ''))?.text;
     const at = contents.findLastIndex(({ role, parts }) => role === 'user' && wordsOf(parts) !== undefined);
     const all = (at < 0 ? '' : wordsOf(contents[at]!.parts)!).replace(/^\/plan /, '');
     // The app may have told it something before, and nothing stands between the two.

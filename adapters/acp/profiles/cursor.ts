@@ -9,6 +9,7 @@ export const cursor: Profile = {
   untried: true,
   commands: [['cursor-agent', 'acp'], ['agent', 'acp']],
   home: 'https://cursor.com/cli',
+  installBy: 'curl -fsSL https://cursor.com/install | bash',
   abilities: {
     steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
     // By report its mode `agent` changes files without asking, and asks for commands only. So `ask` is not promised.

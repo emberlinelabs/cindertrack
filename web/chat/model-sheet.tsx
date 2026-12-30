@@ -43,7 +43,7 @@ interface Group { id: string; head?: ReactNode; aside?: ReactNode; rows: Row[]; 
 const most = { lately: 3, compared: 6 };
 const plain = (text: string) => text.normalize('NFD').replaceAll(/\p{M}/gu, '').replaceAll(/đ/gi, 'd').toLowerCase();
 const bare = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
-const isReady = ({ installed, signedIn }: Agent) => installed && signedIn !== false;
+const isReady = ({ installed, signedIn, barred }: Agent) => installed && signedIn !== false && !barred;
 const idOf = ({ adapter, model }: Chosen) => `${adapter} ${model}`;
 /** The page beside those of the agents. */
 const latelyPage = 'lately';
@@ -113,7 +113,7 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
   function groupsOf(one: Agent): Group[] {
     const top = { id: one.id, head: one.label, aside: <WeekUsed agent={one} beside={beside} /> };
     if (!mayGoOn(one)) return [{ ...top, rows: [], empty: t('box.otherAgents') }];
-    if (!isReady(one)) return [{ ...top, rows: [], empty: t(one.installed ? 'box.notSignedIn' : 'box.notHere') }];
+    if (!isReady(one)) return [{ ...top, rows: [], empty: one.barred ? t('hands.agent', { agent: one.label }) : t(one.installed ? 'box.notSignedIn' : 'box.notHere') }];
     const standard = one.models.find(({ isStandard }) => isStandard);
     const own: Row = { value: { adapter: one.id, model: null }, name: t('box.ownModel'), more: standard && facts(nameOf(standard), standard.maker), isOn: isSame(now, { adapter: one.id, model: null }), also: one.label };
     const shown = one.models.filter((its) => !its.hidden || isSame(now, { adapter: one.id, model: its.id }));

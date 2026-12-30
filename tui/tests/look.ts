@@ -28,6 +28,9 @@ const scenes: Record<string, Scene> = {
   'list-80': { cols: 80, rows: 24, keys: [300, tab, 300] },
   'permission-80': { cols: 80, rows: 24, keys: [palette, 'conflicts', 300, enter, 700] },
   new: { keys: [300] },
+  // In the world of `tests/demo/over-ssh.ts`.
+  machine: { keys: [palette, 'Other computers', 300, enter, 500, enter, 400] },
+  'machine-way': { look: 'day', keys: [palette, 'Other computers', 300, enter, 500, enter, 300, '\x1b[B', enter, 300] },
   palette: { keys: [300, palette, 300] },
   small: { cols: 60, rows: 20, keys: [palette, 'smoother', 300, enter, 400] },
   sixteen: { cols: 120, rows: 36, env: { TERM: 'xterm', COLORTERM: '' }, keys: [palette, 'conflicts', 300, enter, 700] },

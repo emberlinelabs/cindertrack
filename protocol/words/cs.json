@@ -765,6 +765,12 @@
     "foreignNoAddress": "V požadavku není žádná adresa, takže se neví, jestli je pro CinderTrack.",
     "foreignOther": "Požádala o to stránka z jiné adresy. CinderTrack odpovídá jen svým vlastním stránkám."
   },
+  "hands": {
+    "notYet": "Na počítači {machine} to zatím nejde, je připojen jen přes ssh.",
+    "agent": "Není jisté, že {label} nechá soubory tohoto počítače na pokoji, proto na počítači {machine} přes ssh zatím nefunguje. Vyberte jiného agenta.",
+    "fence": "Ohrada stojí na tomto počítači a na počítači {machine} nic nezadrží. Zvolte jiné oprávnění.",
+    "noSh": "Na tom počítači není „sh“ a tento způsob ho potřebuje."
+  },
   "machines": {
     "answeredTo": "Odpověď na {what}: {status}.",
     "outOfReach": "{name} je mimo dosah.",
@@ -772,6 +778,18 @@
     "brokeOff": "Spojení se přerušilo uprostřed: {name}.",
     "otherKey": "Tohle není klíč, který počítač ukazuje teď. Podívejte se na něj ještě jednou.",
     "nothingNewer": "Novější CinderTrack, který by se tam dal poslat, není.",
+    "littleRoomThere": "Na onom počítači je málo místa: volných je {free} MB a potřeba je {needed} MB.",
+    "notWhatWasSent": "Došlo něco jiného, než se poslalo.",
+    "notUnpackedThere": "Nepodařilo se to rozbalit. {why}",
+    "nodeWontRun": "Node tam neběží. {why}",
+    "signInSilent": "Přihlášení tam neodpovědělo.",
+    "otherAddress": "Tady přihlášení nekončí. Ta adresa začíná na {address}",
+    "addressNotTaken": "Agent tuto adresu nepřijal. Začněte přihlášení znovu.",
+    "noSignInWaits": "Na adresu teď žádné přihlášení nečeká.",
+    "noSuchLinux": "Takový Linux tam teď není na výběr.",
+    "linuxNotHeld": "Nepodařilo se tam spustit nic, co by tento Linux udrželo v běhu. Když se spojení přeruší, Windows ho po několika sekundách ukončí i s jeho agenty.",
+    "portNotHandedOn": "Na portu {port} toho systému Windows neodpovídá žádný CinderTrack. WSL ho předává dál, jen když je v .wslconfig zapnuté localhostForwarding a tento port nepoužívá žádný program Windows.",
+    "letInAndEnded": "Pustilo nás to dovnitř a hned skončilo.",
     "busyThere": "Něco už se tam dělá.",
     "isThisOne": "{name} je právě tento počítač.",
     "noSuch": "Takový počítač neexistuje.",

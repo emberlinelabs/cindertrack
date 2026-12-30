@@ -42,3 +42,10 @@ test('a look for agents that comes to nothing says why, and goes when one succee
   await screen.findByRole('button', { name: 'Look again' });
   expect(screen.queryByText('The disk is full.')).toBeNull();
 });
+
+test('for code that lies on another computer the way leads to those', async () => {
+  page.core([], { '/api/projects': { projects: [], clones: [] } });
+  render(<FirstStart onBegun={() => {}} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Work on another computer…' }));
+  expect(location.pathname).toBe('/settings/machines');
+});

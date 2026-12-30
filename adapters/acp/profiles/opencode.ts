@@ -50,7 +50,7 @@ export const opencode: Profile = {
   home: 'https://opencode.ai',
   installBy: 'curl -fsSL https://opencode.ai/v2/install | bash',
   abilities: {
-    steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: true,
+    steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: true, handsOff: true,
     permissions: ['ask', 'edits', 'free', 'read', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'can-switch-off', skills: 'as-text', tools: 'mcp', fence: 'ours', beginsAs: true, copyInTerminal: 'opencode --session {session} --fork', signOut: 'opencode auth logout',
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },

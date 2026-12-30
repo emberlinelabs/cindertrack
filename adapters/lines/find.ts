@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 
-import { lookFor } from '../acp/programs.ts';
+import { howToGet, lookFor } from '../acp/programs.ts';
 import { trouble } from '../acp/profile.ts';
 import type { Found, ModelChoice } from '../contract.ts';
 import type { Card } from './card.ts';
@@ -27,8 +27,8 @@ export async function findByCard(card: Card, given: NodeJS.ProcessEnv, isBrief =
   const environment = environmentOf(card, given);
   const program = programOf(card, environment);
   const { command, address } = card.install;
-  const install = command || address ? { ...(command && { command }), ...(address && { address }) } : null;
-  if (!program) return { installed: false, version: null, path: null, signedIn: null, toDo: install };
+  const install = command || address ? { ...(command && { command }), ...(address && { address }) } : undefined;
+  if (!program) return { installed: false, version: null, path: null, signedIn: null, toDo: howToGet(install, environment) };
   const version = /\d+\.\d+[\w.+-]*/.exec((await ask(program, card.version, environment)).said)?.[0] ?? null;
   let signedIn: boolean | null = null;
   if (card.signIn?.keys.some((name) => environment[name])) signedIn = true;

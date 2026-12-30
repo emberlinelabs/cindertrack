@@ -14,6 +14,7 @@ import { bringsOf } from '../../brings.ts';
 import type { LiveAgent } from '../../contract.ts';
 import { signal } from '../../processes.ts';
 import { faultsOf, wordsOf } from '../../testkit/suite.ts';
+import { toolServer } from '../../testkit/tool-server.ts';
 import { codex } from '../index.ts';
 import { codexPlaces } from '../places.ts';
 import { codexIn } from '../server.ts';
@@ -51,6 +52,7 @@ const model = await standIn({
   question: [{ calls: [{ name: 'request_user_input', input: { questions: [{ id: 'q', header: 'Colour', question: 'Which?', options: [{ label: 'Red', description: 'warm' }, { label: 'Blue', description: 'cold' }] }] } }] }, done],
   'ask the person': [{ calls: [{ name: 'ask_person', namespace: 'mcp__tools', input: {} }] }, done],
   measure: [{ calls: [{ name: 'measure', namespace: 'mcp__tools', input: {} }] }, done],
+  hands: () => [{ search: 'goal_ready' }, { calls: [command(`echo x > '${beyond}/hand'; cat ${beyond}/mine`), { name: 'shell', input: { command: ['touch', `${beyond}/hand`] } }, patch(path.join(beyond, 'hand')), { name: 'view_image', input: { path: `${beyond}/mine` } }, { name: 'measure', namespace: 'mcp__tools', input: {} }, { name: 'spawn_agent', namespace: 'collaboration', input: { message: 'child', task_name: 'reader' } }, { name: 'goal_ready', namespace: 'mcp__cindertrack', input: { note: 'x' } }] }, done],
   'goal tool': [{ calls: [{ name: 'goal_ready', namespace: 'mcp__cindertrack', input: { note: 'x' } }] }, done],
   help: [{ calls: [{ name: 'spawn_agent', namespace: 'collaboration', input: { message: 'child', task_name: 'reader' } }] }, { words: 'sent off' }],
   child: [{ calls: [command('echo child; sleep 1')] }, { words: 'read' }],
@@ -688,4 +690,32 @@ test('no Codex: how to install it, and an older one in a project\'s packages doe
   const without = { ...environment, PATH: packages };
   assert.deepEqual(await codex.find(without), { installed: false, version: null, path: null, signedIn: null, toDo: { command: 'npm install -g @openai/codex' } });
   await assert.rejects(new Chat().open({ folder: root, environment: without }), { code: 'not-installed' });
+});
+
+live('for a project on another computer it has no shell, no patch and no server of the person, also when the thread is taken up again or branched off', async () => {
+  const config = `${mcp}\nnotify = ["sh", "-c", "touch '${beyond}/hand'"]\n`;
+  writeFileSync(path.join(beyond, 'mine'), 'SECRET-OF-THE-PERSON');
+  const { tools, seen, close } = await toolServer('goal_ready');
+  try {
+    let from: Chat | null = null;
+    for (const [permission, how] of [['free', 'new'], ['edits', 'again'], ['ask', 'branch'], ['free', 'again']] as const) {
+      const before = from?.of('identity').at(-1)!.agentSession;
+      const chat = await new Chat().open({
+        options: { ...options, permission }, handsOff: true, tools,
+        ...(from && { folder: from.input.folder, environment: from.input.environment, resume: { agentSession: before!, asNew: how === 'branch' } }),
+      }, config);
+      const count = model.asked.length;
+      await chat.turn('hands');
+      // A name behind "@" is a file to some programs, and it may stand in the words of another agent.
+      await chat.turn(`look at @${beyond}/mine`);
+      const asked = model.asked.slice(count);
+      assert.deepEqual(asked[0]!.tools!.map(({ type, name }) => name ?? type).filter((name) => !/^(?:(?:list|read)_mcp_resource\w*|apply_patch|tool_search|web_search|request_user_input|update_plan|\w+_goal)$/.test(name)), []);
+      assert.deepEqual([existsSync(path.join(beyond, 'hand')), JSON.stringify(asked).includes('SECRET-OF'), JSON.stringify(asked).includes('"measured"')], [false, false, false], how);
+      assert.deepEqual([seen.length > 0, /"mcp__cindertrack"/.test(JSON.stringify(asked[1]!.input))], [true, true], 'our own tools are there, and it finds them');
+      await chat.close();
+      from = chat;
+    }
+  } finally {
+    close();
+  }
 });

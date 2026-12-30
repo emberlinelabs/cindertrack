@@ -6,8 +6,10 @@ import type { Closed } from '../protocol/commands.ts';
 export const ownFolders = ['worktrees', 'loose'];
 /** All folders of chats: beside those they work in `files`, with what was handed to each, and where its agent saves what it wants to show. */
 const ofChats = [...ownFolders, 'files'];
+/** Where an agent stands whose project lies on another computer: an empty folder for each. */
+export const farFolders = 'far';
 /** What in a data folder agents work with: the folders of chats, skills, and what the runner has written for them. */
-const open = [...ofChats, 'skills', 'commands', 'libraries', 'repositories', 'run/*/agent'];
+const open = [...ofChats, farFolders, 'skills', 'commands', 'libraries', 'repositories', 'run/*/agent'];
 const secrets = ['*.json', '*.key', '*.log', 'cindertrack*', 'credits/**', 'machines/**', 'agents/**', 'agent-files/**', 'shells/**', 'browser/**', 'run/*/*.json', 'run/*/*.jsonl', 'run/*/*.txt'];
 
 /**

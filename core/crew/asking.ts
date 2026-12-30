@@ -2,6 +2,7 @@ import type { AgentOptions } from '../../protocol/commands.ts';
 import type { Answer as Given, Ask } from '../../protocol/events.ts';
 import type { Way } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
+import { idBeside } from '../../protocol/machines.ts';
 import { order } from '../../protocol/orders.ts';
 import type { Answer } from '../agent-tools/tools.ts';
 import { takeAnswer } from '../chats/own-ask.ts';
@@ -85,7 +86,7 @@ export function askingOn({ store, settings, now, language, follow, begin }: Aski
       const stands = askId !== null && store.asks.get(id, askId)?.state === 'open';
       const before = stands ? wanted : [];
       const known = before.filter(({ its }) => wishes.some((wish) => its.asked === wish.its.asked && its.askedIn === wish.its.askedIn));
-      const all = known.length > 0 ? known : wishes.map((wish) => ({ ...wish, id: newId() }));
+      const all = known.length > 0 ? known : wishes.map((wish) => ({ ...wish, id: idBeside(id, newId()) }));
       if (known.length === 0) {
         const next = { askId: stands ? askId : `${askPrefix}${newId()}`, wanted: [...before, ...all], refusedAt: null };
         store.asks.put(id, next.askId, question(parent, next.wanted), now());

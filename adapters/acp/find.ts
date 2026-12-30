@@ -14,7 +14,7 @@ import { endWithAllBelow } from '../processes.ts';
 import { follow, newCourse, type Happening } from './events.ts';
 import { choicesOf, modelsIn, settingsOf } from './models.ts';
 import { aboutOf, fieldsOf, trouble, type Ask, type Profile } from './profile.ts';
-import { lookFor } from './programs.ts';
+import { howToGet, lookFor } from './programs.ts';
 import { learn, meaningOf, setterFor, signIn } from './session.ts';
 import { limits, openWire, type Hearing, type Wire } from './wire.ts';
 
@@ -64,7 +64,7 @@ export async function findAcp(profile: Profile, abilities: Abilities, given: Nod
   try {
     [program] = programOf(profile, environment);
   } catch {
-    return { installed: false, version: null, path: null, signedIn: null, toDo: aboutOf(profile).install ?? null };
+    return { installed: false, version: null, path: null, signedIn: null, toDo: howToGet(aboutOf(profile).install, environment) };
   }
   const found: Found = { installed: true, version: null, path: program, signedIn: null, toDo: null };
   found.version = /\d+\.\d+[\w.+-]*/.exec((await hearFrom(program, ['--version'], environment, 10_000)).said)?.[0] ?? null;

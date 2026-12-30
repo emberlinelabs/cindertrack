@@ -15,6 +15,7 @@ import { useGuest } from '../live/guest.ts';
 import { here } from '../live/here.ts';
 import { forBrowser } from '../live/key.ts';
 import { useLook, type FilesOf } from '../live/looks.ts';
+import { useOverSsh } from '../live/machines.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { useWorkplace } from '../live/use-store.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
@@ -127,8 +128,20 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
   // Elsewhere the window would open where nobody sits.
   const canShow = useGuest() === null && isOnComputer(of.projectId);
   const openIn = useOpenIn(of);
+  const overSsh = useOverSsh(of.projectId);
   const menuOf = (what: string, isFolder: boolean): (MenuItem | 'line')[] => {
     const where = isFolder ? what : folderOf(what);
+    const words: MenuItem[] = [
+      { label: t('file.mention'), icon: MessageSquarePlus, onPress: () => putBehind(chatId, `\`${what}${isFolder ? '/' : ''}\``) },
+      { label: t('file.copyPath'), onPress: () => void copy(what) },
+      { label: t('file.copyWholePath'), onPress: () => void copy(`${folder}/${what}`) },
+    ];
+    if (overSsh) {
+      return [
+        { label: t('file.newFile'), icon: FilePlus, onPress: () => begin('file', where) },
+        ...(what === '' ? [] : [...(isFolder ? [] : [{ label: t('file.download'), icon: Download, onPress: () => location.assign(bytesOf(of, what, { download: 1 })) }]), 'line' as const, ...words]),
+      ];
+    }
     return [
       { label: t('file.newFile'), icon: FilePlus, onPress: () => begin('file', where) },
       { label: t('file.newFolder'), icon: FolderPlus, onPress: () => begin('folder', where) },
@@ -139,9 +152,7 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
         { label: t('file.duplicate'), icon: Copy, onPress: () => void trying(desk.copy(what)) },
         { label: t('file.download'), icon: Download, onPress: () => location.assign(isFolder ? forBrowser(wayTo(of, 'files/archive', { path: what })) : bytesOf(of, what, { download: 1 })) },
         'line',
-        { label: t('file.mention'), icon: MessageSquarePlus, onPress: () => putBehind(chatId, `\`${what}${isFolder ? '/' : ''}\``) },
-        { label: t('file.copyPath'), onPress: () => void copy(what) },
-        { label: t('file.copyWholePath'), onPress: () => void copy(`${folder}/${what}`) },
+        ...words,
         ...openIn(what),
         ...(canShow ? [{ label: t('file.showThere'), onPress: () => void trying(askCore(wayTo(of, 'files/open-in'), { method: 'POST', body: { path: what, show: true } })) }] : []),
         'line',
@@ -160,9 +171,9 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
         ] satisfies MenuItem[])
       : []),
     { label: t('file.byItself'), on: byItself, onPress: () => setByItself(!byItself) },
-    { label: t('file.writer.show'), on: seesWriter, onPress: () => setSeesWriter(!seesWriter) },
+    ...(overSsh ? [] : [{ label: t('file.writer.show'), on: seesWriter, onPress: () => setSeesWriter(!seesWriter) }]),
     { label: t('file.foldAll'), onPress: desk.foldAll },
-    { label: t('file.deletedLately'), icon: Undo2, onPress: () => void bin.open() },
+    ...(overSsh ? [] : [{ label: t('file.deletedLately'), icon: Undo2, onPress: () => void bin.open() }]),
     'line',
     ...menuOf(tab?.path ?? '', false),
   ];
@@ -192,11 +203,11 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
       )}
       {isFinding ? <Finder of={of} onOpen={openFound} onClose={() => setFinding(false)} /> : (
         <div className="files-body">
-          {(isTreeSeen || !tab) && <Folders desk={desk} tree={tree} shown={shown} git={git} naming={naming} onNamed={named} menuOf={menuOf} onDrop={(where, data) => void comingIn(where, data).then(uploads.begin)} />}
+          {(isTreeSeen || !tab) && <Folders desk={desk} tree={tree} shown={shown} git={git} naming={naming} onNamed={named} menuOf={menuOf} onDrop={(where, data) => (overSsh ? setTrouble(t('hands.notYet', { machine: overSsh.name })) : void comingIn(where, data).then(uploads.begin))} />}
           {tab ? <div className="file-open"><FileView desk={desk} tab={tab} /></div> : tree.folders.get('')?.count === 0 && <Nothing name={t('file.noFiles')} act={<Button icon={FilePlus} label={t('file.newFile')} onPress={() => begin('file', '')} />} />}
         </div>
       )}
-      {tab && !isFinding && seesWriter && desk.editorOf(tab.path) && !(tab.view === 'page' && hasPage(tab)) && !(tab.opened?.kind === 'text' && (tab.opened.part || tab.opened.outside)) && <WriterLine desk={desk} of={of} tab={tab} onMove={hearSelected} />}
+      {tab && !isFinding && seesWriter && !overSsh && desk.editorOf(tab.path) && !(tab.view === 'page' && hasPage(tab)) && !(tab.opened?.kind === 'text' && (tab.opened.part || tab.opened.outside)) && <WriterLine desk={desk} of={of} tab={tab} onMove={hearSelected} />}
       {tab && !isFinding && <Selected desk={desk} path={tab.path} chatId={chatId} />}
       <input ref={chooser} type="file" multiple hidden onChange={({ currentTarget }) => {
         uploads.begin([...currentTarget.files!].map((file) => ({ path: target ? `${target}/${file.name}` : file.name, file })));

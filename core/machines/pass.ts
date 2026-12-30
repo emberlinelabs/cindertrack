@@ -67,6 +67,9 @@ const mayPass = new Map<string, Mark | null>([
   ['DELETE /api/shells/:id', null],
   ['GET /api/agents', null],
   ['POST /api/agents/look-again', null],
+  ['POST /api/agents/glance', null],
+  ['POST /api/agents/:id/sign-in', shell],
+  ['POST /api/agents/:id/install', shell],
   ['GET /api/agents/:id/commands', null],
   ['POST /api/agents/:id/start', null],
   ['GET /api/settings', null],
@@ -101,9 +104,9 @@ function decoded(text: string): string {
 
 /**
  * For the door, after it has found the route and before it runs it. Null: this is asked of this computer. `named`: the machine of an address
- * under `/api/machines/<id>/`, for what has no id to tell by, such as a folder to choose.
+ * under `/api/machines/<id>/`, for what has no id to tell by, such as a folder to choose. `byHand`: answers for one on which no CinderTrack is.
  */
-export function passOn(find: (id: string) => FarMachine | null) {
+export function passOn(find: (id: string) => FarMachine | null, byHand: (machine: { id: string; name: string }, route: Route, asked: Asked) => Promise<Answered | null>) {
   return async (route: Route, asked: Asked, named: string | null): Promise<Answered | null> => {
     const machines = new Set([...(named === null ? [] : [named]), ...idsIn(asked).flatMap((id) => machineOf(id) ?? [])]);
     if (machines.size === 0) return null;
@@ -112,6 +115,7 @@ export function passOn(find: (id: string) => FarMachine | null) {
     if (named === null && route.path.startsWith('/api/push')) return null;
     const machine = machines.size === 1 ? find([...machines][0]!) : null;
     if (!machine) throw new Refusal(404, 'not-found', 'There is no such machine.');
+    if (machine.kept.way === 'ssh') return byHand({ id: machine.id, name: machine.kept.name }, route, asked);
     const isInFolder = folders.some((one) => route.path.startsWith(one));
     if (route.for !== 'device' || (!mayPass.has(name) && !isInFolder)) throw new Refusal(403, 'not-from-here', `${machine.kept.name} does this only on its own page.`);
 
@@ -119,21 +123,28 @@ export function passOn(find: (id: string) => FarMachine | null) {
     // `..` as a name would lead to another address over there.
     if (where.split('/').some((part) => part === '..' || part === '.')) throw new Refusal(404, 'not-found', 'There is nothing at this address.');
     const query = new URLSearchParams([...asked.query].filter(([key]) => key !== 'ticket').map(([key, value]) => [key, namesOfIds.has(key) ? idThere(value) : value]));
+    const isSignIn = name === 'POST /api/agents/:id/sign-in';
     const isStream = route.takes === 'stream';
-    const body = isStream ? asked.sent : asked.body === undefined ? undefined : Buffer.from(JSON.stringify(there(asked.body)));
+    // Whoever signs an agent in there sits here.
+    const json = isSignIn ? { away: true } : there(asked.body);
+    const body = isStream ? asked.sent : json === undefined ? undefined : Buffer.from(JSON.stringify(json));
     const headers = { ...some(sentOn, asked.headers), ...(Buffer.isBuffer(body) && { 'content-type': 'application/json', 'content-length': body.length }) };
     const answer = await machine.send(route.method, `${where}${query.size > 0 ? `?${query}` : ''}`, { headers, body, signal: asked.gone });
 
     const status = answer.statusCode!;
     // Its door knows us no more. That is no word about the device that asks here.
     if (status === 401) throw (answer.destroy(), new Refusal(502, 'machine-signed-out', `${machine.kept.name} has signed this computer out.`));
+    if (name === 'DELETE /api/shells/:id' && status < 400) machine.signIns.over(idThere(decoded(asked.params.id!)));
     const isJson = answer.headers['content-type']?.startsWith('application/json') ?? false;
     const mark = mayPass.get(name) ?? null;
     if (status >= 400 || (mark && status === 200)) {
       const said = isJson ? await machine.jsonOf(answer) : (answer.destroy(), null);
       if (status >= 400) return { status, body: { error: errorIn(said) } };
       try {
-        return { body: mark!(machine.id, said) };
+        const marked = mark!(machine.id, said);
+        // Some sign in by a command one finishes by hand: a terminal over there that belongs to no project is for that.
+        if (isSignIn || (name === 'POST /api/shells' && isRecord(asked.body) && asked.body.projectId === null)) machine.signIns.begin((said as { id: string }).id);
+        return { body: marked };
       } catch {
         throw new Refusal(502, 'machine-nonsense', `${machine.kept.name} gave an answer this CinderTrack does not understand.`);
       }

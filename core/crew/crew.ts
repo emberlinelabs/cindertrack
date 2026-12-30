@@ -1,6 +1,7 @@
 import type { Abilities } from '../../adapters/contract.ts';
 import type { AgentOptions } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
+import { idBeside } from '../../protocol/machines.ts';
 import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import type { Action } from '../../protocol/wire.ts';
 import { workedIn } from '../../protocol/worked.ts';
@@ -196,7 +197,7 @@ export function createCrew(ports: CrewPorts) {
   }
 
   /** The chat is there at once, also while it waits. Within a transaction. */
-  function add(parent: Chat, { adapter, options }: { adapter: string; options: AgentOptions }, its: Pick<HelperRow, 'name' | 'role' | 'goalId' | 'ownFolder' | 'task' | 'asked' | 'askedIn'>, id = newId()): HelperRow {
+  function add(parent: Chat, { adapter, options }: { adapter: string; options: AgentOptions }, its: Pick<HelperRow, 'name' | 'role' | 'goalId' | 'ownFolder' | 'task' | 'asked' | 'askedIn'>, id = idBeside(parent.id, newId())): HelperRow {
     const { projectId, folder, branch, cutFrom } = parent;
     store.chats.add({ id, projectId, parentChatId: parent.id, title: its.name, adapter, options, folder, branch, cutFrom, createdAt: now() });
     for (const name of ['way', 'moreTools']) store.settings.set(id, name, store.settings.get(parent.id, name));

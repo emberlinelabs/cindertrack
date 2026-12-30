@@ -14,7 +14,7 @@ import { machineOf, type Machine } from '../../protocol/machines.ts';
 import { ask } from '../live/ask.ts';
 import { idOfNew } from '../live/not-yet.ts';
 import { isLoose, projectName } from '../live/loose.ts';
-import { useMachineOf, useMachines } from '../live/machines.ts';
+import { useMachineOf, useMachines, useOverSsh } from '../live/machines.ts';
 import { useLists } from '../live/use-store.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { askCore, wayTo } from '../panels/ask-core.ts';
@@ -66,6 +66,7 @@ export function NewChat({ projectId }: { projectId: string | undefined }) {
   useEffect(() => () => setPicking(false), [setPicking]);
   const of = settings?.values.startScene;
   const isBench = of === 'workbench' && project !== undefined && !isLoose(project.id);
+  const overSsh = useOverSsh(project?.id ?? '') !== null;
   return (
     <Talk
       head={<div className="chat-name"><h1>{t('chat.new')}</h1></div>}
@@ -77,7 +78,7 @@ export function NewChat({ projectId }: { projectId: string | undefined }) {
             {/* Where the words go is what the page has to say; pressed, they go to another project. */}
             <h1>{(project ?? known) && (
               <Piece
-                is="BeginIn" value={project?.id ?? null} also={project ? [{ label: t('further.menu'), icon: Folders, onPress: addFolder }] : []}
+                is="BeginIn" value={project?.id ?? null} also={project && !overSsh ? [{ label: t('further.menu'), icon: Folders, onPress: addFolder }] : []}
                 button={<Button kind="bare" icon={project && <ProjectMark of={project} />} label={project ? projectName(project.id, projects) : t('frame.noProject')} hint={project && t('frame.chooseProject')} opens />}
               />
             )}</h1>
@@ -86,7 +87,7 @@ export function NewChat({ projectId }: { projectId: string | undefined }) {
             {noProjects && !known && <Notice level="trouble" answers={<Button label={t('state.tryAgain')} onPress={again} />}>{noProjects.message}</Notice>}
           </div>
           {project && <InProject key={project.id} project={project} onAddFolder={addFolder} />}
-          {project && <Further key={`further ${project.id}`} projectId={project.id} machine={machines.find((one) => one.id === machineOf(project.id)) ?? null} beside={project.path} isAdding={isAdding} onAdding={setAdding} />}
+          {project && !overSsh && <Further key={`further ${project.id}`} projectId={project.id} machine={machines.find((one) => one.id === machineOf(project.id)) ?? null} beside={project.path} isAdding={isAdding} onAdding={setAdding} />}
           {picking !== false && <FolderPicker key={picking?.id} machine={picking} beside={project && machineOf(project.id) === (picking?.id ?? null) ? project.path : undefined} onChosen={({ id }) => { setPicking(false); beginIn(id); }} onClose={() => setPicking(false)} />}
           {project && withTools.includes(of) && !isLoose(project.id) && <Tools projectId={project.id} />}
           {isBench && byUse.length > 1 && (
@@ -166,12 +167,13 @@ function InProject({ project, onAddFolder }: { project: Shown; onAddFolder: () =
   // The page of a pull request puts it here too.
   const [from, setFrom] = useKept<BranchName | null>(`new from ${project.id}`, null);
   const [wanted, setFolder] = useKept<string | null>(`new folder ${project.id}`, null);
-  const { value: known } = useAsked(BranchesSchema, state?.repository ? wayTo({ projectId: project.id }, 'git/branches') : null);
+  const overSsh = useOverSsh(project.id);
+  const { value: known } = useAsked(BranchesSchema, state?.repository && !overSsh ? wayTo({ projectId: project.id }, 'git/branches') : null);
   // The branch the project itself is at is no other folder.
   const folders = (known?.branches ?? []).filter((one): one is BranchName & { folder: string } => one.folder !== null && one.name !== state?.branch);
   const there = folders.find(({ folder }) => folder === wanted) ?? folders[0];
-  // A folder of its own is a worktree: without a repository there is none.
-  const where = state?.repository === false || (asked === 'there' && !there) ? 'project' : asked;
+  // A folder of its own is a worktree: without a repository there is none, and over ssh alone not yet.
+  const where = state?.repository === false || overSsh || (asked === 'there' && !there) ? 'project' : asked;
   const trust = useTrust({ projectId: project.id })?.state;
   const [further] = useFurther(project.id);
   const [isReviewing, setReviewing] = useState(false);
@@ -187,16 +189,16 @@ function InProject({ project, onAddFolder }: { project: Shown; onAddFolder: () =
       {/* What was opened and read to its end is that of one project. */}
       <Piece is="TrustCard" key={project.id} of={{ projectId: project.id }} isReviewing={isReviewing} onDone={() => setReviewing(false)} />
       <Piece
-        is="NewBox" onAddFolder={onAddFolder} projectId={project.id} ownFolder={where !== 'project'} from={where === 'own' ? from?.ref : undefined} folder={where === 'there' ? there!.folder : undefined} folders={further} canSplit={state?.repository === true || isLoose(project.id)} onOwnFolder={state?.repository ? (isOwn) => setWhere(isOwn ? 'own' : 'project') : undefined}
+        is="NewBox" onAddFolder={onAddFolder} projectId={project.id} ownFolder={where !== 'project'} from={where === 'own' ? from?.ref : undefined} folder={where === 'there' ? there!.folder : undefined} folders={further} canSplit={(state?.repository === true && !overSsh) || isLoose(project.id)} onOwnFolder={state?.repository && !overSsh ? (isOwn) => setWhere(isOwn ? 'own' : 'project') : undefined}
         place={<>
           <Where projectId={project.id} />{branch}
           <span className="home-how">
             <BeginAs projectId={project.id} />
             {(trust === 'yes' || trust === 'files') && <Button kind="bare" icon={ShieldCheck} label={t(`trust.state.${trust}`)} hint={t('trust.line')} on={isReviewing} onPress={() => setReviewing(!isReviewing)} />}
-            <LevelMenu key={`level ${project.id}`} projectId={project.id} />
+            {!overSsh && <LevelMenu key={`level ${project.id}`} projectId={project.id} />}
           </span>
         </>}
-        aside={state?.repository !== false && (
+        aside={state?.repository !== false && !overSsh && (
           <Pick
             name={t('frame.where')} icon={FolderGit2} now={t(`frame.${ways[where][0]}`)}
             groups={[(['project', 'own', ...(there ? ['there' as const] : [])] as const).map((one) => ({ value: one, label: t(`frame.${ways[one][0]}`), hint: t(`frame.${ways[one][1]}`), isOn: one === where }))]}
@@ -205,6 +207,7 @@ function InProject({ project, onAddFolder }: { project: Shown; onAddFolder: () =
         )}
       />
       {isLoose(project.id) && <small>{t('loose.where')}</small>}
+      {overSsh && <small>{t('hands.lacks', { machine: overSsh.name })}</small>}
     </div>
   );
 }

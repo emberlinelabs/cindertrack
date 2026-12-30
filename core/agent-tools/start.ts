@@ -1,8 +1,10 @@
 import type { Abilities } from '../../adapters/contract.ts';
 import type { Offer, StartInput } from '../../protocol/commands.ts';
 import { standardLayers } from '../../protocol/goals.ts';
+import { machineOf } from '../../protocol/machines.ts';
 import { mayCredit } from '../git/credits.ts';
 import { serversOff } from '../project-servers.ts';
+import type { Far } from '../hands/far.ts';
 import type { Settings } from '../settings.ts';
 import { briefOf } from '../crew/report.ts';
 import { asPreface, skillsFor } from '../skills/choose.ts';
@@ -23,8 +25,8 @@ const byTerminal = 'terminal_read without a terminal names the servers of the pr
  * The part of a chat's start that hangs on its settings: tools, skills and the words before the first message. To be called for each run of
  * the chat, once `settings.fix` has kept what it began with.
  */
-export function startsWith(ports: { store: Store; settings: Settings; desk: Desk; shelf: Shelf; /** The folder does not say no to it itself. */ wantsLook(folder: string): boolean }) {
-  const { store, settings, desk, shelf, wantsLook } = ports;
+export function startsWith(ports: { store: Store; settings: Settings; desk: Desk; shelf: Shelf; /** The folder does not say no to it itself. */ wantsLook(folder: string): boolean; /** What agents are told of projects on another computer that is reached over ssh alone. */ far?: Pick<Far, 'wordsFor' | 'folderOf'> }) {
+  const { store, settings, desk, shelf, wantsLook, far } = ports;
   return (chatId: string, abilities: Pick<Abilities, 'tools' | 'skills'>): Pick<StartInput, 'skills' | 'helpers' | 'layers' | 'creditLines' | 'serversOff' | 'preface'> & { offers: Offer[] } => {
     const chat = store.chats.get(chatId)!;
     const project = store.projects.list().find(({ id }) => id === chat.projectId)!;
@@ -36,10 +38,12 @@ export function startsWith(ports: { store: Store; settings: Settings; desk: Desk
     const waits = goal ? undefined : mine.find(({ state }) => state === 'ready');
     const listed = desk.tools(chatId);
     const skills = skillsFor(way, project, shelf);
-    const byCommand = abilities.tools === 'command';
+    // In a project over ssh it has no shell, and gets them as tools instead.
+    const byCommand = abilities.tools === 'command' && machineOf(chat.projectId) === null;
     const hasGoals = listed.some(({ name }) => name === 'goal_prove');
     const words = [
-      helper && briefOf(helper, helper.goalId ? store.goals.get(helper.goalId) : null, chat.folder),
+      far?.wordsFor(chat.projectId),
+      helper && briefOf(helper, helper.goalId ? store.goals.get(helper.goalId) : null, far?.folderOf(chat.projectId) ?? chat.folder),
       byCommand && listed.length > 0 ? `In your shell you have these commands of CinderTrack:\n\n${usageOfAll(listed)}` : !isHelper && hasGoals && whenToOpen,
       // Opened by the person or a program: its agent has not called `goal_open` and would never call it ready.
       goal && `A goal is open: "${goal.title}". Show with goal_prove that it is reached, then call goal_ready.`,
@@ -53,7 +57,8 @@ export function startsWith(ports: { store: Store; settings: Settings; desk: Desk
       offers: listed,
       // Also for an agent that has them as words: those may send it to a file beside them, which it then reads unasked.
       skills: skills.map(({ id, folder }) => ({ id, folder })),
-      helpers: (way.delegation.how !== 'off' || !way.goals) && !isHelper,
+      // Its own ones would come with tools of their own.
+      helpers: (way.delegation.how !== 'off' || !way.goals) && !isHelper && machineOf(chat.projectId) === null,
       layers: way.delegation.layers ?? standardLayers,
       creditLines: mayCredit(store.settings, chat.projectId),
       serversOff: serversOff(store.settings, chat.projectId, chat.adapter),

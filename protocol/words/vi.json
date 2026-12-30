@@ -765,6 +765,12 @@
     "foreignNoAddress": "Yêu cầu không ghi địa chỉ nên không biết có phải gửi cho CinderTrack không.",
     "foreignOther": "Một trang ở địa chỉ khác đã hỏi điều này. CinderTrack chỉ trả lời trang của chính mình."
   },
+  "hands": {
+    "notYet": "Chưa làm được trên {machine}, vì máy đó chỉ nối qua ssh.",
+    "agent": "Chưa chắc {label} không đụng tới file trên máy này, nên chưa dùng được trên {machine} qua ssh. Hãy chọn agent khác.",
+    "fence": "Hàng rào dựng trên máy này, không giữ được gì trên {machine}. Hãy chọn quyền khác.",
+    "noSh": "Máy đó không có \"sh\", mà cách này cần nó."
+  },
   "machines": {
     "answeredTo": "Nó trả lời {status} cho {what}.",
     "outOfReach": "Không kết nối được tới {name}.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} bị ngắt giữa chừng.",
     "otherKey": "Đây không phải khóa mà máy đó đang đưa ra. Hãy xem lại.",
     "nothingNewer": "Không có bản CinderTrack mới hơn để gửi sang đó.",
+    "littleRoomThere": "Máy đó còn quá ít chỗ: trống {free} MB, cần {needed} MB.",
+    "notWhatWasSent": "Thứ nhận được không đúng là thứ đã gửi.",
+    "notUnpackedThere": "Không giải nén được. {why}",
+    "nodeWontRun": "Node không chạy được ở đó. {why}",
+    "signInSilent": "Lượt đăng nhập ở đó không trả lời.",
+    "otherAddress": "Lượt đăng nhập không kết thúc ở địa chỉ này. Địa chỉ đúng bắt đầu bằng {address}",
+    "addressNotTaken": "Agent không nhận địa chỉ này. Hãy đăng nhập lại từ đầu.",
+    "noSignInWaits": "Không có lượt đăng nhập nào đang chờ địa chỉ.",
+    "noSuchLinux": "Bây giờ ở đó không có Linux nào như vậy để chọn.",
+    "linuxNotHeld": "Không khởi động được thứ gì ở đó để giữ cho Linux này thức. Khi đứt kết nối, vài giây sau Windows sẽ tắt nó cùng các agent của nó.",
+    "portNotHandedOn": "Không có CinderTrack nào trả lời ở cổng {port} của Windows đó. WSL chỉ chuyển cổng này tiếp khi localhostForwarding bật trong .wslconfig và không chương trình Windows nào dùng cổng đó.",
+    "letInAndEnded": "Máy đó cho vào rồi kết thúc ngay.",
     "busyThere": "Ở đó đang có việc được làm rồi.",
     "isThisOne": "{name} đã là máy này.",
     "noSuch": "Không có máy này.",

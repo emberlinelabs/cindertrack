@@ -11,7 +11,9 @@ export const grok: Profile = {
   untried: true,
   commands: [['grok', 'agent', 'stdio']],
   home: 'https://docs.x.ai',
+  installBy: 'curl -fsSL https://x.ai/cli/unified/install.sh | bash',
   signIn: 'grok login',
+  signInAway: 'grok login --device-auth',
   abilities: { ...unknownYet.abilities, signOut: 'grok logout' },
   tailMs: 300,
 };

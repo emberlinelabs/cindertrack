@@ -10,7 +10,7 @@ import { trouble } from './asks.ts';
 /** The name of our plugin and of our server, as Claude writes them before each skill and tool. */
 export const house = 'cindertrack';
 /** Our tools that have the core run a command. */
-const running = [`mcp__${house}__goal_prove`, `mcp__${house}__terminal_run`];
+const running = [`mcp__${house}__goal_prove`, `mcp__${house}__terminal_run`, `mcp__${house}__remote_run`];
 export const bringsCommand = (tool: string): boolean => running.includes(tool);
 
 /** A folder for the temporary files and the skills of this chat. Wherever it stands, its name says which chat it belongs to. */

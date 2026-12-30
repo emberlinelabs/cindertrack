@@ -100,7 +100,8 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
   /** The person gave leave to our tools by switching them on, and the core asks about a command itself. In `auto` a judge looks at commands, so there one is asked about. */
   const isOurs = ({ name, input }: { name: string | null; input: Fields }) => {
     const tool = /^(?:mcp_{1,2})?cindertrack(?:__|[_/.])(\w+)$/.exec(name ?? '')?.[1];
-    return tool !== undefined && tools.includes(tool) && !(chat.permission() === 'auto' && (tool === 'terminal_run' || input.command !== undefined));
+    // The core asks the person in `auto` too for what works on another computer, unless the agent has a judge we know.
+    return tool !== undefined && tools.includes(tool) && (tool.startsWith('remote_') || !(chat.permission() === 'auto' && (tool === 'terminal_run' || input.command !== undefined)));
   };
 
   return {

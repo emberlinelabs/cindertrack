@@ -765,6 +765,12 @@
     "foreignNoAddress": "Permintaan ini tidak menyebutkan alamat, jadi tidak diketahui apakah ditujukan ke CinderTrack.",
     "foreignOther": "Permintaan ini datang dari halaman di alamat lain. CinderTrack hanya menjawab halamannya sendiri."
   },
+  "hands": {
+    "notYet": "Ini belum bisa di {machine}, yang hanya dijangkau lewat ssh.",
+    "agent": "Belum pasti {label} tidak menyentuh file komputer ini, jadi belum bisa dipakai di {machine} lewat ssh. Pilih agen lain.",
+    "fence": "Pagar dibangun di komputer ini dan tidak menahan apa pun di {machine}. Pilih izin lain.",
+    "noSh": "Tidak ada \"sh\" di komputer itu, dan cara ini membutuhkannya."
+  },
   "machines": {
     "answeredTo": "Jawabannya {status} untuk {what}.",
     "outOfReach": "{name} tidak bisa dijangkau.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} terputus di tengah jalan.",
     "otherKey": "Ini bukan kunci yang ditunjukkan komputer itu sekarang. Lihat sekali lagi.",
     "nothingNewer": "Tidak ada CinderTrack yang lebih baru untuk dikirim ke sana.",
+    "littleRoomThere": "Ruang di komputer itu terlalu sedikit: tersisa {free} MB, dibutuhkan {needed} MB.",
+    "notWhatWasSent": "Yang sampai bukan yang dikirim.",
+    "notUnpackedThere": "Tidak bisa dibongkar. {why}",
+    "nodeWontRun": "Node tidak jalan di sana. {why}",
+    "signInSilent": "Proses masuk di sana tidak menjawab.",
+    "otherAddress": "Proses masuk tidak berakhir di situ. Alamat yang benar diawali {address}",
+    "addressNotTaken": "Agen tidak menerima alamat ini. Mulai lagi proses masuknya.",
+    "noSignInWaits": "Tidak ada proses masuk yang menunggu alamat.",
+    "noSuchLinux": "Saat ini tidak ada Linux seperti itu untuk dipilih di sana.",
+    "linuxNotHeld": "Tidak ada yang bisa dijalankan di sana untuk menjaga Linux ini tetap hidup. Saat koneksi putus, Windows mengakhirinya setelah beberapa detik, beserta agennya.",
+    "portNotHandedOn": "Tidak ada CinderTrack yang menjawab di port {port} Windows itu. WSL hanya meneruskannya selama localhostForwarding aktif di .wslconfig dan tidak ada program Windows yang memakai port itu.",
+    "letInAndEnded": "Kami diizinkan masuk, lalu langsung diakhiri.",
     "busyThere": "Di sana sudah ada proses yang berjalan.",
     "isThisOne": "{name} adalah komputer ini sendiri.",
     "noSuch": "Komputer ini tidak ada.",

@@ -25,6 +25,7 @@ export function farShells(find: (id: string) => FarMachine | null): SideLine {
     if (!machine.isOn()) return bye(1012, 'machine-away', `${machine.kept.name} is out of reach.`);
 
     const far = machine.lineTo(shell === null ? '/shells' : `/shells/${idThere(shell)}`, mostFrame);
+    const signIn = shell === null ? null : machine.signIns.window(idThere(shell));
     const early: [RawData, boolean][] = [];
     const toFar = (data: RawData, isBinary: boolean) => {
       if (far.readyState === WebSocket.CONNECTING) return void early.push([data, isBinary]);
@@ -40,11 +41,15 @@ export function farShells(find: (id: string) => FarMachine | null): SideLine {
       if (page.readyState !== WebSocket.OPEN) return;
       const told = isBinary ? data : marked(data.toString(), machine.id);
       if (told === null) return far.terminate();
+      if (isBinary) signIn?.(data as Buffer);
       page.send(told, { binary: isBinary }, () => far.resume());
       if (page.bufferedAmount > mostWaiting) far.pause();
     });
     far.on('error', () => {});
-    far.on('close', (code) => bye([4400, 4404].includes(code) ? code : 1012, 'machine-away', `The line to ${machine.kept.name} has ended.`));
+    far.on('close', (code) => {
+      if (code === 4404 && shell !== null) machine.signIns.over(idThere(shell));
+      bye([4400, 4404].includes(code) ? code : 1012, 'machine-away', `The line to ${machine.kept.name} has ended.`);
+    });
     page.on('close', () => far.close());
   };
 }

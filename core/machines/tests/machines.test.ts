@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test';
 import type { Step } from '../../../adapters/testkit/scripted.ts';
 import type { AgentOptions } from '../../../protocol/commands.ts';
 import { newId } from '../../../protocol/ids.ts';
-import { farId, idThere } from '../../../protocol/machines.ts';
+import { farId, idThere, machineOf } from '../../../protocol/machines.ts';
 import { openOurs, type Ours, type Page } from './ours.ts';
 import { openSshHouse, skip, until, type SshHouse } from './ssh-house.ts';
 
@@ -232,6 +232,38 @@ test('the terminal of an agent over there stands beside its chat here', { skip }
   await page.do({ type: 'terminal', chatId, on: false });
   await until('it is gone', () => !listed.some((shell) => shell.chatId === chatId));
   list.close();
+});
+
+test('an agent over there is signed in from here, and the address at which the browser ended reaches it', { skip }, async () => {
+  const { WebSocket } = await import('ws');
+  writeFileSync(path.join(file('node'), 'copilot'), `#!/usr/bin/env node
+    const [what, how] = process.argv.slice(2);
+    if (what === '--version') console.log('1.0.0');
+    if (what === 'login') {
+      const server = require('node:http').createServer((asked, answer) => (answer.end('Close this page'), console.log('Welcome, ' + new URL(asked.url, 'http://x').searchParams.get('code') + ' by ' + how)));
+      server.listen(0, '127.0.0.1', () => console.log('Open https://auth.example/authorize?redirect_uri=http%3A%2F%2F127.0.0.1%3A' + server.address().port + '%2Fcallback'));
+    }`, { mode: 0o755 });
+  const at = `/api/machines/${machine}/agents`;
+  await ours.ask(`${at}/look-again`, 'POST', { id: 'copilot' });
+  await until('it is found there', async () => (await ours.ask(at)).body.agents.find((agent: { id: string }) => agent.id === 'copilot')?.installed);
+  const terminal = await ours.ask(`${at}/copilot/sign-in`, 'POST', {});
+  assert.equal(terminal.status, 200, JSON.stringify(terminal.body));
+  assert.equal(machineOf(terminal.body.id), machine);
+  let printed = '';
+  const window = new WebSocket(`${ours.address.replace('http', 'ws')}/live/shells?shell=${terminal.body.id}`, { headers: { authorization: `Bearer ${ours.token}` } });
+  window.on('open', () => window.send(JSON.stringify({ type: 'join', after: null })));
+  window.on('message', (data, isBinary) => void (isBinary && (printed += data)));
+
+  const { callback } = await until('it waits for the browser', async () => (await ours.machines()).find((one) => one.id === machine && one.callback !== null));
+  // Both computers are one in this test, so the port is taken here by the agent itself.
+  assert.equal(callback!.isOpen, false);
+  assert.equal((await ours.wish(machine, { do: 'came-back', address: 'http://localhost:1/callback?code=abc' })).status, 400);
+  const back = await ours.wish(machine, { do: 'came-back', address: `${callback!.address}callback?code=abc` });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  await until('it is in', () => printed.includes('Welcome, abc by --device-code'));
+  assert.equal((await ours.ask(`/api/shells/${terminal.body.id}?force=1`, 'DELETE')).status, 200);
+  assert.equal((await ours.machines()).find((one) => one.id === machine)!.callback, null);
+  window.close();
 });
 
 test('a shell over there is a shell here', { skip }, async () => {

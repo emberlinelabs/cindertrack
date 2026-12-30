@@ -2,11 +2,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 
+import { lookFor } from '../acp/programs.ts';
 import type { Found, ModelChoice } from '../contract.ts';
 import { heardOnce } from '../heard-once.ts';
 import { modelsOf } from './models.ts';
 import type { Rpc } from './rpc.ts';
-import { askServer, codexIn, install } from './server.ts';
+import { askServer, codexIn, install, installAlone } from './server.ts';
 
 const AccountSchema = z.object({ account: z.object({ type: z.string(), email: z.string().nullish() }).nullish(), requiresOpenaiAuth: z.boolean() });
 
@@ -21,7 +22,7 @@ export const models = (environment: NodeJS.ProcessEnv): Promise<ModelChoice[]> =
 
 export async function find(environment: NodeJS.ProcessEnv, isBrief = false): Promise<Found> {
   const path = codexIn(environment);
-  if (!path) return { installed: false, version: null, path: null, signedIn: null, toDo: { command: install } };
+  if (!path) return { installed: false, version: null, path: null, signedIn: null, toDo: { command: lookFor('npm', environment) ? install : installAlone } };
   const version = await promisify(execFile)(path, ['--version'], { env: environment, timeout: 10_000 }).then(({ stdout }) => /\d+\.\d+\S*/.exec(stdout)?.[0] ?? null, () => null);
   if (isBrief) return { installed: true, version, path, signedIn: null, toDo: null };
   const who = Promise.withResolvers<{ signedIn: boolean | null; account: string | null }>();

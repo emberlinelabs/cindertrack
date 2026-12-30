@@ -765,6 +765,12 @@
     "foreignNoAddress": "בבקשה לא צוינה כתובת, ולכן אי אפשר לדעת אם היא מיועדת ל-CinderTrack.",
     "foreignOther": "הבקשה הגיעה מדף בכתובת אחרת. CinderTrack עונה רק לדפים שלו."
   },
+  "hands": {
+    "notYet": "זה עוד לא פועל על {machine}, שמחובר דרך ssh בלבד.",
+    "agent": "לא בטוח ש-{label} לא ייגע בקבצים של המחשב הזה, ולכן הוא עוד לא פועל על {machine} דרך ssh. יש לבחור סוכן אחר.",
+    "fence": "הגדר בנויה על המחשב הזה ולא עוצרת דבר על {machine}. יש לבחור הרשאה אחרת.",
+    "noSh": "אין \"sh\" במחשב ההוא, והדרך הזו צריכה אותו."
+  },
   "machines": {
     "answeredTo": "התקבל {status} בתשובה ל-{what}.",
     "outOfReach": "אין גישה אל {name}.",
@@ -772,6 +778,18 @@
     "brokeOff": "החיבור אל {name} נקטע באמצע.",
     "otherKey": "זה לא המפתח שהמחשב מציג עכשיו. כדאי לבדוק אותו שוב.",
     "nothingNewer": "אין גרסה חדשה יותר של CinderTrack לשלוח לשם.",
+    "littleRoomThere": "אין מספיק מקום במחשב ההוא: {free} MB פנויים, ונדרשים {needed} MB.",
+    "notWhatWasSent": "מה שהגיע אינו מה שנשלח.",
+    "notUnpackedThere": "לא ניתן היה לפרוס את זה. {why}",
+    "nodeWontRun": "Node לא פועל שם. {why}",
+    "signInSilent": "ההתחברות שם לא ענתה.",
+    "otherAddress": "ההתחברות לא מסתיימת שם. הכתובת הנכונה מתחילה ב־{address}",
+    "addressNotTaken": "הסוכן לא קיבל את הכתובת הזאת. יש להתחיל את ההתחברות מחדש.",
+    "noSignInWaits": "אין התחברות שמחכה לכתובת.",
+    "noSuchLinux": "אין שם כרגע Linux כזה לבחירה.",
+    "linuxNotHeld": "לא היה אפשר להפעיל שם משהו שישאיר את ה־Linux הזה ער. אם החיבור נקטע, Windows סוגר אותו אחרי כמה שניות, יחד עם הסוכנים שלו.",
+    "portNotHandedOn": "שום CinderTrack לא עונה בפורט {port} של Windows שם. WSL מעביר אותו הלאה רק כש־localhostForwarding פעיל ב־.wslconfig ואף תוכנה של Windows לא תופסת את הפורט הזה.",
+    "letInAndEnded": "המחשב הכניס אותנו ומיד סיים.",
     "busyThere": "כבר מתבצעת שם פעולה.",
     "isThisOne": "{name} הוא כבר המחשב הזה.",
     "noSuch": "אין מחשב כזה.",

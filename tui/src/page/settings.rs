@@ -61,28 +61,66 @@ pub struct Code {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 #[serde(default, rename_all = "camelCase")]
-struct Machine {
-    id: Id,
-    name: String,
+pub(super) struct Machine {
+    pub(super) id: Id,
+    pub(super) name: String,
     host: String,
+    /// `app`: a CinderTrack is there. `ssh`: nothing of ours is, and agents run here. None: nobody has chosen yet.
+    way: Option<String>,
     state: String,
     seen_at: Option<f64>,
     words: String,
     fingerprint: Option<String>,
     there: Option<There>,
     offers: Option<String>,
+    brings: Option<Brings>,
+    no_node: Option<String>,
+    putting: Option<Putting>,
+    callback: Option<Callback>,
+    distro: Option<Distro>,
+}
+/// The Linux systems of a Windows, and the one it goes into.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+struct Distro {
+    all: Vec<String>,
+    its: Option<String>,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default, rename_all = "camelCase")]
+struct Callback {
+    address: String,
+    is_open: bool,
 }
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 #[serde(default)]
 struct There {
     version: Option<String>,
+    node: Option<String>,
 }
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
 #[serde(default)]
-struct Machines {
-    machines: Vec<Machine>,
+struct Brings {
+    node: String,
+    bytes: f64,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+struct Putting {
+    step: String,
+    done: f64,
+    all: f64,
+}
+#[derive(Clone, Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(serde::Serialize))]
+#[serde(default)]
+pub(super) struct Machines {
+    pub(super) machines: Vec<Machine>,
     hosts: Vec<String>,
 }
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -708,7 +746,7 @@ impl App {
             }).note(clean::line(&command)).fact(t!("settings.versions.older", newest = newer.newest.as_deref().map(clean::line).unwrap_or_default())));
         }
         items.push(item(t!("settings.agent.rules"), { let id = id.clone(); move |app| app.open_page(Page::Rules(id.clone())) }));
-        items.push(item(t!("settings.agent.lookAgain"), move |app| app.look_again(Some(&id))));
+        items.push(item(t!("settings.agent.lookAgain"), move |app| app.look_again(None, Some(&id))));
         let text = lines(&agent_state(&agent).0, SOFT, 60);
         self.open_menu(Menu { text, ..Menu::new(clean::line(&agent.label), items) });
     }
@@ -817,7 +855,8 @@ impl App {
             let (says, style) = machine_state(machine, self.now);
             let own = machine.clone();
             let name = cut(&clean::line(&machine.name), columns / 2);
-            let host = if machine.host == machine.name { String::new() } else { format!("  {}", clean::line(&machine.host)) };
+            let its = machine.distro.as_ref().and_then(|distro| distro.its.as_deref());
+            let host = [Some(machine.host.as_str()).filter(|host| *host != machine.name), its].into_iter().flatten().map(|word| format!("  {}", clean::line(word))).collect::<String>();
             sheet.rows.push(Row::new(vec![span(name, INK), span(host, FAINT)]).end(vec![span(cut(&says, columns / 2), style)]).indent(2).press(on(move |app| app.open_machine(&own))));
         }
         if known.machines.is_empty() {
@@ -847,7 +886,15 @@ impl App {
         let mut text = Vec::new();
         let mut items = Vec::new();
         let mut say = |words: String| if !words.is_empty() { text.extend(lines(&words, SOFT, 68)) };
+        // Each way with what follows from it, whole: behind its name in the list it would be cut.
+        let both = [("app", "settings.machineWay.app", "settings.machineWay.appWhy"), ("ssh", "settings.machineWay.ssh", "settings.machineWay.sshWhy")];
+        let about = both.map(|(_, name, why)| format!("{}: {}", t!(name), t!(why))).join("\n\n");
+        let ways = || both.map(|(way, name, _)| item(t!(name), does(json!({ "do": "way", "way": way }))).on(machine.way.as_deref() == Some(way)));
         match machine.state.as_str() {
+            _ if machine.is_undecided() => {
+                say(format!("{about}\n\n{}", t!("settings.machineWay.later")));
+                items.extend(ways());
+            }
             "unknown-key" => {
                 let print = machine.fingerprint.clone().unwrap_or_default();
                 say(t!("settings.machines.keyWhat"));
@@ -855,16 +902,61 @@ impl App {
                 items.push(item(t!("settings.machines.keyYes"), does(json!({ "do": "trust", "fingerprint": print }))));
             }
             "changed-key" => say(t!("settings.machines.changedWhy")),
+            "pick-distro" => match machine.distro.as_ref().filter(|distro| !distro.all.is_empty()) {
+                Some(distro) => {
+                    say(t!("settings.machineThere.inLinux"));
+                    items.extend(distro.all.iter().map(|one| item(clean::line(one), does(json!({ "do": "distro", "distro": one })))));
+                }
+                None => {
+                    if !machine.words.is_empty() {
+                        say(t!("settings.machineThere.noLinuxWhy", why = words::said(&clean::line(&machine.words))));
+                    }
+                    say(t!("settings.machineThere.noLinuxHow"));
+                    say("wsl --install\nwsl --update".into());
+                }
+            },
             "not-let-in" => { say(t!("settings.machines.letInWhy")); say(format!("ssh {}", clean::line(&machine.host))); }
-            "no-node" => say(t!("settings.machines.nodeWhy")),
-            "no-app" if machine.offers.is_none() => say(t!("settings.machines.noPack")),
+            "no-node" => say(t!(&format!("settings.machineThere.noNode.{}", machine.no_node.as_deref().unwrap_or("unknown")), system = clean::line(&machine.words))),
+            "putting" => say(t!("settings.machineThere.goesOn")),
+            "no-app" => match (&machine.offers, &machine.brings) {
+                (None, _) => say(t!("settings.machines.noPack")),
+                (Some(version), brings) => {
+                    say(t!("settings.machines.putWhat", folder = format!("~/.cindertrack/app/{}", clean::line(version))));
+                    say(match brings {
+                        Some(brings) => t!("settings.machineThere.nodeComes", version = clean::line(&brings.node), size = words::bytes(brings.bytes)),
+                        None => t!("settings.machineThere.nodeFits", version = clean::line(machine.there.as_ref().and_then(|there| there.node.as_deref()).unwrap_or_default())),
+                    });
+                }
+            },
             _ => {}
         }
-        say(machine.words.lines().map(clean::line).collect::<Vec<_>>().join("\n"));
-        if let Some(version) = &machine.offers {
+        match machine.state.as_str() {
+            _ if machine.is_undecided() => {}
+            "no-node" | "pick-distro" => {}
+            "no-app" | "on" if !machine.words.is_empty() => say(t!("settings.machineThere.notPut", why = words::said(&clean::line(&machine.words)))),
+            _ => say(machine.words.lines().map(clean::line).collect::<Vec<_>>().join("\n")),
+        }
+        if machine.state == "on" && !machine.is_over_ssh() {
+            let there = |act: fn(&mut App, &str)| { let id = machine.id.clone(); move |app: &mut App| act(app, &id) };
+            // An agent waits there until the browser comes back to it, which on another device it cannot by itself.
+            if let Some(callback) = &machine.callback {
+                let (path, why) = (path.clone(), t!("settings.machineThere.cameBackWhy", address = clean::line(&callback.address)));
+                items.push(item(t!("settings.machineThere.cameBack"), move |app| {
+                    let path = path.clone();
+                    app.open_menu(Menu::prompt(t!("settings.machineThere.cameBack"), "", why.clone(), move |app, text| app.shell_do("POST", &path, Some(json!({ "do": "came-back", "address": text })), |_, _| {})));
+                }));
+            }
+            items.push(item(t!("settings.groups.agents"), there(App::agents_there)));
+            items.push(item(t!("settings.machineThere.terminal"), there(App::terminal_there)));
+        }
+        if let Some(version) = machine.offers.as_ref().filter(|_| !machine.is_undecided()) {
             items.push(item(if machine.state == "no-app" { t!("settings.machines.putYes") } else { t!("settings.machines.updateTo", version = clean::line(version)) }, does(json!({ "do": "put" }))));
         }
         items.push(item(t!(if machine.state == "signed-out" { "settings.machines.pairAgain" } else { "settings.machines.again" }), does(json!({ "do": "again" }))));
+        if machine.way.is_some() {
+            let (title, ways) = (t!("settings.machineWay.ask", machine = name.clone()), ways());
+            items.push(item(t!("settings.machineWay.change"), move |app| app.open_menu(Menu { text: lines(&about, SOFT, 68), ..Menu::new(title.clone(), ways.to_vec()) })));
+        }
         items.push(item(t!("settings.machines.rename"), { let (path, name) = (path.clone(), name.clone()); move |app| {
             let path = path.clone();
             app.open_menu(Menu::prompt(t!("settings.machines.newName"), name.clone(), "", move |app, text| app.shell_do("POST", &path, Some(json!({ "do": "name", "name": text.trim() })), |app, _| app.is_other("/api/machines"))));
@@ -879,7 +971,7 @@ impl App {
     }
 }
 
-fn agent_state(agent: &Agent) -> (String, Style) {
+pub fn agent_state(agent: &Agent) -> (String, Style) {
     let trouble = agent.trouble.as_deref().map(|why| words::said(&clean::line(why))).unwrap_or_default();
     match agent.state.as_str() {
         "looking" => (t!("settings.agent.looking"), FAINT),
@@ -894,7 +986,37 @@ fn agent_state(agent: &Agent) -> (String, Style) {
         },
     }
 }
+/// What is under way there, and how much of it is through.
+fn putting_state(putting: &Putting) -> String {
+    let step = t!(&format!("settings.machineThere.putting.{}", putting.step));
+    if putting.all <= 0.0 {
+        return step;
+    }
+    format!("{step}, {}", t!("settings.machineThere.through", done = format!("{:.0}", (putting.done / 1e6).floor()), all = words::bytes(putting.all)))
+}
+impl Machine {
+    /// As `isUndecided` of the web app.
+    fn is_undecided(&self) -> bool {
+        self.way.is_none() && matches!(self.state.as_str(), "no-node" | "no-app")
+    }
+    pub(super) fn is_over_ssh(&self) -> bool {
+        self.way.as_deref() == Some("ssh")
+    }
+}
 fn machine_state(machine: &Machine, now: i64) -> (String, Style) {
+    if machine.is_undecided() {
+        return (t!("settings.machineWay.choose"), SOFT);
+    }
+    if machine.state == "on" && machine.is_over_ssh() {
+        return (t!("settings.machineWay.on"), SOFT);
+    }
+    if let Some(putting) = &machine.putting {
+        return (putting_state(putting), SOFT);
+    }
+    if machine.state == "pick-distro" {
+        let is_there = machine.distro.as_ref().is_some_and(|distro| !distro.all.is_empty());
+        return (t!(if is_there { "settings.machineThere.isWindows" } else { "settings.machineThere.noLinux" }), SOFT);
+    }
     let version = machine.there.as_ref().and_then(|there| there.version.as_deref()).map(clean::line).unwrap_or_default();
     let key = format!("settings.machines.state.{}", machine.state);
     let says = match (machine.state.as_str(), machine.seen_at) {
@@ -943,6 +1065,28 @@ mod tests {
         examples::read::<Versions>("versions");
         examples::read::<Knocks>("knocks");
         examples::read::<NewerAgents>("newerAgents");
+    }
+
+    #[test]
+    fn how_far_a_computer_is_stands_beside_what_is_under_way() {
+        let state = |putting: Json| machine_state(&serde_json::from_value(json!({ "state": "putting", "putting": putting })).unwrap(), 0).0;
+        assert_eq!(state(json!({ "step": "send-node", "done": 31_900_000, "all": 58_151_492 })), "Sending Node there, 31 of 58 MB");
+        assert_eq!(state(json!({ "step": "start", "done": 0, "all": 0 })), "Unpacking and starting it there");
+    }
+
+    #[test]
+    fn a_computer_that_waits_for_its_way_says_so_and_one_over_ssh_names_no_version() {
+        let state = |way: Json, state: &str| machine_state(&serde_json::from_value(json!({ "way": way, "state": state })).unwrap(), 0).0;
+        assert_eq!(state(Json::Null, "no-app"), "Choose how you work there");
+        assert_eq!(state(json!("app"), "no-app"), "That computer has no CinderTrack");
+        assert_eq!(state(json!("ssh"), "on"), "Connected over ssh");
+    }
+
+    #[test]
+    fn of_a_windows_it_is_asked_for_the_linux_as_long_as_it_has_one() {
+        let state = |all: Json| machine_state(&serde_json::from_value(json!({ "state": "pick-distro", "distro": { "all": all, "its": null } })).unwrap(), 0).0;
+        assert_eq!(state(json!(["Ubuntu"])), "Windows. In which Linux do you work?");
+        assert_eq!(state(json!([])), "Windows, without a Linux to work in");
     }
 
     #[test]

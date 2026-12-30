@@ -5,7 +5,7 @@ import { Finder } from '../list/finder.tsx';
 import { Usage } from '../list/usage.tsx';
 import { t } from '../words/words.ts';
 import type { Reply } from '../../protocol/reply.ts';
-import type { Look } from '../../protocol/services.ts';
+import type { Agent, Look } from '../../protocol/services.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import type { Draft } from '../chat/draft.ts';
 import type { QueuedProps } from '../chat/queue.tsx';
@@ -63,6 +63,7 @@ interface Pieces {
   Terminal: { chatId: string; path: string | undefined };
   /** One that belongs to no project, with nothing around it. */
   OneShell: { id: string };
+  AgentLacks: { agent: Agent | null; beside: string };
   ChatTerminal: { chatId: string };
   TerminalFoot: { chatId: string; agent: string };
   Browser: { chatId: string; path: string | undefined };
@@ -94,6 +95,7 @@ const later: Record<Exclude<Name, keyof typeof atOnce>, () => Promise<Module>> =
   Files: () => late(() => import('../files/page.tsx')),
   Terminal: () => late(() => import('../shells/page.tsx')),
   OneShell: () => late(() => import('../shells/page.tsx')),
+  AgentLacks: () => late(() => import('../chat/agent-lacks.tsx')),
   ChatTerminal: () => late(() => import('../shells/chat-terminal.tsx')),
   TerminalFoot: () => late(() => import('../shells/chat-terminal.tsx')),
   Browser: () => late(() => import('../browser/page.tsx')),
@@ -119,7 +121,7 @@ function find(name: Name): ComponentType<never> {
 }
 
 /** Most of the time there is nothing of them to see, so nobody misses them. */
-const seldomThere: ReadonlySet<Name> = new Set(['Asks', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track', 'Knocks']);
+const seldomThere: ReadonlySet<Name> = new Set(['AgentLacks', 'Asks', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track', 'Knocks']);
 
 /** Before anybody presses a button or opens a chat, so that what comes of it then stands there at once. */
 export async function fetchAhead(): Promise<void> {

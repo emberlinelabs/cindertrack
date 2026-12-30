@@ -481,3 +481,19 @@ test('what an event costs does not grow with the chat: the last thousands are as
   assert.ok(work.at(-1)! < work[1]! * 1.1, 'it grows');
   assert.ok(work.at(-1)! < 200, 'it is much');
 });
+
+test('a file on another computer keeps the name it has there, whatever lies under that name on this one', (t) => {
+  const store = freshStore(t);
+  const [there, link] = [mkdtempSync(path.join(realpathSync(tmpdir()), 'ct-name-')), path.join(tmpdir(), `ct-link-${process.pid}`)];
+  symlinkSync(there, link);
+  t.after(() => { rmSync(link); rmSync(there, { recursive: true }); });
+  const projectId = 'abcdefghijkl~p';
+  store.projects.add({ id: projectId, name: 'far', path: '/nothing', missing: false, far: '/home/x' });
+  addChat(store, 'far', { projectId });
+  const acts = [{ kind: 'read' as const, path: `${link}/a.ts` }, { kind: 'change' as const, files: [{ path: `${link}/a.ts`, how: 'edit' as const }] }];
+  tell(store, act('mine', 'ok', { act: acts[0]! }));
+  assert.equal((row(store, 'mine', 'act').body.act as { path: string }).path, `${there}/a.ts`);
+  const { epoch } = store.chats.get('far')!;
+  store.foldEvents('far', epoch, numbered(acts.map((one, at) => act(`a${at}`, 'ok', { act: one }))));
+  assert.deepEqual(store.rowsOf('far', ['a0', 'a1']).map((item) => item.kind === 'act' && item.body.act), acts);
+});

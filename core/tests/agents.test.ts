@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import type { Adapter, Found, ModelChoice } from '../../adapters/contract.ts';
 import { adapterIds } from '../../adapters/index.ts';
 import { scriptedAdapter } from '../../adapters/testkit/scripted.ts';
-import { AgentsSchema, type Agent, type Agents } from '../../protocol/services.ts';
+import { AgentsSchema, signInCommand, type Agent, type Agents } from '../../protocol/services.ts';
 import { createAgents } from '../agents.ts';
 import { ownCardsIn } from '../cards/cards.ts';
 import { endShells } from '../shells/tests/help.ts';
@@ -433,6 +433,34 @@ test('an agent is signed out by its own command in a terminal, and only one that
     await send('/api/agents/look-again', { id: 'in' });
     await when('in', ({ signedIn }) => signedIn === false);
     assert.equal((await send('/api/agents/in/sign-out')).body.error.code, 'cannot');
+  } finally {
+    endShells(house.folder);
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('one that does not say whether it is signed in can be signed in too; whoever sits at another computer gets the command that needs no browser here', async (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'sign-in-'));
+  const says = (word: string) => `echo ${word} >> '${path.join(folder, 'said')}'`;
+  const said = () => (existsSync(path.join(folder, 'said')) ? readFileSync(path.join(folder, 'said'), 'utf8').trim().split('\n') : []);
+  const mute = async () => ({ ...found, signedIn: null, account: null });
+  const { house, send, when, one } = await houseWith(t, [
+    agent('mute', { find: mute, signIn: says('mute-here'), signInAway: says('mute-away') }),
+    agent('out', { find: async () => ({ ...found, signedIn: false, toDo: { command: says('out-here') } }), signIn: says('no'), signInAway: says('out-away') }),
+    agent('same', { find: mute, signIn: says('same') }),
+    agent('gap', { find: mute, signIn: 'gap login <provider>' }),
+    agent('key', { find: mute, signIn: 'export KEY=…' }),
+    agent('none', { find: mute }),
+    agent('in', { signIn: says('no') }),
+  ]);
+  for (const id of ['mute', 'out', 'same', 'gap', 'key', 'none', 'in']) await when(id, ({ state }) => state === 'known');
+  try {
+    for (const [id, body, word] of [['mute', {}, 'mute-here'], ['mute', { away: true }, 'mute-away'], ['out', {}, 'out-here'], ['out', { away: true }, 'out-away'], ['same', { away: true }, 'same']] as const) {
+      assert.equal((await send(`/api/agents/${id}/sign-in`, body)).status, 200, id);
+      await until(() => said().at(-1) === word);
+    }
+    for (const id of ['gap', 'key', 'none', 'in']) assert.equal((await send(`/api/agents/${id}/sign-in`, {})).body.error.code, 'cannot', id);
+    assert.deepEqual(await Promise.all(['mute', 'out', 'gap', 'key', 'none', 'in'].map(async (id) => signInCommand(await one(id)) !== null)), [true, true, false, false, false, false]);
   } finally {
     endShells(house.folder);
     rmSync(folder, { recursive: true });

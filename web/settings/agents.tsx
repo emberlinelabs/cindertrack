@@ -41,7 +41,7 @@ const post = async (where: string, body?: unknown, method: 'POST' | 'DELETE' = '
 };
 
 /** In words how it stands with an agent. */
-function stateOf({ state, trouble, installed, signedIn, account, isFree, toDo, isMet }: Agent): string {
+export function stateOf({ state, trouble, installed, signedIn, account, isFree, toDo, isMet }: Agent): string {
   if (state === 'looking') return t('settings.agent.looking');
   if (state === 'broken') return t('settings.agent.broken', { why: said(trouble ?? '') });
   if (!installed) return t('settings.agent.notInstalledLong');

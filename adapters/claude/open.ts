@@ -76,6 +76,9 @@ function printedIn(file: string): string | undefined {
   }
 }
 
+/** Those of its own tools that touch no file and no program (`StartInput.handsOff`). */
+const withoutHands = ['AskUserQuestion', 'ExitPlanMode', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'WebFetch', 'WebSearch'];
+
 export async function openClaude(start: StartInput, tell: (event: AgentEvent) => void): Promise<LiveAgent> {
   if (!fs.statSync(start.folder, { throwIfNoEntry: false })?.isDirectory()) throw trouble('no-folder', `There is no folder ${start.folder}`);
   if (!library.isThere()) tell({ type: 'said', itemId: newId(), level: 'info', text: `Fetching the library of Anthropic that Claude needs, ${(library.bytes / 1e6).toFixed(1)} MB` });
@@ -181,6 +184,8 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
         env: isInFence && fence ? inFence(fence, environment) : environment,
         ...(isInFence && { sandbox: fenceOf(fence) }),
         pathToClaudeCodeExecutable: programOf(environment),
+        // Of the person's own only their words to every agent, and of its own tools none that touches this computer.
+        ...(start.handsOff && { tools: withoutHands, strictMcpConfig: true, settingSources: ['user' as const] }),
         // Settings, servers, skills and helpers of a project come from there, its instructions from `cwd` all the same.
         ...(isBare && { projectConfigRoot: nothing }),
         additionalDirectories: start.moreFolders,

@@ -765,6 +765,12 @@
     "foreignNoAddress": "A requisição não informa nenhum endereço, então não dá para saber se é para o CinderTrack.",
     "foreignOther": "Uma página de outro endereço pediu isto. O CinderTrack só responde às próprias páginas."
   },
+  "hands": {
+    "notYet": "Isso ainda não funciona em {machine}, acessado só por ssh.",
+    "agent": "Não é certo que {label} deixe intactos os arquivos deste computador, então ele ainda não funciona em {machine} por ssh. Escolha outro agente.",
+    "fence": "A cerca fica neste computador e não protege nada em {machine}. Escolha outra permissão.",
+    "noSh": "Não há \"sh\" naquele computador, e este modo precisa dele."
+  },
   "machines": {
     "answeredTo": "Respondeu {status} a {what}.",
     "outOfReach": "Não é possível acessar {name}.",
@@ -772,6 +778,18 @@
     "brokeOff": "A conexão com {name} caiu no meio.",
     "otherKey": "Esta não é a chave que o computador mostra agora. Olhe mais uma vez.",
     "nothingNewer": "Não há um CinderTrack mais novo para enviar.",
+    "littleRoomThere": "Há pouco espaço nesse computador: {free} MB livres, e são necessários {needed} MB.",
+    "notWhatWasSent": "O que chegou não é o que foi enviado.",
+    "notUnpackedThere": "Não foi possível descompactar. {why}",
+    "nodeWontRun": "O Node não roda lá. {why}",
+    "signInSilent": "O login de lá não respondeu.",
+    "otherAddress": "O login não termina aí. O endereço certo começa com {address}",
+    "addressNotTaken": "O agente não aceitou este endereço. Comece o login de novo.",
+    "noSignInWaits": "Nenhum login espera um endereço.",
+    "noSuchLinux": "Não há um Linux assim para escolher lá agora.",
+    "linuxNotHeld": "Nada pôde ser iniciado lá que mantenha este Linux ativo. Se a conexão cair, o Windows o encerra depois de alguns segundos, e os agentes dele junto.",
+    "portNotHandedOn": "Nenhum CinderTrack responde na porta {port} desse Windows. O WSL só a repassa enquanto localhostForwarding estiver ativado no .wslconfig e nenhum programa do Windows usar essa porta.",
+    "letInAndEnded": "Ele nos deixou entrar e terminou em seguida.",
     "busyThere": "Já há algo sendo feito lá.",
     "isThisOne": "{name} já é este computador.",
     "noSuch": "Este computador não existe.",

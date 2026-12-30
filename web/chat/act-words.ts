@@ -27,6 +27,9 @@ export interface Told { body: Pick<ActRow['body'], 'act' | 'state' | 'output'> }
 /** Success is said only when it is there. What the person refused is no failure, and what has no result was begun. */
 const tenses: Record<State, Tense> = { running: 'doing', ok: 'did', failed: 'inVain', refused: 'refusedTo', lost: 'cut' };
 
+/** What an agent that works over ssh does on the other computer; it asks the web and its helpers from here. */
+export const isOfFiles = ({ kind }: Act): boolean => kind === 'run' || kind === 'read' || kind === 'change' || kind === 'search';
+
 /** Of an act that is `lost`. While its turn goes on only a Stop can have ended it. */
 export const howCut = (turn: ItemOf<'turn'> | null): string => t(turn?.body.how === 'stopped' || turn?.body.how === 'running' ? 'act.isStopped' : 'act.isCut');
 

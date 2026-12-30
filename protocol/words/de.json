@@ -765,6 +765,12 @@
     "foreignNoAddress": "Die Anfrage nennt keine Adresse, deshalb lässt sich nicht sagen, ob sie für CinderTrack ist.",
     "foreignOther": "Das kam von einer Seite unter einer anderen Adresse. CinderTrack antwortet nur seinen eigenen Seiten."
   },
+  "hands": {
+    "notYet": "Auf {machine} geht das noch nicht, denn die Verbindung läuft nur über ssh.",
+    "agent": "Es ist nicht sicher, dass {label} die Dateien dieses Computers unberührt lässt. Auf {machine} geht dieser Agent über ssh deshalb noch nicht. Wähle einen anderen.",
+    "fence": "Der Zaun steht auf diesem Computer und hält auf {machine} nichts zurück. Wähle eine andere Berechtigung.",
+    "noSh": "Auf dem anderen Computer gibt es kein „sh“, und dieser Weg braucht es."
+  },
   "machines": {
     "answeredTo": "Auf {what} kam die Antwort {status}.",
     "outOfReach": "{name} ist nicht erreichbar.",
@@ -772,6 +778,18 @@
     "brokeOff": "{name} hat mittendrin abgebrochen.",
     "otherKey": "Das ist nicht der Schlüssel, den der Computer jetzt zeigt. Sieh ihn dir noch einmal an.",
     "nothingNewer": "Es gibt kein neueres CinderTrack, das dorthin gesendet werden könnte.",
+    "littleRoomThere": "Auf dem anderen Computer ist zu wenig Platz: {free} MB sind frei, {needed} MB werden gebraucht.",
+    "notWhatWasSent": "Angekommen ist nicht das, was geschickt wurde.",
+    "notUnpackedThere": "Es ließ sich nicht entpacken. {why}",
+    "nodeWontRun": "Node läuft dort nicht. {why}",
+    "signInSilent": "Die Anmeldung dort hat nicht geantwortet.",
+    "otherAddress": "Hier endet die Anmeldung nicht. Die richtige Adresse beginnt mit {address}",
+    "addressNotTaken": "Der Agent hat diese Adresse nicht angenommen. Beginne die Anmeldung noch einmal.",
+    "noSignInWaits": "Keine Anmeldung wartet auf eine Adresse.",
+    "noSuchLinux": "Ein solches Linux steht dort gerade nicht zur Wahl.",
+    "linuxNotHeld": "Dort ließ sich nichts starten, was dieses Linux wach hält. Bricht die Verbindung ab, beendet Windows es nach einigen Sekunden und seine Agenten mit ihm.",
+    "portNotHandedOn": "Am Port {port} dieses Windows antwortet kein CinderTrack. WSL reicht ihn nur weiter, solange localhostForwarding in .wslconfig an ist und kein Programm von Windows diesen Port belegt.",
+    "letInAndEnded": "Es ließ uns herein und war sofort zu Ende.",
     "busyThere": "Dort geschieht gerade schon etwas.",
     "isThisOne": "{name} ist dieser Computer selbst.",
     "noSuch": "Diesen Computer gibt es nicht.",

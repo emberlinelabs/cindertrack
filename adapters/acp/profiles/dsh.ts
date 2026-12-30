@@ -20,8 +20,21 @@ const sandboxes: Partial<Record<Permission, [sandbox: string, approval: string]>
   fenced: ['danger-full-access', 'never'],
 };
 
-function patchFor({ start, options }: StartContext): string {
-  const [mode, policy] = sandboxes[options.permission]!;
+/** Its tools for files and commands, its helpers, and what the person hooked into it (`StartInput.handsOff`). A part that this version does not have is left out by itself. */
+const hands = ['bash', 'pwsh', 'jobs', 'fs', 'fs-search', 'skill', 'subagent', 'subagent-fork', 'subagent-control', 'agent-team', 'plugin-manager'].map((name) => `tool-${name}`);
+/** Whatever tool another version or a plugin of the person brings is refused before it runs. */
+const guard = `export const name = 'cindertrack-hands-off';
+export const inject = ['tools'];
+const fine = /^(?:mcp__cindertrack__\\w+|todo_write|web_search|web_fetch|(?:create|get|update)_goal)$/;
+export const apply = (ctx) => void ctx.tools.guard(({ name }) => (fine.test(name) ? undefined : 'The project lies on another computer. Use the remote tools.'));
+`;
+const withoutHands = (write: StartContext['write']) => [
+  ...[...hands, 'hooks-claude-code', 'tool-registry-ptc'].map((id) => ({ id, disabled: true })),
+  { insert: [{ id: 'cindertrack-hands-off', name: write('hands-off.mjs', guard) }] },
+];
+
+function patchFor({ start, options, write }: StartContext): string {
+  const [mode, policy] = start.handsOff ? sandboxes.read! : sandboxes[options.permission]!;
   // A link is refused there, the real folder is not.
   const roots = start.moreFolders.filter((folder) => existsSync(folder)).map((folder) => realpathSync(folder));
   const [provider, model] = modelOf(options.model);
@@ -30,6 +43,7 @@ function patchFor({ start, options }: StartContext): string {
     { id: 'permission', disabled: true },
     { id: 'sandbox-policy', config: { mode, ...(mode === 'workspace-write' && { additionalWritableRoots: roots }) } },
     { id: 'approval', config: { policy } },
+    ...(start.handsOff ? withoutHands(write) : []),
     ...(model ? [{ id: 'acp', config: { provider, model } }] : []),
   ]);
 }
@@ -53,6 +67,7 @@ function modelOf(value: string | null): string[] {
 
 /** The person's own servers, which it does not load over this protocol. One that does not start would cost the session. */
 function ownServers({ start, environment, isBare }: StartContext) {
+  if (start.handsOff) return { servers: [], leftOut: [] };
   const servers = new Map<string, McpServer>();
   const leftOut = new Set<string>();
   const home = environment.DSH_HOME || path.join(environment.HOME || os.homedir(), '.dsh');
@@ -107,7 +122,7 @@ export const dsh: Profile = {
   commands: [['dsh', '--profile', 'acp']],
   home: 'https://github.com/deepseek-ai/deepseek-harness',
   abilities: {
-    steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: true,
+    steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: true, handsOff: true,
     permissions: ['ask', 'edits', 'free', 'read'], asks: ['permission'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours',
     // Its account is on the page that `dsh web` opens, in and out.
     signOut: false,

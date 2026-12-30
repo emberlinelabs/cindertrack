@@ -13,11 +13,22 @@ export function useMachineOf(id: string): Machine | null {
   return its === null ? null : (machines.find((one) => one.id === its) ?? null);
 }
 
-/** The line as far as the thing with this id is concerned: away also while its own machine is. */
+/** The machine a project or a chat of it lies on, when that is reached over ssh alone: its files are there, its chats and agents here. Null: it is not so. */
+export function useOverSsh(id: string): Machine | null {
+  const machine = useMachineOf(id);
+  return machine?.way === 'ssh' ? machine : null;
+}
+
+/** The machine on which the agents of a project run. Null: this one, also where the project lies on another that is reached over ssh alone. */
+export function useAgentsAt(id: string): string | null {
+  return useOverSsh(id) ? null : machineOf(id);
+}
+
+/** The line as far as the thing with this id is concerned: away also while its own machine is. A chat that works over ssh is here, and can be stopped whatever becomes of its machine. */
 export function useLineTo(id: string): LineState {
   const line = useLineState();
   const machine = useMachineOf(id);
-  if (line.is !== 'on' || !machine || machine.state === 'on') return line;
+  if (line.is !== 'on' || !machine || machine.state === 'on' || machine.way === 'ssh') return line;
   return { is: 'away', since: machine.seenAt ?? 0, trying: null };
 }
 
