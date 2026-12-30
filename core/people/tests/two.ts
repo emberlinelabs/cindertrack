@@ -42,6 +42,10 @@ export async function openTwo(environment: Record<string, string> = {}) {
   const root = realpathSync(mkdtempSync('/tmp/ct-two-'));
   const home = path.join(root, 'h');
   const routesFile = path.join(root, 'routes.json');
+  // Some tests ask every route there is, also those that open a folder: no window comes up on the computer they run on.
+  const quiet = path.join(root, 'quiet');
+  mkdirSync(quiet);
+  for (const name of ['open', 'xdg-open']) writeFileSync(path.join(quiet, name), '#!/bin/sh\n', { mode: 0o755 });
   let core: ChildProcess;
   let said = '';
   let door = { address: '', secret: '' };
@@ -50,7 +54,7 @@ export async function openTwo(environment: Record<string, string> = {}) {
 
   async function start(): Promise<void> {
     core = spawn(process.execPath, [path.join(import.meta.dirname, '../../main.ts')], {
-      env: { PATH: process.env.PATH, SHELL: '/bin/sh', USER: process.env.USER, HOME: root, CINDERTRACK_HOME: home, CINDERTRACK_PORT: port, CINDERTRACK_TEST_ADAPTERS: '1', CINDERTRACK_TEST_ROUTES: routesFile, ...environment },
+      env: { PATH: `${quiet}:${process.env.PATH}`, SHELL: '/bin/sh', USER: process.env.USER, HOME: root, CINDERTRACK_HOME: home, CINDERTRACK_PORT: port, CINDERTRACK_TEST_ADAPTERS: '1', CINDERTRACK_TEST_ROUTES: routesFile, ...environment },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const before = said.length;
