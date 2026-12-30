@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "已没有未解决的批注。",
     "thisAgentWorksInIts": "此 Agent 在自己的终端里工作：请在那里告诉它。",
     "whatTheAgentWroteIsNo": "Agent 写的内容不是 PR 标题。",
+    "noWorkflow": "这个工作流程已经不在了。请选择另一个。",
+    "sameWorkflowName": "两个工作流程不能同名。",
     "noBranchName": "这不是有效的分支名。",
     "thatFolderBelongsTo": "该文件夹属于 CinderTrack 自身，请为此项目的 worktree 另选一个。",
     "theFolderForWorktrees": "worktree 文件夹位于项目内，而 Git 没有忽略它。请将其忽略，或另选一个。",

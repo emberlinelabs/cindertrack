@@ -11,6 +11,7 @@ import {
 import { usualBranch } from '../protocol/git.ts';
 import { allRings } from '../protocol/rings.ts';
 import type { Topic } from '../protocol/wire.ts';
+import { asksOthers, type Workflow } from '../protocol/workflows.ts';
 import { keepAwake } from './awake.ts';
 import { firstFoldFrom, foldEarly, foldFrom } from './chats/early-fold.ts';
 import { nameChats, namedBy } from './chats/names.ts';
@@ -22,9 +23,10 @@ import { creditLines } from './git/credits.ts';
 import { tellNewer } from './releases.ts';
 import { checkLimit } from './goals/check-run.ts';
 import { endedIn, worthOf } from './goals/climbed.ts';
+import { onWay } from './goals/proofs.ts';
 import { check, type Route } from './http.ts';
 import { Refusal } from './refusal.ts';
-import { changeWay, costs, helpersLeftOn, standard, type Settings } from './settings.ts';
+import { changeWay, costs, helpersLeftOn, noWorkflow, standard, type Settings } from './settings.ts';
 import { skillsFor } from './skills/choose.ts';
 import type { Shelf } from './skills/shelf.ts';
 import type { Store } from './store/open.ts';
@@ -46,6 +48,8 @@ const everywhere = <Value>(first: Value, row: string, part?: string): Entry<Valu
 /** Every setting there is. What each may hold stands in `SettingValuesSchema`. */
 export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
   level: ofWay('level'),
+  workflow: ofWay('workflow'),
+  workflows: everywhere([], 'workflows'),
   wants: ofWay('wants'),
   readFrom: ofWay('readFrom'),
   skills: ofWay('skills'),
@@ -113,6 +117,10 @@ export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
 const names = SettingNameSchema.options;
 const isOfWay = (name: SettingName): name is keyof Way => name in WaySchema.shape;
 const firstValues = Object.fromEntries(names.map((name) => [name, table[name].first])) as SettingValues;
+
+/** Where a workflow was used that has been taken away: what stood there, and what took its place. */
+interface Gone { id: string; scope: string; had: unknown; left: unknown }
+const mostGone = 100;
 
 export function settingTable(parts: { store: Store; settings: Settings; shelf: Shelf; agents(): Promise<Adapter[]>; news(...topics: Topic[]): void }) {
   const { store, settings, shelf, agents, news } = parts;
@@ -199,9 +207,10 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
       if (alone) refuse(400, 'everywhere', `"${alone}" holds for all projects and cannot differ in one.`);
     }
     return store.inOne(() => {
-      // Their landing has not begun. One that somebody else gave a landing of its own keeps it.
+      // Their landing has not begun. One that somebody else gave a landing of its own keeps it, and so does one whose workflow says how it lands.
       const following = store.goals.list().filter(({ id, projectId, state, endedAt, land }) =>
-        endedAt === null && state !== 'landing' && !store.settings.get(id, 'byKey') && isDeepStrictEqual(land, settings.of(projectId).landing));
+        endedAt === null && state !== 'landing' && !store.settings.get(id, 'byKey') && isDeepStrictEqual(land, settings.of(projectId).landing)
+        && ['project', 'pressed'].includes((store.settings.get(id, onWay) as { lands: string } | null)?.lands ?? 'project'));
       const moved = changeAll();
       for (const { id, projectId, land } of following) {
         const { landing } = settings.of(projectId);
@@ -221,11 +230,38 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
         if (isOfWay(name)) Object.assign(way, { [name]: value });
         else put(scope, name, value);
       }
-      if (Object.keys(way).length === 0) return null;
+      const moved = set.workflows ? followWorkflows(set.workflows) : null;
+      // As it is kept, whatever an older page still has of it.
+      if (way.workflow) way.workflow = settings.workflows().find(({ id }) => id === way.workflow!.id) ?? refuse(404, 'not-found', noWorkflow);
+      if (Object.keys(way).length === 0) return moved;
       refuseTogether(way, settings.of(scope));
       if (way.landing?.alone) refuseAlone(way.landing.alone, project === undefined ? null : changeWay(settings.of(scope), way).way);
       return settings.change(scope, way).moved;
     }
+  }
+
+  /**
+   * Where one of them is used it is used as it is now. Where it is gone, what is checked goes back to the first level that asks for tests; and one that
+   * comes back, because the person thought better of it, is used again where nothing else was chosen since.
+   */
+  function followWorkflows(all: Workflow[]): ReturnType<Settings['change']>['moved'] {
+    if (new Set(all.map(({ name }) => name.toLowerCase())).size < all.length) refuse(409, 'exists', 'Two workflows cannot have the same name.');
+    let moved: ReturnType<Settings['change']>['moved'] = null;
+    const were = (rows.get('all', 'workflowsGone') ?? []) as Gone[];
+    const back = were.filter(({ id }) => all.some((one) => one.id === id));
+    for (const { scope, had, left } of back) if (isDeepStrictEqual(rows.get(scope, 'way'), left)) rows.set(scope, 'way', had);
+    const gone = were.filter((one) => !back.includes(one));
+    for (const scope of ['all', ...store.projects.list().map(({ id }) => id)]) {
+      const its = settings.ownOf(scope).includes('workflow') ? settings.of(scope).workflow : null;
+      const now = its && all.find(({ id }) => id === its.id);
+      if (its && !now) {
+        const had = rows.get(scope, 'way');
+        settings.change(scope, { level: 'saver' });
+        gone.push({ id: its.id, scope, had, left: rows.get(scope, 'way') });
+      } else if (now && !isDeepStrictEqual(now, its)) moved = settings.change(scope, { workflow: now }).moved ?? moved;
+    }
+    if (gone.length > 0 || were.length > 0) rows.set('all', 'workflowsGone', gone.length > 0 ? gone.slice(-mostGone) : null);
+    return moved;
   }
 
   const routes: Route[] = [
@@ -251,10 +287,10 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
 
 /** What a person asks for in one breath and cannot be. A single change that only moves another is made, and `moved` says so. */
 function refuseTogether(wish: Partial<Way>, now: Way): void {
-  const { delegation, wants, caps, level, landing } = wish;
+  const { delegation, wants, caps, level, landing, workflow } = wish;
   if (landing?.into && !isBranchName(landing.into)) refuse(400, 'bad-branch', 'This is no name for a branch.');
   if (level === LevelSchema.enum.own) refuse(400, 'cannot-together', 'This level is not chosen: it is what one has after changing a switch by hand.');
-  const checksByOthers = wants?.some((kind) => kind === 'read' || kind === 'tried') || level === 'thorough' || level === 'balanced';
+  const checksByOthers = wants?.some((kind) => kind === 'read' || kind === 'tried') || level === 'thorough' || level === 'balanced' || (workflow && asksOthers(workflow));
   if (delegation?.how === 'off' && checksByOthers) refuse(400, 'cannot-together', 'A check by another agent needs delegation. Switch delegation on, or leave out the checks "read" and "tried".');
   if (delegation?.how === 'chosen' && delegation.providers.length === 0) refuse(400, 'cannot-together', 'Delegation to chosen providers needs at least one of them.');
   if (wants?.includes('missing')) refuse(400, 'cannot-together', '"missing" says what was not checked. It cannot be asked for as a proof.');
@@ -266,7 +302,7 @@ function refuseTogether(wish: Partial<Way>, now: Way): void {
 /** What lands without a press has to be proven by the project's own means. `way`: as it would be then; null: of all projects. */
 function refuseAlone(rule: Alone, way: Way | null): void {
   if (!way) return refuse(400, 'project-alone', 'Only a project can say which goals land without a press, not all projects at once.');
-  if (way.wants.length === 0) refuse(400, 'cannot-together', 'The level of this project asks for no proof, so nothing can land without a press. Choose a level that asks for tests first.');
+  if (way.wants.length === 0 && !way.workflow) refuse(400, 'cannot-together', 'The level of this project asks for no proof, so nothing can land without a press. Choose a level that asks for tests first.');
   if (rule.read && way.delegation.how === 'off') refuse(400, 'cannot-together', 'That another agent has read it needs delegation. Switch delegation on first, or leave that line out.');
 }
 

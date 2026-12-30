@@ -84,11 +84,12 @@ type Turn = Goal['turns'][number];
 const places: ProofKind[] = ['measure', 'tests', 'read', 'tried'];
 
 /** The proofs of this round, of each the last one: a command that ran again, a chat that looked again. */
-export function proofsShown({ proofs, round, turns }: Goal, nameOf: (turn: Turn) => string): Shown[] {
+export function proofsShown({ proofs, round, turns, workflow }: Goal, nameOf: (turn: Turn) => string): Shown[] {
   const last = new Map<string, Proof>();
   for (const proof of proofs) {
     if (proof.round !== round || proof.kind === 'missing') continue;
-    const what = proof.kind === 'tests' ? '' : proof.kind === 'measure' ? proof.command : proof.chatId;
+    // Each command of a workflow is a check of its own.
+    const what = proof.kind === 'tests' ? (workflow ? proof.command : '') : proof.kind === 'measure' ? proof.command : proof.chatId;
     last.set(`${proof.kind} ${what}`, proof);
   }
   return [...last.values()]

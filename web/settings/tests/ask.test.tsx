@@ -71,7 +71,7 @@ function givesBack(start: Partial<SettingValues>, own: SettingName[], project?: 
   return { core: { [where]: () => now, 'POST /api/settings': post }, now: () => now, post };
 }
 const mine = { level: 'own', wants: ['tests', 'read'], readFrom: { lines: 9, files: 1 }, skills: { ...values.skills, explain: true }, goals: false } satisfies Partial<SettingValues>;
-const names: SettingName[] = ['level', 'wants', 'readFrom', 'skills', 'delegation', 'goals'];
+const names: SettingName[] = ['level', 'workflow', 'wants', 'readFrom', 'skills', 'delegation', 'goals'];
 
 test.each([undefined, 'p'])('a set of one\'s own that one press took comes back whole, never by its name: project %s', async (project) => {
   const { core, now } = givesBack(mine, [...names, 'caps'], project);
@@ -85,7 +85,7 @@ test.each([undefined, 'p'])('a set of one\'s own that one press took comes back 
   unmount();
   await inReact(() => takeBack(lastNote()!, failed));
   const { level: _, ...parts } = mine;
-  expect(sent.at(-1)!.body).toEqual({ set: { ...parts, delegation: values.delegation }, giveBack: [], ...(project && { project }) });
+  expect(sent.at(-1)!.body).toEqual({ set: { ...parts, workflow: null, delegation: values.delegation }, giveBack: [], ...(project && { project }) });
   expect(lastNote()).toBeUndefined();
 });
 

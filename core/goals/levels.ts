@@ -1,4 +1,5 @@
-import type { Goal, Level, Proof, ProofKind, Way } from '../../protocol/goals.ts';
+import type { Level, Proof, ProofKind, Way } from '../../protocol/goals.ts';
+import { type Changed, isLarge, touchesRisky } from '../../protocol/way-through.ts';
 
 /** What a level sets. Caps, landing and the test command are a project's own and no matter of level. */
 export type Switches = Pick<Way, 'wants' | 'readFrom' | 'skills' | 'delegation' | 'goals'>;
@@ -38,21 +39,9 @@ export const levels: Record<Exclude<Level, 'own'>, Switches> = {
   },
 };
 
-/** Written by a program, thousands of lines at once, and nobody reads them. */
-const locks = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|deno\.lock|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|pdm\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|Podfile\.lock|Package\.resolved|pubspec\.lock|mix\.lock|flake\.lock|packages\.lock\.json|gradle\.lockfile)$/;
-/** What builds and ships. */
-const pipelines = /(?:^|\/)(?:\.github\/(?:workflows|actions)\/|\.circleci\/|\.buildkite\/|\.gitlab-ci\.yml$|\.travis\.yml$|Jenkinsfile$|(?:azure|bitbucket)-pipelines\.yml$)/;
-const risky = /\b(?:auth|oauth|authentication|authorization|login|signin|sign in|sso|passwords?|credentials?|migrations?|migrate)\b/;
-/** `src/useAuth.ts` as "src use auth ts": a name is told by its words, so that an author is no sign-in. */
-const wordsOf = (path: string) => path.replace(/([a-z])([A-Z])|([A-Z])([A-Z][a-z])/g, '$1$3 $2$4').replace(/[^A-Za-z]+/g, ' ').toLowerCase();
-/** Where a few lines can lock everybody out, lose data or ship something else. shortcut: judged by names alone; to be a list of the project once somebody misses a file. */
-const isRisky = (path: string) => pipelines.test(path) || risky.test(wordsOf(path));
-
 /** What has to be shown for a change of these files; null: nobody can tell which, and that counts as a large one. */
-export function wants(way: Pick<Way, 'wants' | 'readFrom'>, files: Pick<Goal['files'][number], 'path' | 'added' | 'removed'>[] | null): ProofKind[] {
-  const counted = files?.filter(({ path }) => !locks.test(path));
-  const lines = counted?.reduce((sum, { added, removed }) => sum + added + removed, 0);
-  const isRead = !counted || lines! > way.readFrom.lines || counted.length > way.readFrom.files || counted.some(({ path }) => isRisky(path));
+export function wants(way: Pick<Way, 'wants' | 'readFrom'>, files: Changed[] | null): ProofKind[] {
+  const isRead = !files || isLarge(files, way.readFrom) || touchesRisky(files);
   return way.wants.filter((kind) => kind !== 'read' || isRead);
 }
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { WaySchema, type Way } from '../../protocol/goals.ts';
+import type { Workflow } from '../../protocol/workflows.ts';
 import { levels } from '../goals/levels.ts';
 import { changeWay, costs, helpersLeftOn, settingsOn, standard } from '../settings.ts';
 
@@ -84,7 +85,7 @@ test('a project\'s setting wins over the general one and can be given back', () 
   assert.equal(settings.of('p1').tests, null, 'none is a setting too');
   assert.equal(settings.of('p1').level, 'saver');
   assert.equal(settings.of('p2').level, 'balanced');
-  assert.deepEqual(settings.ownOf('p1').toSorted(), ['delegation', 'goals', 'level', 'readFrom', 'skills', 'tests', 'wants']);
+  assert.deepEqual(settings.ownOf('p1').toSorted(), ['delegation', 'goals', 'level', 'readFrom', 'skills', 'tests', 'wants', 'workflow']);
 
   settings.change('all', { level: 'thorough', caps: { goal: 0.02, chat: null } });
   assert.equal(settings.of('p1').level, 'saver', 'the switches of a level stay together');
@@ -173,4 +174,33 @@ test('with delegation off, an agent whose helpers cannot be switched off is name
   assert.deepEqual(helpersLeftOn(saver, agents), ['A']);
   assert.deepEqual(helpersLeftOn(changeWay(saver, { level: 'balanced' }).way, agents), []);
   assert.deepEqual(helpersLeftOn(changeWay(saver, { level: 'plain' }).way, agents), [], 'there all of them may');
+});
+
+const checked: Workflow = { id: 'w', name: 'Mine', uses: ['lean'], steps: [{ kind: 'check', id: 'a', does: 'try', who: null, uses: [], fails: 'back', times: 3 }, { kind: 'land', id: 'b', how: null }] };
+
+test('a workflow takes the place of a level: it brings goals and the skills it names, and helpers where it needs one', () => {
+  const { way, moved } = changeWay(standard, { workflow: checked });
+  assert.deepEqual([way.level, way.wants, way.goals, way.skills['try-it'], way.skills.explain, moved], ['own', [], true, true, false, null]);
+  const off = changeWay(saver, { workflow: checked });
+  assert.deepEqual([off.way.delegation.how, off.moved], ['same', 'delegation']);
+  const without = changeWay(way, { delegation: { ...way.delegation, how: 'off' } });
+  assert.deepEqual([without.way.workflow, without.way.level, without.moved], [null, 'saver', 'level']);
+  const kept = changeWay(way, { skills: { ...way.skills, explain: true } }).way;
+  assert.deepEqual([kept.workflow, changeWay(kept, { workflow: { ...checked, name: 'Other' } }).way.skills.explain], [checked, true], 'the same one, changed, keeps what was switched by hand');
+  assert.deepEqual([changeWay(way, { level: 'balanced' }).way.workflow, changeWay(way, { level: 'balanced' }).way.level], [null, 'balanced']);
+});
+
+test('a chat keeps the workflow it began with, one of its own too; what was kept before there were any still counts', () => {
+  const rows = table();
+  const settings = settingsOn(rows);
+  settings.change('p', { workflow: checked });
+  settings.fix('chat', 'p');
+  settings.fix('other', 'p', undefined, { ...checked, id: 'x', name: 'Its own' });
+  settings.change('p', { level: 'saver' });
+  assert.deepEqual([settings.ofChat('chat', 'p').workflow?.name, settings.ofChat('other', 'p').workflow?.name, settings.of('p').workflow], ['Mine', 'Its own', null]);
+  settings.askForTests('chat', 'p');
+  assert.deepEqual([settings.ofChat('chat', 'p').wants, settings.ofChat('chat', 'p').workflow?.name], [['tests'], 'Mine']);
+  const { workflow: _, ...before } = saver;
+  rows.set('q', 'way', before);
+  assert.equal(settings.of('q').level, 'saver');
 });

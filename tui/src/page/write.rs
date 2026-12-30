@@ -436,7 +436,10 @@ impl App {
             action["from"] = json!(from);
         }
         if let Some((_, level)) = self.new.level.take().filter(|(project, _)| *project == self.new.project) {
-            action["level"] = json!(level);
+            match level.strip_prefix(super::draw_new::FLOW) {
+                Some(id) => action["workflow"] = json!(id),
+                None => action["level"] = json!(level),
+            }
         }
         self.act(action);
         self.new.id = door::new_id();
@@ -451,7 +454,8 @@ impl App {
         let name = format!("new:{project}");
         self.put_ahead(&name, &message.text, message.files);
         self.boxes.get_mut(&name).unwrap().trouble = Some(t!("box.notDone", reason = why));
-        self.new.level = action["level"].as_str().map(|level| (project.clone(), level.to_string()));
+        let level = action["workflow"].as_str().map(|id| format!("{}{id}", super::draw_new::FLOW)).or_else(|| action["level"].as_str().map(str::to_string));
+        self.new.level = level.map(|level| (project.clone(), level));
         if self.chat.as_ref() == Some(&chat) {
             self.new.project = project;
             self.open_new();

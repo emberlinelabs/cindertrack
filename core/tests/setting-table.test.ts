@@ -4,6 +4,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 import { SettingsChangedSchema, SettingsSchema, SettingsWishSchema, type SettingsWish } from '../../protocol/services.ts';
+import type { Workflow } from '../../protocol/workflows.ts';
 import { scriptedAdapter } from '../../adapters/testkit/scripted.ts';
 import { goOnSetting } from '../chats/queue.ts';
 import { table } from '../setting-table.ts';
@@ -106,9 +107,14 @@ test('goals that are not over follow a new way of landing, but not while they la
   add('own', { land: { ...land, how: 'pull-request' } });
   add('ordered', {});
   store.settings.set('ordered', 'byKey', 'k');
+  // Its workflow says that it merges by itself: a push was never part of that.
+  add('alone', {});
+  store.settings.set('alone', 'onWay', { round: 1, agreed: [], said: {}, since: 0, lands: 'alone' });
+  add('as the project', {});
+  store.settings.set('as the project', 'onWay', { round: 1, agreed: [], said: {}, since: 0, lands: 'project' });
   await change({ set: { landing: { ...land, how: 'merge-push' } } });
-  const ways = () => ['waits', 'lands', 'over', 'own', 'ordered'].map((id) => store.goals.get(id)!.land.how);
-  assert.deepEqual(ways(), ['merge-push', 'merge', 'merge', 'pull-request', 'merge']);
+  const ways = () => ['waits', 'lands', 'over', 'own', 'ordered', 'alone', 'as the project'].map((id) => store.goals.get(id)!.land.how);
+  assert.deepEqual(ways(), ['merge-push', 'merge', 'merge', 'pull-request', 'merge', 'merge', 'merge-push']);
   await change({ giveBack: ['landing'] });
   assert.equal(ways()[0], 'merge');
 });
@@ -169,4 +175,52 @@ test('an agent whose own helpers cannot be switched off is named while delegatio
   assert.deepEqual((await get()).helpersLeftOn, ['Stubborn']);
   await change({ set: { delegation: { how: 'same', providers: [], atOnce: 2 } } });
   assert.deepEqual((await get()).helpersLeftOn, []);
+});
+
+test('a workflow is chosen by what is kept of it, changes wherever it is used, and where it is taken away tests are still asked for', async () => {
+  const its = (name: string, id = 'w1') => ({ id, name, uses: [], steps: [{ kind: 'run' as const, id: 'a', command: 'npm run lint' }, { kind: 'land' as const, id: 'b', how: null }] });
+  const chosen = await change({ project: 'p', set: { workflow: its('Stale') } }).catch(() => null);
+  assert.equal(chosen, null, 'nobody has made it');
+  await change({ set: { workflows: [its('Mine')] } });
+  const { values, all } = await change({ project: 'p', set: { workflow: its('Stale') } });
+  assert.deepEqual([values.workflow?.name, values.level, all!.workflow], ['Mine', 'own', null]);
+  await change({ set: { workflows: [its('Renamed'), its('Other', 'w2')] } });
+  assert.equal((await get('p')).values.workflow?.name, 'Renamed');
+  assert.equal((await send({ set: { workflows: [its('One'), its('one', 'w2')] } })).status, 409);
+  assert.equal((await send({ set: { workflows: [{ ...its('One'), steps: [] }] } })).status, 400);
+  await change({ set: { workflows: [] } });
+  const left = (await get('p')).values;
+  assert.deepEqual([left.workflow, left.level, left.wants], [null, 'saver', ['tests']]);
+  await change({ project: 'p', giveBack: ['level'] });
+});
+
+test('a workflow that comes back after it was taken away is used again where it was, but not where something else was chosen since', async () => {
+  const its = { id: 'w1', name: 'Mine', uses: [], steps: [{ kind: 'land' as const, id: 'b', how: null }] };
+  const [here, everywhere] = [async () => (await get('p')).values, async () => (await get()).values];
+  await change({ set: { workflows: [its] } });
+  await change({ set: { workflow: its } });
+  await change({ project: 'p', set: { workflow: its } });
+  const before = [await everywhere(), await here()];
+  await change({ set: { workflows: [] } });
+  await change({ set: { workflows: [its] } });
+  assert.deepEqual([await everywhere(), await here()], before);
+
+  await change({ set: { workflows: [] } });
+  await change({ project: 'p', set: { level: 'thorough' } });
+  await change({ set: { workflows: [its] } });
+  assert.deepEqual([(await everywhere()).workflow?.id, (await here()).level, (await here()).workflow], ['w1', 'thorough', null]);
+  await change({ project: 'p', giveBack: ['level'] });
+  await change({ set: { workflows: [] }, giveBack: ['level'] });
+});
+
+test('a workflow that has another agent look switches helpers on where it is used, and says so; without one tests are asked for again', async () => {
+  const its = (...more: object[]) => ({ id: 'w1', name: 'Mine', uses: [], steps: [...more, { kind: 'land', id: 'b', how: null }] }) as Workflow;
+  await change({ set: { workflows: [its()] } });
+  await change({ project: 'p', set: { workflow: its(), delegation: { how: 'off', providers: [], atOnce: 1 } } });
+  const { moved } = await change({ set: { workflows: [its({ kind: 'check', id: 'a', does: 'read', who: null, uses: [], fails: 'back', times: 2 })] } });
+  assert.deepEqual([moved, (await get('p')).values.delegation.how], ['delegation', 'same']);
+  const { values } = await change({ project: 'p', set: { workflow: null } });
+  assert.deepEqual([values.workflow, values.level, values.wants], [null, 'saver', ['tests']]);
+  await change({ project: 'p', giveBack: ['level', 'delegation'] });
+  await change({ set: { workflows: [] } });
 });

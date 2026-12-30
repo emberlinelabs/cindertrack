@@ -233,6 +233,7 @@ export const asked = {
   goOn: 'Go on from there',
   choose: 'Which colour shall the board have?',
   goal: { desk: 'Say good morning at the top of the page', phone: 'Say good night at the bottom of the page' },
+  laid: { desk: 'Say good afternoon at the top of the page', phone: 'Say good evening at the bottom of the page' },
   crew: 'Have two subagents look at the pages',
   own: 'Which pier is the busiest?',
   named: '@boat-check look at the page',
@@ -309,6 +310,8 @@ export function page() {
 `;
 
 export const greetings = { desk: 'Good morning', phone: 'Good night' } as const;
+/** The same through a workflow of one's own. */
+export const laid = { desk: 'Good afternoon', phone: 'Good evening' } as const;
 const paths: Book = {
   [asked.hello]: turn(reads('data/timetable.json'), say('The boat to Gull Island, at **06:40** from pier A.'), used(9_000)),
   [asked.allow]: turn(permission('node today.js > boats.txt', 'It writes a file into your project.'), wait, when('yes', [...change({ 'boats.txt': '06:40 Gull Island\n07:15 Old Mill\n' }), say('The boats of today stand in `boats.txt`.')]), when('no', [say('Then I leave it.')])),
@@ -321,6 +324,9 @@ const paths: Book = {
   ...Object.fromEntries((['desk', 'phone'] as const).map((name) => [asked.goal[name], turn(
     tool('goal_open', { title: greetings[name], wish: asked.goal[name] }), change({ [`src/${name}.js`]: `export const greeting = '${greetings[name]}';\n` }),
     tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('The greeting is there.'), used(14_000))])),
+  ...Object.fromEntries((['desk', 'phone'] as const).map((name) => [asked.laid[name], turn(
+    tool('goal_open', { title: laid[name], wish: asked.laid[name] }), change({ [`src/later-${name}.js`]: `export const greeting = '${laid[name]}';\n` }),
+    tool('goal_ready'), tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('It waits for your word.'), used(14_000))])),
   ...Object.fromEntries(evening.map(({ title, wish, files }) => [wish, turn(
     tool('goal_open', { title, wish }), change(files), tool('goal_prove', { kind: 'tests', command: 'node --test' }), tool('goal_ready'), say('It is there, with a test.'), used(17_000))])),
   [costly.wish]: turn(

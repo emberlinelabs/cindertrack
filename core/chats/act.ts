@@ -6,7 +6,7 @@ import { order } from '../../protocol/orders.ts';
 import { wordsOf } from '../../protocol/reply.ts';
 import type { Action, ProjectLine } from '../../protocol/wire.ts';
 import { plain } from '../plain.ts';
-import type { Settings } from '../settings.ts';
+import { noWorkflow, type Settings } from '../settings.ts';
 import { realOf, type Grounds } from '../files/grounds.ts';
 import { askedBeside, cameFrom, furtherFolders, issueOf, muted, noSession, type Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
@@ -137,7 +137,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
   }
 
   /** `ready` runs when the chat is there and its agent knows nothing yet: a goal opened then is told in the first words, and starts from an untouched folder. */
-  async function begin({ chatId, projectId, adapter, options, message, ownFolder, from, folder, folders, compared, level, goal }: Of<'chat-begin'>, ready?: () => Promise<unknown>): Promise<void> {
+  async function begin({ chatId, projectId, adapter, options, message, ownFolder, from, folder, folders, compared, level, workflow, goal }: Of<'chat-begin'>, ready?: () => Promise<unknown>): Promise<void> {
     checkId(chatId);
     const first = messageOf(chatId, message);
     const { seen } = await abilitiesFor(adapter, options);
@@ -149,6 +149,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     if (store.chats.get(chatId)) return goal ? chats.alone(chatId, say) : say();
     const project = projectOf(projectId);
     const further = folders ? furtherIn(folders) : [];
+    const its = workflow === undefined ? undefined : (settings.workflows().find(({ id }) => id === workflow) ?? refuse('cannot', noWorkflow));
     const words = titleOf(issueIn(message.text)?.title ?? '') || firstName(message.text, message.files.map(({ name }) => name));
     // All of them begin with the same words, so each says first whose it is.
     const title = compared ? titleOf(`${compared.name.replaceAll(': ', ' ')}: ${words}`) : words;
@@ -162,7 +163,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
         isNew ? await makeFolder(project, title, from) : hasFolder ? await findFolder(project, folder!) : inPlace;
       store.inOne(() => {
         store.chats.add({ id: chatId, projectId, title, adapter, options: sound(options), ...place, createdAt: now(), ...(compared && { compared: compared.id }) });
-        settings.fix(chatId, projectId, level);
+        settings.fix(chatId, projectId, level, its);
         setFurther(chatId, further);
         noteName(store, chatId, compared ? 'person' : 'first');
         tieByWords(store, chatId, message.text);

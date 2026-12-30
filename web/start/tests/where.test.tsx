@@ -1,10 +1,10 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act as inReact, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { lazy, Suspense, type ComponentProps, type ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { world } from '../../goals/tests/world.tsx';
-import { draftOf, forgetDrafts } from '../../chat/draft.ts';
-import { coreOf, keepsSettings, settings } from '../../settings/tests/help.ts';
+import { draftOf, forgetDrafts, writeDraft } from '../../chat/draft.ts';
+import { coreOf, keepsSettings, settings, values } from '../../settings/tests/help.ts';
 import { NewChat } from '../new-chat.tsx';
 
 const BeginIn = lazy(async () => ({ default: (await import('../where-to-begin.tsx')).BeginIn }));
@@ -80,6 +80,35 @@ test('a level is chosen for the chat that begins, and only one press more makes 
   await waitFor(() => expect(sent.map(({ where, body }) => [where, body])).toEqual([['/api/settings', { project: 'p', set: { level: 'thorough' } }]]));
   await waitFor(() => expect(draftOf('new:p').level).toBeUndefined());
   expect(screen.getByRole('button', { name: 'Level: Thorough' })).toBeTruthy();
+});
+
+test('a workflow of one\'s own stands behind the levels, goes along with the chat, and becomes the project\'s with one press more', async () => {
+  const project = { id: 'p', name: 'P', path: '/p', missing: false, chats: 0, lastAt: 1 };
+  const flow = { id: 'w', name: 'By risk', uses: [], steps: [{ kind: 'run' as const, id: 'a', command: null, fails: 'back' as const, times: 3 }, { kind: 'land' as const, id: 'b', how: null }] };
+  const levels = keepsSettings(settings({ values: { ...values, workflows: [flow] } }));
+  const sent = coreOf({
+    '/api/projects': { projects: [project], clones: [] }, '/api/projects/p': { folder: '/p', missing: false, repository: false, branch: null, changed: 0, busy: null, copies: [] }, '/api/agents': { agents: [], first: null, presets: [] },
+    ...levels, '/api/settings?project=p': levels['/api/settings'],
+  });
+  render(<NewChat projectId="p" />);
+  page.shows([]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Level: Frugal' }));
+  const one = screen.getByRole('menuitemradio', { name: /^By risk/ });
+  expect(one.textContent).toContain('Run a command, Land');
+  await userEvent.click(one);
+  expect([draftOf('new:p').workflow, draftOf('new:p').level]).toEqual(['w', undefined]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Level: By risk' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Use for the project' }));
+  await waitFor(() => expect(sent.at(-1)?.body).toEqual({ project: 'p', set: { workflow: flow } }));
+  await waitFor(() => expect(draftOf('new:p').workflow).toBeUndefined());
+  expect(screen.getByRole('button', { name: 'Level: By risk' })).toBeTruthy();
+  // Deleted meanwhile on another device: the chat would be refused, so the box does not claim a level.
+  inReact(() => writeDraft('new:p', (one) => ({ ...one, workflow: 'gone' })));
+  // The menu is still open.
+  expect(await screen.findByRole('button', { name: 'Level: Workflow' })).toBeTruthy();
+  expect(screen.queryByRole('menuitemradio', { checked: true })).toBeNull();
+  await userEvent.click(screen.getByRole('menuitemradio', { name: /^Frugal/ }));
+  expect([draftOf('new:p').workflow, draftOf('new:p').level]).toEqual([undefined, 'saver']);
 });
 
 test('of further folders and another folder only one finder is open', async () => {

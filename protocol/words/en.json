@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "No remark is open any more.",
     "thisAgentWorksInIts": "This agent works in its own terminal: tell it there.",
     "whatTheAgentWroteIsNo": "What the agent wrote is no title for a pull request.",
+    "noWorkflow": "This workflow is not there any more. Choose another one.",
+    "sameWorkflowName": "Two workflows cannot have the same name.",
     "noBranchName": "This is no name for a branch.",
     "thatFolderBelongsTo": "That folder belongs to CinderTrack itself. Choose another one for the worktrees of this project.",
     "theFolderForWorktrees": "The folder for worktrees lies in the project, and Git does not ignore it. Ignore it or choose another one.",

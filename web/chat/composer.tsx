@@ -40,7 +40,7 @@ import { Attachments, useDrop } from './attachments.tsx';
 import { Blocked, blockOf, waits, type Block } from './blocked.tsx';
 import { nextWaiting } from '../frame/goal-steps.ts';
 import { deedOf, isSendNext } from './box-keys.ts';
-import { draftOf, isEmpty, putAhead, putBehind, useChoice, useCoreDraft, useDraft, useLevel, toldFor, writeDraft, type Draft } from './draft.ts';
+import { draftOf, isEmpty, putAhead, putBehind, useChoice, useCoreDraft, useDraft, useLevel, useWorkflow, toldFor, writeDraft, type Draft } from './draft.ts';
 import { ContextWord, foldChat } from './context-word.tsx';
 import { CreditsWord, useCreditsOf } from './credits-word.tsx';
 import { ChangingNote, useChanging } from './changing.tsx';
@@ -207,8 +207,8 @@ export function NewBox({ projectId, ownFolder, from, folder, folders, canSplit =
     const to = `new:${projectId}`;
     if (justLeft !== null && justLeft !== to && isEmpty(draftOf(to))) {
       // Another project was chosen for the words that stand there: they come along, and so does the agent that was chosen for them.
-      const { text, files, choice, level, goal } = draftOf(justLeft);
-      writeDraft(to, () => ({ text, files, choice, level, goal }));
+      const { text, files, choice, level, workflow, goal } = draftOf(justLeft);
+      writeDraft(to, () => ({ text, files, choice, level, workflow, goal }));
       writeDraft(justLeft, () => ({ text: '', files: [] }));
       moveUploads(justLeft, to);
     }
@@ -231,6 +231,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
   const [back, setBack] = useOfWindow(`${name}/back`);
   const wish = useChoice(name);
   const level = useLevel(name);
+  const workflow = useWorkflow(name);
   const setChosen = (choice: Draft['choice']) => writeDraft(name, (one) => ({ ...one, choice }));
   // Both are for the person, whichever box they have before them by then.
   const [trouble, setTrouble] = useKept<string | null>(`trouble ${name}`, null);
@@ -262,14 +263,14 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
   /** The questions to several models whose words are in the box again. */
   const cameBack = useRef(new Set<string>());
   /** There is no chat these words could stand in. Should it have begun all the same, they make no second one: unless others stand here already, it is that chat. */
-  function comesBack({ chatId: its, message, adapter, options, level, goal, compared }: Extract<Action, { type: 'chat-begin' }>): void {
+  function comesBack({ chatId: its, message, adapter, options, level, workflow, goal, compared }: Extract<Action, { type: 'chat-begin' }>): void {
     before.delete(its);
     if (isEmpty(draftOf(name))) {
       setChatId(its);
       setBack(its);
     }
     // What was typed since has no choice of its own yet, or keeps it.
-    writeDraft(name, (one) => ({ ...one, choice: one.choice ?? { adapter, options }, level: one.level ?? level, goal: one.goal ?? goal }));
+    writeDraft(name, (one) => ({ ...one, choice: one.choice ?? { adapter, options }, ...(one.level || one.workflow ? {} : { level, workflow }), goal: one.goal ?? goal }));
     // Asked of several models the same words come back once for each that would not have them, though somebody may have gone on writing in between.
     if (compared && cameBack.current.has(compared.id)) return;
     if (compared) cameBack.current.add(compared.id);
@@ -318,7 +319,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
     // One after the other: each cuts a folder from the same place.
     const all = marked.map((one, index) => act({
       type: 'chat-begin', chatId: idBeside(projectId, newId()), projectId, adapter: one.adapter, options: optionsFor(one), message: { ...message, id: newId() }, ownFolder: true,
-      ...(from && { from }), ...(folders?.length && { folders }), ...(level && { level }), compared: { id: compared, name: names[index]! },
+      ...(from && { from }), ...(folders?.length && { folders }), ...(level && { level }), ...(workflow && { workflow }), compared: { id: compared, name: names[index]! },
     }));
     const isBegun = (await Promise.allSettled(all)).some(({ status }) => status === 'fulfilled');
     setGoing(null);
@@ -337,7 +338,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
     setChatId(idBeside(projectId, newId()));
     setChosen(undefined);
     try {
-      await act({ type: 'chat-begin', chatId: id, projectId, adapter: agent.id, options, message, ownFolder, ...(ownFolder && (folder ? { folder } : from && { from })), ...(folders?.length && { folders }), ...(level && { level }), ...(goal && { goal }) });
+      await act({ type: 'chat-begin', chatId: id, projectId, adapter: agent.id, options, message, ownFolder, ...(ownFolder && (folder ? { folder } : from && { from })), ...(folders?.length && { folders }), ...(level && { level }), ...(workflow && { workflow }), ...(goal && { goal }) });
       if (isHere.current) {
         justBegun = id;
         takePanelAlong(id);

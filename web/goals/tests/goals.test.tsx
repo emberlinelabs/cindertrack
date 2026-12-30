@@ -564,6 +564,24 @@ test('what is written under a goal outlives a break of the line and leaving the 
   expect(field('Request changes…').value).toBe('');
 });
 
+test('the way through a workflow stands on the page of its goal: what is shown, what failed, and what is to come', () => {
+  const steps = [
+    { id: 'a', kind: 'run', state: 'done' }, { id: 'b', kind: 'run', state: 'failed', text: 'npm run lint' }, { id: 'c', kind: 'check', state: 'open', does: 'read', text: 'review' },
+    { id: 'd', kind: 'decide', state: 'open', text: './big.sh' }, { id: 'e', kind: 'land', state: 'open', how: 'alone' },
+  ] as const;
+  render(<ProofList goal={{ ...opened, workflow: { name: 'By risk', steps: [...steps] } }} />);
+  const part = screen.getByRole('heading', { name: 'By risk' }).parentElement!;
+  expect(within(part).getAllByRole('listitem').map((line) => [within(line).getByRole('img').getAttribute('aria-label'), line.querySelector('.goal-proof-name')!.textContent])).toEqual([
+    ['Proven', 'The project’s tests'], ['Not met', 'npm run lint'], ['Not checked', '@review, reviews the change'], ['Not checked', './big.sh decides which way it goes'], ['How it lands', 'Merge by itself'],
+  ]);
+});
+
+test('a step that failed and may go on is called failed, with that beside it', () => {
+  render(<ProofList goal={{ ...opened, workflow: { name: 'By risk', steps: [{ id: 'a', kind: 'measure', state: 'failed', goesOn: true, text: 'npm run bench', target: '< 500 ms' }, { id: 'b', kind: 'land', state: 'open' }] } }} />);
+  const [line] = within(screen.getByRole('heading', { name: 'By risk' }).parentElement!).getAllByRole('listitem');
+  expect([within(line!).getByRole('img').getAttribute('aria-label'), line!.querySelector('small')?.textContent]).toEqual(['Not met', 'If it fails: goes on anyway']);
+});
+
 test('what no test would miss stands first; tests that do not notice the change are unchecked, not failed; what could not be tried says so', async () => {
   const pieces = [
     { path: 'src/home/ring.tsx', from: 41, to: 48, added: 7, removed: 1, held: false },

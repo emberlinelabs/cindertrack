@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "Žádná poznámka už není otevřená.",
     "thisAgentWorksInIts": "Tento agent pracuje ve vlastním terminálu: řekněte mu to tam.",
     "whatTheAgentWroteIsNo": "To, co agent napsal, není název pro PR.",
+    "noWorkflow": "Tento postup už neexistuje. Vyberte jiný.",
+    "sameWorkflowName": "Dva postupy nemohou mít stejný název.",
     "noBranchName": "Takhle se větev jmenovat nemůže.",
     "thatFolderBelongsTo": "Tato složka patří samotnému CinderTracku. Vyberte pro worktree tohoto projektu jinou.",
     "theFolderForWorktrees": "Složka pro worktree leží v projektu a Git ji neignoruje. Nechte ji ignorovat, nebo vyberte jinou.",

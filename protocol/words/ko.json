@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "이제 열린 코멘트가 없어요.",
     "thisAgentWorksInIts": "이 에이전트는 자기 터미널에서 일해요. 거기서 말해 주세요.",
     "whatTheAgentWroteIsNo": "에이전트가 쓴 내용은 PR 제목이 아니에요.",
+    "noWorkflow": "이 워크플로는 이제 없어요. 다른 것을 고르세요.",
+    "sameWorkflowName": "두 워크플로의 이름이 같을 수 없어요.",
     "noBranchName": "브랜치 이름으로 쓸 수 없어요.",
     "thatFolderBelongsTo": "그 폴더는 CinderTrack이 쓰는 폴더예요. 이 프로젝트의 워크트리는 다른 폴더를 골라 주세요.",
     "theFolderForWorktrees": "워크트리 폴더가 프로젝트 안에 있는데 Git이 무시하지 않아요. 무시하게 하거나 다른 폴더를 골라 주세요.",

@@ -448,12 +448,21 @@ impl App {
 
     /// The proofs of this round, of each the last one, and beside them, as large, what nobody has looked at.
     fn proof_rows(&mut self, goal: &Goal, sheet: &mut Sheet, measure: usize, head: &impl Fn(&mut Sheet, String)) {
+        if let Some(way) = &goal.workflow {
+            head(sheet, clean::line(&way.name));
+            for step in &way.steps {
+                let mark = match (step.kind.as_str(), step.state.as_str()) { (_, "done") => span("✓ ", PLUS), (_, "failed") => span("✗ ", MINUS), ("land", _) => span("○ ", FAINT), _ => span("◌ ", FAINT) };
+                let name = if step.goes_on { words::facts([step_name(step), t!("settings.flow.fails.saidOn")]) } else { step_name(step) };
+                sheet.rows.extend(talk::hung(vec![mark], &name, INK, measure));
+            }
+        }
         let mine: Vec<&Proof> = goal.proofs.iter().filter(|proof| proof.round == goal.line.round).collect();
         let mut last: BTreeMap<(u8, String), &Proof> = BTreeMap::new();
         for proof in mine.iter().filter(|proof| proof.kind != ProofKind::Missing) {
             let key = match proof.kind {
                 ProofKind::Measure => (0, proof.command.clone().unwrap_or_default()),
-                ProofKind::Tests => (1, String::new()),
+                // Each command of a workflow is a check of its own.
+                ProofKind::Tests => (1, proof.command.clone().filter(|_| goal.workflow.is_some()).unwrap_or_default()),
                 ProofKind::Read => (2, proof.chat_id.clone().unwrap_or_default()),
                 _ => (3, proof.chat_id.clone().unwrap_or_default()),
             };
@@ -737,6 +746,23 @@ impl App {
         }
         let _ = STRONG;
         sheet
+    }
+}
+
+/// A step of a workflow, in the words of the page on which it was laid.
+fn step_name(step: &StepShown) -> String {
+    let text = clean::line(step.text.as_deref().unwrap_or_default());
+    match step.kind.as_str() {
+        "run" if text.is_empty() => t!("settings.flow.does.run"),
+        "measure" => t!("settings.flow.does.measure", command = text, target = clean::line(step.target.as_deref().unwrap_or_default())),
+        "check" => words::facts([if text.is_empty() { t!("settings.flow.anyAgent") } else { format!("@{text}") }, words::lower_first(&t!(if step.does.as_deref() == Some("try") { "settings.flow.does.try" } else { "settings.flow.does.read" }))]),
+        "decide" => t!("settings.flow.decides", command = text),
+        "land" => match step.how.as_deref() {
+            None => t!("settings.flow.does.project"),
+            Some("alone") => t!("settings.flow.does.alone"),
+            Some(how) => t!(&format!("settings.projects.how.{how}")),
+        },
+        _ => text,
     }
 }
 

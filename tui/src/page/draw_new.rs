@@ -76,13 +76,13 @@ impl App {
             says.push((t!("tui.fromBranch"), from.map(|from| clean::line(&from)).unwrap_or_default(), String::new(), on(App::choose_from)));
         }
         let settings = self.project_settings();
-        let its = settings.as_ref().and_then(|settings| settings.values["level"].as_str().map(str::to_string));
+        let its = settings.as_deref().and_then(level_in);
         let own = self.own_level(its.as_deref());
         let is_own_level = own.is_some();
         let level = own.or(its);
         let cost = settings.as_ref().zip(level.as_ref()).and_then(|(settings, level)| settings.costs.get(level).copied());
         let why = cost.map(|cost| if cost < 0.001 { t!("frame.levelCostsLess", share = words::share(0.001)) } else { t!("frame.levelCosts", share = words::share(cost)) });
-        says.push((t!("frame.level"), level.map(|level| t!(&format!("frame.levels.{level}"))).unwrap_or_default(), words::facts(is_own_level.then(|| t!("box.ofThisChat")).into_iter().chain(why)), on(App::open_level)));
+        says.push((t!("frame.level"), level.map(|level| level_name(&level, settings.as_deref())).unwrap_or_default(), words::facts(is_own_level.then(|| t!("box.ofThisChat")).into_iter().chain(why)), on(App::open_level)));
         says
     }
     fn project_settings(&mut self) -> Option<Rc<Settings>> {
@@ -175,7 +175,7 @@ impl App {
     pub fn open_level(&mut self) {
         let settings = self.project_settings();
         let costs = settings.as_ref().map(|settings| settings.costs.clone()).unwrap_or_default();
-        let its = settings.and_then(|settings| settings.values["level"].as_str().map(str::to_string)).unwrap_or_default();
+        let its = settings.as_deref().and_then(level_in).unwrap_or_default();
         let own = self.own_level(Some(&its));
         let now = own.clone().unwrap_or(its.clone());
         // One made of single choices stands in the settings, and can only be gone back to.
@@ -183,8 +183,16 @@ impl App {
             let is_its = its == level;
             item(t!(&format!("frame.levels.{level}")), move |app| app.new.level = (!is_its).then(|| (app.new.project.clone(), level.to_string()))).fact(costs.get(level).map(|cost| of_goal(*cost)).unwrap_or_default()).on(now == level)
         }).collect();
+        let flows = settings.map(|settings| settings.values["workflows"].clone()).unwrap_or_default();
+        items.extend(flows.as_array().into_iter().flatten().map(|flow| {
+            let level = format!("{FLOW}{}", flow["id"].as_str().unwrap_or_default());
+            let (is_its, is_now) = (its == level, now == level);
+            item(clean::line(flow["name"].as_str().unwrap_or_default()), move |app| app.new.level = (!is_its).then(|| (app.new.project.clone(), level.clone()))).note(super::settings::flow_steps(flow)).on(is_now)
+        }));
         if let Some(level) = own.filter(|_| !self.new.project.is_empty()) {
-            let body = json!({ "project": self.new.project, "set": { "level": level } });
+            let flow = flows.as_array().into_iter().flatten().find(|flow| level.strip_prefix(FLOW) == flow["id"].as_str()).cloned();
+            let set = flow.map_or_else(|| json!({ "level": level }), |flow| json!({ "workflow": flow }));
+            let body = json!({ "project": self.new.project, "set": set });
             items.push(menu::head(t!("box.ofThisChat")));
             items.push(item(t!("frame.levelForProject"), move |app| app.set_setting(body.clone())));
         }
@@ -195,7 +203,7 @@ impl App {
         self.post("/api/settings".into(), body, move |app, answer: Result<Settings, _>| match answer {
             Ok(settings) => {
                 // Then it is chosen no longer for one chat alone, whatever the project is set to later.
-                app.new.level.take_if(|(of, level)| *of == project && settings.values["level"] == level.as_str());
+                app.new.level.take_if(|(of, level)| *of == project && level_in(&settings).as_ref() == Some(level));
                 let moved = settings.moved.clone();
                 app.known.settings.insert(project, settings);
                 app.dress();
@@ -337,4 +345,17 @@ impl App {
         all.push(item(t!("settings.machines.name"), |app| app.open_page(Page::Machines)));
         all
     }
+}
+
+/// Before the id of a workflow of the person's own, where one stands in the place of a level.
+pub const FLOW: &str = "flow:";
+/// The level that holds, or the workflow.
+fn level_in(settings: &Settings) -> Option<String> {
+    settings.values["workflow"]["id"].as_str().map(|id| format!("{FLOW}{id}")).or_else(|| settings.values["level"].as_str().map(str::to_string))
+}
+fn level_name(level: &str, settings: Option<&Settings>) -> String {
+    let Some(id) = level.strip_prefix(FLOW) else { return t!(&format!("frame.levels.{level}")) };
+    let flows = settings.and_then(|settings| settings.values["workflows"].as_array());
+    // One that was deleted meanwhile has no name, and the core will refuse it.
+    flows.into_iter().flatten().find(|flow| flow["id"] == id).and_then(|flow| flow["name"].as_str()).map_or_else(|| t!("settings.flow.one"), clean::line)
 }

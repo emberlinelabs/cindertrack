@@ -9,6 +9,7 @@ import { frugal } from '../../chats/tests/world.ts';
 import { changeOptions } from '../../chats/change.ts';
 import { fenceOf } from '../../fence.ts';
 import type { Permission } from '../../../protocol/commands.ts';
+import type { Preset } from '../../../protocol/services.ts';
 import { settingsOn } from '../../settings.ts';
 import { openStore } from '../../store/open.ts';
 import type { Turn } from '../budget.ts';
@@ -17,7 +18,7 @@ import { createGoals } from '../goals.ts';
 import { Refused } from '../states.ts';
 
 /** Goals over a real store and a real repository, with one maker, `maker`, that may do as it likes. */
-export function world(t: TestContext, { git = true, adapter = 'claude', ownTurns = true, scale, language = 'en' }: { git?: boolean; adapter?: string; ownTurns?: boolean; scale?: Scale; language?: string } = {}) {
+export function world(t: TestContext, { git = true, adapter = 'claude', ownTurns = true, scale, language = 'en', presets }: { presets?: Preset[]; git?: boolean; adapter?: string; ownTurns?: boolean; scale?: Scale; language?: string } = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'goals-'));
   const folder = path.join(home, 'work');
   mkdirSync(folder);
@@ -69,6 +70,7 @@ export function world(t: TestContext, { git = true, adapter = 'claude', ownTurns
     pause: (chatId, how) => void paused.push(`${chatId} ${how}`),
     environment: () => ({ PATH: process.env.PATH, SHELL: '/bin/sh' }),
     language: () => language,
+    ...(presets && { presets: () => presets }),
     now: () => clock.now++,
     change: (chatId, part) => changeOptions(store, chatId, part, { changeInChat: true }, clock.now),
     at(time, work) {

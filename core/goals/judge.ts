@@ -31,20 +31,31 @@ export function judgeOf({ store, settings, goals, now }: { store: Store; setting
     }).map(({ path }) => path);
   }
 
+  /** The rule by which this goal may land without a press; null: it waits for one. */
+  function ruleFor(goalId: string): Alone | null {
+    const lands = goals.landsNow(goalId);
+    // The workflow has judged by its own ways how large it may be and what it may touch.
+    if (lands === 'alone') return { read: false, lines: Infinity, files: Infinity, never: [] };
+    const goal = goals.get(goalId);
+    const { landing } = settings.of(goal.projectId);
+    // One that was given another landing than its project's is pressed by whoever gave it that.
+    return lands === 'project' && landing.alone && goal.land.how === landing.how ? landing.alone : null;
+  }
+
   return {
+    mayLand: (goalId: string): boolean => ruleFor(goalId) !== null,
     /** `ignored` is asked for only when all else holds: it is the dearest to know. */
     async now(goalId: string, sight: Sight, ignored: () => Promise<Goal['ignored']>): Promise<true | No | 'off'> {
       const goal = goals.get(goalId);
-      const { landing } = settings.of(goal.projectId);
-      // One that was given another landing than its project's is pressed by whoever gave it that.
-      if (!landing.alone || goal.land.how !== landing.how) return 'off';
+      const rule = ruleFor(goalId);
+      if (!rule) return 'off';
       const { proofs, missing, red = [], apart, byKey } = await goals.page(goalId, sight);
       const its: Judged = {
         missing, red, apart, proofs: proofs.filter(({ round }) => round === goal.round), files: sight.own, turned: sight.isBlind ? [] : await turnedIn(goal, sight),
         decided: decidedOf(goalId), ignored: null, isBlind: sight.isBlind, byKey: byKey !== undefined,
       };
-      const first = mayLandAlone(landing.alone, its);
-      return first === true ? mayLandAlone(landing.alone, { ...its, ignored: await ignored() }) : first;
+      const first = mayLandAlone(rule, its);
+      return first === true ? mayLandAlone(rule, { ...its, ignored: await ignored() }) : first;
     },
 
     /** Of the goals of a project that landed in the last 30 days: how many would have done so by this rule; and how many did, and were taken back. */

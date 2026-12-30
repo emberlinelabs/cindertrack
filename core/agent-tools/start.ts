@@ -7,6 +7,7 @@ import { serversOff } from '../project-servers.ts';
 import type { Far } from '../hands/far.ts';
 import type { Settings } from '../settings.ts';
 import { briefOf } from '../crew/report.ts';
+import { usesOf } from '../goals/on-way.ts';
 import { asPreface, skillsFor } from '../skills/choose.ts';
 import type { Shelf } from '../skills/shelf.ts';
 import type { Store } from '../store/open.ts';
@@ -46,7 +47,7 @@ export function startsWith(ports: { store: Store; settings: Settings; desk: Desk
       helper && briefOf(helper, helper.goalId ? store.goals.get(helper.goalId) : null, far?.folderOf(chat.projectId) ?? chat.folder),
       byCommand && listed.length > 0 ? `In your shell you have these commands of CinderTrack:\n\n${usageOfAll(listed)}` : !isHelper && hasGoals && whenToOpen,
       // Opened by the person or a program: its agent has not called `goal_open` and would never call it ready.
-      goal && `A goal is open: "${goal.title}". Show with goal_prove that it is reached, then call goal_ready.`,
+      goal && [`A goal is open: "${goal.title}".`, usesOf(way), 'Show with goal_prove that it is reached, then call goal_ready.', way.workflow && 'It says what this project still wants shown.'].filter(Boolean).join(' '),
       waits && hasGoals && `The goal "${waits.title}" is ready, and waits for the person. Once they have said in this chat that they are content, and all of it is merged, call goal_ready: that ends it.`,
       hasGoals && (way.surfaces ? `${seeFirst} ${orOwnScreen}` : seeFirst),
       hasGoals && !isHelper && askFirst,

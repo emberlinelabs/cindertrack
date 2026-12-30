@@ -17,16 +17,17 @@ import type { Chat } from '../store/chats.ts';
 import type { GoalChat } from '../store/goals.ts';
 import { commitsFirst } from './agent-commits.ts';
 import { beforeOn, decidedIn, keepDecided } from './before.ts';
-import { bookOf, type GoalNow, type Ports, type Question } from './book.ts';
+import { bookOf, type GoalNow, isTooOften, type Ports, type Question } from './book.ts';
 import { capsOn } from './caps.ts';
 import { climbOn } from './climb.ts';
 import { clockOn, goesOnFrom } from './clock.ts';
 import { carriesOn, stillWanted } from './levels.ts';
+import type { Standing } from './on-way.ts';
 import { holdsOn } from './holds.ts';
 import { shownAs, type Note } from './land.ts';
 import { backIn, placeIn } from './line-up.ts';
 import { broughtBy, endLine } from './landed.ts';
-import { allowedOnce, proofsOn, type Claim } from './proofs.ts';
+import { allowedOnce, onWay, proofsOn, type Claim } from './proofs.ts';
 import { move, Refused } from './states.ts';
 import { type Out, stillOut } from './still-out.ts';
 import { refuse } from '../chats/refuse.ts';
@@ -87,9 +88,9 @@ export function createGoals(ports: Ports) {
   });
   const holds = ports.holdsIn === undefined ? null : holdsOn({ ...ports, place: ports.holdsIn, isWanted: (projectId) => settings.of(projectId).holds, see: (goalId) => see(goalId), goalOf: book.get, isRuled: (goal, command) => ruleOf(goal, command) !== null });
   /** The rule that speaks of a command the core runs again for a goal, as `proofs.ts` sees it. */
-  function ruleOf({ leadChatId, projectId }: GoalNow, command: string) {
-    const chat = store.chats.get(leadChatId)!;
-    return command === settings.of(projectId).tests || chat.options.permission === 'fenced' ? null : (ports.ruleOn?.(chat, command) ?? null);
+  function ruleOf(goal: GoalNow, command: string) {
+    const chat = store.chats.get(goal.leadChatId)!;
+    return command === settings.of(goal.projectId).tests || proofs.isOwn(goal, command) || chat.options.permission === 'fenced' ? null : (ports.ruleOn?.(chat, command) ?? null);
   }
   /** Refused "ready" since the last proof. shortcut: begins anew with the core, which costs an agent two more tries at most. */
   const refusals = new Map<string, number>();
@@ -183,6 +184,7 @@ export function createGoals(ports: Ports) {
     const goal = book.get(goalId);
     const known = holds?.of(goal);
     const decided = decidedIn(store, goalId);
+    const workflow = sight ? proofs.steps(goalId, sight) : goal.state === 'done' ? proofs.stepsKept(goalId) : null;
     return {
       ...line(goal),
       wish: goal.wish,
@@ -194,7 +196,8 @@ export function createGoals(ports: Ports) {
       cap: goal.capShare,
       branch: goal.branch,
       landing: goal.land,
-      missing: sight ? proofs.missing(goalId, sight) : [],
+      missing: sight ? proofs.wanted(goalId, sight).missing : [],
+      ...(workflow && { workflow }),
       ...proofs.tested(goal),
       ...(known && { holds: known }),
       ...(decided.length > 0 && { decided }),
@@ -236,7 +239,50 @@ export function createGoals(ports: Ports) {
       if (book.get(goalId).state === 'needs-you') book.go(goalId, 'working');
       book.go(goalId, 'ready');
       store.settings.set(goalId, 'files', sight.own.map(asFile));
+      proofs.landsBy(goalId, sight, true);
     });
+  }
+
+  /** All that was asked for is shown. To be called within one step; then `ports.onReady`. */
+  function becomesReady(goalId: string, sight: Sight): void {
+    book.go(goalId, 'ready');
+    store.settings.set(goalId, 'files', sight.own.map(asFile));
+    // A core that ends right here leaves it to the next one.
+    store.settings.set(goalId, 'toJudge', true);
+    climb.takeDue(goalId);
+    refusals.delete(goalId);
+    const how = proofs.landsBy(goalId, sight);
+    // What a program began lands as that said.
+    if (how === null || !isTheirs(goalId)) return;
+    const { landing } = settings.of(book.get(goalId).projectId);
+    store.goals.change(goalId, { land: { ...landing, how: how === 'alone' ? 'merge' : how === 'project' || how === 'pressed' ? landing.how : how } });
+  }
+
+  const askStep = (goalId: string, sight: Sight, { id, question }: Extract<Standing, { kind: 'ask' }>): void => store.inOne(() => {
+    proofs.asks(goalId, sight);
+    book.ask(goalId, { text: question, options: [book.say()('goal.step.yes'), book.say()('goal.step.no')], about: { kind: 'step', stepId: id } });
+  });
+
+  /** The person said yes to a question of the workflow: it goes on behind it, and only what an agent has to do goes to its agent. */
+  async function agreedTo(goalId: string, questionId: string, stepId: string): Promise<void> {
+    const sight = await proofs.see(goalId);
+    // They saw the files as they were. Changed since, it is asked again when all before it is shown again.
+    const isSame = proofs.isAsAsked(goalId, sight) && proofs.asksNext(goalId, sight)?.id === stepId;
+    const isReady = store.inOne(() => {
+      book.stillAsks(goalId, questionId);
+      if (book.get(goalId).question === null) throw new Refused('goal-state', 'This goal asks nothing any more.');
+      if (isSame) proofs.agreeTo(goalId, stepId);
+      const { title, leadChatId } = book.get(goalId);
+      const { says, isDone } = proofs.wanted(goalId, sight);
+      const next = proofs.asksNext(goalId, sight);
+      if (!next && !isDone) mayGoOn(leadChatId);
+      book.go(goalId, 'working');
+      if (next) askStep(goalId, sight, next);
+      else if (isDone) becomesReady(goalId, sight);
+      else send(leadChatId, order('goOn', { title, wanted: says }));
+      return isDone;
+    });
+    if (isReady) ports.onReady?.(goalId);
   }
 
   /**
@@ -250,19 +296,21 @@ export function createGoals(ports: Ports) {
     const goal = book.get(goalId);
     if (goal.state !== 'working' || !isStill()) return false;
     const { leadChatId, projectId, round, title } = goal;
-    const missing = proofs.missing(goalId, sight);
+    const { missing, says } = proofs.wanted(goalId, sight);
+    const asks = how === 'done' ? proofs.asksNext(goalId, sight) : null;
+    if (asks) return askStep(goalId, sight, asks), false;
     const way = settings.ofChat(leadChatId, projectId);
     const last = store.settings.get(goalId, 'reminded') as Reminded | null;
     const goOnClimbed = () => {
       climb.takeDue(goalId);
-      send(leadChatId, order('climbed', { title, wanted: stillWanted(missing, way) }));
+      send(leadChatId, order('climbed', { title, wanted: says }));
       return true;
     };
     if (how === 'done' && climb.isDue(goalId)) return store.inOne(goOnClimbed);
     if (mayRemind && how === 'done' && last?.round !== round && carriesOn(way) && caps.left(goal) > 0) {
       return store.inOne(() => {
         store.settings.set(goalId, 'reminded', { round, isSent: true } satisfies Reminded);
-        send(leadChatId, order('reminded', { title, wanted: stillWanted(missing, way) }));
+        send(leadChatId, order('reminded', { title, wanted: says }));
         return true;
       });
     }
@@ -277,8 +325,17 @@ export function createGoals(ports: Ports) {
       ...(unseen.length > 0 ? [say('goal.left.missing', { missing: unseen })] : []),
       ...(missing.length === 0 ? [say('goal.left.proven')] : []),
     ].reduce((first, next) => say('together', { first, next }));
-    book.ask(goalId, { text, options: [say('goal.goOn'), say('goal.asItIs'), say('goal.giveUpMore')], about: { kind: 'left', missing } });
+    book.ask(goalId, { text, options: [say('goal.goOn'), say('goal.asItIs'), say('goal.giveUpMore')], about: { kind: 'left', missing, says } });
     return false;
+  }
+
+  /** A check of the workflow has failed more often than the person allows. */
+  async function failedTooOften(goalId: string, check: Standing): Promise<void> {
+    const { missing, says } = proofs.wanted(goalId, await proofs.see(goalId));
+    if (book.get(goalId).state !== 'working') return;
+    const say = book.say();
+    const what = check.kind === 'check' ? say(`goal.kinds.${check.does === 'read' ? 'read' : 'tried'}`) : 'command' in check && check.command !== null ? check.command : say('goal.kinds.tests');
+    book.ask(goalId, { text: say('goal.step.tooOften', { step: what }), options: [say('goal.goOn'), say('goal.asItIs'), say('goal.giveUpMore')], about: { kind: 'left', missing, says, tooOften: true } });
   }
 
   type Place = Pick<GoalNow, 'folder' | 'branch' | 'cutFrom'>;
@@ -348,7 +405,7 @@ export function createGoals(ports: Ports) {
       if (state !== 'done' && state !== 'working') throw new Refused('goal-state', 'No other round of this goal can begin as it stands now.');
       const round = goal.round + 1;
       book.again(goalId, { round, leadChatId: chatId, folder, branch, ...start, capShare: cap ?? settings.of(projectId).caps.goal });
-      for (const name of ['landing', 'landed', 'stuck', 'large', 'files', 'stuckBack', 'landedAlone', 'proven', 'also', 'bring', 'beside', 'endedFirst', 'since', 'backAt', 'decided', 'climb', 'efforts', allowedOnce]) store.settings.set(goalId, name, null);
+      for (const name of ['landing', 'landed', 'stuck', 'large', 'files', 'stuckBack', 'landedAlone', 'proven', 'also', 'bring', 'beside', 'endedFirst', 'since', 'backAt', 'decided', 'climb', 'efforts', allowedOnce, onWay]) store.settings.set(goalId, name, null);
       store.settings.set(goalId, 'before', before);
       store.goalChats.add({ goalId, chatId, round, role: 'maker' });
       climb.begin(goalId);
@@ -431,9 +488,14 @@ export function createGoals(ports: Ports) {
     },
 
     async prove(goalId: string, claim: Claim, fromChat: string) {
-      const proof = await proofs.prove(goalId, claim, fromChat);
+      const { proof, tooMuch } = await proofs.prove(goalId, claim, fromChat);
       refusals.delete(goalId);
+      if (tooMuch) await failedTooOften(goalId, tooMuch);
       return proof;
+    },
+    /** How an agent is told what is still open, for files as they are now. */
+    async wanted(goalId: string): Promise<{ missing: ProofKind[]; says: string; isDone: boolean }> {
+      return proofs.wanted(goalId, await proofs.see(goalId));
     },
 
     /** `isEasy`: its agent says that another answer later costs little. Only then, and with a recommendation, it may go on without one. Gives back when it will. */
@@ -452,29 +514,32 @@ export function createGoals(ports: Ports) {
     },
     /** Its agent was told that it goes on at once with more effort. */
     climbsNow: climb.isDue,
+    landsNow: proofs.landsNow,
+    passed: proofs.passed,
+    isOwn: proofs.isOwn,
     isDecided: (goalId: string, questionId: string): boolean => decidedIn(store, goalId).some(({ id }) => id === questionId),
     decideAnew,
     slept: time.slept,
 
-    async ready(goalId: string, fromChat: string): Promise<{ ok: true } | { ok: false; missing: ProofKind[] }> {
+    /** `asks`: all before a question of the workflow is shown, and the person has that before them now. */
+    async ready(goalId: string, fromChat: string): Promise<{ ok: true } | { ok: false; missing: ProofKind[]; asks?: true }> {
       book.ofMaker(goalId, fromChat);
       book.wake(goalId);
       move(book.get(goalId).state, 'ready');
-      const sight = await proofs.see(goalId);
+      const sight = await proofs.decide(goalId, await proofs.see(goalId));
       // While the files were looked at it may have been asked why its agent had stopped.
       book.wake(goalId);
-      const missing = proofs.missing(goalId, sight);
-      if (missing.length === 0) {
-        store.inOne(() => {
-          book.go(goalId, 'ready');
-          store.settings.set(goalId, 'files', sight.own.map(asFile));
-          // A core that ends right here leaves it to the next one.
-          store.settings.set(goalId, 'toJudge', true);
-          climb.takeDue(goalId);
-        });
-        refusals.delete(goalId);
+      const { missing, isDone } = proofs.wanted(goalId, sight);
+      if (isDone) {
+        store.inOne(() => becomesReady(goalId, sight));
         ports.onReady?.(goalId);
         return { ok: true };
+      }
+      const next = proofs.asksNext(goalId, sight);
+      if (next) {
+        askStep(goalId, sight, next);
+        refusals.delete(goalId);
+        return { ok: false, missing, asks: true };
       }
       const times = (refusals.get(goalId) ?? 0) + 1;
       refusals.set(goalId, times);
@@ -500,6 +565,7 @@ export function createGoals(ports: Ports) {
       if (!question) throw new Refused('goal-state', 'This goal asks nothing any more.');
       const { about, options } = question;
       const isYes = text === options[0];
+      if (about.kind === 'step' && isYes) return agreedTo(goalId, question.id, about.stepId);
       if (about.kind === 'left' && text === options[1]) return showAsItIs(goalId);
       if (about.kind === 'left' && text === options[2]) {
         const say = book.say();
@@ -517,7 +583,12 @@ export function createGoals(ports: Ports) {
         book.go(goalId, 'working');
         // Its agent works on, so what stopped the landing is not so any more.
         if (about.kind === 'landing') store.settings.set(goalId, 'stuck', null);
-        if (about.kind === 'left' && isYes) return send(goal.leadChatId, order('goOn', { title: goal.title, wanted: stillWanted(about.missing, settings.ofChat(goal.leadChatId, goal.projectId)) }));
+        // Also in words of their own they say how it goes on.
+        if (about.kind === 'left' || about.kind === 'drop') proofs.forgive(goalId);
+        if (about.kind === 'left' && isYes) {
+          return send(goal.leadChatId, order('goOn', { title: goal.title, wanted: about.says ?? stillWanted(about.missing, settings.ofChat(goal.leadChatId, goal.projectId)) }));
+        }
+        if (about.kind === 'step') return send(goal.leadChatId, order('stepNo', { question: question.text, answer: text }));
         if (about.kind !== 'command') return send(goal.leadChatId, text, isTheirs(goalId));
         const { command, tests, once } = about;
         if (tests && isYes) {
@@ -532,14 +603,24 @@ export function createGoals(ports: Ports) {
       });
     },
 
-    /** What the person writes in the chat answers what its agent asked. What the core asked, such as whether a command may run, takes a press on the card. */
+    /**
+     * What the person writes in the chat answers what its agent asked. What the core asked, such as whether a command may run, takes a press on the card.
+     * With a question of the workflow it is no yes: they talk about it first, and it is asked again.
+     */
     written(chatId: string, at = now()): void {
       for (const { id, leadChatId } of store.goals.openOf([chatId])) {
         const { question, changedAt } = book.get(id);
+        const about = question?.about;
         // What was written before it was asked, and goes only now, is no answer.
-        if (leadChatId === chatId && question?.about.kind === 'agent' && changedAt <= at) book.go(id, 'working');
+        if (leadChatId !== chatId || changedAt > at || !(about?.kind === 'agent' || about?.kind === 'step' || isTooOften(about))) continue;
+        store.inOne(() => {
+          if (isTooOften(about)) proofs.forgive(id);
+          book.go(id, 'working');
+        });
       }
     },
+    /** Whether the person was asked how to go on, because a check of the workflow has failed too often. */
+    wasTooOften: (goalId: string): boolean => isTooOften(book.get(goalId).question?.about),
 
     sendBack,
 
@@ -561,7 +642,7 @@ export function createGoals(ports: Ports) {
       const sight = await proofs.see(goalId);
       const left = leftIn(sight);
       if (left === null) return { ok: false, why: 'blind' };
-      const missing = proofs.missing(goalId, sight);
+      const { missing } = proofs.wanted(goalId, sight);
       if (missing.length > 0) return { ok: false, why: 'missing', missing };
       const out = await stillOut(store, book.get(goalId), left);
       if (out.length > 0) return { ok: false, why: 'out', out };
@@ -679,9 +760,10 @@ export function createGoals(ports: Ports) {
       return { hunks: parts.flatMap(({ hunks }) => hunks), left: parts.reduce((sum, { left }) => sum + left, 0), binary: parts.some(({ binary }) => binary) };
     },
     /** The level a chat began with, and what it may use of the week. */
-    ofChat(chatId: string): { level: Level; used: number | null; cap: number | null; paid?: number | null } | null {
+    ofChat(chatId: string): { level: Level; workflow?: string; used: number | null; cap: number | null; paid?: number | null } | null {
       const chat = store.chats.get(chatId);
-      return chat && { level: settings.ofChat(chatId, chat.projectId).level, ...caps.ofChat(chat) };
+      const way = chat && settings.ofChat(chatId, chat.projectId);
+      return chat && { level: way!.level, ...(way!.workflow && { workflow: way!.workflow.name }), ...caps.ofChat(chat) };
     },
     /** What is left of the caps of a goal, and what this chat has used since it began; a share of the week each, 0 where nobody can tell. */
     left: (goalId: string): number => caps.left(book.get(goalId)),

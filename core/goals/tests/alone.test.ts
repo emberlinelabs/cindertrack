@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Alone, Proof } from '../../../protocol/goals.ts';
-import { mayLandAlone, touches, wouldHave, type Judged } from '../alone.ts';
+import { touches } from '../../../protocol/way-through.ts';
+import { mayLandAlone, wouldHave, type Judged } from '../alone.ts';
 
 const rule: Alone = { read: false, lines: 200, files: 5, never: ['package.json', 'migrations/**', '.github/**', '**/auth/**'] };
 const proof = (kind: Proof['kind'], more: Partial<Proof> = {}): Proof => ({ id: kind, round: 1, kind, text: '', ok: true, old: false, chatId: 'c', at: 1, ...more });

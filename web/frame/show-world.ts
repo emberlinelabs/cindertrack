@@ -108,7 +108,7 @@ export const rows: Item[] = [
 
 const way = {
   level: 'thorough', wants: ['tests', 'read', 'tried'], readFrom: { lines: 200, files: 5 }, skills: { lean: true, 'try-it': true, 'read-again': true, land: true, explain: false }, delegation: { how: 'same', providers: [], atOnce: 3 },
-  caps: { goal: 0.02, chat: 0.08 }, goals: true, surfaces: true, holds: true, goOnAfter: null, climbs: false, landing: { how: 'merge-push', into: 'custom', after: 'npm run build' }, tests: 'npm test',
+  workflow: null, workflows: [], caps: { goal: 0.02, chat: 0.08 }, goals: true, surfaces: true, holds: true, goOnAfter: null, climbs: false, landing: { how: 'merge-push', into: 'custom', after: 'npm run build' }, tests: 'npm test',
 } satisfies Partial<SettingsAnswer['values']>;
 const agent = (id: string, label: string, models: string[], installed = true, signedIn = true) => ({
   id, label, own: null, state: 'known', trouble: null, at: now, installed, version: '2.1', signedIn: installed ? signedIn : null, account: null, toDo: installed && signedIn ? null : { command: installed ? `${id} login` : `npm install -g ${id}` },

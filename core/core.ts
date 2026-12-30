@@ -216,6 +216,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     at: clock.at,
     noteSleep: sleep.look,
     ruleOn: judge.ruleOn,
+    presets: () => services.agents.presets(),
     send: (chatId, text, isTheirs = false) => chats.queue.follow(chatId, { id: newId(), text, files: [], ...(!isTheirs && { from: 'app' }) }),
     mayGoOn,
     onReady: (goalId) => void landings.consider(goalId),

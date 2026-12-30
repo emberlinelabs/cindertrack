@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import type { Alone } from '../../../protocol/goals.ts';
+import type { Workflow } from '../../../protocol/workflows.ts';
 import { fill, handClock, until } from '../../chats/tests/world.ts';
 import { commit, put, sh } from '../../git/tests/repositories.ts';
 import { ready, works } from './ready.ts';
@@ -150,4 +151,48 @@ test('the disk is full while it is looked at whether a goal may land by itself: 
   makeRoom();
   await until('it is written down', () => w.store.settings.ofName('toJudge').length === 0);
   assert.deepEqual([state(goalId).state, state(goalId).landsAt], ['ready', undefined]);
+});
+
+test('a workflow lets one of its ways land without a press, and the others wait, whatever the project says', async (t) => {
+  const hand = handClock();
+  const workflow: Workflow = { id: 'w', name: 'By size', uses: [], steps: [
+    { kind: 'run', id: 'a', command: null, fails: 'back', times: 3 },
+    { kind: 'branch', id: 'b', cases: [{ id: 'c', when: { kind: 'files', files: ['big.txt'] }, steps: [] }, { id: 'd', when: null, steps: [{ kind: 'land', id: 'e', how: 'alone' }] }] },
+    { kind: 'land', id: 'f', how: 'merge' },
+  ] };
+  const r = await row(t, { small: 'echo 1 > small.txt', big: 'echo 1 > big.txt' }, { tests: 'true', landing: { alone: rule }, way: { workflow }, more: { clock: hand.clock } });
+  await until('nothing is looked at any more', () => r.w.store.settings.ofName('toJudge').length === 0);
+  assert.equal(r.line('big').landsAt, undefined, 'its way has a press, though the project would have let it go');
+  assert.ok(r.line('small').landsAt! > r.w.core.goals.get(r.goals.small!).changedAt - 1);
+  hand.put(minute + 1);
+  hand.ring();
+  const { state, landedAlone } = await r.settled('small');
+  assert.deepEqual([state, landedAlone, r.line('big').state], ['done', true, 'ready']);
+});
+
+test('every command of a workflow that passed runs again when something was merged in, not only the last one, and no rule for agents stops it', async (t) => {
+  const apart = 'test ! -e one.txt || test ! -e two.txt';
+  const workflow: Workflow = { id: 'w', name: 'Two checks', uses: [], steps: [
+    { kind: 'run', id: 'a', command: apart, fails: 'back', times: 3 }, { kind: 'run', id: 'b', command: 'true', fails: 'back', times: 3 }, { kind: 'land', id: 'c', how: 'merge' },
+  ] };
+  const r = await row(t, { one: 'echo 1 > one.txt', two: 'echo 2 > two.txt' }, { proves: [apart, 'true'], way: { workflow } });
+  await r.press('one');
+  assert.equal((await r.settled('one')).state, 'done');
+  await r.press('two');
+  const { state } = await r.settled('two');
+  assert.equal(state, 'needs-you');
+  assert.equal(((await r.w.core.goal(r.goals.two!))!.stuck!.why as { kind: string }).kind, 'tests');
+  assert.deepEqual([r.w.core.goals.ruleOf(r.w.core.goals.get(r.goals.two!), apart)], [null]);
+});
+
+test('the tests an agent chose for "the project’s tests" run again after a merge too, though another command of the workflow came last', async (t) => {
+  const apart = 'test ! -e one.txt || test ! -e two.txt';
+  const workflow: Workflow = { id: 'w', name: 'Tests, then lint', uses: [], steps: [
+    { kind: 'run', id: 'a', command: null, fails: 'back', times: 3 }, { kind: 'run', id: 'b', command: 'true', fails: 'back', times: 3 }, { kind: 'land', id: 'c', how: 'merge' },
+  ] };
+  const r = await row(t, { one: 'echo 1 > one.txt', two: 'echo 2 > two.txt' }, { proves: [apart, 'true'], agreed: [apart], way: { workflow } });
+  await r.press('one');
+  assert.equal((await r.settled('one')).state, 'done');
+  await r.press('two');
+  assert.equal((await r.settled('two')).state, 'needs-you');
 });

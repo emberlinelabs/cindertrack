@@ -5,14 +5,19 @@ import { z } from 'zod';
 import { abouts } from '../../adapters/index.ts';
 import type { Fence, Permission } from '../../protocol/commands.ts';
 import type { Proof, ProofKind } from '../../protocol/goals.ts';
+import { type Taken, wayThrough } from '../../protocol/way-through.ts';
+import { allSteps, type Land, type StepShown } from '../../protocol/workflows.ts';
 import { newId } from '../../protocol/ids.ts';
+import { agentsIn } from '../../protocol/services.ts';
 import { refusedBy } from '../permissions/judge.ts';
+import { slugOf } from '../presets.ts';
 import type { ProofRow } from '../store/goals.ts';
 import type { beforeOn } from './before.ts';
 import type { Book, GoalNow, Ports } from './book.ts';
 import type { Climb } from './climb.ts';
 import { inTurn, measure, minutesFor, readTarget, runCheck, type Ran } from './check-run.ts';
-import { stillMissing, wants } from './levels.ts';
+import { stillMissing, stillWanted, wants } from './levels.ts';
+import { commandsOf, isTooMuch, kindsOf, shownOf, standing, type Standing, wantedOf } from './on-way.ts';
 import { Refused } from './states.ts';
 import { asProven, changedSince, changedSinceTree, type Sight, sightOf, workSince } from './sight.ts';
 import { onlyTests, plainTests, stillRed } from './test-commands.ts';
@@ -41,6 +46,25 @@ export const lookedAt = 'looked-at';
 /** The setting of a goal with the command that may run one more time, though a rule wants to be asked. */
 export const allowedOnce = 'allowedOnce';
 
+/** What was said to a goal on its way through a workflow of the person's own, in this round. What hangs on its files goes when they change. */
+interface OnWay {
+  round: number;
+  /** The questions the person said yes to. */
+  agreed: string[];
+  /** What the commands of conditions said. */
+  said: Record<string, boolean>;
+  /** Failures count from when the person last said to go on. */
+  since: number;
+  lands: Lands;
+  /** The files as they were when the last question was asked: a yes is for those. */
+  asked?: ReturnType<typeof asProven>;
+  /** Its steps as they stood when it was ready, for whoever looks once it is over. */
+  taken?: { name: string; steps: StepShown[] };
+}
+/** How the way by which a goal was ready lands. `project`: as the project has it. `pressed`: the person wanted to see it as it was, so nothing lands by itself. */
+type Lands = NonNullable<Land['how']> | 'project' | 'pressed';
+export const onWay = 'onWay';
+
 /** How a command came to its end. */
 export const endOf = (say: Say, { stopped, exitCode, took }: Ran, minutes: number): string =>
   stopped === 'limit' ? say('goal.stopped', { count: minutes }) : exitCode === null ? say('goal.notRun') : say('goal.ended', { code: String(exitCode), seconds: took / 1000 });
@@ -51,6 +75,39 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
   const { store, settings, environment, now, fence: fenceOf, ruleOn = () => null } = ports;
   const inQueue = inTurn();
   const running = new Set<{ goalId: string; stop: AbortController; over: Promise<unknown> }>();
+
+  const workflowOf = (goal: GoalNow) => settings.ofChat(goal.leadChatId, goal.projectId).workflow;
+  const saidTo = (goal: GoalNow): OnWay => {
+    const its = store.settings.get(goal.id, onWay) as OnWay | null;
+    return its?.round === goal.round ? its : { round: goal.round, agreed: [], said: {}, since: 0, lands: 'pressed' };
+  };
+  const keep = (goalId: string, part: Partial<OnWay>) => store.settings.set(goalId, onWay, { ...saidTo(book.get(goalId)), ...part });
+
+  /** A preset that is gone cannot hold a goal up for ever: then any other agent will do. */
+  function isBy(chatId: string | null, who: string): boolean {
+    const preset = ports.presets?.().find((one) => slugOf(one) === who);
+    const chat = chatId === null ? null : store.chats.get(chatId);
+    return !preset || agentsIn(preset).some(({ adapter, model }) => chat?.adapter === adapter && (model === null || chat.options.model === model));
+  }
+
+  /** Where a goal with a workflow stands on its way; null: it has none. */
+  function onItsWay(goal: GoalNow, sight: Sight): (Taken & { checks: Standing[]; open: Standing[] }) | null {
+    const way = settings.ofChat(goal.leadChatId, goal.projectId);
+    if (!way.workflow) return null;
+    const { agreed, said, since } = saidTo(goal);
+    const proofs = ofRound(goal);
+    const hasFailed = store.proofs.ofGoal(goal.id).some(({ kind, ok }) => !ok && kind !== 'missing');
+    const taken = wayThrough(way.workflow, { files: filesOf(sight), hasFailed, said, needsTests: way.wants.includes('tests') });
+    const checks = standing(taken.checks, way.workflow, { proofs, agreed, tests: settings.of(goal.projectId).tests, isBy, since });
+    return { ...taken, checks, open: checks.filter(({ state }) => state !== 'done') };
+  }
+  function stepsOf(goalId: string, sight: Sight): { name: string; steps: StepShown[] } | null {
+    const goal = book.get(goalId);
+    const its = onItsWay(goal, sight);
+    return its && { name: workflowOf(goal)!.name, steps: shownOf(its.checks, its) };
+  }
+
+  const filesOf = ({ own, apart, isBlind }: Sight) => (isBlind ? null : [...own, ...apart.filter(({ mine, by }) => mine || by.length === 0)]);
 
   const provenOf = (goalId: string) => store.settings.get(goalId, 'proven') as ReturnType<typeof asProven> | null;
 
@@ -65,6 +122,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     if (changed.length === 0) return;
     store.inOne(() => {
       store.proofs.makeOld(goalId);
+      if (store.settings.get(goalId, onWay)) keep(goalId, { agreed: [], said: {} });
       store.settings.set(goalId, 'proven', asProven(sight));
       if (state !== 'ready') return;
       book.go(goalId, 'working');
@@ -120,13 +178,14 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     const { adapter, options: { permission } } = chat;
     // Behind it goes everything: also what tests the project may start what the agent has just written.
     const fence = permission === 'fenced' ? fenceOf?.(chatId, goal.folder) : undefined;
-    // The project's own command is the person's, and behind the fence the agent runs this itself without a question.
-    const ruleFor = (one: string) => (one === tests || fence ? null : ruleOn(chat, one));
-    const isAllowed = (one: string): boolean => (ruleFor(one) ? store.settings.get(goal.id, allowedOnce) === one
+    const isStep = commandsOf(workflowOf(goal) ?? { steps: [] }).has(claim.command);
+    // The project's own command is the person's, as those of a workflow are, and behind the fence the agent runs this itself without a question.
+    const ruleFor = (one: string) => (one === tests || isStep || fence ? null : ruleOn(chat, one));
+    const isAllowed = (one: string): boolean => isStep || (ruleFor(one) ? store.settings.get(goal.id, allowedOnce) === one
       : Boolean(fence) || mayRun(one, { adapter, permission, tests, agreed: agreedIn(goal.projectId) }) || wasAllowed(goal, one) || (goal.leadChatId === chatId && beginning.mayRun(goal.id, one)));
     // The agent's own tests of what it changed prove the goal; all of them run when a landing merges something in. What is no plain test run proves
     // nothing, and for one it would have to ask for the person is not called: the project's command needs no yes.
-    const command = claim.kind === 'tests' && tests !== null && !(onlyTests(claim.command, goal.folder) && isAllowed(claim.command)) ? tests : claim.command;
+    const command = claim.kind === 'tests' && !isStep && tests !== null && !(onlyTests(claim.command, goal.folder) && isAllowed(claim.command)) ? tests : claim.command;
     const rule = ruleFor(command);
     if (rule?.how === 'refuse') throw new Refused('rule', refusedBy(rule.text));
     if (!isAllowed(command)) {
@@ -153,8 +212,8 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
   }
 
   return {
-    /** Its `text` is for the agent, so English; the one in the row is for the person. */
-    async prove(goalId: string, claim: Claim, fromChat: string): Promise<Proof> {
+    /** Its `text` is for the agent, so English; the one in the row is for the person. `tooMuch`: the check of a workflow that has failed more often than the person allows. */
+    async prove(goalId: string, claim: Claim, fromChat: string): Promise<{ proof: Proof; tooMuch: Standing | null }> {
       const goal = book.get(goalId);
       if (goal.endedAt !== null) throw new Refused('goal-state', `This goal is over: it is "${goal.state}".`);
       const roles = store.goalChats.ofGoal(goalId).filter(({ chatId }) => chatId === fromChat);
@@ -176,9 +235,81 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
         store.proofs.add({ ...proof, goalId });
         climb.proved(goalId, proof, sight, ran);
       });
-      return { ...proof, text: said ?? proof.text };
+      const workflow = workflowOf(goal);
+      const its = workflow && onItsWay(book.get(goalId), sight);
+      const tooMuch = its && isTooMuch(proof, its.checks, workflow, { proofs: ofRound(goal), tests: settings.of(goal.projectId).tests, isBy }, saidTo(goal).since);
+      return { proof: { ...proof, text: said ?? proof.text }, tooMuch };
     },
     see,
+    /** Has the commands of conditions say which way a goal goes, as far as all before them is shown. Gives back the files as they are then. */
+    async decide(goalId: string, first: Sight): Promise<Sight> {
+      for (let sight = first; ;) {
+        const goal = book.get(goalId);
+        const its = onItsWay(goal, sight);
+        if (!its?.decides || its.open.length > 0) return sight;
+        const { id, command } = its.decides;
+        const { permission } = store.chats.get(goal.leadChatId)!.options;
+        const { ran } = await run(goal, command, permission === 'fenced' ? fenceOf?.(goal.leadChatId, goal.folder) : undefined);
+        if (ran.stopped === 'dropped') throw new Refused('goal-state', 'The check was stopped: the goal was dropped, or CinderTrack was closed.');
+        const hasRun = ran.exitCode !== null && ran.exitCode !== 126 && ran.exitCode !== 127;
+        // It may write files itself: then what was shown before it is old. Its own word stays, or one that always writes would never let go.
+        sight = await see(goalId);
+        store.inOne(() => {
+          keep(goalId, { said: { ...saidTo(goal).said, [id]: !hasRun || ran.exitCode === 0 } });
+          if (!hasRun) ports.say(goal.leadChatId, 'warning', book.say()('goal.step.cannotTell', { command }));
+        });
+      }
+    },
+    /** The check that comes next, if it is a question to the person. */
+    asksNext(goalId: string, sight: Sight): Extract<Standing, { kind: 'ask' }> | null {
+      const next = onItsWay(book.get(goalId), sight)?.open[0];
+      return next?.kind === 'ask' ? next : null;
+    },
+    /** It is asked now, with the files like this. */
+    asks: (goalId: string, sight: Sight): void => keep(goalId, { asked: asProven(sight) }),
+    /** Whether the files are still those with which it was asked. */
+    isAsAsked(goalId: string, sight: Sight): boolean {
+      const { asked } = saidTo(book.get(goalId));
+      return asked === undefined || changedSince(asked, sight, 'any').length === 0;
+    },
+    agreeTo: (goalId: string, stepId: string): void => keep(goalId, { agreed: [...saidTo(book.get(goalId)).agreed, stepId] }),
+    /** The person wants it to go on: what has failed so far counts no more. */
+    forgive: (goalId: string): void => { if (workflowOf(book.get(goalId))) keep(goalId, { since: now() }); },
+    /** It is ready by this way: how that lands. Null: it has no workflow. `asItIs`: the person wants to see it, whatever way it took. */
+    landsBy(goalId: string, sight: Sight, asItIs = false): Lands | null {
+      const its = onItsWay(book.get(goalId), sight);
+      if (!its) return null;
+      const lands = asItIs || !its.lands ? 'pressed' : (its.lands.how ?? 'project');
+      keep(goalId, { lands, taken: stepsOf(goalId, sight)! });
+      return lands;
+    },
+    /** How a goal that is ready lands. A goal without a workflow lands as its project has it. */
+    landsNow: (goalId: string): Lands => (workflowOf(book.get(goalId)) ? saidTo(book.get(goalId)).lands : 'project'),
+    /** The commands of its workflow that have passed in this round, in their order: a landing that merges something in runs them again. */
+    passed(goalId: string): string[] {
+      const goal = book.get(goalId);
+      // One that is old stands on a way that the goal has left.
+      const last = new Map(ofRound(goal).filter(({ kind, old }) => kind === 'tests' && !old).map(({ command, ok }) => [command, ok]));
+      return allSteps(workflowOf(goal)?.steps ?? []).flatMap((step) => (step.kind === 'run' && step.command !== null && last.get(step.command) ? [step.command] : []));
+    },
+    /** Whether the person wrote this command into its workflow. */
+    isOwn: (goal: GoalNow, command: string): boolean => commandsOf(workflowOf(goal) ?? { steps: [] }).has(command),
+    /** For its page. */
+    steps: stepsOf,
+    /** Of one that has landed. */
+    stepsKept(goalId: string): OnWay['taken'] | null {
+      const { taken } = saidTo(book.get(goalId));
+      return taken ? { ...taken, steps: taken.steps.map((step) => (step.kind === 'land' ? { ...step, state: 'done' } : step)) } : null;
+    },
+    /** What is still open, for files as they are now, and how an agent is told of it. `isDone`: nothing is. */
+    wanted(goalId: string, sight: Sight): { missing: ProofKind[]; says: string; isDone: boolean } {
+      const goal = book.get(goalId);
+      const way = settings.ofChat(goal.leadChatId, goal.projectId);
+      const its = onItsWay(goal, sight);
+      if (its) return { missing: kindsOf(its.open), says: wantedOf(its.open, its.decides, way), isDone: its.open.length === 0 && its.decides === null };
+      const missing = stillMissing(wants(way, filesOf(sight)), ofRound(goal));
+      return { missing, says: stillWanted(missing, way), isDone: missing.length === 0 };
+    },
     /** The files the goal had a hand in, and those of `also`, that are not as they were when they were proven. */
     changed(goalId: string, sight: Sight, also: string[] = []): string[] {
       const { ids } = provenOf(goalId) ?? { ids: {} as Record<string, string> };
@@ -187,16 +318,14 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     },
     /** The landing itself has brought the files to this and has tested them. */
     standsAs: (goalId: string, sight: Sight): void => store.settings.set(goalId, 'proven', asProven(sight)),
-    /** What the level still asks for, for files as they are now. */
-    missing(goalId: string, { own, apart, isBlind }: Sight): ProofKind[] {
-      const goal = book.get(goalId);
-      const files = isBlind ? null : [...own, ...apart.filter(({ mine, by }) => mine || by.length === 0)];
-      return stillMissing(wants(settings.ofChat(goal.leadChatId, goal.projectId), files), ofRound(goal));
-    },
     /** The last word of each kind in this round, as long as the files are the same. */
     known(goal: GoalNow): Proof[] {
-      const last = new Map(ofRound(goal).map((proof) => [proof.kind, proof]));
-      return [...last.values()].filter((proof) => !proof.old);
+      // The commands of a workflow stand beside each other: one that is red is not green because another came after it.
+      const isMany = workflowOf(goal) !== null;
+      const last = [...new Map(ofRound(goal).map((proof) => [isMany && proof.kind === 'tests' ? `tests ${proof.command}` : proof.kind, proof])).values()].filter((proof) => !proof.old);
+      const ofTests = last.filter(({ kind }) => kind === 'tests');
+      const word = ofTests.find(({ ok }) => !ok) ?? ofTests.at(-1);
+      return last.filter((proof) => proof.kind !== 'tests' || proof === word);
     },
     /** Which tests: those that were red the last time in this round, beside the ones that prove the goal; and the project's one command, where it has not set any. */
     tested(goal: GoalNow): { red: string[]; offers?: string } {

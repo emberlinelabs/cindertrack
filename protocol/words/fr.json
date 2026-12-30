@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "Plus aucune remarque n’est ouverte.",
     "thisAgentWorksInIts": "Cet agent travaille dans son propre terminal : dites-le-lui là-bas.",
     "whatTheAgentWroteIsNo": "Ce que l’agent a écrit n’est pas un titre de PR.",
+    "noWorkflow": "Ce flux de travail n’existe plus. Choisissez-en un autre.",
+    "sameWorkflowName": "Deux flux de travail ne peuvent pas porter le même nom.",
     "noBranchName": "Une branche ne peut pas porter ce nom.",
     "thatFolderBelongsTo": "Ce dossier appartient à CinderTrack lui-même. Choisissez-en un autre pour les worktrees de ce projet.",
     "theFolderForWorktrees": "Le dossier des worktrees se trouve dans le projet et Git ne l’ignore pas. Faites-le ignorer ou choisissez-en un autre.",

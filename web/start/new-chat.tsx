@@ -23,11 +23,11 @@ import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Mark } from '../parts/mark.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { ProjectMark, type Marked } from '../parts/project-mark.tsx';
-import { useIsGoal, useLevel, writeDraft } from '../chat/draft.ts';
+import { useIsGoal, useLevel, useWorkflow, writeDraft } from '../chat/draft.ts';
 import { Pick } from '../chat/pick.tsx';
 import { useTrust } from '../chat/trust.ts';
 import { least } from '../stats/numbers.ts';
-import { ago, share, t, upperFirst } from '../words/words.ts';
+import { ago, facts, share, t, upperFirst } from '../words/words.ts';
 import { AwayNotice, MachineNotice } from './away.tsx';
 import { BeginAs } from './begin-as.tsx';
 import { beginIn, usePicking } from './begin-in.tsx';
@@ -250,26 +250,36 @@ function LevelMenu({ projectId }: { projectId: string }) {
   const { value } = useAnswer(SettingsSchema, address);
   const name = `new:${projectId}`;
   const chosen = useLevel(name);
+  const chosenFlow = useWorkflow(name);
   const isGoal = useIsGoal(name);
   if (!value) return null;
-  const { values: { level: its, caps }, costs } = value;
+  const { values: { level: its, workflow: itsFlow, workflows, caps }, costs } = value;
+  const flow = chosenFlow ? workflows.find(({ id }) => id === chosenFlow) : chosen ? null : itsFlow;
   // As the core will have it: what a person sets as a goal has to be tested.
   const level = isGoal && (chosen ?? its) === 'plain' ? 'saver' : (chosen ?? its);
-  const choose = (next: Level) => writeDraft(name, (one) => ({ ...one, level: next === its || next === 'own' ? undefined : next }));
+  const isOther = flow ? flow.id !== itsFlow?.id : level !== its || itsFlow !== null;
+  // One that was deleted meanwhile: the core will refuse it, so no level is shown in its place.
+  const isGone = chosenFlow !== undefined && !flow;
+  const label = flow?.name ?? (isGone ? t('settings.flow.one') : t(`frame.levels.${level}`));
+  const choose = (next: Level | `flow:${string}`) => writeDraft(name, (one) => {
+    const id = workflows.find((other) => `flow:${other.id}` === next)?.id;
+    if (id) return { ...one, level: undefined, workflow: id === itsFlow?.id ? undefined : id };
+    return { ...one, level: next === 'own' || (next === its && !itsFlow) ? undefined : (next as Exclude<Level, 'own'>), workflow: undefined };
+  });
   async function keep(): Promise<void> {
-    putAnswer(address, await ask(SettingsChangedSchema, '/api/settings', { method: 'POST', body: { project: projectId, set: { level } } }));
-    writeDraft(name, (one) => ({ ...one, level: undefined }));
+    putAnswer(address, await ask(SettingsChangedSchema, '/api/settings', { method: 'POST', body: { project: projectId, set: flow ? { workflow: flow } : { level } } }));
+    writeDraft(name, (one) => ({ ...one, level: undefined, workflow: undefined }));
   }
   return (
     <Pick
-      name={t('goal.level', { level: t(`frame.levels.${level}`) })} icon={Gauge} now={t(`frame.levels.${level}`)} isQuiet={level === 'plain'}
+      name={t('goal.level', { level: label })} icon={Gauge} now={label} isQuiet={!flow && !isGone && level === 'plain'}
       head={t('frame.howChecked')}
-      groups={[(its === 'own' ? [...levels, its] : levels).map((one) => ({
-        value: one, label: t(`frame.levels.${one}`), isOn: one === level,
+      groups={[(its === 'own' && !itsFlow ? [...levels, its] : levels).map((one) => ({
+        value: one as Level | `flow:${string}`, label: t(`frame.levels.${one}`), isOn: !flow && !isGone && one === level,
         hint: <>{t(`settings.work.does.${one}`)}{costs[one] !== undefined && <><br />{costs[one] < least ? t('frame.levelCostsLess', { share: share(least) }) : t('frame.levelCosts', { share: share(costs[one]) })}</>}</>,
-      }))]}
+      })), workflows.map((one) => ({ value: `flow:${one.id}` as const, label: one.name, isOn: one.id === flow?.id, hint: facts(...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`))) }))]}
       foot={<>
-        {level !== its && !isLoose(projectId) && <div className="for-new"><span>{t('box.ofThisChat')}</span><Button kind="bare" label={t('frame.levelForProject')} onPress={keep} /></div>}
+        {isOther && !isGone && !isLoose(projectId) && <div className="for-new"><span>{t('box.ofThisChat')}</span><Button kind="bare" label={t('frame.levelForProject')} onPress={keep} /></div>}
         {caps.goal !== null && <p>{upperFirst(t('frame.levelStops', { share: share(caps.goal) }))}</p>}
       </>}
       onPick={choose}

@@ -247,12 +247,22 @@ impl App {
         let mut groups: Vec<(String, Vec<One>)> = Vec::new();
 
         let level = of("level");
-        let mut work = vec![one("level", t!("settings.work.level"), level.as_str().map_or(String::new(), |level| t!(&format!("settings.levels.{level}"))), level.as_str().map_or(String::new(), |level| t!(&format!("settings.work.does.{level}"))), {
+        let (flow, flows) = (of("workflow"), of("workflows"));
+        let (now, does) = match flow["name"].as_str() {
+            Some(name) => (clean::line(name), flow_steps(&flow)),
+            None => level.as_str().map_or_else(Default::default, |level| (t!(&format!("settings.levels.{level}")), t!(&format!("settings.work.does.{level}")))),
+        };
+        let mut work = vec![one("level", t!("settings.work.level"), now, does, {
             let costs = settings.costs.clone();
             move |app| {
                 // Beside each what a goal cost with it, as a share of the week.
                 let items = ["plain", "saver", "balanced", "thorough"].map(|one| item(t!(&format!("settings.levels.{one}")), move |app| app.set(json!({ "level": one }))).note(t!(&format!("settings.work.does.{one}"))).fact(costs.get(one).map(|cost| of_goal(*cost)).unwrap_or_default()).on(level == one));
-                app.open_menu(Menu::new(t!("settings.work.level"), items.into()));
+                // They are laid on the page of the app; here one is chosen.
+                let own = flows.as_array().into_iter().flatten().map(|one| {
+                    let set = json!({ "workflow": one });
+                    item(clean::line(one["name"].as_str().unwrap_or_default()), move |app| app.set(set.clone())).note(flow_steps(one)).on(flow["id"].is_string() && flow["id"] == one["id"])
+                });
+                app.open_menu(Menu::new(t!("settings.work.level"), items.into_iter().chain(own).collect()));
             }
         })];
         for id in ["lean", "land", "read-again", "try-it", "explain"] {
@@ -1053,6 +1063,11 @@ fn squares_of(picture: &str) -> Vec<Vec<bool>> {
         }
     }
     rows
+}
+
+/// What a workflow is made of, in the order of its steps.
+pub fn flow_steps(flow: &Json) -> String {
+    words::facts(flow["steps"].as_array().into_iter().flatten().filter_map(|step| step["kind"].as_str()).map(|kind| t!(&format!("settings.flow.kind.{kind}"))))
 }
 
 #[cfg(test)]

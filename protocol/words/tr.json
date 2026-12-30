@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "Artık açık not yok.",
     "thisAgentWorksInIts": "Bu ajan kendi terminalinde çalışır: orada söyleyin.",
     "whatTheAgentWroteIsNo": "Ajanın yazdığı bir PR başlığı değil.",
+    "noWorkflow": "Bu iş akışı artık yok. Başka birini seçin.",
+    "sameWorkflowName": "İki iş akışının adı aynı olamaz.",
     "noBranchName": "Bir branch bu adı alamaz.",
     "thatFolderBelongsTo": "O klasör CinderTrack'in kendisine ait. Bu projenin worktree'leri için başka bir klasör seçin.",
     "theFolderForWorktrees": "Worktree klasörü projenin içinde ve Git onu yok saymıyor. Yok saydırın ya da başka bir klasör seçin.",

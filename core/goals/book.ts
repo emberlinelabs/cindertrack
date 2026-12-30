@@ -3,6 +3,7 @@ import type { GoalLine, GoalState, ProofKind } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { Stuck } from '../git/stuck.ts';
 import type { Judge } from '../permissions/judge.ts';
+import type { Preset } from '../../protocol/services.ts';
 import type { GoalRow } from '../store/goals.ts';
 import type { Store } from '../store/open.ts';
 import type { Settings } from '../settings.ts';
@@ -46,6 +47,8 @@ export interface Ports {
   at?(time: number, work: () => void): () => void;
   /** Looks now whether the computer has just slept, and says so where that is wanted (`slept`). */
   noteSleep?(): void;
+  /** Those of the person, by which a workflow names other agents; left out: none can be told apart. */
+  presets?(): Preset[];
   /** The rule of the person that speaks of a command this chat would have run. */
   ruleOn?: Judge['ruleOn'];
 }
@@ -53,8 +56,10 @@ export interface Ports {
 /** What an answer is about, so that the core never has to read it out of words. */
 export type About =
   | { kind: 'agent' | 'lost' | 'not-ready' }
-  /** Its agent has stopped short, and this is still wanted. */
-  | { kind: 'left'; missing: ProofKind[] }
+  /** Its agent has stopped short, or a check has failed too often, and this is still wanted. `says`: how the agent is told; left out by an older core. `tooOften`: the person wanted to be asked, so it stands whatever its agent does. */
+  | { kind: 'left'; missing: ProofKind[]; says?: string; tooOften?: true }
+  /** A question of the workflow. The first answer is the yes. */
+  | { kind: 'step'; stepId: string }
   /** Whether to give it up; if not, this is asked again. */
   | { kind: 'drop'; back: Omit<Question, 'id'> }
   | { kind: 'landing'; why: Stuck }
@@ -74,6 +79,7 @@ export interface Question {
   about: About;
 }
 export type GoalNow = GoalRow & { question: Question | null };
+export const isTooOften = (about: About | undefined): boolean => (about?.kind === 'drop' ? isTooOften(about.back.about) : about?.kind === 'left' && about.tooOften === true);
 
 export type Book = ReturnType<typeof bookOf>;
 
@@ -123,8 +129,8 @@ export function bookOf({ store, now, language }: Ports) {
     ask: (goalId: string, question: Omit<Question, 'id'>) => go(goalId, 'needs-you', { question: { id: newId(), ...question } }),
     /** Its agent goes on by itself, or by words from elsewhere: whether it should is no question any more. */
     wake(goalId: string): void {
-      const kind = get(goalId).question?.about.kind;
-      if (kind === 'left' || kind === 'drop' || kind === 'lost') go(goalId, 'working');
+      const about = get(goalId).question?.about;
+      if ((about?.kind === 'left' || about?.kind === 'drop' || about?.kind === 'lost') && !isTooOften(about)) go(goalId, 'working');
     },
     /** For an answer: it belongs to the question the person saw. */
     stillAsks(goalId: string, questionId: string): void {

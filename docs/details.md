@@ -31,6 +31,14 @@ At Nothing added the agent runs as it comes: CinderTrack gives it no goals or sk
 
 Change one switch yourself, and the level reads Custom. A goal you set has to pass the tests there too.
 
+In place of a level you can lay a **workflow** of your own, on the page Workflow of the settings. It is a row of steps: run a command, measure a number, have another agent review the change or try to break it, ask you, and land. A branch sends a goal one of up to four ways, by what CinderTrack knows itself: how large the change is, which files it touches, whether a check failed before, or what a command of yours says. The first way that fits is taken, and where nobody can tell, it counts as fitting. Branches lie at most two deep. **Try it with** shows which way a change would go before you use it.
+
+- CinderTrack runs the commands itself. What another agent found is that agent's report, and the page says so.
+- A step that fails goes back to the agent as often as you allow, then you are asked. A question of the workflow comes once all before it is shown; your yes holds for the files as they were, and is asked for again once they change.
+- Each way can land as the project does, or differently. **Merge by itself** needs tests that passed, so a way without a command asks for those of the project. It waits for your press where a command is still red, even one that may go on anyway. Else it waits a minute in which you can say no, and leaves alone what other chats changed too.
+- A skill or MCP server under **Must use** is named to the agent. It takes no tool away, and whether the agent used it cannot be checked.
+- A chat keeps the workflow it began with. Change one, and new chats get the change.
+
 A project has its level, and a new chat can have another one for itself alone. When nothing has checked a change, its card says so and offers a review by another agent first. Ask an agent at Frugal for subagents, and the app shows you what it wants to start; with your yes that chat changes to Balanced and they begin.
 
 More checking uses more of your plan. After three finished goals at a level with Claude, the app shows what such a goal typically costs you, as a share of your weekly plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.

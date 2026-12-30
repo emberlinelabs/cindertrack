@@ -116,7 +116,11 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
   }
 
   /** The project's test command; without one, the plain one of its files where the agent could run it unasked; else the ones that proved the goal. */
-  const shownBy = (goal: GoalNow) => store.proofs.ofGoal(goal.id).findLast(({ kind, ok, command }) => kind === 'tests' && ok && command);
+  function shownBy(goal: GoalNow) {
+    const green = store.proofs.ofGoal(goal.id).filter(({ kind, ok, command }) => kind === 'tests' && ok && command);
+    // What a workflow names itself runs again beside these (`passed`).
+    return green.findLast(({ command }) => !goals.isOwn(goal, command!)) ?? green.at(-1);
+  }
   function testsOf(goal: GoalNow): string | null {
     const { tests } = settings.of(goal.projectId);
     const proven = shownBy(goal)?.command;
@@ -142,6 +146,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
 
   function toolsFor(goal: GoalNow): LandingTools {
     const tests = testsOf(goal);
+    const others = goals.passed(goal.id).filter((command) => command !== tests);
     const branch = line.of(goal.id)!.branch;
     return {
       async note(note) {
@@ -175,6 +180,11 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
       // Where the proof ran: the top of the checkout may be further up.
       test: tests === null ? null : async () => {
         heedRule(goal, tests);
+        // What the person wrote into a workflow holds for what was merged in as well, each command by itself.
+        for (const command of others) {
+          const ran = await run(goal, command, goal.folder, fence?.(goal.leadChatId, goal.folder));
+          if (!ran.ok) return ran;
+        }
         return run(goal, tests, goal.folder, tests === settings.of(goal.projectId).tests ? undefined : fence?.(goal.leadChatId, goal.folder));
       },
       later(command, folder) {
@@ -490,7 +500,7 @@ export function landingsOn({ store, settings, goals, fence, environment, languag
   /** A goal is ready: where its project says so, and all that the rule asks for is so, it lands in a minute. */
   async function consider(goalId: string): Promise<void> {
     try {
-      const its = settings.of(goals.get(goalId).projectId).landing.alone && !line.of(goalId) && !agentCommits.isOn(goalId) ? await verdictOn(goalId) : null;
+      const its = judge.mayLand(goalId) && !line.of(goalId) && !agentCommits.isOn(goalId) ? await verdictOn(goalId) : null;
       const press = its?.verdict === true ? await look(goalId, { seen: its.seen }) : null;
       if (closing.signal.aborted) return;
       store.inOne(() => {

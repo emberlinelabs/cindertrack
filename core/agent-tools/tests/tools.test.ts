@@ -73,6 +73,18 @@ test('waiting for a yes of the person is no failure, whatever the agent calls me
   assert.match(goals.lines([id])[0]!.question!.text, /node --test$/, 'one question at a time');
 });
 
+test('an agent hears that the person was asked about a failure only where they were', async (t) => {
+  const { call, openGoal, store, settings } = deskWorld(t);
+  settings.fix('maker', 'p', undefined, { id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'run', id: 'a', command: 'exit 3', fails: 'back', times: 1 }, { kind: 'land', id: 'b', how: null }] });
+  await openGoal();
+  store.chats.change('maker', { options: { model: null, effort: null, permission: 'ask', fast: false } });
+  const red = async () => (await call('goal_prove', { kind: 'tests', command: 'exit 3' })).text;
+  await call('goal_ask', { question: 'Blue or green?' });
+  assert.doesNotMatch(await red(), /as often as/, 'they were asked something else');
+  store.goals.change(store.goals.list()[0]!.id, { state: 'working', question: null });
+  assert.match(await red(), /as often as the person allows/);
+});
+
 test('from opening to ready: each answer says what is the case and what to do next', async (t) => {
   const { call, openGoal, goals } = deskWorld(t);
   const opened = await openGoal();

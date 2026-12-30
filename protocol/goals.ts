@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { AttachmentSchema, DoingSchema } from './events.ts';
 import { LandedSchema, LandingStepSchema, StuckSchema } from './landing.ts';
+import { StepShownSchema, WorkflowSchema } from './workflows.ts';
 
 /** How thoroughly work is checked before a person sees it. A level only sets the switches below; `plain` leaves the agent as it comes, `own` is a set of switches changed by hand. */
 export const LevelSchema = z.enum(['plain', 'saver', 'balanced', 'thorough', 'own']);
@@ -62,6 +63,8 @@ export type Landing = z.infer<typeof LandingSchema>;
 /** "How it works", for all projects or for one. */
 export const WaySchema = z.object({
   level: LevelSchema,
+  /** One of the person's own in the place of a level, whole; `level` is `own` then. Null: the level says what is checked. */
+  workflow: WorkflowSchema.nullable(),
   /** What `goal_ready` asks for. `read` counts only for a change over `readFrom`. */
   wants: z.array(ProofKindSchema),
   readFrom: z.object({ lines: z.number().int(), files: z.number().int() }),
@@ -209,6 +212,8 @@ export const GoalSchema = GoalLineSchema.extend({
   takesBack: z.object({ commits: z.number().int(), into: z.string(), server: z.string().nullable(), others: z.number().int(), keeps: z.string().optional(), /** To be sent with the press. */ seen: z.string() }).nullable(),
   /** What the level still asks for before it can be ready. */
   missing: z.array(ProofKindSchema),
+  /** The way it takes through a workflow of the person's own, as its files are now. Left out: it has none, or is over. */
+  workflow: z.object({ name: z.string(), steps: z.array(StepShownSchema) }).optional(),
   /** Test commands that were red the last time they ran in this round, beside the one that proves it. */
   red: z.array(z.string()).optional(),
   /** The project has set no command that tests it, and this is plainly the one. */

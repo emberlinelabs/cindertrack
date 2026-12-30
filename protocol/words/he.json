@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "אין עוד הערות פתוחות.",
     "thisAgentWorksInIts": "הסוכן הזה עובד בטרמינל משלו: צריך לומר לו שם.",
     "whatTheAgentWroteIsNo": "מה שהסוכן כתב אינו כותרת ל-PR.",
+    "noWorkflow": "תהליך העבודה הזה כבר לא קיים. יש לבחור אחר.",
+    "sameWorkflowName": "לשני תהליכי עבודה לא יכול להיות אותו שם.",
     "noBranchName": "זה לא שם אפשרי לענף.",
     "thatFolderBelongsTo": "התיקייה הזאת שייכת ל-CinderTrack עצמו. צריך לבחור תיקייה אחרת ל-worktrees של הפרויקט הזה.",
     "theFolderForWorktrees": "תיקיית ה-worktrees נמצאת בתוך הפרויקט, ו-Git לא מתעלם ממנה. צריך לגרום לו להתעלם או לבחור אחרת.",

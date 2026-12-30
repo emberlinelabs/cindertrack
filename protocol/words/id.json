@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "Tidak ada lagi catatan yang terbuka.",
     "thisAgentWorksInIts": "Agen ini bekerja di terminalnya sendiri: sampaikan di sana.",
     "whatTheAgentWroteIsNo": "Yang ditulis agen bukan judul untuk PR.",
+    "noWorkflow": "Alur kerja ini sudah tidak ada. Pilih yang lain.",
+    "sameWorkflowName": "Dua alur kerja tidak boleh bernama sama.",
     "noBranchName": "Ini bukan nama branch yang sah.",
     "thatFolderBelongsTo": "Folder itu milik CinderTrack sendiri. Pilih folder lain untuk worktree proyek ini.",
     "theFolderForWorktrees": "Folder untuk worktree ada di dalam proyek dan tidak diabaikan Git. Abaikan folder itu atau pilih yang lain.",

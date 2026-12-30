@@ -35,6 +35,7 @@ export const orders = {
   climbed: 'What you did for the goal "{title}" has not passed so far, and from here on you have more room to think. Read the failing output and the files again before you change anything, say in one sentence what you had wrong, then go on. {wanted}',
   decided: 'Nobody answered in time, so go on with your own recommendation: {choice}. It can still be changed.',
   decidedAnew: 'You asked: {question}\nNobody had answered, and you went on with: {was}. The person wants it otherwise now, so change what hangs on it. Their answer: {answer}',
+  stepNo: 'The person was asked before the goal goes on: {question}\nThey did not say yes. Their answer: {answer}\nDo what they want, show again what has changed, then call goal_ready.',
   beganAlone: 'Nobody has answered what you asked before you began with the goal "{title}". {more}',
   remarks: 'Pull request #{number} was read, and there are remarks. Go through them one by one: mend what is right, and say which you did not take up, and why.{more}',
 } as const;

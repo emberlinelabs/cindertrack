@@ -2,13 +2,14 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Goal } from '../../protocol/goals.ts';
 import { visible } from '../../protocol/visible.ts';
+import type { StepShown } from '../../protocol/workflows.ts';
 import { useDevice } from '../frame/device.ts';
 import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
 import { Mark } from '../parts/mark.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { useSettings } from '../settings/ask.ts';
-import { around, t } from '../words/words.ts';
+import { around, facts, lowerFirst, t } from '../words/words.ts';
 import { HoldsLine, Loose, unheld } from './holds.tsx';
 import { proofsShown, uncheckedOf, type Shown } from './facts.ts';
 import { useNames } from './names.ts';
@@ -60,6 +61,41 @@ function Offer({ goal: { id, projectId }, command }: { goal: Goal; command: stri
   );
 }
 
+const marks = { done: 'passed', failed: 'failed', open: 'unchecked' } as const;
+/** A step in the words of the page on which it was laid. */
+function stepName({ kind, text, target = '', does = 'read', how }: StepShown): ReactNode {
+  switch (kind) {
+    case 'run': return text ? <code>{visible(text)}</code> : t('settings.flow.does.run');
+    case 'measure': return t('settings.flow.does.measure', { command: visible(text!), target });
+    case 'check': return facts(text ? `@${text}` : t('settings.flow.anyAgent'), lowerFirst(t(`settings.flow.does.${does}`)));
+    case 'ask': return <bdi>{text}</bdi>;
+    case 'decide': return t('settings.flow.decides', { command: visible(text!) });
+    case 'land': return !how ? t('settings.flow.does.project') : how === 'alone' ? t('settings.flow.does.alone') : t(`settings.projects.how.${how}`);
+  }
+}
+
+/** The way the goal takes through a workflow of the person's own: what is shown, and what is still to come. Its landing is what the button is for. */
+function WayThrough({ goal: { workflow, state } }: { goal: Goal }) {
+  if (!workflow) return null;
+  return (
+    <section className="goal-proofs">
+      <h3><bdi>{workflow.name}</bdi></h3>
+      <ul>
+        {workflow.steps.map((step) => (
+          <li key={step.id}>
+            <div className="goal-proof">
+              <Mark state={step.kind === 'land' && step.state === 'open' ? 'queued' : marks[step.state]} label={t(step.kind === 'land' ? 'settings.flow.lands' : step.state === 'done' ? 'goal.isProven' : step.state === 'failed' ? 'goal.isRed' : 'goal.notChecked')} />
+              <span className="goal-proof-name">{stepName(step)}</span>
+              {step.kind === 'land' && step.how === 'alone' && step.state === 'open' && state !== 'ready' && <small>{t('settings.flow.aloneNote')}</small>}
+              {step.goesOn && <small>{t('settings.flow.fails.saidOn')}</small>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** What the core has seen for itself, and beside it, as large, what nobody has looked at or what was red. */
 export function ProofList({ goal }: { goal: Goal }) {
   const nameOf = useNames();
@@ -69,6 +105,7 @@ export function ProofList({ goal }: { goal: Goal }) {
   const part = (name: string, list: ReactNode[], more?: ReactNode, isProven = false) => list.length > 0 && <section className="goal-proofs" data-proven={isProven || undefined}><h3>{name}</h3><ul>{list}</ul>{more}</section>;
   return (
     <>
+      <WayThrough goal={goal} />
       {part(t('goal.proof'), proofs.map((shown) => <ProofLine key={shown.proof.id} shown={shown} />), offers && <Offer goal={goal} command={offers} />, true)}
       {/* A sentence, not a figure. */}
       <section className="goal-proofs"><ul><HoldsLine holds={goal.holds} /></ul></section>

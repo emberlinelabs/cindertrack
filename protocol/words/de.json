@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "Keine Anmerkung ist mehr offen.",
     "thisAgentWorksInIts": "Dieser Agent arbeitet in seinem eigenen Terminal: Sag es ihm dort.",
     "whatTheAgentWroteIsNo": "Was der Agent geschrieben hat, ist kein Titel für einen PR.",
+    "noWorkflow": "Diesen Arbeitsablauf gibt es nicht mehr. Wähle einen anderen.",
+    "sameWorkflowName": "Zwei Arbeitsabläufe können nicht gleich heißen.",
     "noBranchName": "So kann kein Branch heißen.",
     "thatFolderBelongsTo": "Dieser Ordner gehört CinderTrack selbst. Wähle für die Worktrees dieses Projekts einen anderen.",
     "theFolderForWorktrees": "Der Ordner für Worktrees liegt im Projekt, und Git ignoriert ihn nicht. Lass ihn ignorieren oder wähle einen anderen.",

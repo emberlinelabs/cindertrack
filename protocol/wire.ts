@@ -137,6 +137,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
     compared: z.object({ id: z.string().regex(/^[a-z0-9]{12}$/), name: z.string().trim().min(1).max(60) }).optional(),
     /** How much checking its goals get; left out: as much as its project's. */
     level: LevelSchema.exclude(['own']).optional(),
+    /** In its place the id of one of the person's own workflows. */
+    workflow: z.string().max(40).optional(),
     /** Its message is a goal, and stands under the same id. A chat to which nothing is added goes up to the first level that asks for tests. */
     goal: z.literal(true).optional() }),
   /** `goal`: as in `chat-begin`. Refused while the agent works, and while the chat has a goal that is not over. */

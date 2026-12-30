@@ -17,15 +17,15 @@ import { OwnGoalRow } from './own-goal.tsx';
 import './panel.css';
 import '../layouts/goals.css';
 
-const SpentSchema = z.object({ level: LevelSchema, used: z.number().nullable(), cap: z.number().nullable(), paid: z.number().nullable().optional() });
+const SpentSchema = z.object({ level: LevelSchema, workflow: z.string().optional(), used: z.number().nullable(), cap: z.number().nullable(), paid: z.number().nullable().optional() });
 
 function Spent({ chatId, stamp }: { chatId: string; stamp: string }) {
   const { value } = useAsked(SpentSchema, `/api/chats/${encodeURIComponent(chatId)}/goals`, stamp);
   if (!value) return null;
-  const { level, used, cap, paid } = value;
+  const { level, workflow, used, cap, paid } = value;
   return (
     <>
-      <a href={addressOf({ view: 'settings', page: 'work' })}>{t('goal.level', { level: t(`settings.levels.${level}`) })}</a>
+      <a href={addressOf({ view: 'settings', page: 'work' })}>{t('goal.level', { level: workflow ?? t(`settings.levels.${level}`) })}</a>
       {used !== null && <span>{cap === null ? t('goal.share', { share: share(used) }) : t('goal.stopsAt', { share: share(used), cap: share(cap) })}</span>}
       {paid != null && <span>{t('goal.paid', { price: moneyOf(paid) })}</span>}
     </>

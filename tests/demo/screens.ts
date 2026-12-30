@@ -35,6 +35,19 @@ export interface Screen {
 
 const press = (selector: string, which: 'first' | 'last' = 'first') => (page: Page) => page.locator(selector).filter({ visible: true })[which]().click();
 const settings = (page: string): Screen => ({ at: () => `/settings/${page}`, waits: '.leaf h1', isTall: true });
+/** One workflow of one's own, made by the first picture from the sample that is offered first. */
+const workflow = (then?: (page: Page) => Promise<unknown>): Screen => ({
+  ...settings('work'), waits: '.levels',
+  async then(page) {
+    if ((await page.locator('.level-own').count()) > 0) await press('.level-own .button')(page);
+    else {
+      await press('.leaf-acts .button:has(> .lucide-plus)')(page);
+      await press('[role="menuitem"]')(page);
+    }
+    await page.locator('.workflow-cases').waitFor();
+    await then?.(page);
+  },
+});
 /** The same chat as it was left by the picture before: with the button that lets it go on (`plain`), or the one that takes that back (`bare`). */
 const stoppedByLimit = (kind: 'plain' | 'bare'): Screen => ({
   at: ({ chat }) => `/chat/${chat('Every boat of the year')}`, waits: '.composer .blocked .button',
@@ -130,6 +143,10 @@ export const screens: Record<string, Screen> = {
   'ssh-changes': { ...beside('The cart counts', 'changes', '.over-ssh'), how: 'ssh' },
   'ssh-files': { ...beside('The cart counts', 'files', '.panel-body *', 'src/cart.py'), how: 'ssh' },
   ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
+  'settings-workflow': workflow(),
+  'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
+  'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),
+  'settings-workflow-branch': workflow(press('.workflow > .workflow-steps > li:has(> .workflow-cases) .workflow-card')),
   'settings-machines': { ...settings('machines'), then: (page) => showMachines(page) },
   'settings-machine-sign-in': { ...settings('machines'), then: (page) => showMachines(page, true) },
   'settings-projects-all': settings('projects:all'),

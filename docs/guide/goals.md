@@ -21,7 +21,7 @@ npx cindertrack goal "The list of orders opens in under a second" --wait
   <img src="../pictures/goal-day.webp" alt="A goal that is ready for review: what was asked, what proves it, what was not checked, who did what, the changed files, and a button that merges and pushes.">
 </picture>
 
-When it is ready, the chat stands under **Awaiting decision**, and the button **All goals** at the foot of the list, on a phone at its top or in the bar below, counts it. The card shows what you asked for, what proves it, and what nobody has checked. If the project has no tests, it says so.
+When it is ready, the chat stands under **Awaiting decision**, and **All goals**, below or above the list, counts it. The card shows what you asked for, what proves it, and what nobody has checked.
 
 - Not right yet? Press **Request changes…** and say what is missing.
 - Right? Press the orange button. It says what it will do: commit, merge, push, or open a pull request. The agent commits its own work first; the arrow lets CinderTrack do it instead.
@@ -41,6 +41,8 @@ Which of these the button does is set for each project under **Settings**, **Pro
 | **Thorough** | Also a review of every change, and an agent that tries to break it |
 
 Choose it under **Settings**, **Workflow**, or for one chat over the words of its first message. More checking uses more of your plan.
+
+Or lay your own there with **New workflow**: drag steps to their place, and send small and delicate changes different ways with a **Branch**.
 
 A goal you give Claude, Codex, OpenCode or OMP with their own `/goal` stands in the same list, by their word alone: the app checks and lands nothing of it.
 

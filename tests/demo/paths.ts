@@ -10,7 +10,7 @@ import { chromium, devices as known, webkit, type Browser, type Page } from 'pla
 
 import { until } from '../../core/chats/tests/world.ts';
 import type { Page as Rows } from '../../protocol/wire.ts';
-import { asked, greetings } from './told.ts';
+import { asked, greetings, laid } from './told.ts';
 import { faultsIn, isNoFault } from './faults.ts';
 import { openWorld, type World } from './world.ts';
 
@@ -267,6 +267,48 @@ onBoth('a goal from the wish to landing its changes', async (page, device) => {
   assert.equal(git('status', '--porcelain'), '');
   assert.equal(git('--git-dir', path.join(world.folder, 'servers/harbour-board.git'), 'show', `main:${file}`), `export const greeting = '${title}';`, 'it is on the server');
 });
+
+onBoth('a workflow of one’s own: its question comes once the tests have passed, waits while the core is killed, and a yes makes the goal ready', async (page, device) => {
+  const { id: project } = (await world.ask<{ projects: { id: string; name: string }[] }>('/api/projects')).projects.find(({ name }) => name === 'harbour-board')!;
+  const workflow = { id: 'laid', name: 'Ask before it lands', uses: [], steps: [{ kind: 'run', id: 'a', command: 'node --test' }, { kind: 'ask', id: 'b', question: 'Does the greeting stand where you want it?' }, { kind: 'land', id: 'c', how: 'merge' }] };
+  await world.ask('/api/settings', { set: { workflows: [workflow] } });
+  await world.ask('/api/settings', { project, set: { workflow } });
+  const id = await begin(page, asked.laid[device]);
+  await says(page, 'It waits for your word.');
+  const goal = () => world.goals().find((one) => one.leadChatId === id)!;
+  assert.deepEqual([goal().state, goal().question?.text], ['needs-you', 'Does the greeting stand where you want it?']);
+  await world.kill('SIGKILL');
+  await world.begin();
+  await page.getByRole('link', { name: new RegExp(`^${laid[device]}`) }).first().click();
+  await page.getByRole('heading', { name: 'Ask before it lands' }).filter({ visible: true }).first().waitFor();
+  await answer(page, 'Go on');
+  await until('the goal is ready', () => goal().state === 'ready');
+  assert.equal(goal().known.find(({ kind }) => kind === 'tests')?.ok, true);
+  // The others of this project go on as before.
+  await world.ask('/api/settings', { project, set: {}, giveBack: ['level'] });
+  await world.ask('/api/settings', { set: { workflows: [] } });
+});
+
+test('a workflow is laid with the mouse: a step onto the line between two others, a skill onto an agent, and all of it is kept (desk)', limit, async () => open('desk', await world.linkTo('/settings/work'), async (page) => {
+  const kept = async () => (await world.ask<{ values: { workflows: { uses: string[]; steps: { kind: string }[] }[] } }>('/api/settings')).values.workflows[0]!;
+  await page.getByRole('button', { name: 'New workflow' }).click();
+  await page.getByRole('menuitem', { name: /^Frugal/ }).click();
+  await page.locator('.workflow').waitFor();
+  const drag = async (chip: string, onto: string) => {
+    await page.locator('.workflow-shelf').getByRole('button', { name: chip }).hover();
+    await page.mouse.down();
+    await page.mouse.move(600, 700, { steps: 4 });
+    await page.locator(onto).first().hover();
+    await page.mouse.up();
+  };
+  await drag('Ask me', '.workflow-place:has(> .put)');
+  await until('the step stands there', async () => (await kept()).steps.map(({ kind }) => kind).join() === 'ask,run,land');
+  await drag('Explain the change', '[data-takes]');
+  await until('it has to be used', async () => (await kept()).uses.join() === 'explain');
+  await page.reload();
+  await page.getByRole('button', { name: /^Ask me/ }).last().waitFor();
+  await world.ask('/api/settings', { set: { workflows: [] } });
+}));
 
 onBoth('helpers at work, and one that asks', async (page) => {
   const id = await begin(page, asked.crew);

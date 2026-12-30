@@ -35,7 +35,8 @@
     "chatBusy": "The chat of this goal works on another goal now. Say it there once that one is done.",
     "climbed": { "red": "The tests failed twice, so it goes on with more effort from here: {effort}", "not-ready": "The goal was not ready after several tries, so it goes on with more effort from here: {effort}", "stopped": "The agent stopped before the goal was ready, so it goes on with more effort from here: {effort}", "faults": "Faults were left twice after a review, so it goes on with more effort from here: {effort}", "sent-back": "You sent the goal back, so it goes on with more effort from here: {effort}" },
     "efforts": { "low": "Low", "medium": "Medium", "high": "High", "xhigh": "Extra high", "max": "Max" },
-    "agreedEnd": "The goal is over: you agreed to it here, and all of it is merged."
+    "agreedEnd": "The goal is over: you agreed to it here, and all of it is merged.",
+    "step": { "yes": "Go on", "no": "Not like this", "tooOften": "Failed more often than your workflow allows: {step}. How should it go on?", "cannotTell": "A condition of your workflow could not be checked, because its command could not be run: {command}. The goal goes that way, to be on the safe side." }
   },
   "landing": {
     "commit": "Commits this goal's changes on {branch}.",

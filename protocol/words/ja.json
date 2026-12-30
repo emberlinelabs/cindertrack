@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "未解決のコメントはもうありません。",
     "thisAgentWorksInIts": "このエージェントは専用のターミナルで動いています。そちらで伝えてください。",
     "whatTheAgentWroteIsNo": "エージェントが書いたものはPRのタイトルになっていません。",
+    "noWorkflow": "このワークフローはもうありません。別のものを選んでください。",
+    "sameWorkflowName": "2つのワークフローを同じ名前にはできません。",
     "noBranchName": "ブランチ名として使えません。",
     "thatFolderBelongsTo": "そのフォルダはCinderTrack自身のものです。このプロジェクトのworktreeには別のフォルダを選んでください。",
     "theFolderForWorktrees": "worktree用のフォルダがプロジェクト内にあり、Gitの無視対象になっていません。無視対象にするか、別のフォルダを選んでください。",

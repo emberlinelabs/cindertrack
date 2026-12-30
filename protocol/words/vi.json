@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "Không còn ghi chú nào chưa xử lý.",
     "thisAgentWorksInIts": "Agent này chạy trong terminal riêng: hãy nói với nó ở đó.",
     "whatTheAgentWroteIsNo": "Những gì agent viết không phải tiêu đề cho PR.",
+    "noWorkflow": "Quy trình này không còn nữa. Hãy chọn cái khác.",
+    "sameWorkflowName": "Hai quy trình không thể trùng tên.",
     "noBranchName": "Đây không phải tên nhánh hợp lệ.",
     "thatFolderBelongsTo": "Thư mục đó là của chính CinderTrack. Hãy chọn thư mục khác cho worktree của dự án này.",
     "theFolderForWorktrees": "Thư mục cho worktree nằm trong dự án mà Git không bỏ qua nó. Hãy cho Git bỏ qua, hoặc chọn thư mục khác.",

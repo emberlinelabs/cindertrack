@@ -1,0 +1,117 @@
+import { z } from 'zod';
+
+import { targetOf } from './measured.ts';
+import { kinded } from './tagged.ts';
+
+/** A way of checking that the person laid together: what has to be shown before a goal is ready, in this order, and how it lands. */
+
+const id = z.string().regex(/^[\w-]{1,40}$/);
+const command = z.string().trim().min(1).max(2000);
+
+/** When a branch goes a way. The core decides it from what it knows itself; what it cannot tell counts as so. */
+export const ConditionSchema = z.discriminatedUnion('kind', [
+  /** More lines or more files than this. */
+  kinded('large', { lines: z.number().int().min(0).max(1_000_000), files: z.number().int().min(0).max(100_000) }),
+  /** Signing in, migrations, or what builds and ships. */
+  kinded('risky', {}),
+  kinded('large-or-risky', { lines: z.number().int().min(0).max(1_000_000), files: z.number().int().min(0).max(100_000) }),
+  /** Files as `Alone.never` names them: `web/**`, `package.json`. */
+  kinded('files', { files: z.array(z.string().trim().min(1).max(300)).min(1).max(100) }),
+  /** A check of this goal has failed before. */
+  kinded('failed', {}),
+  /** This command ends with 0. */
+  kinded('command', { command }),
+]);
+export type Condition = z.infer<typeof ConditionSchema>;
+
+const failing = {
+  /** `back`: to its agent, `times` times, and then the person is asked. `on`: that it was tried is enough. `ask`: the person is asked at once. */
+  fails: z.enum(['back', 'on', 'ask']).default('back'),
+  times: z.number().int().min(1).max(20).default(3),
+};
+const RunSchema = kinded('run', { id, /** Null: the tests of the project. */ command: command.nullable(), ...failing });
+const MeasureSchema = kinded('measure', { id, command, target: z.string().trim().max(200).refine((text) => typeof targetOf(text) === 'object', 'no target, such as "< 500 ms"'), ...failing });
+const CheckSchema = kinded('check', {
+  id,
+  does: z.enum(['read', 'try']),
+  /** The name a preset is called by (`Preset.slug`); null: any other agent. */
+  who: z.string().min(1).max(80).nullable(),
+  /** Skills and tools it is told to use, beside all it has. That it did cannot be known. */
+  uses: z.array(z.string().trim().min(1).max(100)).max(20),
+  ...failing,
+});
+const AskSchema = kinded('ask', { id, question: z.string().trim().min(1).max(500) });
+/** `how` null: as the project has it. `alone`: a merge without a press, under the guards of `Alone`. */
+const LandSchema = kinded('land', { id, how: z.enum(['alone', 'merge', 'merge-push', 'pull-request']).nullable() });
+
+export type Check = z.infer<typeof RunSchema> | z.infer<typeof MeasureSchema> | z.infer<typeof CheckSchema> | z.infer<typeof AskSchema>;
+export type Land = z.infer<typeof LandSchema>;
+/** `when` null: otherwise. */
+export interface Case { id: string; when: Condition | null; steps: Step[] }
+export interface Branch { kind: 'branch'; id: string; cases: Case[] }
+export type Step = Check | Land | Branch;
+
+const CaseSchema: z.ZodType<Case> = z.object({ id, when: ConditionSchema.nullable(), get steps() { return z.array(StepSchema).max(mostSteps); } });
+export const StepSchema: z.ZodType<Step> = z.lazy(() =>
+  z.discriminatedUnion('kind', [RunSchema, MeasureSchema, CheckSchema, AskSchema, LandSchema, kinded('branch', { id, cases: z.array(CaseSchema).min(2).max(4) })]));
+
+/** So many branches lie within each other. */
+export const mostDeep = 2;
+export const mostWorkflows = 30;
+/** In one list: the main one, or one way of a branch. */
+export const mostSteps = 20;
+
+/** Whether nothing goes on behind these steps: they land, or each of their ways does. */
+export function ends(steps: Step[]): boolean {
+  const last = steps.at(-1);
+  return last?.kind === 'land' || (last?.kind === 'branch' && last.cases.every((one) => ends(one.steps)));
+}
+
+/** All steps, those within a branch behind it. */
+export const allSteps = (steps: Step[]): Step[] => steps.flatMap((step) => (step.kind === 'branch' ? [step, ...step.cases.flatMap((one) => allSteps(one.steps))] : [step]));
+
+/** What makes no sense however it is read; null: nothing. */
+function fault(steps: Step[], depth = 0): string | null {
+  for (const [at, step] of steps.entries()) {
+    if (step.kind === 'land' && at < steps.length - 1) return 'nothing comes after a landing';
+    if (step.kind !== 'branch') continue;
+    if (depth >= mostDeep) return `branches lie at most ${mostDeep} deep`;
+    if (step.cases.some(({ when }, index) => (when === null) !== (index === step.cases.length - 1))) return 'the last way of a branch, and only that, has no condition';
+    const inside = step.cases.map((one) => fault(one.steps, depth + 1)).find(Boolean);
+    if (inside) return inside;
+  }
+  return null;
+}
+
+export const WorkflowSchema = z.object({
+  id,
+  name: z.string().trim().min(1).max(60),
+  /** Skills and tools whoever works is told to use, beside all it has. */
+  uses: z.array(z.string().trim().min(1).max(100)).max(20),
+  /** The last one lands. */
+  steps: z.array(StepSchema).min(1).max(mostSteps),
+}).superRefine(({ steps }, context) => {
+  const wrong = steps.at(-1)?.kind !== 'land' ? 'the last step has to land' : fault(steps);
+  const ids = allSteps(steps).flatMap((step) => (step.kind === 'branch' ? [step.id, ...step.cases.map((one) => one.id)] : [step.id]));
+  if (wrong) context.addIssue({ code: 'custom', path: ['steps'], message: wrong });
+  else if (new Set(ids).size < ids.length) context.addIssue({ code: 'custom', path: ['steps'], message: 'two steps have the same id' });
+});
+export type Workflow = z.infer<typeof WorkflowSchema>;
+
+/** Whether any of its ways has another agent look. */
+export const asksOthers = ({ steps }: Pick<Workflow, 'steps'>): boolean => allSteps(steps).some(({ kind }) => kind === 'check');
+
+/** A step on the way a goal takes, for its page. `open`: not shown yet. A step with `kind` `decide` is a command that has to say which way it goes. */
+export const StepShownSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['run', 'measure', 'check', 'ask', 'land', 'decide']),
+  state: z.enum(['open', 'done', 'failed']),
+  /** What it is about: a command, the name of a preset, a question. Left out: nothing to name. */
+  text: z.string().optional(),
+  target: z.string().optional(),
+  does: z.enum(['read', 'try']).optional(),
+  how: z.enum(['alone', 'merge', 'merge-push', 'pull-request']).optional(),
+  /** It failed, and the workflow lets the goal go on all the same. */
+  goesOn: z.literal(true).optional(),
+});
+export type StepShown = z.infer<typeof StepShownSchema>;

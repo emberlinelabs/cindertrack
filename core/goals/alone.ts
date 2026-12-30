@@ -1,4 +1,5 @@
 import type { Alone, Goal, Proof, ProofKind } from '../../protocol/goals.ts';
+import { touches } from '../../protocol/way-through.ts';
 
 /** What a rule is held against. */
 export interface Judged {
@@ -46,23 +47,3 @@ export function mayLandAlone(rule: Alone, goal: Judged): true | No {
 }
 
 export const wouldHave = (rule: Alone, landed: Judged[]): { yes: number; of: number } => ({ yes: landed.filter((goal) => mayLandAlone(rule, goal) === true).length, of: landed.length });
-
-const plain = (text: string) => text.normalize('NFC').toLowerCase();
-
-/**
- * Whether one of these patterns names the file. A name without a folder counts anywhere, what names a folder counts for all in it; `*` stays within
- * a folder, `**` does not. Large and small letters are the same: on a Mac they lead to one file.
- */
-export const touches = (patterns: string[], file: string): boolean => patterns.some((pattern) => asRule(pattern)?.test(plain(file)) ?? false);
-
-function asRule(pattern: string): RegExp | null {
-  const whole = plain(pattern.trim()).replace(/^\.\//, '');
-  const parts = whole.split('/').filter(Boolean);
-  if (parts.length === 0) return null;
-  // `**` once is as good as twice, and quicker.
-  const steps = (whole.includes('/') && !/^[^/]+\/$/.test(whole) ? parts : ['**', ...parts]).filter((part, at, all) => part !== '**' || all[at - 1] !== '**');
-  const isAll = steps.at(-1) === '**';
-  const words = (isAll ? steps.slice(0, -1) : steps).map((part) => (part === '**' ? '(?:[^/]+/)*' : `${part.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '[^/]*')}/`)).join('');
-  // Behind a pattern that ends in `**` something has to come; else the file itself is meant too.
-  return new RegExp(isAll ? `^${words}[^]+$` : `^${words.replace(/\/$/, '')}(?:/[^]*)?$`);
-}

@@ -128,8 +128,11 @@ shape! {
     Landed { text: String, what: LandedWhat }
     Goal {
         #[serde(flatten)] line: GoalLine, wish: String, proofs: Vec<Proof>, files: Vec<ChangedLine>, apart: Vec<Apart>, turns: Vec<GoalTurn>, cap: Option<f64>, branch: Option<String>, lands: Option<Lands>, ignored: Option<Ignored>,
-        stuck: Option<GoalStuck>, landed: Option<Landed>, missing: Vec<ProofKind>, red: Vec<String>, decided: Vec<Decided>,
+        stuck: Option<GoalStuck>, landed: Option<Landed>, missing: Vec<ProofKind>, red: Vec<String>, decided: Vec<Decided>, workflow: Option<WayThrough>,
     }
+    /// The way it takes through a workflow of the person's own.
+    WayThrough { name: String, steps: Vec<StepShown> }
+    StepShown { id: Id, kind: String, state: String, text: Option<String>, target: Option<String>, does: Option<String>, how: Option<String>, goes_on: bool }
     /// What its agent went on with because nobody answered.
     Decided { id: Id, question: String, answer: String, options: Vec<String> }
     SurfaceLine {

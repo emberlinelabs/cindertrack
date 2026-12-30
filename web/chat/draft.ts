@@ -19,6 +19,8 @@ export interface Draft {
   choice?: { adapter: string; options: Partial<AgentOptions> } | undefined;
   /** How much checking its goals get, chosen for this chat alone. It lives as long as `choice`. */
   level?: Exclude<Level, 'own'> | undefined;
+  /** One of the person's own workflows in its place, by its id. */
+  workflow?: string | undefined;
   /** Sent, it becomes a goal. In a chat that has begun this stays in this browser: the core keeps the words alone. */
   goal?: true | undefined;
   /** Sent, it begins the next round of this goal, which is done. It stays here too, and never stands beside `goal`. */
@@ -52,7 +54,7 @@ export const isEmpty = ({ text, files }: Draft): boolean => text.trim() === '' &
 function keep(name: string, next: Kept): void {
   drafts.set(name, next);
   try {
-    if ((next.isAhead || isMore(next)) && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, goal: next.goal, again: next.again, reply: next.reply, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
+    if ((next.isAhead || isMore(next)) && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, workflow: next.workflow, goal: next.goal, again: next.again, reply: next.reply, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
     else localStorage.removeItem(storedAs + name);
   } catch {
     // Full or forbidden: then it lives as long as the page, and in the core a moment later.
@@ -103,8 +105,8 @@ function newest(name: string): Kept {
 /** Every change goes through here, wherever the person is by now: an upload that ends late still finds its own chat. */
 export function writeDraft(name: string, change: (now: Draft) => Draft): void {
   const before = newest(name);
-  const { text, files, choice, level, goal, again, reply } = change(before);
-  keep(name, { text, files, choice, level, goal, again, reply, isAhead: true, over: before.over ?? null, by: before.by ?? thisPage, at: Date.now() });
+  const { text, files, choice, level, workflow, goal, again, reply } = change(before);
+  keep(name, { text, files, choice, level, workflow, goal, again, reply, isAhead: true, over: before.over ?? null, by: before.by ?? thisPage, at: Date.now() });
   if (isLocal(name)) return;
   clearTimeout(timers.get(name));
   timers.set(name, setTimeout(() => void tellCore(name), pause));
@@ -149,6 +151,7 @@ const subscribe = (listener: () => void) => {
 export const useDraft = (name: string): Draft => useSyncExternalStore(subscribe, () => kept(name));
 export const useChoice = (name: string): Draft['choice'] => useSyncExternalStore(subscribe, () => kept(name).choice);
 export const useLevel = (name: string): Draft['level'] => useSyncExternalStore(subscribe, () => kept(name).level);
+export const useWorkflow = (name: string): Draft['workflow'] => useSyncExternalStore(subscribe, () => kept(name).workflow);
 export const useIsGoal = (name: string): boolean => useSyncExternalStore(subscribe, () => kept(name).goal === true);
 
 /** The core's copy counts when nothing newer stands here: so what was written on the phone is on the desktop. */

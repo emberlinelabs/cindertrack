@@ -61,7 +61,7 @@ test('rows, frames between core and runner, and frames between client and core',
 test('what starts a runner, and the way of working', () => {
   assert.ok(StartInputSchema.safeParse({ chatId: 'c', adapter: 'x', folder: '/w', options, resume: null, skills: [], helpers: false, tools: null, preface: null, moreFolders: [], environment: {} }).success);
   const way = {
-    level: 'saver', wants: ['tests'], readFrom: { lines: 200, files: 5 }, skills: { lean: true, 'try-it': false, 'read-again': false, land: true, explain: false },
+    level: 'saver', workflow: null, wants: ['tests'], readFrom: { lines: 200, files: 5 }, skills: { lean: true, 'try-it': false, 'read-again': false, land: true, explain: false },
     delegation: { how: 'off', providers: [], atOnce: 3 }, goals: true, surfaces: true, holds: true, goOnAfter: null, climbs: false, caps: { goal: 0.01, chat: 0.03 }, landing: { how: 'commit', into: null, after: null }, tests: null,
   };
   assert.deepEqual(WaySchema.parse(way), way);

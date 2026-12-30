@@ -1,13 +1,15 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Abilities } from '../adapters/contract.ts';
-import { WaySchema, type Level, type Way } from '../protocol/goals.ts';
+import { SkillIdSchema, WaySchema, type Level, type Way } from '../protocol/goals.ts';
 import { machineOf } from '../protocol/machines.ts';
+import { allSteps, asksOthers, WorkflowSchema, type Workflow } from '../protocol/workflows.ts';
 import { levels } from './goals/levels.ts';
 
 /** How a new person begins. */
 export const standard: Way = {
   level: 'plain',
+  workflow: null,
   ...levels.plain,
   delegation: { how: 'any', providers: [], atOnce: null },
   surfaces: true,
@@ -22,9 +24,10 @@ export const standard: Way = {
 type Name = keyof Way;
 const names = Object.keys(WaySchema.shape) as Name[];
 /** They only make sense together, so a project has all of them of its own or none. */
-const switches: readonly Name[] = ['level', 'wants', 'readFrom', 'skills', 'delegation', 'goals'];
+const switches: readonly Name[] = ['level', 'workflow', 'wants', 'readFrom', 'skills', 'delegation', 'goals'];
 
 function levelOf(way: Way): Level {
+  if (way.workflow) return 'own';
   for (const [name, level] of Object.entries(levels) as [keyof typeof levels, Way][]) {
     // Whom a level may ask is the person's choice, whether it asks anybody is its own, but with nothing added that adds nothing to check.
     const sameHelpers = name === 'plain' || (way.delegation.how === 'off') === (level.delegation.how === 'off');
@@ -33,30 +36,41 @@ function levelOf(way: Way): Level {
   return 'own';
 }
 
-const needsAnotherChat = ({ wants }: Pick<Way, 'wants'>) => wants.includes('read') || wants.includes('tried');
+const needsAnotherChat = ({ wants, workflow }: Pick<Way, 'wants' | 'workflow'>) => wants.includes('read') || wants.includes('tried') || (workflow !== null && asksOthers(workflow));
+
+/** Our own skills that a workflow has somebody use are switched on with it. One that was chosen now begins with those of the first level that has goals. */
+function skillsWith(workflow: Workflow, { skills, workflow: before }: Pick<Way, 'skills' | 'workflow'>): Way['skills'] {
+  const named = new Set([...workflow.uses, ...allSteps(workflow.steps).flatMap((step) => (step.kind === 'check' ? [...step.uses, step.does === 'read' ? 'read-again' : 'try-it'] : []))]);
+  const first = before?.id === workflow.id ? skills : levels.saver.skills;
+  return { ...first, ...Object.fromEntries(SkillIdSchema.options.filter((id) => named.has(id)).map((id) => [id, true])) };
+}
 
 /**
  * Changes some settings and what hangs on them. A check by another chat and delegation switched off cannot be together: what was chosen now
  * stays, the other one moves, and `moved` says which, so that a person can be told.
  */
-export function changeWay(way: Way, part: Partial<Way>): { way: Way; moved: 'delegation' | 'level' | 'wants' | null } {
+export function changeWay(way: Way, wish: Partial<Way>): { way: Way; moved: 'delegation' | 'level' | 'wants' | null } {
+  // Without its workflow it would ask for nothing at all.
+  const part: Partial<Way> = wish.workflow === null && way.workflow && !wish.level && !wish.wants ? { ...wish, level: 'saver' } : wish;
   let next = { ...way, ...part };
   let moved: ReturnType<typeof changeWay>['moved'] = null;
   if (part.level && part.level !== 'own') {
     const set = levels[part.level];
     const keepsHelpers = part.level === 'plain' || (set.delegation.how !== 'off' && way.delegation.how !== 'off');
-    next = { ...way, ...set, delegation: keepsHelpers ? way.delegation : { ...way.delegation, how: set.delegation.how }, ...part };
-    if (way.delegation.how === 'off' && needsAnotherChat(set)) moved = 'delegation';
+    next = { ...way, ...set, workflow: null, delegation: keepsHelpers ? way.delegation : { ...way.delegation, how: set.delegation.how }, ...part };
+    if (way.delegation.how === 'off' && needsAnotherChat({ ...set, workflow: null })) moved = 'delegation';
   }
+  // It says itself what is checked: nothing of a level is asked for beside it.
+  if (part.workflow) next = { ...next, wants: [], goals: true, skills: skillsWith(part.workflow, way) };
   if (needsAnotherChat(next) && next.delegation.how === 'off') {
-    if (part.wants || part.level) {
+    if (part.wants || part.level || part.workflow) {
       next.delegation = { ...next.delegation, how: 'same' };
       moved = 'delegation';
-    } else if (way.level === 'own') {
+    } else if (way.level === 'own' && !way.workflow) {
       next.wants = next.wants.filter((kind) => kind !== 'read' && kind !== 'tried');
       moved = 'wants';
     } else {
-      next = { ...next, ...levels.saver, delegation: next.delegation };
+      next = { ...next, ...levels.saver, workflow: null, delegation: next.delegation };
       moved = 'level';
     }
   }
@@ -78,14 +92,17 @@ interface Rows {
 
 export type Settings = ReturnType<typeof settingsOn>;
 
+export const noWorkflow = 'This workflow is not there any more. Choose another one.';
+
 /** Under this name stands with a chat that its helpers are its own matter. */
 const ownHelpers = 'own-helpers';
 
 /** `all`, a project or a chat each hold only what they set themselves, under the name `way`. */
 export function settingsOn(rows: Rows) {
   function own(scope: string): Partial<Way> {
-    // Kept before goals could be switched off, it had them; without this its whole level would be lost.
-    const stored: Record<string, unknown> = { goals: true, ...(rows.get(scope, 'way') as object | null) };
+    // Kept before goals could be switched off, it had them, and before there were workflows, it had none; without this its whole level would be lost.
+    const kept = rows.get(scope, 'way') as object | null;
+    const stored: Record<string, unknown> = { ...(kept && { workflow: null }), goals: true, ...kept };
     // An older version may have written it: what cannot be read falls back, and the rest stays.
     const readable = names.filter((name) => WaySchema.shape[name].safeParse(stored[name]).success);
     const whole = switches.every((name) => readable.includes(name));
@@ -100,10 +117,14 @@ export function settingsOn(rows: Rows) {
   /** Goals, their skills and screens of an agent's own all work on folders of this computer. A project that is reached over ssh alone has none of them yet, whatever is set. */
   const without = (projectId: string): Partial<Way> => {
     const { delegation: _, ...plain } = levels.plain;
-    return machineOf(projectId) === null ? {} : { level: 'plain', ...plain, surfaces: false, holds: false };
+    return machineOf(projectId) === null ? {} : { level: 'plain', workflow: null, ...plain, surfaces: false, holds: false };
   };
 
+  /** The person's own workflows. One that an older or newer version wrote and nobody here can read is passed by. */
+  const workflows = (): Workflow[] => ((rows.get('all', 'workflows') ?? []) as unknown[]).flatMap((one) => { const read = WorkflowSchema.safeParse(one); return read.success ? [read.data] : []; });
+
   return {
+    workflows,
     /** The settings of a project; `all` gives the general ones. */
     of,
     /** What a project sets itself. */
@@ -125,12 +146,13 @@ export function settingsOn(rows: Rows) {
      * To be called when a chat begins: another set of tools or skills in the middle would throw its prompt cache away. A chat that is to have
      * a level of its own is fixed before it begins, and that stays.
      */
-    fix(chatId: string, projectId: string, level?: Level): void {
+    fix(chatId: string, projectId: string, level?: Level, workflow?: Workflow): void {
       if (rows.get(chatId, 'way')) return;
-      const way = level ? changeWay(of(projectId), { level }).way : of(projectId);
+      const chosen = workflow ? { workflow } : level && { level };
+      const way = chosen ? changeWay(of(projectId), chosen).way : of(projectId);
       rows.set(chatId, 'way', pick(way, [...switches, 'surfaces']));
       rows.set(chatId, 'moreTools', moreOf(projectId));
-      if (level) rows.set(chatId, ownHelpers, true);
+      if (chosen) rows.set(chatId, ownHelpers, true);
     },
     /** The person lets one chat have these helpers. One of a level that has none goes up to the first that has some. */
     allowHelpers(chatId: string, projectId: string, delegation: Way['delegation']): void {

@@ -10,7 +10,7 @@ Open them with the wheel at the foot of the list. **Find a setting** knows the u
 | Page | What stands there |
 |---|---|
 | One for each agent | Model, effort and permission of new chats, its account, models and version |
-| **Workflow** | How much is checked, subagents, limits of the plan |
+| **Workflow** | How much is checked, your own workflows, subagents, limits |
 | **Appearance** | Light and dark, text size, language, colours, style, layout |
 | **Notifications** | Whether this device gets them, what they are about, a sound |
 | **Chat** | Sending, names of chats, archive, presets, quick commands, keyboard shortcuts |

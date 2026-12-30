@@ -581,6 +581,8 @@
     "noRemarkIsOpenAny": "已沒有未解決的註解。",
     "thisAgentWorksInIts": "此 Agent 在自己的終端機裡工作：請在那裡告訴它。",
     "whatTheAgentWroteIsNo": "Agent 寫的內容不是 PR 標題。",
+    "noWorkflow": "這個工作流程已經不在了。請選擇另一個。",
+    "sameWorkflowName": "兩個工作流程不能同名。",
     "noBranchName": "這不是有效的分支名稱。",
     "thatFolderBelongsTo": "該資料夾屬於 CinderTrack 本身，請為此專案的 worktree 另選一個。",
     "theFolderForWorktrees": "worktree 資料夾位於專案內，而 Git 沒有忽略它。請將其忽略，或另選一個。",

@@ -7,6 +7,7 @@ import { ReadSoFarSchema } from './outside.ts';
 import { RingsForSchema } from './rings.ts';
 import { kinded } from './tagged.ts';
 import { ProjectLineSchema } from './wire.ts';
+import { mostWorkflows, WorkflowSchema } from './workflows.ts';
 
 /**
  * What the screens ask the core for over HTTP. An answer is named after its route; what is sent to one ends in `Wish`. A refusal is
@@ -398,6 +399,8 @@ export const mostAtFoot = 3;
 
 /** Every setting by its name. Those of `WaySchema`, `checkMinutes`, `setup`, `cleanup` and `creditLines` may differ in a project, the others hold everywhere. */
 export const SettingValuesSchema = WaySchema.extend({
+  /** Those the person has laid together. Where one is used (`workflow`) it changes with this list, but not in chats that have begun. */
+  workflows: z.array(WorkflowSchema).max(mostWorkflows),
   /** How many minutes a command that proves something may run. */
   checkMinutes: z.number().int().min(1).max(240),
   /** Runs in each new folder that a chat gets for itself, before its agent begins, and before such a folder is taken away. Null: what the repository brings, if that was agreed to. */
@@ -499,6 +502,8 @@ export type Look = z.infer<typeof LookSchema>;
 /** As a core tells them. One on another computer may be older, and there agents could always open goals. */
 const ToldValuesSchema = SettingValuesSchema.extend({
   goals: SettingValuesSchema.shape.goals.default(true),
+  workflow: SettingValuesSchema.shape.workflow.default(null),
+  workflows: SettingValuesSchema.shape.workflows.default([]),
   htmlIn: SettingValuesSchema.shape.htmlIn.default('app'),
   agentsBrowser: z.boolean().default(false),
   agentsLook: z.boolean().default(false),

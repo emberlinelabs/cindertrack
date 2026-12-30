@@ -18,6 +18,26 @@ fn labels(app: &App) -> Vec<String> {
 }
 
 #[test]
+fn a_workflow_of_ones_own_stands_among_the_levels_and_goes_along_with_the_new_chat() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let (mut app, _heard) = app_that_hears("en");
+    lists(&mut app, some_chats());
+    app.new.project = "p".into();
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()), ..Agents::default() });
+    let flow = json!({ "id": "w1", "name": "By risk", "uses": [], "steps": [{ "kind": "run" }, { "kind": "land" }] });
+    app.keep_answer("/api/settings?project=p", Settings { values: json!({ "level": "saver", "workflow": null, "workflows": [flow] }), ..Settings::default() });
+    app.open_new();
+    app.open_level();
+    choose(&mut app, "By risk");
+    let screen = drawn(&mut app, 100, 30).join("\n");
+    assert!(screen.contains("By risk") && screen.contains(&t!("box.ofThisChat")), "{screen}");
+    "Mend it".chars().for_each(|sign| press(&mut app, Code::Char(sign)));
+    press(&mut app, Code::Enter);
+    let begun = told(&app, "chat-begin");
+    assert_eq!((&begun[0]["workflow"], &begun[0]["level"]), (&json!("w1"), &Json::Null));
+}
+
+#[test]
 fn a_level_holds_for_the_new_chat_alone_until_it_is_given_to_the_project() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let (mut app, heard) = app_that_hears("en");

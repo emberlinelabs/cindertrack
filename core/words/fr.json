@@ -35,7 +35,8 @@
     "chatBusy": "Le chat de cette tâche travaille maintenant sur une autre tâche. Dites-le là-bas une fois celle-ci terminée.",
     "climbed": { "red": "Les tests ont échoué deux fois, la suite se fait donc avec plus de réflexion : {effort}", "not-ready": "La tâche n’était pas prête après plusieurs essais, la suite se fait donc avec plus de réflexion : {effort}", "stopped": "L’agent s’est arrêté avant que la tâche soit prête, la suite se fait donc avec plus de réflexion : {effort}", "faults": "Des erreurs sont restées deux fois après relecture, la suite se fait donc avec plus de réflexion : {effort}", "sent-back": "Vous avez renvoyé la tâche, la suite se fait donc avec plus de réflexion : {effort}" },
     "efforts": { "low": "Faible", "medium": "Moyenne", "high": "Élevée", "xhigh": "Très élevée", "max": "Maximale" },
-    "agreedEnd": "La tâche est terminée : vous l’avez approuvée ici et tout est fusionné."
+    "agreedEnd": "La tâche est terminée : vous l’avez approuvée ici et tout est fusionné.",
+    "step": { "yes": "Continuer", "no": "Pas comme ça", "tooOften": "Plus d’échecs que votre flux de travail n’en permet : {step}. Comment continuer ?", "cannotTell": "Une condition de votre flux de travail n’a pas pu être vérifiée, car sa commande n’a pas pu être lancée : {command}. Par sécurité, cette voie est prise." }
   },
   "landing": {
     "commit": "Commite les modifications de cette tâche sur {branch}.",

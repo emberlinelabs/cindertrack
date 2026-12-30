@@ -292,6 +292,15 @@ test('a chat with a folder of its own, one however often it is asked for, in the
   assert.deepEqual([git('worktree', 'list').split('\n').length, git('branch', '--list').split('\n').length], [2, 2], 'one that is refused leaves no folder and no branch behind');
 });
 
+test('a workflow chosen for one chat is that chat\'s alone; one that is gone begins nothing', async (t) => {
+  const w = await openWorld(t, {});
+  const { settings } = w.core;
+  w.store.settings.set('all', 'workflows', [{ id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'land', id: 'a', how: null }] }]);
+  const chosen = await w.begin('one', { workflow: 'w' });
+  assert.deepEqual([settings.ofChat(chosen, 'p').workflow?.name, settings.of('p').workflow, settings.ofChat(await w.begin('two'), 'p').workflow], ['Mine', null, null]);
+  await assert.rejects(w.begin('three', { workflow: 'other' }), /not there any more/);
+});
+
 test('a level chosen for one chat is that chat\'s alone', async (t) => {
   const w = await openWorld(t, {});
   const { settings } = w.core;

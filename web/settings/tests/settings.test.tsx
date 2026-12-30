@@ -174,7 +174,7 @@ test('an agent whose helpers cannot be switched off is named', async () => {
 });
 
 test('a project has its own way, and gives it back', async () => {
-  const here = settings({ all: values, own: ['level', 'wants', 'readFrom', 'skills', 'delegation', 'goals'], skills: settings().skills.map((skill) => (skill.id === 'try-it' ? { ...skill, replacedBy: '.agents/skills/verify' } : skill)) });
+  const here = settings({ all: values, own: ['level', 'workflow', 'wants', 'readFrom', 'skills', 'delegation', 'goals'], skills: settings().skills.map((skill) => (skill.id === 'try-it' ? { ...skill, replacedBy: '.agents/skills/verify' } : skill)) });
   const sent = open('work', { '/api/settings': settings({ own: ['level'] }), '/api/settings?project=p': here, 'POST /api/settings': { ...settings({ all: values }), moved: null } });
   await screen.findByText('Level');
   expect(screen.queryByRole('button', { name: /^Same as all/ })).toBe(null);
@@ -182,7 +182,7 @@ test('a project has its own way, and gives it back', async () => {
   await press('cindertrack', 'menuitemradio');
   expect(await screen.findByText('The repository\'s own is used: .agents/skills/verify')).toBeTruthy();
   await press('Same as all: Level');
-  expect(sent).toEqual([{ method: 'POST', where: '/api/settings', body: { project: 'p', giveBack: ['level', 'wants', 'readFrom', 'skills', 'delegation', 'goals'] } }]);
+  expect(sent).toEqual([{ method: 'POST', where: '/api/settings', body: { project: 'p', giveBack: ['level', 'workflow', 'wants', 'readFrom', 'skills', 'delegation', 'goals'] } }]);
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Same as all/ })).toBe(null));
   // What is chosen stays when one leaves the page, also for the next test.
   await press('cindertrack');

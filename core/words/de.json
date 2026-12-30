@@ -35,7 +35,8 @@
     "chatBusy": "Der Chat dieser Aufgabe arbeitet gerade an einer anderen Aufgabe. Schreib es dort, sobald diese fertig ist.",
     "climbed": { "red": "Die Tests sind zweimal fehlgeschlagen, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "not-ready": "Die Aufgabe war nach mehreren Versuchen nicht bereit, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "stopped": "Der Agent hat aufgehört, bevor die Aufgabe bereit war, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "faults": "Nach der Prüfung blieben zweimal Fehler übrig, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "sent-back": "Du hast die Aufgabe zurückgegeben, ab hier geht es mit mehr Denkaufwand weiter: {effort}" },
     "efforts": { "low": "Niedrig", "medium": "Mittel", "high": "Hoch", "xhigh": "Sehr hoch", "max": "Maximal" },
-    "agreedEnd": "Die Aufgabe ist beendet: Du hast hier zugestimmt, und alles ist gemergt."
+    "agreedEnd": "Die Aufgabe ist beendet: Du hast hier zugestimmt, und alles ist gemergt.",
+    "step": { "yes": "Weiter", "no": "So nicht", "tooOften": "Öfter fehlgeschlagen, als dein Arbeitsablauf erlaubt: {step}. Wie soll es weitergehen?", "cannotTell": "Eine Bedingung deines Arbeitsablaufs ließ sich nicht prüfen, weil ihr Befehl nicht ausgeführt werden konnte: {command}. Zur Sicherheit wird dieser Weg genommen." }
   },
   "landing": {
     "commit": "Committet die Änderungen dieser Aufgabe auf {branch}.",

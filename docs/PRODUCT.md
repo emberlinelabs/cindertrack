@@ -26,6 +26,8 @@ Where two of these pull apart, the upper one wins.
 | A new chat asks first, works in the project's folder and has nothing added. Cursor alone begins with **Edit files**: it is not known to have a mode that asks for each edit | Nobody is surprised by what an agent did, or pays for what they did not choose |
 | A goal that a person sets has to pass the tests, at every level | Without a check it would be a longer message |
 | A landing merges, and no more. Pushing or a pull request is set for each project, and who commits is chosen at the button | A push cannot be taken back quietly, and a press does only what stands on it |
+| A workflow of one's own may let one of its ways merge without a press, also where it is used for all projects, and may land otherwise than the project does | The person has laid that step by hand and sees which changes take it. Tests, the minute and the other guards of a landing without a press stay |
+| A workflow takes no tool or permission away, and nothing the agent does by itself is a step of it | It says what has to be shown, not how an agent works |
 | At first nothing stops an agent at a share of the plan | A bound that nobody set stops work nobody expects to stop |
 | A chat that the plan stopped goes on by itself only where the person said so: for this one with a press, for all in the settings | Else it would spend the new hours of the plan before they could choose what for |
 | The app asks before it compacts a chat, except where somebody types `/compact` or has switched it on for long chats | What was left out is gone for the agent |

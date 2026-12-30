@@ -19,6 +19,7 @@ const measured: Record<string, string> = {
   'parts/logo.tsx': 'a size given as a number, and the files of a mark',
   'parts/menu.tsx': 'the font a line names, to be chosen by its look',
   'frame/shell.tsx': 'widths a person dragged',
+  'settings/workflow-page.tsx': 'where the ways of a branch part and come together, by how many they are',
   'flow/lane.tsx': 'where on the axis of time a stretch and an hour stand',
   'stats/board/over-time.tsx': 'where the day that is read stands',
   'surfaces/parts.tsx': 'how much of a line a part of a drawing takes, as its agent wrote it',

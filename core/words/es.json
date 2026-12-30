@@ -35,7 +35,8 @@
     "chatBusy": "El chat de esta tarea trabaja ahora en otra tarea. Dilo allí cuando esa termine.",
     "climbed": { "red": "Las pruebas fallaron dos veces, así que desde aquí sigue con más esfuerzo: {effort}", "not-ready": "La tarea no estaba lista tras varios intentos, así que desde aquí sigue con más esfuerzo: {effort}", "stopped": "El agente paró antes de que la tarea estuviera lista, así que desde aquí sigue con más esfuerzo: {effort}", "faults": "Tras la revisión quedaron errores dos veces, así que desde aquí sigue con más esfuerzo: {effort}", "sent-back": "Devolviste la tarea, así que desde aquí sigue con más esfuerzo: {effort}" },
     "efforts": { "low": "Bajo", "medium": "Medio", "high": "Alto", "xhigh": "Muy alto", "max": "Máximo" },
-    "agreedEnd": "La tarea ha terminado: la aprobaste aquí y todo está fusionado."
+    "agreedEnd": "La tarea ha terminado: la aprobaste aquí y todo está fusionado.",
+    "step": { "yes": "Continuar", "no": "Así no", "tooOften": "Ha fallado más veces de las que permite tu flujo de trabajo: {step}. ¿Cómo seguimos?", "cannotTell": "No se pudo comprobar una condición de tu flujo de trabajo, porque su comando no se pudo ejecutar: {command}. Por seguridad, se toma ese camino." }
   },
   "landing": {
     "commit": "Hace commit de los cambios de esta tarea en {branch}.",

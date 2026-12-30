@@ -17,6 +17,7 @@ import { BindingSchema } from '../../protocol/surfaces.ts';
 import { TrustSchema } from '../../protocol/trust.ts';
 import { visible } from '../../protocol/visible.ts';
 import { PageSchema, ServerFrameSchema } from '../../protocol/wire.ts';
+import { WorkflowSchema, type Step } from '../../protocol/workflows.ts';
 
 const all: Record<string, z.ZodType> = {
   frame: ServerFrameSchema, page: PageSchema, goal: GoalSchema, house: HouseSchema, plan: PlanSchema, settings: SettingsChangedSchema, projects: ProjectsSchema, agents: AgentsSchema, agentCommands: AgentCommandsSchema,
@@ -37,8 +38,16 @@ type Example = unknown;
 const once = (some: Example[]): Example[] => [...new Map(some.map((one) => [one === nothing ? nothing : JSON.stringify(one), one])).values()];
 const fitting = (schema: z.ZodType, some: unknown[]) => some.find((one) => schema.safeParse(one).success) ?? some[0];
 
+const failing = { fails: 'back', times: 3 } as const;
+/** Its steps hold steps, and not every order of them makes one: so this is written by hand, with a step of each kind. */
+const steps: Step[] = [
+  { kind: 'run', id: 'a', command: null, ...failing }, { kind: 'measure', id: 'b', command: 'text', target: '< 1', ...failing }, { kind: 'check', id: 'c', does: 'read', who: null, uses: ['text'], ...failing }, { kind: 'ask', id: 'd', question: 'text' },
+  { kind: 'branch', id: 'e', cases: [{ id: 'f', when: { kind: 'risky' }, steps: [{ kind: 'land', id: 'g', how: 'alone' }] }, { id: 'h', when: null, steps: [] }] }, { kind: 'land', id: 'i', how: null },
+];
+
 /** Few of them, and each part of the shape in one at least. */
 function examplesOf(schema: z.ZodType): Example[] {
+  if (schema === WorkflowSchema) return [{ id: 'a', name: 'text', uses: ['text'], steps }];
   const def = (schema as unknown as { _zod: { def: any } })._zod.def;
   switch (def.type) {
     case 'string': return [fitting(schema, texts)];
