@@ -1,6 +1,6 @@
 {
   "name": "cindertrack",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Run coding agents on your own computer and steer them from a browser, a desktop window or your phone",
   "keywords": ["claude-code", "codex", "opencode", "coding-agent", "ai-agents", "agent-orchestration", "developer-tools", "git-worktree", "self-hosted"],
   "license": "MIT",

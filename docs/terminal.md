@@ -42,7 +42,7 @@ The last line always shows what the keys do where you are. `F1` shows all of the
 | `Alt T` | Have the agent read it at once, where the agent can |
 | `Ctrl J`, or `\` before `Enter` | New line |
 | `Up` | What you sent before |
-| `Down` in a new chat | Project, folder of its own or not, branch and level |
+| `Down` in a new chat | Project, folder of its own or not, branch, and level or workflow |
 | `/`, `@` | Commands; your presets and files of the project |
 | `Ctrl V` | Paste a picture that was copied. The path of a file, or a file dropped into the window, goes along too |
 | `Shift Tab` | Change what the agent may do without asking |

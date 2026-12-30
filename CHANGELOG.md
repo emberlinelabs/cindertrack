@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.3 (2026-12-30)
 
 - Lay a workflow of your own: under **Workflow** press **New workflow**, drag steps to their place, and let branches take small, large and delicate changes different ways. CinderTrack runs your commands itself and calls a goal ready only once every step on its way is shown. A branch can land in its own way: a small change merges by itself a minute after its tests passed, another becomes a pull request. Choose a workflow like a level, for all projects, for one, or for one chat, also in `ct`. Agents keep all their tools and permissions.
 - Change what the built-in skills tell your agents. The pencil beside a skill under **Workflow** opens its text; what you save holds for all projects and outlives updates, and **Restore original** brings ours back.
