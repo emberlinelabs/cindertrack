@@ -205,8 +205,8 @@ export const wholeFrom = (least: number, most: number) => (text: string): string
   return count !== null && count >= least && count <= most ? undefined : t('settings.wholeFrom', { least: number(least), most: number(most) });
 };
 
-/** For a press that can fail: what the core said, until the next one. */
-export function useAttempt(): { trouble: ReactNode; attempt: (work: () => Promise<unknown>) => Promise<boolean> } {
+/** For a press that can fail: what the core said, until the next one. `says`: for one that keeps nothing. */
+export function useAttempt(says = (why: string) => t('settings.notSaved', { why })): { trouble: ReactNode; attempt: (work: () => Promise<unknown>) => Promise<boolean> } {
   const [why, setWhy] = useState<string | null>(null);
   const attempt = async (work: () => Promise<unknown>) => {
     setWhy(null);
@@ -218,7 +218,7 @@ export function useAttempt(): { trouble: ReactNode; attempt: (work: () => Promis
       return false;
     }
   };
-  return { trouble: why && <Notice level="trouble" onClose={() => setWhy(null)}>{t('settings.notSaved', { why })}</Notice>, attempt };
+  return { trouble: why && <Notice level="trouble" onClose={() => setWhy(null)}>{says(why)}</Notice>, attempt };
 }
 
 /** What the settings have to say of themselves: they could not be read, or a change was not kept. It goes last on a page: there it pushes nothing away, and `settings.css` keeps it in view. */

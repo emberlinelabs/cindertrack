@@ -286,6 +286,8 @@
     "noRoomToTry": "Na disku je málo místa na zkoušku s kopií vašich dat: je potřeba asi {size} MB.",
     "updatedElsewhere": "Tento CinderTrack se aktualizuje tam, odkud pochází.",
     "versionGone": "Tato verze už tu není.",
+    "noVersionsHere": "CinderTrack se tu na nové verze neptá.",
+    "noNewestVersion": "GitHub neřekl, která verze je nejnovější. Zkuste to později znovu.",
     "thereIsNoSuchProject": "Takový projekt neexistuje.",
     "thereIsAnAgentAlready": "Agent „{name}“ už existuje.",
     "itDidNotAnswerInTime": "Odpověď nepřišla včas.",

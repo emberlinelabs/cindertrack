@@ -72,10 +72,11 @@ export function extrasOf({ core, shells, home, stop, restart, others, logEnd, ow
   };
   const versions = versionsOf({ store, agents: services.agents, shells, environment: () => process.env, now: Date.now, news, isTold: () => store.settings.get('all', tellNewer) !== false, isQuiet });
   const updates = updatesOn({ data: home, news, restart, newer: releases.newer });
-  const anew = restartOn({ news, restart, isQuiet, newer: releases.newer, updates });
+  const anew = restartOn({ news, restart, isQuiet, newer: releases.newer, checked: releases.checked, updates });
   const routes: Route[] = [
     ...atLogin.routes,
     ...anew.routes,
+    ...releases.routes,
     ...updates.routes,
     ...runningOn({ core, shells, home, logEnd }).routes,
     // Started at login, the file also has what the one before this said when it broke off.

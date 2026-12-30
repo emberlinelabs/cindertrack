@@ -106,14 +106,31 @@ export function StartAnew() {
 /** What became of an update that did not come to stay. */
 const NotHeld = ({ failed }: { failed: NonNullable<Restart['failed']> }) => (failed.why === null ? <Notice level="trouble">{notHeld(failed)}</Notice> : <Notice level="trouble" name={t('settings.newer.notBrought', { version: failed.version })}><bdi>{said(failed.why)}</bdi></Notice>);
 
+/** Whether a newer version is out, asked now, and when that was last known. */
+function CheckNow({ at, isNewest, check }: { at: number | null; isNewest: boolean; check: () => Promise<void> }) {
+  const [isChecking, setChecking] = useState(false);
+  const press = () => {
+    setChecking(true);
+    return check().finally(() => setChecking(false));
+  };
+  return (
+    // The status is there before its first words, or a screen reader would not say them.
+    <Line name={t('settings.newer.check')} note={<span role="status">{at !== null && joined([isNewest && t('settings.newer.upToDate'), t('settings.newer.checked', { time: moment(at) })])}</span>}>
+      <Button label={t('settings.newer.checkNow')} busy={isChecking && t('settings.newer.checking')} onPress={press} />
+    </Line>
+  );
+}
+
 /** A version that is out and not here, the press that brings it, the way back to the one before, and whether one wants to hear of it. */
 export function NewerVersion() {
   const { value } = useRestart();
   const settings = useSettings(null);
   const app = useAppUpdate();
   const { trouble, attempt } = useAttempt();
-  const { newer, press = false, under = null, failed = null, before = null } = value ?? {};
+  const checking = useAttempt((why) => why);
+  const { newer, press = false, under = null, failed = null, before = null, checked = null } = value ?? {};
   const askApp = async (wish?: AppWish) => void (await attempt(() => app!.ask(wish)));
+  const check = async () => void (await checking.attempt(() => ask(z.unknown(), '/api/releases', { method: 'POST' })));
   const go = (to: 'newer' | 'before') => async () => void (await attempt(() => ask(z.unknown(), '/api/update', { method: 'POST', body: { to } })));
   return (
     <Part name={t('settings.newer.name')}>
@@ -121,6 +138,8 @@ export function NewerVersion() {
         <Line name={<span role="status">{t(`settings.newer.${under.step}`, { version: under.version })}</span>} note={t('settings.newer.agentsGoOn')} />
       ) : (
         <>
+          {/* Before all that a check can bring: a second press must not land on Update. */}
+          {checked && <CheckNow at={checked.at} isNewest={newer === null} check={check} />}
           {failed && <NotHeld failed={failed} />}
           {app && <NewerApp now={app.now} ask={askApp} page={newer?.page ?? null} />}
           {newer && (press || newer.command || !app?.now.next) && (
@@ -139,6 +158,7 @@ export function NewerVersion() {
       <Troubles settings={settings} />
       {settings.answer && <div className="leaf-switch"><Switch label={t('settings.newer.tell')} hint={t('settings.newer.tellNote')} on={settings.answer.values.tellNewer} onChange={(tellNewer) => settings.change({ set: { tellNewer } })} /></div>}
       {app && settings.answer?.values.tellNewer && <AppByItself now={app.now} ask={askApp} />}
+      {checking.trouble}
     </Part>
   );
 }

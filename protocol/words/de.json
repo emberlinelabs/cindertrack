@@ -286,6 +286,8 @@
     "noRoomToTry": "Auf der Platte ist zu wenig Platz, um es mit einer Kopie deiner Daten auszuprobieren: Etwa {size} MB sind nötig.",
     "updatedElsewhere": "Dieses CinderTrack wird dort aktualisiert, woher es kam.",
     "versionGone": "Diese Version ist nicht mehr da.",
+    "noVersionsHere": "CinderTrack fragt hier nicht nach neuen Versionen.",
+    "noNewestVersion": "GitHub hat nicht gesagt, welche Version die neueste ist. Versuch es später noch einmal.",
     "thereIsNoSuchProject": "Dieses Projekt gibt es nicht.",
     "thereIsAnAgentAlready": "Es gibt schon einen Agenten „{name}“.",
     "itDidNotAnswerInTime": "Es kam nicht rechtzeitig eine Antwort.",

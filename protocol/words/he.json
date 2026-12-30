@@ -286,6 +286,8 @@
     "noRoomToTry": "אין בדיסק מספיק מקום לניסיון עם עותק של הנתונים: נדרשים בערך {size} MB.",
     "updatedElsewhere": "CinderTrack הזה מתעדכן במקום שממנו הגיע.",
     "versionGone": "הגרסה הזאת כבר לא כאן.",
+    "noVersionsHere": "CinderTrack לא בודק כאן אם יש גרסאות חדשות.",
+    "noNewestVersion": "GitHub לא מסר איזו גרסה היא החדשה ביותר. אפשר לנסות שוב מאוחר יותר.",
     "thereIsNoSuchProject": "אין פרויקט כזה.",
     "thereIsAnAgentAlready": "כבר יש סוכן \"{name}\".",
     "itDidNotAnswerInTime": "לא התקבלה תשובה בזמן.",

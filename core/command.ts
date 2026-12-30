@@ -223,7 +223,7 @@ async function update(): Promise<number> {
   const { press, newer, before } = await core.call<Restart>('GET', '/api/restart');
   const to = values.back ? before : (newer?.version ?? null);
   if (!press || to === null) {
-    const why = values.back ? 'There is no version to go back to.' : newer ? `This CinderTrack is brought up to date where it came from: ${newer.command ?? newer.page}` : `Nothing newer than ${core.standing.version} is known here. The list of versions is asked once a day.`;
+    const why = values.back ? 'There is no version to go back to.' : newer ? `This CinderTrack is brought up to date where it came from: ${newer.command ?? newer.page}` : `Nothing newer than ${core.standing.version} is known here. The list of versions is asked once an hour.`;
     say(why, { updated: false, version: core.standing.version });
     return values.back || newer ? 1 : 0;
   }

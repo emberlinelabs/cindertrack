@@ -286,6 +286,8 @@
     "noRoomToTry": "ディスクの空きが足りず、データのコピーで試せません。約{size} MB必要です。",
     "updatedElsewhere": "このCinderTrackは、入手した場所でアップデートします。",
     "versionGone": "そのバージョンはもうありません。",
+    "noVersionsHere": "ここでは CinderTrack は新しいバージョンを確認しません。",
+    "noNewestVersion": "GitHub から最新バージョンを取得できませんでした。しばらくしてからもう一度お試しください。",
     "thereIsNoSuchProject": "そのプロジェクトはありません。",
     "thereIsAnAgentAlready": "エージェント「{name}」はすでにあります。",
     "itDidNotAnswerInTime": "時間内に応答がありませんでした。",

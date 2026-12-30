@@ -286,6 +286,8 @@
     "noRoomToTry": "디스크 공간이 부족해 데이터 사본으로 시험할 수 없어요. 약 {size} MB가 필요해요.",
     "updatedElsewhere": "이 CinderTrack은 설치한 곳에서 업데이트해요.",
     "versionGone": "그 버전은 이제 없어요.",
+    "noVersionsHere": "여기서는 CinderTrack이 새 버전을 확인하지 않아요.",
+    "noNewestVersion": "GitHub에서 최신 버전을 알려 주지 않았어요. 나중에 다시 시도하세요.",
     "thereIsNoSuchProject": "그런 프로젝트가 없어요.",
     "thereIsAnAgentAlready": "“{name}” 에이전트가 이미 있어요.",
     "itDidNotAnswerInTime": "제때 응답하지 않았어요.",

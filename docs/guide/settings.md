@@ -36,7 +36,7 @@ Under **Skills and MCP** your own files stand there too, and hold for all projec
 
 ## Bring it up to date
 
-The app says when a new version is out. Press **Update** under **System**, or:
+Under **System**, **Check now** asks for a new version, and **Update** brings it. Or:
 
 ```sh
 npx cindertrack update

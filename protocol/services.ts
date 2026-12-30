@@ -441,7 +441,7 @@ export const SettingValuesSchema = WaySchema.extend({
   suggestNext: z.boolean(),
   /** Keep the computer from falling asleep: while agents work, or always. */
   keepAwake: z.enum(['never', 'working', 'always']),
-  /** Ask once a day whether a newer version of CinderTrack is out. */
+  /** Ask once an hour whether a newer version of CinderTrack is out, and once a day for those of the agents. */
   tellNewer: z.boolean(),
   /** What opens a file from a link, on the computer itself: an id of `GET /api/programs`, or a command with `{file}` and `{line}`; empty: our own page. */
   openIn: z.string().trim().max(1000),

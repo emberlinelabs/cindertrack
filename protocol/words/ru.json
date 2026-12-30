@@ -286,6 +286,8 @@
     "noRoomToTry": "На диске слишком мало места, чтобы проверить её на копии ваших данных: нужно около {size} МБ.",
     "updatedElsewhere": "Этот CinderTrack обновляется там, откуда он взят.",
     "versionGone": "Этой версии больше нет.",
+    "noVersionsHere": "CinderTrack здесь не проверяет новые версии.",
+    "noNewestVersion": "GitHub не сообщил, какая версия самая новая. Попробуйте позже.",
     "thereIsNoSuchProject": "Такого проекта нет.",
     "thereIsAnAgentAlready": "Агент «{name}» уже есть.",
     "itDidNotAnswerInTime": "Ответ не пришёл вовремя.",

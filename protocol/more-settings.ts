@@ -149,6 +149,8 @@ export type Release = z.infer<typeof ReleaseSchema>;
  */
 export const RestartSchema = z.object({
   needed: z.boolean(), can: z.boolean(), waits: z.boolean().default(false), newer: ReleaseSchema.nullable().default(null),
+  /** When GitHub last said which version is the newest, null: not yet. `POST /api/releases` asks it now, and answers once it has. Null: nobody asks here, for it is a checkout or switched off. */
+  checked: z.object({ at: z.number().nullable() }).nullable().default(null),
   /** `POST /api/update` brings `newer`. False: the person does it, with its `command` or from its `page`. */
   press: z.boolean().default(false),
   /** Another version is about to take the place of this one: npm fetches it, it is tried with a copy of the data, or this one ends for it. */

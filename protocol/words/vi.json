@@ -286,6 +286,8 @@
     "noRoomToTry": "Ổ đĩa còn quá ít chỗ để thử với bản sao dữ liệu của bạn: cần khoảng {size} MB.",
     "updatedElsewhere": "CinderTrack này được cập nhật ở nơi đã cài nó.",
     "versionGone": "Bản đó không còn nữa.",
+    "noVersionsHere": "CinderTrack không kiểm tra bản mới ở đây.",
+    "noNewestVersion": "GitHub không cho biết bản nào mới nhất. Hãy thử lại sau.",
     "thereIsNoSuchProject": "Không có dự án này.",
     "thereIsAnAgentAlready": "Đã có agent \"{name}\".",
     "itDidNotAnswerInTime": "Nó không trả lời kịp.",

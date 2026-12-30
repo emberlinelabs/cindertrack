@@ -170,7 +170,7 @@ It is the same app in a window of its own, with a Node of its own inside. [Downl
 
 On macOS it is signed and was checked by Apple: the first time, macOS only asks whether you want to open what came from the internet. On Windows it is not signed: press **More info**, then **Run anyway**. Up to 0.2.0 the Mac app was not signed either; there, open **System Settings**, **Privacy & Security**, and press **Open Anyway**. Nobody works with the builds for Windows and Linux yet: they were only started and updated on computers of GitHub. On Windows no terminal opens in it so far.
 
-It brings its own newer version. Once a day it hears whether one is out, downloads the file for your system, and offers **Restart to update** under **System**. **Download new versions automatically** switches the download off; then a button is there instead. What happens to agents at work depends on the system:
+It brings its own newer version. Within an hour, or when you press **Check now** under **System**, it hears whether one is out, downloads the file for your system, and offers **Restart to update** under **System**. **Download new versions automatically** switches the download off; then a button is there instead. What happens to agents at work depends on the system:
 
 | System | How it changes over | Agents and terminals |
 |---|---|---|

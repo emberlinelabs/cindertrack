@@ -87,7 +87,7 @@ test('what runs is told with its memory, one agent is ended without the other, a
   assert.deepEqual([standing.newer, standing.last.map(({ chatId }) => chatId).sort()], [null, [...ids].sort()]);
 });
 
-test('the list of releases is asked once a day and not at all when switched off; only a newer one of ours is told; a full disk ends nothing', async (t) => {
+test('the list of releases is asked once an hour and not at all when switched off; only a newer one of ours is told; a full disk ends nothing', async (t) => {
   const store = openStore('');
   let [time, asked] = [Date.now(), 0];
   let said: object | null = { tag_name: 'v2.1.0', html_url: 'https://github.com/emberlinelabs/cindertrack/releases/tag/v2.1.0' };
@@ -110,25 +110,112 @@ test('the list of releases is asked once a day and not at all when switched off;
   assert.deepEqual([news, headers], [['restart'], [['https://api.example/repos/a/b/releases/latest', { accept: 'application/vnd.github+json' }, undefined]]]);
   assert.equal(await look(), '2.1.0');
   assert.equal(await look({ ours: '2.1.0' }), null, 'it was brought meanwhile');
-  assert.equal(asked, 1, 'once a day');
-  time += 25 * 60 * 60_000;
+  time += 59 * 60_000;
+  assert.equal(await look(), '2.1.0');
+  assert.equal(asked, 1, 'once an hour');
+  time += 60_000;
   said = { tag_name: 'v9.0.0', html_url: 'https://evil.example/' };
   assert.equal(await look(), '2.1.0', 'a page that is not ours is not shown');
-  time += 25 * 60 * 60_000;
+  time += 60 * 60_000;
   said = null;
   assert.equal(await look(), '2.1.0');
   assert.equal(await look(), '2.1.0');
   assert.equal(asked, 3, 'nor is one that does not answer asked again at once');
+  time += 60 * 60_000;
+  await look();
+  assert.equal(asked, 4, 'but an hour later');
   store.settings.set('all', tellNewer, false);
   time += 25 * 60 * 60_000;
   assert.equal(await look(), null);
-  assert.equal(asked, 3);
+  assert.equal(asked, 4);
   store.settings.set('all', tellNewer, null);
   const full = { ...store, settings: { ...store.settings, set: () => { throw new Error('database or disk is full'); } } };
   t.mock.method(console, 'error', () => {});
   const releases = releasesOn({ store: full, news() {}, now: () => time, from: 'https://api.example/repos/a/b', ours: '2.0.9', ask });
   await releases.first;
   releases.close();
+  store.close();
+});
+
+test('at a press the list of releases is asked at once, two presses ask once, and it says when nobody answers', async () => {
+  const store = openStore('');
+  let [time, asked] = [Date.now(), 0];
+  let tag: string | null = 'v2.0.9';
+  const ask = (async () => {
+    asked++;
+    return { ok: tag !== null, json: async () => ({ tag_name: tag, html_url: 'https://github.com/emberlinelabs/cindertrack/releases/tag/its' }) };
+  }) as unknown as typeof fetch;
+  const news: string[] = [];
+  const on = (from: string | null) => releasesOn({ store, news: (topic) => news.push(topic), now: () => time, from, ours: '2.0.9', ask });
+  const releases = on('https://api.example/repos/a/b');
+  const press = async (one = releases) => one.routes.find(({ method, path }) => method === 'POST' && path === '/api/releases')!.run({} as never, null as never);
+  await releases.first;
+  const first = time;
+  assert.deepEqual([releases.newer(), releases.checked()], [null, { at: first }]);
+
+  tag = 'v2.1.0';
+  time += 60_000;
+  await Promise.all([press(), press()]);
+  assert.equal(asked, 2);
+  assert.deepEqual([releases.newer()?.version, releases.checked()], ['2.1.0', { at: time }]);
+  assert.deepEqual(news, ['restart', 'restart'], 'pages hear of each answer, also of one with nothing new');
+
+  const last = time;
+  tag = null;
+  time += 60_000;
+  await assert.rejects(press(), { status: 502 });
+  assert.deepEqual([releases.newer()?.version, releases.checked()], ['2.1.0', { at: last }], 'what was known stays');
+
+  store.settings.set('all', tellNewer, false);
+  assert.equal(releases.checked(), null);
+  await assert.rejects(press(), { status: 409 });
+  store.settings.set('all', tellNewer, null);
+  const checkout = on(null);
+  assert.equal(checkout.checked(), null);
+  await assert.rejects(press(checkout), { status: 409 });
+  assert.equal(asked, 3);
+  for (const one of [releases, checkout]) one.close();
+  store.close();
+});
+
+test('it asks by itself hour after hour, soon after a sleep and with a clock that was set back; what comes after the end is not kept', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const store = openStore('');
+  let [time, asked] = [Date.now(), 0];
+  // As a version before this one kept it.
+  store.settings.set('all', 'newest-release', { at: time, version: '2.0.9', page: 'https://github.com/emberlinelabs/cindertrack/releases/tag/v2.0.9' });
+  let answer: (tag: string) => void = () => {};
+  const ask = (() => {
+    asked++;
+    return new Promise((done) => (answer = (tag) => done({ ok: true, json: async () => ({ tag_name: tag, html_url: `https://github.com/emberlinelabs/cindertrack/releases/tag/${tag}` }) })));
+  }) as unknown as typeof fetch;
+  const news: string[] = [];
+  const releases = releasesOn({ store, news: (topic) => news.push(topic), now: () => time, from: 'https://api.example/repos/a/b', ours: '2.0.9', ask });
+  const press = async () => releases.routes[0]!.run({} as never, null as never);
+  const passes = (clock: number) => {
+    time += clock;
+    t.mock.timers.tick(5 * 60_000);
+  };
+  await releases.first;
+  assert.deepEqual([asked, releases.checked()], [0, { at: null }]);
+
+  passes(8 * 60 * 60_000);
+  assert.equal(asked, 1, 'the computer slept');
+  const pressed = press();
+  answer('v2.0.9');
+  await pressed;
+  assert.deepEqual([asked, releases.checked()], [1, { at: time }], 'a press takes the answer that is on its way');
+  passes(5 * 60_000);
+  assert.equal(asked, 1);
+  passes(-3 * 60 * 60_000);
+  assert.equal(asked, 2, 'nobody waits until the clock is there again');
+
+  const late = press();
+  releases.close();
+  answer('v2.1.0');
+  await assert.rejects(late, { status: 502 });
+  passes(8 * 60 * 60_000);
+  assert.deepEqual([asked, news, releases.newer()], [2, ['restart'], null]);
   store.close();
 });
 

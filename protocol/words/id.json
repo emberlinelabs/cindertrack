@@ -286,6 +286,8 @@
     "noRoomToTry": "Ruang disk terlalu sedikit untuk mencobanya dengan salinan data Anda: perlu sekitar {size} MB.",
     "updatedElsewhere": "CinderTrack ini diperbarui di tempat asalnya.",
     "versionGone": "Versi itu sudah tidak ada.",
+    "noVersionsHere": "CinderTrack tidak memeriksa versi baru di sini.",
+    "noNewestVersion": "GitHub tidak memberi tahu versi mana yang terbaru. Coba lagi nanti.",
     "thereIsNoSuchProject": "Proyek ini tidak ada.",
     "thereIsAnAgentAlready": "Sudah ada agen \"{name}\".",
     "itDidNotAnswerInTime": "Tidak ada jawaban sampai batas waktu.",

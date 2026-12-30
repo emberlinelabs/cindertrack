@@ -286,6 +286,8 @@
     "noRoomToTry": "Diskte verilerinizin bir kopyasıyla denemek için çok az yer var: yaklaşık {size} MB gerekiyor.",
     "updatedElsewhere": "Bu CinderTrack geldiği yerde güncellenir.",
     "versionGone": "O sürüm artık burada değil.",
+    "noVersionsHere": "CinderTrack burada yeni sürümlere bakmaz.",
+    "noNewestVersion": "GitHub en yeni sürümün hangisi olduğunu söylemedi. Daha sonra yeniden deneyin.",
     "thereIsNoSuchProject": "Böyle bir proje yok.",
     "thereIsAnAgentAlready": "“{name}” adlı bir ajan zaten var.",
     "itDidNotAnswerInTime": "Zamanında yanıt vermedi.",

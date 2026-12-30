@@ -318,6 +318,45 @@ test('a newer version is told with what brings it, and asking for it can be swit
   expect(sent.at(-1)!.body).toEqual({ set: { tellNewer: false } });
 });
 
+test('whether a newer version is out can be checked at once; the page says that it is asked, when that was, and what went wrong', async () => {
+  let now: object = { ...restart, checked: { at: null } };
+  let answer: (its: object) => void = () => {};
+  const sent = open('server', { '/api/restart': () => now, 'POST /api/releases': () => new Promise((done) => (answer = done)) });
+  const says = async (more: object) => {
+    now = { ...restart, ...more };
+    inReact(() => void FakeSocket.last.says({ type: 'changed', topics: ['restart'] }));
+  };
+  const its = await part('New version');
+  const check = await its.findByRole('button', { name: 'Check now' });
+  const status = its.getByRole('status');
+  expect(status.textContent, 'nobody has answered yet').toBe('');
+  await userEvent.click(check);
+  expect(sent.at(-1)).toMatchObject({ where: '/api/releases' });
+  expect(check.textContent).toBe('Checking…');
+  await says({ checked: { at: new Date(2020, 0, 2, 9, 5).getTime() } });
+  await waitFor(() => expect(status.textContent).toMatch(/^CinderTrack is up to date · Last check: .*2020/));
+  await inReact(async () => answer({}));
+  await waitFor(() => expect(check.textContent).toBe('Check now'));
+
+  await userEvent.click(check);
+  await inReact(async () => answer(Response.json({ error: { code: 'no-answer', text: 'GitHub did not say which version is the newest. Try again later.' } }, { status: 502 })));
+  const why = await its.findByText('GitHub did not say which version is the newest. Try again later.');
+  expect(status.textContent, 'what was known stays').toMatch(/2020/);
+  const tell = its.getByRole('switch', { name: /Say when a new version is out/ });
+  expect(tell.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING, 'why stands last').toBeTruthy();
+
+  await says({ checked: { at: new Date(2021, 0, 2).getTime() }, press: true, newer: { version: '2.1.0', page: 'https://github.com/emberlinelabs/cindertrack/releases/tag/v2.1.0', command: null } });
+  const update = await its.findByRole('button', { name: 'Update' });
+  expect(status.textContent).toMatch(/^Last check: .*2021/);
+  expect(check.compareDocumentPosition(update) & Node.DOCUMENT_POSITION_FOLLOWING, 'a second press does not land on Update').toBeTruthy();
+});
+test('where nobody asks for new versions there is nothing to check', async () => {
+  open('server', { '/api/restart': { ...restart, checked: null } });
+  const its = await part('New version');
+  expect(await its.findByRole('switch', { name: /Say when a new version is out/ })).toBeTruthy();
+  expect(its.queryByRole('button', { name: 'Check now' })).toBeNull();
+});
+
 test('one press brings a newer version, and the page says how far it is, what went wrong, and the way back', async () => {
   const newer = { version: '2.1.0', page: 'https://github.com/emberlinelabs/cindertrack/releases/tag/v2.1.0', command: 'npm install -g cindertrack@latest' };
   let now: object = { ...restart, newer, press: true };

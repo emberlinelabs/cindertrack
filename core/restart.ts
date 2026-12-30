@@ -16,11 +16,11 @@ const looksEvery = 5_000;
 const startsWithin = 30_000;
 
 /** Whether CinderTrack was updated beneath this core, and the way over to the new one: from any device, for nothing is ended that a phone could not begin again. */
-export function restartOn({ news, restart, isQuiet, newer, updates }: { news(topic: Topic): void; /** Ends this core in good order and goes on as this program. */ restart(next: () => string[]): void; updates: ReturnType<typeof updatesOn>; /** Nothing is at work. */ isQuiet(): boolean; newer(): Release | null }) {
+export function restartOn({ news, restart, isQuiet, newer, checked, updates }: { news(topic: Topic): void; /** Ends this core in good order and goes on as this program. */ restart(next: () => string[]): void; updates: ReturnType<typeof updatesOn>; /** Nothing is at work. */ isQuiet(): boolean; newer(): Release | null; checked(): Restart['checked'] }) {
   // Windows cannot put another program in the place of this one.
   const can = process.platform !== 'win32';
   let waits = false;
-  const now = (): Restart => ({ needed: isReplaced(), can, waits, newer: newer(), ...updates.now() });
+  const now = (): Restart => ({ needed: isReplaced(), can, waits, newer: newer(), checked: checked(), ...updates.now() });
   let before = isReplaced();
   const timer = setInterval(() => {
     if (waits && isQuiet() && !updates.isUnder()) {

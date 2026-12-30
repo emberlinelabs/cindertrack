@@ -286,6 +286,8 @@
     "noRoomToTry": "磁碟空間太少，無法用你資料的副本試跑：大約需要 {size} MB。",
     "updatedElsewhere": "這個 CinderTrack 要在它的來源處更新。",
     "versionGone": "那個版本已經不在了。",
+    "noVersionsHere": "CinderTrack 不會在這裡檢查新版本。",
+    "noNewestVersion": "GitHub 沒有給出最新版本。請稍後再試。",
     "thereIsNoSuchProject": "沒有這個專案。",
     "thereIsAnAgentAlready": "已經有 Agent「{name}」。",
     "itDidNotAnswerInTime": "它沒有及時回應。",
