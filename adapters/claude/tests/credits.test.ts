@@ -45,6 +45,7 @@ test('the key pays past the sign-in and past another key in the settings, and no
   assert.ok(standIn.asked.slice(from).every(({ tools, body }) => !tools.includes('Agent') && !tools.includes('Task') && Number(body.max_tokens) <= credits.answer));
   assert.match(JSON.stringify(chat.acts('ok')), /the end/, 'the command ran, without a question');
   assert.match(processes, /apiKeyHelper[^\n]*s\.key/, 'the list has the place of the key');
+  assert.match(processes, /CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1/, 'the person agreed to go on by key');
   assert.ok(!processes.includes(key) && !JSON.stringify(chat.events).includes(key));
   assert.ok(chat.all('used').filter(({ input }) => input > 0).every(({ byKey }) => byKey));
   await chat.agent.close();

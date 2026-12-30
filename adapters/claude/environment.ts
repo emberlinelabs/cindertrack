@@ -16,10 +16,11 @@ export const longestAnswer = 32_000;
 /**
  * What a run by key begins with: no other way to sign in, and the cache of five minutes, whose price is the one we reckon with. The key is not in
  * it: every command Claude runs could read it there, and Claude's own way to keep it from them changes which commands it asks for.
+ * Claude may refuse to go on by key with what was said on the plan; the person has agreed to just that.
  */
 export function withoutSignIn(given: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const { [word]: _, CLAUDE_CODE_OAUTH_TOKEN: __, ...rest } = given;
-  return { ...rest, FORCE_PROMPT_CACHING_5M: '1', CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(longestAnswer) };
+  return { ...rest, FORCE_PROMPT_CACHING_5M: '1', CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(longestAnswer), CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG: '1' };
 }
 /** The command by which Claude gets the key. It stands in the list of processes, the key does not. */
 export const helperFor = (keyFile: string): string => (process.platform === 'win32' ? `type "${keyFile}"` : `cat '${keyFile.replaceAll("'", `'\\''`)}'`);
