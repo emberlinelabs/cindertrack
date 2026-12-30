@@ -5,7 +5,7 @@ import { openSync, readFileSync, readSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 
-const { CINDERTRACK_DEMO_CLOCK: file, CINDERTRACK_DEMO_BOOK: book } = process.env;
+const { CINDERTRACK_DEMO_CLOCK: file, CINDERTRACK_DEMO_BOOK: book, CINDERTRACK_DEMO_MORE: more } = process.env;
 if (file) {
   // How far the world is from now, in milliseconds and 16 characters: so its chats can lie days back although it was made a moment ago.
   const clock = openSync(file, 'r');
@@ -18,11 +18,12 @@ if (file) {
   globalThis.Date = new Proxy(Date, { construct: (its, args, self) => Reflect.construct(its, args.length ? args : [Date.now()], self) });
 }
 
-const replaced = /\/adapters\/(claude|codex|pi)\/index\.ts$/;
+const replaced = more ? /\/adapters\/(claude|codex|pi|acp)\/index\.ts$/ : /\/adapters\/(claude|codex|pi)\/index\.ts$/;
 registerHooks({
   resolve(name, context, next) {
     const found = next(name, context);
-    return replaced.test(found.url) ? { ...found, url: new URL('./agents.ts', import.meta.url).href } : found;
+    // `agents.ts` itself still gets the real one, for the agents that it has no lines for.
+    return replaced.test(found.url) && !context.parentURL?.endsWith('/tests/demo/agents.ts') ? { ...found, url: new URL('./agents.ts', import.meta.url).href } : found;
   },
 });
 

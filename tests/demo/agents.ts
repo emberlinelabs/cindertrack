@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { acpAdapter as realAcp } from '../../adapters/acp/index.ts';
+import { aboutOf, type Profile } from '../../adapters/acp/profile.ts';
 import { about as aboutClaude } from '../../adapters/claude/about.ts';
 import { about as aboutCodex } from '../../adapters/codex/about.ts';
 import type { About, Adapter, ModelChoice } from '../../adapters/contract.ts';
@@ -102,3 +104,10 @@ export const claude: Adapter = {
 };
 export const codex = agent(aboutCodex, '1.8.0', [model('gpt-mini', 'GPT mini', 1), model('gpt', 'GPT', 2)], signsOut(aboutCodex));
 export const pi = agent(aboutPi, '0.9.0', [model('local', 'Local', 1)], 'pi auth logout <provider>');
+
+/** Only where the world is opened with `more`: two that speak ACP. The others stay as they are, and not installed. */
+const more: Record<string, [version: string, model: ModelChoice]> = { opencode: ['2.1.0', model('glm', 'GLM', 1)], antigravity: ['1.3.0', model('gemini', 'Gemini', 1)] };
+export function acpAdapter(profile: Profile): Adapter {
+  const its = more[profile.id];
+  return its ? agent(aboutOf(profile), its[0], [its[1]], false) : realAcp(profile);
+}

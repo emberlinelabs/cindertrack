@@ -27,8 +27,8 @@ const day = 24 * 60;
 
 export type World = Awaited<ReturnType<typeof openWorld>>;
 
-/** `bare`: the home and the projects on the disk, and nothing in the app yet. `ssh`: a config that names other computers, for whoever tries the app by hand a container or a real one. */
-export async function openWorld(folder: string, { bare = false, ssh = process.env.CINDERTRACK_SSH_CONFIG }: { bare?: boolean; ssh?: string | undefined } = {}) {
+/** `bare`: the home and the projects on the disk, and nothing in the app yet. `more`: OpenCode and Antigravity too, for pictures of many agents. `ssh`: a config that names other computers, for whoever tries the app by hand a container or a real one. */
+export async function openWorld(folder: string, { bare = false, more = false, ssh = process.env.CINDERTRACK_SSH_CONFIG }: { bare?: boolean; more?: boolean; ssh?: string | undefined } = {}) {
   assert.ok(!existsSync(folder) || readdirSync(folder).length === 0, `${folder} is not empty, and it is deleted at the end`);
   assert.ok(existsSync(path.join(root, 'web/dist/index.html')), 'The web app is not built: npm run build:web');
   mkdirSync(folder, { recursive: true });
@@ -75,6 +75,7 @@ exec '${path.join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).tri
     const child = (core = spawn(process.execPath, [path.join(root, 'core/main.ts')], {
       env: {
         ...environment, CINDERTRACK_HOME: data, CINDERTRACK_PORT: door.address ? new URL(door.address).port : '0', CINDERTRACK_DEMO_CLOCK: at('clock'), CINDERTRACK_DEMO_BOOK: at('book.json'),
+        ...(more && { CINDERTRACK_DEMO_MORE: '1' }),
         ...(ssh && { CINDERTRACK_SSH_CONFIG: ssh }),
         NODE_OPTIONS: `--import=${pathToFileURL(path.join(import.meta.dirname, 'inside.ts')).href}`,
       },

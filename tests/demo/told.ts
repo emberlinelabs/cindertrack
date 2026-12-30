@@ -299,6 +299,39 @@ export const costly = { title: 'The board in four languages', wish: 'Show the bo
 
 /** Draws in the chat and looks at the page it changed, for the picture of both. The page is there once the world says so. */
 export const quay = { title: 'The busiest hour', wish: 'When is the quay busiest on a market day? Show me, and make the board easy to read from afar', address: 'http://localhost:4087/' };
+/** Five agents of five makers in one chat, for the picture of them on the site. All of them still work. */
+export const market = { title: 'Ready for market day', wish: 'Saturday is market day. Get the board ready: let several agents look at it at once, each at one thing, and tell me what they find.' };
+const marketDay: Book = {
+  [market.wish]: turn(
+    reads('src/page.js', 'src/departures.js', 'data/timetable.json'),
+    say('Five things can go wrong on a market day, and none of them needs to wait for another. I give each to an agent of its own.'),
+    tool('helper_start', { task: 'Measure how many rows a hundred requests read.', name: 'speed', provider: 'codex', model: 'gpt' }),
+    tool('helper_start', { task: 'Check that the board can be read from ten steps away.', name: 'far-letters', provider: 'antigravity', model: 'gemini' }),
+    tool('helper_start', { task: 'Put the words of the board into four languages.', name: 'languages', provider: 'opencode', model: 'glm' }),
+    tool('helper_start', { task: 'Test the days with an odd timetable.', name: 'odd-days', provider: 'pi', model: 'local' }),
+    tool('helper_start', { task: 'Show the new time beside the old one when a boat is late.', name: 'late-boats', provider: 'claude', model: 'sonnet' }),
+    say('All five are at work. I put it together once the last one is through.'), used(52_000), claudeLimits(0.46, 0.41), hold('market'), say('All five are through.')),
+  '/^Measure how many rows/': turn(
+    reads('src/departures.js', 'src/rows.js'), run('node bench/rows.js', '1200'),
+    say('Every request reads and sorts the whole timetable. I put the rows in order once, by pier.'),
+    change({ 'src/by-pier.js': byPier, 'src/departures.js': quickDepartures }), run('node bench/rows.js', '12'),
+    say(`A hundred requests now read **12 rows**:
+
+| | Before | Now |
+|---|---:|---:|
+| Rows read | 1,200 | 12 |
+| Times sorted | 100 | 1 |
+
+- \`src/by-pier.js\` keeps the timetable by pier
+- \`src/departures.js\` looks only where the time can be
+
+Now the tests, to see that the board still shows the same boats.`), used(24_000), codexLimits(0.43, 0.45), act({ kind: 'run', command: 'node --test' }, undefined, 0)[0]!, hold('market'), say('They pass.')),
+  '/^Check that the board can be read/': turn(reads('src/page.js'), change({ 'src/size.js': '/** The height of a letter, in millimetres, that can be read from so many metres. */\nexport const letterFor = (metres) => Math.ceil(metres * 4);\n' }), act({ kind: 'run', command: 'node --test test/size.test.js' }, undefined, 0)[0]!, hold('market'), say('Ten steps are about seven metres, so the letters have to be 28 mm high.')),
+  '/^Put the words of the board/': turn(reads('src/page.js'), act({ kind: 'read', path: 'data/timetable.json' }, undefined, 0)[0]!, hold('market'), say('Done.')),
+  '/^Test the days with an odd/': turn(reads('test/departures.test.js'), act({ kind: 'run', command: 'node --test' }, undefined, 0)[0]!, hold('market'), say('Done.')),
+  '/^Show the new time beside/': turn(reads('src/page.js'), act({ kind: 'run', command: 'node src/server.js' }, undefined, 0)[0]!, hold('market'), say('Done.')),
+};
+
 const board = `import { nextDepartures } from './departures.js';
 
 const style = 'body{margin:0;padding:44px 56px;background:#0d2433;color:#fff;font:600 37px/1.15 system-ui}h1{margin:0 0 20px;font-size:64px;letter-spacing:-.03em}table{width:100%;border-collapse:collapse}td{padding:9px 0;border-top:1px solid #ffffff2b}td:first-child{width:4em;color:#ffc163;font-variant-numeric:tabular-nums}td:last-child{text-align:right}';
@@ -370,4 +403,4 @@ const paths: Book = {
     say('`total` now takes the price times the count of each item, and `./test.sh` passes.', 0)),
   [asked.counts]: turn(tool('remote_run', { command: 'i=0; while [ $i -lt 100 ]; do i=$((i+1)); echo $i; sleep 1; done' }), say('I have counted.', 0)),
 };
-Object.assign(book, paths);
+Object.assign(book, paths, marketDay);
