@@ -189,6 +189,16 @@ test('windows of the plan go by their length, and a sparse piece of news keeps t
   assert.deepEqual(next?.type === 'limits' && next.limits.map((limit) => [limit.id, limit.share]), [['7d', 0.6], ['5h', 1]]);
 });
 
+test('what one may spend in a month is a limit too, unless it has no bound, and holds the chat only when Codex says so', () => {
+  const { hear } = chat();
+  const spends = (limit: unknown, used: string, spendControlReached: boolean | null = null) => hear('account/rateLimits/updated', { rateLimits: { limitId: 'codex', primary: null, secondary: null, spendControlReached, individualLimit: { unit: 'usd', limit, used, remainingPercent: 100, resetsAt: 100 } } });
+  const month = (share: number, blocked: boolean) => [{ type: 'limits', limits: [{ id: 'month', share, resetsAt: 100_000, blocked }] }];
+  for (const none of ['unlimited', '0', null]) assert.deepEqual(spends(none, '0'), []);
+  assert.deepEqual(spends('50.00', '12.50'), month(0.25, false));
+  assert.deepEqual(spends('0', '3.00'), month(1, false));
+  assert.deepEqual(spends('50.00', '51.20', true), month(1, true));
+});
+
 test('a goal is told with its use and its budget, and its end once', () => {
   const { hear } = chat();
   const goal = { objective: 'win', status: 'active', tokenBudget: 250, tokensUsed: 70 };

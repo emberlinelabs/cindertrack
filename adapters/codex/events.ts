@@ -86,7 +86,17 @@ const unread = { id: null, status: null, error: { message: unreadEnd } };
 /** Never refused, in whatever shape it comes: a turn whose end was let go of would be at work for ever. */
 const OverSchema = z.object({ id: z.string().nullable().catch(null), status: z.string().nullable().catch(null), error: ErrorSchema.nullish().catch(unread.error) }).catch(unread)
   .transform(({ id, status, error }) => ({ id, status, error: error ?? (status === 'failed' ? null : unread.error) }));
-const WindowSchema = z.object({ usedPercent: z.number(), windowDurationMins: z.number().nullish(), resetsAt: z.number().nullish() }).nullish();
+export const WindowSchema = z.object({ usedPercent: z.number(), windowDurationMins: z.number().nullish(), resetsAt: z.number().nullish() }).nullish();
+/** What an organization or a gateway lets one person spend in a month: money or credits, as decimals. */
+export const SpendSchema = z.object({ limit: z.string(), used: z.string(), resetsAt: z.number().nullish() }).nullish().catch(null);
+/** The limits of one name in one form. Without those that Codex left out this time, and without a spend that has no bound ("unlimited"). */
+export function* metersIn({ limitId, primary, secondary, individualLimit, spendControlReached }: { limitId?: string | null; primary?: z.infer<typeof WindowSchema>; secondary?: z.infer<typeof WindowSchema>; individualLimit?: z.infer<typeof SpendSchema>; spendControlReached?: boolean | null }) {
+  const before = limitId && limitId !== 'codex' ? `${limitId}:` : '';
+  for (const window of [primary, secondary]) if (window?.windowDurationMins) yield { id: before + windowName(window.windowDurationMins), share: window.usedPercent / 100, resetsAt: window.resetsAt, blocked: window.usedPercent >= 100 };
+  const share = Number(individualLimit?.used) / Number(individualLimit?.limit);
+  // What the plan itself includes may go on when this is spent, so only Codex says whether it holds the chat.
+  if (!Number.isNaN(share)) yield { id: `${before}month`, share: Math.min(1, share), resetsAt: individualLimit!.resetsAt, blocked: spendControlReached === true };
+}
 const count = z.number().catch(0);
 
 const news = <const M extends string, S extends z.ZodRawShape>(method: M, params: S) =>
@@ -122,7 +132,7 @@ const NewsSchema = z.discriminatedUnion('method', [
   }),
   news('thread/goal/updated', { goal: z.object({ objective: z.string(), status: z.string(), tokenBudget: z.number().nullish(), tokensUsed: z.number() }) }),
   news('thread/goal/cleared', {}),
-  news('account/rateLimits/updated', { rateLimits: z.object({ limitId: z.string().nullish(), primary: WindowSchema, secondary: WindowSchema }) }),
+  news('account/rateLimits/updated', { rateLimits: z.object({ limitId: z.string().nullish(), primary: WindowSchema, secondary: WindowSchema, individualLimit: SpendSchema, spendControlReached: z.boolean().nullish() }) }),
   news('model/rerouted', { toModel: z.string() }),
   news('error', { error: ErrorSchema, willRetry: z.boolean() }),
   news('warning', { message: z.string() }),
@@ -493,13 +503,10 @@ class Reading {
     this.tell(event);
   }
 
-  limits({ limitId, primary, secondary }: NewsOf<'account/rateLimits/updated'>['rateLimits']) {
+  limits(said: NewsOf<'account/rateLimits/updated'>['rateLimits']) {
     const before = JSON.stringify(this.state.limits);
-    for (const window of [primary, secondary]) {
-      if (!window?.windowDurationMins) continue;
-      const id = (limitId && limitId !== 'codex' ? `${limitId}:` : '') + windowName(window.windowDurationMins);
-      const resetsAt = window.resetsAt == null ? this.state.limits[id]?.resetsAt ?? null : window.resetsAt * 1_000;
-      this.state.limits[id] = { id, share: window.usedPercent / 100, resetsAt, blocked: window.usedPercent >= 100 };
+    for (const { id, share, resetsAt, blocked } of metersIn(said)) {
+      this.state.limits[id] = { id, share, resetsAt: resetsAt == null ? this.state.limits[id]?.resetsAt ?? null : resetsAt * 1_000, blocked };
     }
     if (JSON.stringify(this.state.limits) !== before) this.tell({ type: 'limits', limits: Object.values(this.state.limits) });
   }
