@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.2 (2026-12-30)
 
 - When you land a goal, its agent commits the work now, in its own words and parts, before CinderTrack merges, pushes or opens the pull request. That takes a turn. Where you want one commit by CinderTrack as before, choose it at the arrow of the button or in the settings of the project; what you have chosen already stays.
 - A goal that lands while its agent is still in a turn says that it waits for that turn to end, no longer "Committing…".
