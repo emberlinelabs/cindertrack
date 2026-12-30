@@ -532,7 +532,7 @@ export const SettingsSchema = z.object({
     /** The person's own words stand in place of ours, also where a repository's skill goes before both. Left out: a core from before they could be changed in the app. */
     edited: z.boolean().optional(),
   })),
-  /** What a goal cost in the middle at each level, as a share of the week; a level is there from its third goal on. */
+  /** Always empty: it told what a goal costs at each level, which could not be measured well. A page or a `ct` of an older version still looks for it. */
   costs: z.partialRecord(LevelSchema, z.number()),
   /** Agents that start helpers of their own although delegation is off. */
   helpersLeftOn: z.array(z.string()),

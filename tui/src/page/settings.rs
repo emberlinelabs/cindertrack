@@ -1,7 +1,7 @@
 //! The settings that mean something in a terminal, those of all projects or of the one that is open, the agents and what a new chat of each begins with,
 //! the devices that are signed in, and the other computers.
 
-use super::{App, Press, chat_more::Programs, menu::{self, Menu, item}, on, panel::{Page, Sheet}, shells::Shell, stats::of_goal, write::effort_name};
+use super::{App, Press, chat_more::Programs, menu::{self, Menu, item}, on, panel::{Page, Sheet}, shells::Shell, write::effort_name};
 use crate::{
     clean,
     door::{Refused, quoted},
@@ -253,10 +253,8 @@ impl App {
             None => level.as_str().map_or_else(Default::default, |level| (t!(&format!("settings.levels.{level}")), t!(&format!("settings.work.does.{level}")))),
         };
         let mut work = vec![one("level", t!("settings.work.level"), now, does, {
-            let costs = settings.costs.clone();
             move |app| {
-                // Beside each what a goal cost with it, as a share of the week.
-                let items = ["plain", "saver", "balanced", "thorough"].map(|one| item(t!(&format!("settings.levels.{one}")), move |app| app.set(json!({ "level": one }))).note(t!(&format!("settings.work.does.{one}"))).fact(costs.get(one).map(|cost| of_goal(*cost)).unwrap_or_default()).on(level == one));
+                let items = ["plain", "saver", "balanced", "thorough"].map(|one| item(t!(&format!("settings.levels.{one}")), move |app| app.set(json!({ "level": one }))).note(t!(&format!("settings.work.does.{one}"))).on(level == one));
                 // They are laid on the page of the app; here one is chosen.
                 let own = flows.as_array().into_iter().flatten().map(|one| {
                     let set = json!({ "workflow": one });

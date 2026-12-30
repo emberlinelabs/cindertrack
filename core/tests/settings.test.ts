@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { WaySchema, type Way } from '../../protocol/goals.ts';
 import type { Workflow } from '../../protocol/workflows.ts';
 import { levels } from '../goals/levels.ts';
-import { changeWay, costs, helpersLeftOn, settingsOn, standard } from '../settings.ts';
+import { changeWay, helpersLeftOn, settingsOn, standard } from '../settings.ts';
 
 /** The settings table as a map. */
 function table() {
@@ -150,12 +150,6 @@ test('a value nobody can read any more falls back alone', () => {
   const rows = table();
   rows.set('all', 'way', { tests: 'npm test', caps: 'many', level: 'extreme' });
   assert.deepEqual(settingsOn(rows).of('p1'), { ...standard, tests: 'npm test' });
-});
-
-test('costs come from the person\'s own goals and are absent before the third', () => {
-  const goals = [0.01, 0.05, null].map((used) => ({ level: 'saver' as const, used }));
-  assert.deepEqual(costs(goals), {});
-  assert.deepEqual(costs([...goals, { level: 'saver', used: 0.03 }, { level: 'balanced', used: 0.1 }]), { saver: 0.03 });
 });
 
 test('helpers allowed for one chat are its own; how many at a time and who answers for them stays with the project', () => {

@@ -141,7 +141,7 @@ export function answers({ layout, look, name, palette = 'cinder', shape = 'cinde
       const { set = {}, project } = (body ?? {}) as { set?: object; project?: string };
       values = { ...values, ...set };
       changed = [...changed, ...Object.keys(set)];
-      return { values, own: project || address.includes('project=') ? changed : [], all: values, first: values, perProject: [], skills: [], costs: { saver: 0.003, balanced: 0.005, thorough: 0.012 }, helpersLeftOn: [], moved: null };
+      return { values, own: project || address.includes('project=') ? changed : [], all: values, first: values, perProject: [], skills: [], costs: {}, helpersLeftOn: [], moved: null };
     }
     if (path === '/api/house') return { version: '2.0.0', first: isFirst, language, layout, colours: look, computer: { name: 'studio', system: 'mac', home: '/Users/sam' }, device: { id: 'd', name: 'Chrome' }, person: 'Sam' };
     // Nothing is known here yet; the folder that is taken is one of ours.

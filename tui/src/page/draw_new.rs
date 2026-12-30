@@ -1,6 +1,6 @@
 //! A chat that is not there yet, and what a terminal cannot show itself.
 
-use super::{App, Focus, Press, menu::{self, Menu, item}, on, panel::Page, stats::of_goal};
+use super::{App, Focus, Press, menu::{self, Menu, item}, on, panel::Page};
 use crate::{
     clean,
     door::quoted,
@@ -80,9 +80,7 @@ impl App {
         let own = self.own_level(its.as_deref());
         let is_own_level = own.is_some();
         let level = own.or(its);
-        let cost = settings.as_ref().zip(level.as_ref()).and_then(|(settings, level)| settings.costs.get(level).copied());
-        let why = cost.map(|cost| if cost < 0.001 { t!("frame.levelCostsLess", share = words::share(0.001)) } else { t!("frame.levelCosts", share = words::share(cost)) });
-        says.push((t!("frame.level"), level.map(|level| level_name(&level, settings.as_deref())).unwrap_or_default(), words::facts(is_own_level.then(|| t!("box.ofThisChat")).into_iter().chain(why)), on(App::open_level)));
+        says.push((t!("frame.level"), level.map(|level| level_name(&level, settings.as_deref())).unwrap_or_default(), is_own_level.then(|| t!("box.ofThisChat")).unwrap_or_default(), on(App::open_level)));
         says
     }
     fn project_settings(&mut self) -> Option<Rc<Settings>> {
@@ -174,14 +172,13 @@ impl App {
     }
     pub fn open_level(&mut self) {
         let settings = self.project_settings();
-        let costs = settings.as_ref().map(|settings| settings.costs.clone()).unwrap_or_default();
         let its = settings.as_deref().and_then(level_in).unwrap_or_default();
         let own = self.own_level(Some(&its));
         let now = own.clone().unwrap_or(its.clone());
         // One made of single choices stands in the settings, and can only be gone back to.
         let mut items: Vec<menu::Item> = ["plain", "saver", "balanced", "thorough", "own"].into_iter().filter(|level| *level != "own" || its == "own").map(|level| {
             let is_its = its == level;
-            item(t!(&format!("frame.levels.{level}")), move |app| app.new.level = (!is_its).then(|| (app.new.project.clone(), level.to_string()))).fact(costs.get(level).map(|cost| of_goal(*cost)).unwrap_or_default()).on(now == level)
+            item(t!(&format!("frame.levels.{level}")), move |app| app.new.level = (!is_its).then(|| (app.new.project.clone(), level.to_string()))).on(now == level)
         }).collect();
         let flows = settings.map(|settings| settings.values["workflows"].clone()).unwrap_or_default();
         items.extend(flows.as_array().into_iter().flatten().map(|flow| {

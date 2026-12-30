@@ -65,8 +65,7 @@ test('a level is chosen for the chat that begins, and only one press more makes 
   const choose = async (name: RegExp) => userEvent.click(screen.getByRole('menuitemradio', { name }));
   await open('Frugal');
   expect(screen.queryByText('Changed for this chat')).toBeNull();
-  expect(screen.getByRole('menuitemradio', { name: /^Thorough/ }).textContent, 'what it costs, before it is chosen').toMatch(/1\.2/);
-  expect(screen.getByRole('menuitemradio', { name: /^Balanced/ }).textContent, 'little is not nothing').toMatch(/Under 0\.1% of the week’s plan/);
+  expect(screen.getAllByRole('menuitemradio').map((one) => one.textContent).join(), 'an older core may still tell what a goal costs').not.toContain('%');
   // One that adds nothing is its drawing alone; its name is there for the pointer and for who listens.
   const drawn = (now: string) => { const { dataset, title } = screen.getByRole('button', { name: `Level: ${now}` }); return [dataset.quiet, title]; };
   expect(drawn('Frugal')).toEqual([undefined, '']);

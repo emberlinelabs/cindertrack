@@ -191,16 +191,6 @@ export function settingsOn(rows: Rows) {
   };
 }
 
-/** What a goal cost in the middle, by level, from the person's own; nothing is said before the third. */
-export function costs(goals: { level: Level; used: number | null }[]): Partial<Record<Level, number>> {
-  const byLevel = Object.groupBy(goals.filter(({ used }) => used !== null), ({ level }) => level);
-  return Object.fromEntries(
-    Object.entries(byLevel)
-      .filter(([, some]) => some.length >= 3)
-      .map(([level, some]) => [level, some.map(({ used }) => used!).sort((a, b) => a - b)[some.length >> 1]!]),
-  );
-}
-
 /** The agents that start helpers of their own although delegation is off. Without goals every agent may, so none is named. */
 export function helpersLeftOn(way: Way, agents: { label: string; abilities: Pick<Abilities, 'ownHelpers'> }[]): string[] {
   if (way.delegation.how !== 'off' || !way.goals) return [];

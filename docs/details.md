@@ -41,7 +41,7 @@ In place of a level you can lay a **workflow** of your own, on the page Workflow
 
 A project has its level, and a new chat can have another one for itself alone. When nothing has checked a change, its card says so and offers a review by another agent first. Ask an agent at Frugal for subagents, and the app shows you what it wants to start; with your yes that chat changes to Balanced and they begin.
 
-More checking uses more of your plan. After three finished goals at a level with Claude, the app shows what such a goal typically costs you, as a share of your weekly plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.
+More checking uses more of your plan. You can set a share at which a goal, or a chat with all its subagents, stops and asks you. These shares are an estimate, and only Claude's can be estimated.
 
 Your plan pays for Claude. An API key that stands in your shell is left out, unless you switch on **An API key may pay** on Claude's page in the settings, under **Advanced**; then each request is billed to it.
 

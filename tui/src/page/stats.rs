@@ -108,10 +108,6 @@ pub fn money(price: f64) -> String {
 fn part(share: f64) -> String {
     if share > 0.0 && share < 0.001 { t!("stats.less", share = words::share(0.001)) } else { words::share(share) }
 }
-/// What a goal takes of the week. It took something, even where the meter saw nothing.
-pub fn of_goal(share: f64) -> String {
-    part(share.max(f64::MIN_POSITIVE))
-}
 pub fn day_text(at: i64) -> String {
     let [year, month, day, ..] = tty::local(at.div_euclid(1000));
     format!("{year:04}-{:02}-{day:02}", month + 1)

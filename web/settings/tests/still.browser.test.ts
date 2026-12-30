@@ -152,7 +152,7 @@ const pressed: [page: string, what: string][] = [
 test.each([['phone', 'en'], ['phone', 'vi'], ['phone', 'de'], ['desk', 'en']] as const)('on a %s in %s the first change on a page moves nothing: each head and each row is as high as before', { timeout: 120_000 }, async (on, language) => {
   for (const [name, what] of pressed) {
     const ofProject = name.includes('cindertrack');
-    const start = settings({ costs: { saver: 0.003, balanced: 0.008 }, ...(ofProject && { all: { ...values, caps: { goal: 0.5, chat: null } } }) });
+    const start = settings({ ...(ofProject && { all: { ...values, caps: { goal: 0.5, chat: null } } }) });
     const page = await open(`/settings/${name}`, on, setsAll(start), language);
     const one = page.locator(what);
     await one.scrollIntoViewIfNeeded();

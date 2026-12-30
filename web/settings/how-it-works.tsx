@@ -12,7 +12,6 @@ import { Logo } from '../parts/logo.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Switch } from '../parts/switch.tsx';
-import { least } from '../stats/numbers.ts';
 import { duration, facts, number, share, short, t, upperFirst } from '../words/words.ts';
 import { useAgents, useSettings, type Moved, type SettingsHere } from './ask.ts';
 import { BuiltInSkill } from './built-in-skill.tsx';
@@ -41,14 +40,13 @@ function MovedBy({ settings: { answer: { values }, moved, trouble, hush } }: { s
 }
 
 function Levels({ settings }: { settings: Here }) {
-  const { answer: { values, costs }, change } = settings;
+  const { answer: { values }, change } = settings;
   const { workflow, workflows } = values;
   const isOwn = values.level === 'own' && workflow === null;
   const back = ({ values: { level, workflow: its } }: SettingsAnswer) => (level === 'own' && its === null ? { names: switches, text: t('settings.undone.level') } : null);
   return (
     <Part
       name={t('settings.work.level')}
-      note={Object.keys(costs).length > 0 && t('settings.work.costNote')}
       aside={<AsAll settings={settings} names={switches} of={t('settings.work.level')} />}
     >
       <div role="radiogroup" className="levels" aria-label={t('settings.work.level')} title={t('settings.work.reminds')}>
@@ -69,8 +67,6 @@ function Levels({ settings }: { settings: Here }) {
               <input type="radio" name="level" checked={level === 'own' ? isOwn : values.level === level} disabled={level === 'own' && !isOwn} onChange={() => change({ set: { level } }, back)} />
               <span>{t(`settings.levels.${level}`)}</span>
               <small>{t(`settings.work.does.${level}`)}</small>
-              {/* What goals cost at Custom and in workflows is one number, so it stands at neither. */}
-              {(level !== 'own' || workflows.length === 0) && costs[level] !== undefined && <output>{costs[level] < least ? upperFirst(t('stats.less', { share: share(least) })) : share(costs[level])}</output>}
             </label>
           </Fragment>
         ))}

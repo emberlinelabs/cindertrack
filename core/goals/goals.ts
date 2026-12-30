@@ -4,7 +4,6 @@ import type { LandingStep } from '../../protocol/landing.ts';
 import { movedOn, workedIn } from '../../protocol/worked.ts';
 import { newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
-import { costs } from '../settings.ts';
 import { emptyTree, readDiff } from '../git/diff.ts';
 import type { FileDiff } from '../git/hunks.ts';
 import { groundOf } from '../git/landed.ts';
@@ -772,11 +771,6 @@ export function createGoals(ports: Ports) {
     spentOn(goalId: string): { share: number | null; tokens: number } {
       const { share, tokens } = caps.ofGoal(book.get(goalId));
       return { share, tokens };
-    },
-    /** What the finished goals cost, by the level their chats began with. */
-    costs() {
-      const done = store.goals.list().filter(({ state }) => state === 'done');
-      return costs(done.map((goal) => ({ level: settings.ofChat(goal.leadChatId, goal.projectId).level, used: goal.usedShare })));
     },
     /** Resolves when nothing a check started is left. */
     async close(): Promise<void> {

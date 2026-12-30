@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- The levels under **Workflow** and in a new chat no longer say which share of the week a goal costs. The number was too rough to choose by.
 - **Check for updates** in the settings, under **System**: a press asks at once whether a new version is out, says when that was last done, and the button that brings it stands right there.
 - A new version is told within an hour, no longer only after a day. When GitHub did not answer, it is asked again an hour later.
 - Begin a task of Codex Cloud on Codex's page again: Codex took its old commands for this away with version 0.175. For listing tasks, reading and taking over their changes it has no new ones, so those buttons are gone.

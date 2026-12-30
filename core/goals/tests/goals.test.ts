@@ -104,21 +104,19 @@ test('a goal whose folder is gone can still be opened and dropped', async (t) =>
   assert.equal(row(id).state, 'dropped');
 });
 
-test('a finished goal keeps the files it was ready with, and three of them tell a cost', async (t) => {
+test('a finished goal keeps the files it was ready with', async (t) => {
   const { goals, open, write, makes, store } = world(t);
   for (const used of [0.01, 0.02, 0.05]) {
     const { id } = await open();
     makes(`${used}.txt`, 'x\n');
     await goals.prove(id, { kind: 'tests', command: 'true' }, 'maker');
     await goals.ready(id, 'maker');
-    assert.deepEqual(goals.costs(), {});
     goals.landing(id);
     goals.done(id);
     store.goals.change(id, { usedShare: used });
     write('later.txt', 'x\n');
     assert.deepEqual((await goals.page(id)).files.map(({ path }) => path), [`${used}.txt`]);
   }
-  assert.deepEqual(goals.costs(), { saver: 0.02 });
 });
 
 test('a person can drop a goal that works, asks or is ready, not one that lands', async (t) => {

@@ -26,7 +26,6 @@ import { ProjectMark, type Marked } from '../parts/project-mark.tsx';
 import { useIsGoal, useLevel, useWorkflow, writeDraft } from '../chat/draft.ts';
 import { Pick } from '../chat/pick.tsx';
 import { useTrust } from '../chat/trust.ts';
-import { least } from '../stats/numbers.ts';
 import { ago, facts, share, t, upperFirst } from '../words/words.ts';
 import { AwayNotice, MachineNotice } from './away.tsx';
 import { BeginAs } from './begin-as.tsx';
@@ -253,7 +252,7 @@ function LevelMenu({ projectId }: { projectId: string }) {
   const chosenFlow = useWorkflow(name);
   const isGoal = useIsGoal(name);
   if (!value) return null;
-  const { values: { level: its, workflow: itsFlow, workflows, caps }, costs } = value;
+  const { values: { level: its, workflow: itsFlow, workflows, caps } } = value;
   const flow = chosenFlow ? workflows.find(({ id }) => id === chosenFlow) : chosen ? null : itsFlow;
   // As the core will have it: what a person sets as a goal has to be tested.
   const level = isGoal && (chosen ?? its) === 'plain' ? 'saver' : (chosen ?? its);
@@ -276,7 +275,7 @@ function LevelMenu({ projectId }: { projectId: string }) {
       head={t('frame.howChecked')}
       groups={[(its === 'own' && !itsFlow ? [...levels, its] : levels).map((one) => ({
         value: one as Level | `flow:${string}`, label: t(`frame.levels.${one}`), isOn: !flow && !isGone && one === level,
-        hint: <>{t(`settings.work.does.${one}`)}{costs[one] !== undefined && <><br />{costs[one] < least ? t('frame.levelCostsLess', { share: share(least) }) : t('frame.levelCosts', { share: share(costs[one]) })}</>}</>,
+        hint: t(`settings.work.does.${one}`),
       })), workflows.map((one) => ({ value: `flow:${one.id}` as const, label: one.name, isOn: one.id === flow?.id, hint: facts(...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`))) }))]}
       foot={<>
         {isOther && !isGone && !isLoose(projectId) && <div className="for-new"><span>{t('box.ofThisChat')}</span><Button kind="bare" label={t('frame.levelForProject')} onPress={keep} /></div>}

@@ -47,10 +47,9 @@ const part = async (name: string) => within((await screen.findByRole('heading', 
 const row = async (name: string) => within((await screen.findByText(name)).closest<HTMLElement>('.leaf-line')!);
 const choices = () => screen.getAllByRole('menuitemradio').map((item) => item.textContent);
 
-test('a level is chosen; costs are absent before there are any', async () => {
+test('a level is chosen', async () => {
   const sent = open('work', keepsSettings());
   expect(await screen.findByText('Changes take effect from new chats on')).toBeTruthy();
-  expect(screen.queryByText(/measured from yours/)).toBe(null);
   expect(screen.getAllByRole('radio').slice(0, 4).map((radio) => radio.closest('label')!.textContent)).toEqual([
     'Nothing addedThe agent as it comes; CinderTrack adds no goals, skills or reminders',
     'FrugalOne agent works and runs the project\'s tests, if it has any; no others are called',
@@ -60,12 +59,11 @@ test('a level is chosen; costs are absent before there are any', async () => {
   expect(sent).toEqual([{ method: 'POST', where: '/api/settings', body: { set: { level: 'thorough' } } }]);
 });
 
-test('one switch by hand reads "Custom"; costs come from the person\'s own goals; the sum of what is on', async () => {
+test('one switch by hand reads "Custom"; no level claims what a goal costs, though an older core still tells it; the sum of what is on', async () => {
   const own = { ...values, level: 'own' as const };
   open('work', keepsSettings(settings({ values: own, costs: { saver: 0.003, balanced: 0.0004 } })));
   expect(await screen.findByRole('radio', { name: /^Custom/, checked: true })).toBeTruthy();
-  expect(screen.getByRole('radio', { name: /^Frugal/ }).closest('label')!.textContent).toMatch(/0\.3%$/);
-  expect(screen.getByRole('radio', { name: /^Balanced/ }).closest('label')!.textContent, 'little is not nothing').toMatch(/Under 0\.1%$/);
+  expect(document.querySelector('.levels')!.textContent).not.toContain('%');
   expect(screen.getByText(/on now 1,500$/)).toBeTruthy();
   await press(/^Explain the change/, 'switch');
   expect(await screen.findByText(/on now 2,600$/)).toBeTruthy();

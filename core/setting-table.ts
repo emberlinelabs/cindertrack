@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { Adapter } from '../adapters/contract.ts';
 import { isBranchName } from '../protocol/git.ts';
-import { LevelSchema, SkillIdSchema, WaySchema, type Alone, type Level, type Way } from '../protocol/goals.ts';
+import { LevelSchema, SkillIdSchema, WaySchema, type Alone, type Way } from '../protocol/goals.ts';
 import {
   SettingNameSchema, SettingsWishSchema, SettingValuesSchema, type SettingName, type SettingsAnswer, type SettingValues,
 } from '../protocol/services.ts';
@@ -26,7 +26,7 @@ import { endedIn, worthOf } from './goals/climbed.ts';
 import { onWay } from './goals/proofs.ts';
 import { check, type Route } from './http.ts';
 import { Refusal } from './refusal.ts';
-import { changeWay, costs, helpersLeftOn, noWorkflow, standard, type Settings } from './settings.ts';
+import { changeWay, helpersLeftOn, noWorkflow, standard, type Settings } from './settings.ts';
 import { inApp, skillsFor } from './skills/choose.ts';
 import type { Shelf } from './skills/shelf.ts';
 import type { Store } from './store/open.ts';
@@ -177,12 +177,6 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
     }));
   }
 
-  /** What goals cost by the level their chat began with. */
-  function costsNow(): Partial<Record<Level, number>> {
-    const done = store.goals.list().filter((goal) => goal.state === 'done');
-    return costs(done.map((goal) => ({ level: settings.ofChat(goal.leadChatId, goal.projectId).level, used: goal.usedShare })));
-  }
-
   async function answer(projectId: string | null): Promise<SettingsAnswer> {
     if (projectId !== null) projectOf(projectId);
     const values = valuesOf(projectId);
@@ -194,7 +188,7 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
       first: firstValues,
       perProject: names.filter((name) => table[name].perProject),
       skills: skillsOf(projectId),
-      costs: costsNow(),
+      costs: {},
       helpersLeftOn: helpersLeftOn(values, await agents()),
       ...(worth && { worth }),
     };
