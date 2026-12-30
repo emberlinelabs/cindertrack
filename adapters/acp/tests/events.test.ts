@@ -162,6 +162,21 @@ test('folding: who wanted it, and that it failed', () => {
   assert.deepEqual(course.flatMap((event) => (event.type === 'folding' ? [String(event.on)] : event.type === 'folded' ? ['folded'] : [])), ['true', 'folded', 'true', 'false']);
 });
 
+test('an agent that says nothing of its folding: the end of that turn is the fold, unless it was stopped, failed, or answered as if it were a message', () => {
+  const used = (now: number) => ({ sessionUpdate: 'usage_update', used: now, size: 1000 });
+  const folds = { type: 'begin', folding: true } as const;
+  const seen = (...course: Parameters<typeof told>[1][]) => told(antigravity, ...course).flatMap((event) => (event.type === 'folded' || event.type === 'folding' || event.type === 'turn-over' ? [event.type === 'folded' ? `${event.reason} ${event.blurs}` : event.type] : []));
+  assert.deepEqual(seen(folds, used(900), over), ['folding', 'person true', 'turn-over']);
+  for (const how of ['stopped', 'failed'] as const) assert.deepEqual(seen(folds, { ...over, how }), ['folding', 'turn-over'], how);
+  assert.deepEqual(seen(folds, words('What do you mean?'), over), ['folding', 'turn-over']);
+  assert.deepEqual(seen(folds, call('a'), call('a', { status: 'completed' }), over), ['folding', 'turn-over']);
+  assert.deepEqual(seen(folds, { sessionUpdate: 'compaction_update', status: 'completed' }, over), ['folding', 'person true', 'turn-over'], 'read in the log beside its terminal, it is told once');
+  assert.deepEqual(seen(begin, used(900), over), ['turn-over'], 'a turn like any other');
+  // The size it told belongs to what is gone now, and the next that is the same is news.
+  const after = told(antigravity, folds, used(900), over, begin, used(900), over).filter(({ type }) => type === 'used');
+  assert.equal(after.length, 2);
+});
+
 test('what the agent still knows after folding comes whole or in pieces, and never from the time before', () => {
   const text = (words: string) => ({ type: 'text', text: words });
   const folded = (status: string, more = {}) => ({ sessionUpdate: 'compaction_update', compactionId: 'c', status, ...more });

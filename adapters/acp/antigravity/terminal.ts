@@ -61,6 +61,8 @@ const textIn = (file: string): string | null => {
   }
 };
 
+const elsewhere = 'The terminal has gone on to another conversation. What is said there does not come into this chat. Close the terminal and open it again to have this one back.';
+
 export async function openInTerminal(profile: Profile, start: StartInput, pass: (event: AgentEvent) => void, beside: Beside): Promise<LiveAgent> {
   if (!statSync(start.folder, { throwIfNoEntry: false })?.isDirectory()) throw trouble('no-folder', `There is no folder ${start.folder}`);
   if (!start.resume) throw trouble('no-session', 'The agent has no session here yet. Send it a message first, then open its terminal.');
@@ -400,7 +402,7 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
     [standing, standingAt] = [now, at];
     if (shutting) return;
     if (now.conversation_id && now.conversation_id !== session) {
-      if (!hasLeft) say('left', 'warning', 'The terminal has gone on to another conversation. What is said there does not come into this chat. Close the terminal and open it again to have this one back.');
+      if (!hasLeft) say('left', 'warning', elsewhere);
       hasLeft = true;
       return;
     }
@@ -501,6 +503,14 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
     const one = sentOf(message);
     if (isWorking || ended || isHandingOver || waiting.length || typed.length) waiting.push(one);
     else await toBox(one);
+  }
+
+  async function fold(): Promise<void> {
+    alive();
+    if (turn || isWorking || ended || isHandingOver || waiting.length || typed.length) throw trouble('busy', 'The context is compacted between two turns');
+    if (hasLeft) throw trouble('not-taken', elsewhere);
+    hear({ type: 'begin', folding: true });
+    await toBox(sentOf({ id: newId(), text: profile.fold!, files: [] }, true));
   }
 
   async function takeBack(id: string): Promise<boolean> {
@@ -636,7 +646,7 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
     throw error;
   }
   return {
-    send, stop, takeBack, change, close,
+    send, stop, fold, takeBack, change, close,
     steer: send,
     async answer(askId, answer) {
       if (turn?.planAsk === askId) await answerPlan(answer);

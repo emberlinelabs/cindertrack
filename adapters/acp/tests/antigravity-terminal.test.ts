@@ -291,6 +291,21 @@ test('what is typed over there while it works is a turn of its own, once', { ski
   assert.deepEqual([it.said(), it.answered(), it.ends(), faultsOf(it.chat.events)], [['hold: first', 'say: second'], ['first', 'second'], ['done', 'done'], []]);
 });
 
+test('the context is compacted from the chat, once and as the person\'s wish, and not while the agent works', { skip }, async (t) => {
+  const it = await open(t);
+  await it.say('say: one');
+  await it.turns(1);
+  await it.chat.agent.fold!();
+  await it.turns(2);
+  assert.deepEqual([it.ends(), it.of('folded').map(({ reason, summary, blurs }) => [reason, Boolean(summary), blurs]), it.said()], [['done', 'done'], [['person', true, true]], ['say: one']]);
+  await it.say('hold: two');
+  await it.works('hold: two');
+  await assert.rejects(it.chat.agent.fold!(), { code: 'busy' });
+  standIn.go();
+  await it.turns(3);
+  assert.deepEqual([it.said().at(-1), it.of('folded').length, faultsOf(it.chat.events)], ['hold: two', 1, []]);
+});
+
 test('a mode the program does not have here is not said to be the one of the chat', { skip }, async (t) => {
   // With a key and no account there is no `auto`.
   const it = await open(t, { options: { model: null, effort: null, permission: 'auto', fast: false } });

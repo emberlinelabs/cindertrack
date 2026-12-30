@@ -339,6 +339,16 @@ test('the summary comes into the line of the fold that stands there already, and
   assert.equal(rows(store).filter(({ kind }) => kind === 'folded').length, 1);
 });
 
+test('how full the context is nobody knows after a fold that does not say it, until the next answer', (t) => {
+  const store = freshStore(t);
+  const used = (now: number): AgentEvent => ({ type: 'used', input: 0, cacheRead: 0, cacheWritten: 0, output: 0, context: { used: now, size: 1000 } });
+  const known = () => store.chats.get('c')!.context;
+  tell(store, began(), used(900), { type: 'folded', itemId: 'f', reason: 'person', blurs: true }, over());
+  assert.equal(known(), null);
+  tell(store, began('t2'), used(40), { type: 'folded', itemId: 'g', reason: 'full' });
+  assert.deepEqual(known(), { used: 40, size: 1000 });
+});
+
 test('folding the same events twice changes nothing', (t) => {
   const store = freshStore(t);
   const events = numbered(course);

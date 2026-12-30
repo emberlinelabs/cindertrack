@@ -39,7 +39,7 @@ export const antigravity: Profile = {
   home: 'https://antigravity.google',
   installBy: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
   abilities: {
-    steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false, handsOff: true,
+    steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: false, handsOff: true,
     permissions: ['ask', 'edits', 'auto', 'free', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours', signOut: 'agy logout',
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },
@@ -62,6 +62,9 @@ export const antigravity: Profile = {
     return { words: ['--add-dir', folder, '--agent', 'cindertrack-far'] };
   },
   steer: 'prompt',
+  // Tried with 1.6.6. With words behind it, or in a session without a message, it answers them too.
+  fold: '/compact',
+  foldsSilently: true,
   // It never says that a command went to the background, only by going on without its result.
   endsAnswer: ({ antigravity: its }) => fieldsOf(its).turnUsage !== undefined,
   openShared: async (...given) => (await import('../antigravity/terminal.ts')).openInTerminal(...given),

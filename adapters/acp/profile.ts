@@ -97,6 +97,8 @@ export interface Profile extends Omit<About, 'install'> {
   steer?: 'request' | 'prompt';
   /** The message that folds the context. */
   fold?: string;
+  /** It says nothing of a fold: the turn ends, and that is all. Nor does it say how full the context is after one, wherever that is heard. */
+  foldsSilently?: true;
   /** We carry out its requests for files and terminals. */
   hands: boolean;
   /** Its store can be read by `session/list`, with names, and going on with a chat from there keeps to our permissions. */

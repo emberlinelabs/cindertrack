@@ -139,6 +139,11 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
     events.push(type === 'words' ? { type, itemId, who: 'agent', add, ...(parent && { parent }) } : { type, itemId, add, ...(parent && { parent }) });
   };
 
+  const folded = (reason: 'person' | 'full', summary = '') => {
+    events.push({ type: 'folded', itemId: id('f'), reason, ...(summary && { summary }), ...(profile.foldsSilently && { blurs: true }) });
+    if (profile.foldsSilently) set({ context: null });
+  };
+
   const asksFirst = happening.type === 'update' && happening.asksFirst === true;
   const call = (update: ToolCallUpdate, isNews: boolean, at: number, parent?: string, isCall = false) => {
     const { toolCallId: key } = update;
@@ -258,7 +263,10 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
       const summary = update.summary?.map(textOf).join('') ?? course.summary;
       set({ summary: update.status === 'in_progress' ? summary : '' });
       if (update.status !== 'completed') events.push({ type: 'folding', on: update.status === 'in_progress' });
-      if (update.status === 'completed') events.push({ type: 'folded', itemId: id('f'), reason: course.folding ? 'person' : 'full', ...(summary && { summary }) });
+      if (update.status === 'completed') {
+        folded(course.folding ? 'person' : 'full', summary);
+        set({ folding: false });
+      }
       if (update.status === 'failed') events.push({ type: 'said', itemId: id('s'), level: 'warning', text: update.error ?? 'The context could not be compacted' });
       return;
     }
@@ -282,6 +290,8 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
     // Only its id is still needed, to know late news of it.
     set({ calls: new Map([...course.calls].map(([key, held]) => [key, held.state === 'over' ? { ...held, call: null, told: '' } : held])) });
     if (used) events.push({ type: 'used', ...used, ...(course.context && { context: course.context }) });
+    // Words or an act mean that it took the order for a message.
+    if (course.folding && profile.foldsSilently && how === 'done' && course.last.size === 0) folded('person');
     if (how === 'done' && course.turn.refused && !course.turn.hears) {
       events.push({ type: 'said', itemId: id('s'), level: 'info', text: `${profile.label} stopped at your refusal.` });
     }
@@ -292,6 +302,7 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
   if (happening.type === 'begin') {
     begin(false);
     if (happening.folding) set({ folding: true });
+    if (happening.folding && profile.foldsSilently) events.push({ type: 'folding', on: true });
     if (happening.person) person(happening.person);
   } else if (happening.type === 'person') person(happening.message);
   else if (happening.type === 'update') take(happening.update, happening.at);

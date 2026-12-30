@@ -550,7 +550,8 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
       if (turn !== mine) return;
       mine.before = usedNow();
       const blocks = blocksOf(message, abilities.images, profile.namesFiles);
-      mine.waits = preface !== null && profile.oneText === true && /^\s*\/[^\s/]+(?:\s|$)/.test(message.text);
+      // An order is one only at the head of what it is sent.
+      mine.waits = preface !== null && ((folding && profile.foldsSilently === true) || (profile.oneText === true && /^\s*\/[^\s/]+(?:\s|$)/.test(message.text)));
       if (mine.waits) keepWaiting();
       // Marked as the model's alone: OpenCode names a chat after all else in its first prompt, and finds a command only where that begins with one.
       else if (preface !== null) blocks.unshift({ type: 'text', text: preface, annotations: { audience: ['assistant'] } });

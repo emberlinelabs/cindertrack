@@ -615,6 +615,7 @@ function foldOne({ sql, tell }: Base, work: Work, event: AgentEvent, at: number,
       work.foldingOver();
       const row = hold(event.itemId, 'folded', at, null, () => ({ reason: chat.foldsEarly ? 'early' : event.reason }));
       if (event.summary && row.item.body.summary !== event.summary) change(row, { ...row.item.body, summary: event.summary }, false);
+      if (event.blurs) set({ context: null });
       break;
     }
     case 'said': {

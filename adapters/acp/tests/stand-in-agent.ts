@@ -269,6 +269,7 @@ const works: Record<string, (turn: Turn) => Promise<string | void>> = {
   /** Says what it was given. */
   async given({ say, blocks }) { await say(JSON.stringify({ blocks, mode: now!.session.mode, model: now!.session.model, effort: now!.session.effort, sandbox: now!.session.sandbox })); },
   async '/compact'() {
+    if (is('antigravity')) return void (await turnUpdate({ sessionUpdate: 'usage_update', used: 900, size: 1000 }));
     await turnUpdate({ sessionUpdate: 'compaction_update', compactionId: 'c', status: 'in_progress' });
     await turnUpdate({ sessionUpdate: 'compaction_update', compactionId: 'c', status: 'completed' });
   },

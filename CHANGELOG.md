@@ -14,6 +14,7 @@ What a person can do with each release. The newest stands first.
 - When one of your Claude hooks runs for more than 30 seconds, the chat says which.
 - Where your organization or a gateway sets a monthly spending limit for Codex, it stands with the other limits of your plan.
 - Kimi CLI is Kimi Code now, as its maker calls it, with its new folder for skills.
+- Compact the context of an Antigravity chat, from the chat as with the other agents, also while its terminal is open beside it.
 
 ## 0.2.3 (2026-12-30)
 

@@ -213,7 +213,8 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
   typed('folding', { on: z.boolean() }),
   /** No adapter says `early`: the core had it done, before the cache of the provider went cold; nor `fresh`: a new session goes on from here, nor `cleared`: one that knows nothing of what stands above. */
   typed('folded', { itemId: z.string(), reason: z.enum(['person', 'full', 'early', 'fresh', 'cleared']),
-    /** What the agent still knows of all that, in Markdown. It may be told later, by the same `itemId`; left out where the agent does not say it. */ summary: maybeText }),
+    /** What the agent still knows of all that, in Markdown. It may be told later, by the same `itemId`; left out where the agent does not say it. */ summary: maybeText,
+    /** How full the context is now is not known before the next answer. */ blurs: z.literal(true).optional() }),
   typed('said', { itemId: z.string(), level: z.enum(['info', 'warning']), text: z.string(), /** What else there is to know, for whoever opens the line. */ more: z.string().optional() }),
 ]);
 export type AgentEvent = z.infer<typeof AgentEventSchema>;

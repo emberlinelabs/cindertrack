@@ -155,6 +155,17 @@ test('OpenCode: a question, folding, the tokens of a turn', async () => {
   assert.deepEqual(await chat.end(), []);
 });
 
+test('Antigravity: the context is compacted on the person\'s word, and the chat says so', async () => {
+  const { adapter, start } = standIn(antigravity, 'antigravity');
+  const chat = await Chat.open(adapter, start());
+  await chat.turn('talk');
+  await chat.agent.fold!();
+  await chat.until(() => chat.of('turn-over').length === 2);
+  assert.deepEqual(chat.of('folded').map(({ reason, blurs }) => [reason, blurs]), [['person', true]]);
+  assert.equal(chat.of('words').filter(({ who }) => who === 'person').length, 1, 'the order is no message of theirs');
+  assert.deepEqual(await chat.end(), []);
+});
+
 test('OpenCode: its own question that is passed over is sent back empty, for a refusal would end the turn; a form of a tool server is declined', async () => {
   const { adapter, start } = standIn(opencode, 'opencode');
   const chat = await Chat.open(adapter, start());
