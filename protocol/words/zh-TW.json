@@ -268,7 +268,7 @@
     "thisHookIsNoCommandTry": "此 hook 不是指令，無法在這裡試執行。",
     "thereIsNoSuchHookAny": "這個 hook 已不存在。",
     "theEventIsNoJson": "該事件不是 JSON。",
-    "ruleForm": "這個 agent 的規則不是這樣寫的。",
+    "ruleForm": "這個 Agent 的規則不是這樣寫的。",
     "thisHookCameWithThe": "此 hook 隨資料夾而來，還沒有人同意。",
     "thisAgentHasNoSuchSetting": "此 Agent 沒有這項設定。",
     "thisAgentFoldsItsContext": "此 Agent 最早在 {least} token 時壓縮上下文。"

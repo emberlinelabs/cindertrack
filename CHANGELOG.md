@@ -9,6 +9,7 @@ What a person can do with each release. The newest stands first.
 - The app says rightly how long a deleted file or a discarded change can be brought back: 30 days, no longer 14. They were kept that long before, too.
 - The README is there in Vietnamese.
 - With more tabs in the panel than there is room for, the open one no longer covers the name beside it or fades at the edge: the row moves to it.
+- In Vietnamese **Run it now** at a schedule no longer reads like a trial run, and in Turkish **Restart** no longer like its opposite.
 
 ## 0.2.2 (2026-12-30)
 
