@@ -159,14 +159,15 @@ export interface Side {
   /** Of a person: its own command that looks over its installation and settings, and prints what it found. */
   checkup?: { program(environment: NodeJS.ProcessEnv): string | null | undefined; words: string[] };
   pluginActs?: PluginActs;
-  /** Of a person: work that runs at the agent's maker, by its own commands. What they print is shown as it is: its form is described nowhere. */
+  /** Of a person: work that runs at the agent's maker, by its own command. */
   cloud?: {
     program(environment: NodeJS.ProcessEnv): string | null | undefined;
-    list: string[];
-    begin(wish: { environment: string; branch: string | null; task: string }): string[];
-    diff(id: string): string[];
-    /** Writes into the files of the project, which it finds by its Git. */
-    apply(id: string): string[];
+    /** Starts a command that stays until the task is done. */
+    begin(wish: { environment: string; task: string }): string[];
+    /** The id of the task, once what the command printed says that it runs there. From then on it needs the command no more. */
+    begunIn(printed: string): string | null;
+    /** Why it did not begin, as words for a person. */
+    troubleIn(printed: string): string;
   };
   /** Of a project. */
   starts?: Starts;

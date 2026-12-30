@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { chmodSync, readdirSync } from 'node:fs';
+import { chmodSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
@@ -27,18 +26,16 @@ test('Claude\'s rules are read from each of its files, added and taken away ther
   assert.equal((await wish({ do: 'up', index: 1 })).refused, 'cannot', 'its lists have no order');
 });
 
-test('what Codex writes down where it runs does not stay in the project, and its changes still get there', async (t) => {
-  const { shop, home, world, write, post } = openHome(t);
+test('a task of Codex Cloud is told of as soon as it runs there, and one that did not begin with what Codex says', async (t) => {
+  const { home, world, write, post } = openHome(t);
   world.environment.PATH = `${path.join(home, '.local/bin')}:/usr/bin:/bin`;
-  const diff = 'diff --git a/a.txt b/a.txt\nnew file mode 100644\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1 @@\n+new\n';
-  const patch = write('new.diff', diff);
-  // As Codex does it: from where it runs it asks Git for the repository.
-  chmodSync(write('home/.local/bin/codex', `#!/bin/sh\necho "account 1234" >> error.log\nif [ "$2" = apply ]; then top=$(git rev-parse --show-toplevel) && cd "$top" && git apply ${patch} && echo applied; else echo "on $(git branch --show-current)"; fi\n`), 0o755);
-  const cloud = async (act: object, project: string | null = 'shop') => (await post('cloud', { project, agent: 'codex', act })).text;
-  execFileSync('git', ['init', '-q', '-b', 'next'], { cwd: shop });
-  assert.deepEqual([await cloud({ do: 'begin', environment: 'e', branch: null, task: 'x' }), await cloud({ do: 'apply', id: 'task_1' })], ['on next', 'applied']);
-  await cloud({ do: 'list' }, null);
-  assert.deepEqual([readdirSync(shop).sort(), readdirSync(home)], [['.git', 'a.txt'], ['.local']]);
+  const codex = (lines: string) => chmodSync(write('home/.local/bin/codex', `#!/bin/sh\n${lines}\n`), 0o755);
+  const begin = () => post('cloud', { project: null, agent: 'codex', act: { do: 'begin', environment: 'e', task: 'x' } });
+  // It stays until the task is done, which may take an hour.
+  codex('echo \'{"type":"thread.started","thread_id":"0199-ab"}\'; echo \'{"type":"turn.started"}\'; exec sleep 600');
+  assert.deepEqual(await begin(), { text: '', id: '0199-ab' });
+  codex('echo \'{"type":"thread.started","thread_id":"0199-ab"}\'; echo \'{"type":"error","message":"no such environment"}\'; echo "Try another" >&2; exit 1');
+  assert.deepEqual(await begin(), { text: 'no such environment\nTry another', id: null }, 'it has a number there, but nobody works on it');
 });
 
 test('OpenCode\'s rules keep their order, and a row nobody knows is moved whole', async (t) => {
@@ -70,13 +67,11 @@ test('the rest of Claude\'s sandbox, its reserves, Code Mode and its checkup; an
   assert.match((await post('checkup', { project: null, agent: 'claude' })).text, /^All is well: doctor in .*\/home$/);
   assert.equal((await post('checkup', { project: null, agent: 'codex' })).refused, 'cannot');
 
-  const cloud = (act: object, project: string | null = null) => post('cloud', { project, agent: 'codex', act });
-  assert.equal((await cloud({ do: 'apply', id: 'task_1' })).refused, 'cannot', 'changes go only into a project');
-  for (const id of ['--help', 'a b', '']) assert.equal((await cloud({ do: 'diff', id })).refused, 'not-understood', id);
-  assert.equal((await post('cloud', { project: null, agent: 'claude', act: { do: 'list' } })).refused, 'cannot');
-  const { begin, apply } = codexPlaces.person({ home: '/h', environment: {}, project: null }).cloud!;
-  assert.deepEqual(begin({ environment: 'env_1', branch: 'next', task: '--not an option' }), ['cloud', 'exec', '--env', 'env_1', '--branch', 'next', '--', '--not an option']);
-  assert.deepEqual(apply('task_1'), ['cloud', 'apply', '--', 'task_1']);
+  const cloud = (agent: string, environment: string) => post('cloud', { project: null, agent, act: { do: 'begin', environment, task: 'x' } });
+  for (const id of ['--help', 'a b', '']) assert.equal((await cloud('codex', id)).refused, 'not-understood', id);
+  assert.equal((await cloud('claude', 'env_1')).refused, 'cannot');
+  const { begin } = codexPlaces.person({ home: '/h', environment: {}, project: null }).cloud!;
+  assert.deepEqual(begin({ environment: 'env_1', task: '--not an option' }), ['exec', '--cloud', '--json', '--skip-git-repo-check', '--env', 'env_1', '--', '--not an option']);
 
   write('home/.codex/config.toml', 'model = "gpt"\n');
   assert.deepEqual((await get('habits?agent=codex')).habits.summary, { now: null, names: ['concise', 'detailed', 'none'] });

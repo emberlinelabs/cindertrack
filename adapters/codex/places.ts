@@ -52,10 +52,19 @@ export const codexPlaces: Places = {
       habits: { file: settings, summary: { at: ['model_reasoning_summary'], names: ['concise', 'detailed', 'none'] } },
       cloud: {
         program: codexIn,
-        list: ['cloud', 'list'],
-        begin: ({ environment: to, branch, task }) => ['cloud', 'exec', '--env', to, ...(branch ? ['--branch', branch] : []), '--', task],
-        diff: (id) => ['cloud', 'diff', '--', id],
-        apply: (id) => ['cloud', 'apply', '--', id],
+        begin: ({ environment: to, task }) => ['exec', '--cloud', '--json', '--skip-git-repo-check', '--env', to, '--', task],
+        // The thread is there before the task is sent to it.
+        begunIn: (printed) => (printed.includes('"type":"turn.started"') && /"type":"thread\.started","thread_id":"([\w-]+)"/.exec(printed)?.[1]) || null,
+        // Beside its events, one of JSON a line, it says some things in words.
+        troubleIn: (printed) => printed.split('\n').flatMap((line) => {
+          if (!line.startsWith('{')) return [line];
+          try {
+            const { message, error } = JSON.parse(line);
+            return [message ?? error?.message].filter((one) => typeof one === 'string');
+          } catch {
+            return [line];
+          }
+        }).join('\n'),
       },
       pluginActs: {
         program: 'codex', example: 'name@marketplace',

@@ -1,12 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { z } from 'zod';
 
 import type { Json, SettingsFile } from '../../adapters/places.ts';
-import type { CloudWishSchema, HabitsSchema, HabitWishSchema } from '../../protocol/agent-own.ts';
-import { git, line, run, RunError } from '../git/run.ts';
+import type { CloudSchema, CloudWishSchema, HabitsSchema, HabitWishSchema } from '../../protocol/agent-own.ts';
+import { run, RunError, type RunOptions } from '../git/run.ts';
 import { Refusal } from '../refusal.ts';
 import { openSettings, saveSettings, type Desk } from './desk.ts';
 import { partOf } from './places.ts';
@@ -85,31 +82,19 @@ export async function checkUp(desk: Desk, agent: string, environment: NodeJS.Pro
   return printed(desk.look.project ?? desk.look.world.home, checkup.program(environment), checkup.words, environment);
 }
 
-/** Codex writes an `error.log`, with the id of the account in it, wherever it runs. So it runs in a folder that goes again, and its Git is told where the project is. */
-async function beside<T>(project: string | null, work: (folder: string, more: NodeJS.ProcessEnv) => Promise<T>): Promise<T> {
-  const said = project === null ? null : await git(project, ['rev-parse', '--path-format=absolute', '--git-dir', '--show-toplevel']).catch(() => null);
-  const [own, top] = said ? line(said).split('\n') : [];
-  const folder = mkdtempSync(path.join(tmpdir(), 'cindertrack-cloud-'));
-  try {
-    return await work(folder, own && top ? { GIT_DIR: own, GIT_WORK_TREE: top } : {});
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-}
-
-/** Work at the agent's maker. Every one of these asks there, with the sign-in of the agent, so none is run before somebody presses. */
-export async function inCloud(desk: Desk, { agent, act }: z.infer<typeof CloudWishSchema>, environment: NodeJS.ProcessEnv): Promise<{ text: string }> {
+/** Begins work at the agent's maker, with the sign-in of the agent, so it is done only when somebody presses. */
+export async function inCloud(desk: Desk, { agent, act }: z.infer<typeof CloudWishSchema>, environment: NodeJS.ProcessEnv): Promise<z.infer<typeof CloudSchema>> {
   const { cloud } = partOf(desk.look, agent, 'person').at;
   if (!cloud) throw none();
-  if (act.do === 'apply' && desk.look.project === null) throw new Refusal(409, 'cannot', 'Choose a project first.');
-  const words = act.do === 'list' ? cloud.list : act.do === 'begin' ? cloud.begin(act) : cloud[act.do](act.id);
-  return beside(desk.look.project, (folder, more) => printed(folder, cloud.program(environment), words, { ...environment, ...more }));
+  let id: string | null = null;
+  const { text } = await printed(desk.look.world.home, cloud.program(environment), cloud.begin(act), environment, (out) => (id = cloud.begunIn(out)) !== null);
+  return { text: id === null ? cloud.troubleIn(text) : '', id };
 }
 
-async function printed(folder: string, program: string | null | undefined, words: string[], environment: NodeJS.ProcessEnv): Promise<{ text: string }> {
+async function printed(folder: string, program: string | null | undefined, words: string[], environment: NodeJS.ProcessEnv, until?: RunOptions['until']): Promise<{ text: string }> {
   if (!program) throw new Refusal(409, 'cannot', 'The agent did not answer.');
   const any = Array.from({ length: 256 }, (_, code) => code);
-  const { out, said } = await run(program, words, folder, { env: { ...environment, NO_COLOR: '1' }, time: longest, size: 1024 * 1024, ok: any }).catch((error: unknown) => {
+  const { out, said } = await run(program, words, folder, { env: { ...environment, NO_COLOR: '1' }, time: until ? 3 * longest : longest, size: 1024 * 1024, ok: any, ...(until && { until }) }).catch((error: unknown) => {
     if (error instanceof RunError) throw new Refusal(409, 'failed', 'The agent did not answer.');
     throw error;
   });

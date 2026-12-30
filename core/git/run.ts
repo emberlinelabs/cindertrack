@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -25,6 +25,8 @@ export type RunOptions = {
   silent?: boolean;
   /** Gets the output piece by piece; then it is not kept and has no limit. Must not throw. */
   each?: (piece: Buffer) => void;
+  /** Once this holds for all it has printed, that is its answer. It is killed there, not asked to end: it might call back what it has begun. */
+  until?: (out: string) => boolean;
 };
 export type Answer = { code: number; out: Buffer; said: string };
 
@@ -53,15 +55,17 @@ export const isGitHere = (): boolean => {
 
 /** Runs a program with a list of arguments, never through a shell. */
 export async function run(program: string, args: string[], folder: string, options: RunOptions = {}): Promise<Answer> {
-  const { input, ok = [0], env = process.env, time = minute, size = 64 * 1024 * 1024, silent = false, each } = options;
+  const { input, ok = [0], env = process.env, time = minute, size = 64 * 1024 * 1024, silent = false, each, until } = options;
   const what = [path.basename(program), args.find((arg) => /^[a-z]/.test(arg) && !arg.includes('='))].join(' ').trim();
   // A session of its own: no terminal to ask in, and one number to stop all it started.
   const child = spawn(program, args, { cwd: folder, env: env as NodeJS.ProcessEnv, detached: true, stdio: ['pipe', 'pipe', 'pipe'] });
   const out: Buffer[] = [];
   const err: Buffer[] = [];
   let length = 0;
-  let stopped: 'time' | 'size' | null = null;
+  let stopped: 'time' | 'size' | 'enough' | null = null;
   const signal = (name: NodeJS.Signals) => {
+    // There are no groups of processes there.
+    if (process.platform === 'win32') return void spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F']);
     try {
       process.kill(-child.pid!, name);
     } catch {
@@ -98,6 +102,10 @@ export async function run(program: string, args: string[], folder: string, optio
       length += data.length;
       if (length > size) stop('size');
       else into.push(data);
+      if (until && into === out && !stopped && until(String(Buffer.concat(out)))) {
+        stopped = 'enough';
+        signal('SIGKILL');
+      }
       listen();
     };
     child.stdout.on('data', take(out));
@@ -123,6 +131,7 @@ export async function run(program: string, args: string[], folder: string, optio
 
   // A hook may print all it was given.
   const said = withoutTokens(wordsOf(Buffer.concat(err)) || (stopped ? '' : wordsOf(Buffer.concat(out))), env);
+  if (stopped === 'enough') return { code: 0, out: Buffer.concat(out), said };
   if (stopped) throw new RunError(what, stopped, code, said);
   if (code === null || !ok.includes(code)) throw new RunError(what, 'failed', code, said);
   return { code, out: Buffer.concat(out), said };

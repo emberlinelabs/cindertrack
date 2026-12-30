@@ -23,7 +23,7 @@ export const HabitsSchema = z.object({
   }).nullable(),
   /** It has a command that looks over its installation. */
   checkup: z.boolean().default(false),
-  /** It has commands for work at its maker. */
+  /** It has a command for work at its maker. */
   cloud: z.boolean().default(false),
 });
 export type Habits = NonNullable<z.infer<typeof HabitsSchema>['habits']>;
@@ -38,15 +38,13 @@ export const HabitWishSchema = z.object({
 });
 
 const cloudId = z.string().trim().regex(/^[A-Za-z0-9][\w.:/-]{0,199}$/);
-/** `POST cloud`: one of the agent's own commands for work at its maker. Answers `{ text }`, what it printed; `apply` needs a project. */
+/** `POST cloud`: begins a task at the agent's maker, by its own command. */
 export const CloudWishSchema = z.object({
   project, agent: z.string().max(100),
-  act: z.discriminatedUnion('do', [
-    z.object({ do: z.literal('list') }),
-    z.object({ do: z.literal('begin'), environment: cloudId, branch: cloudId.nullable(), task: z.string().trim().min(1).max(20_000) }),
-    z.object({ do: z.enum(['diff', 'apply']), id: cloudId }),
-  ]),
+  act: z.object({ do: z.literal('begin'), environment: cloudId, task: z.string().trim().min(1).max(20_000) }),
 });
+/** `id` null: it did not begin, and `text` is what the command said. */
+export const CloudSchema = z.object({ text: z.string(), id: z.string().nullable().default(null) });
 
 /** `POST checkup`: runs the agent's own look over itself, in the folder of the project. Answers `{ text }`. */
 export const CheckupWishSchema = z.object({ project, agent: z.string().max(100) });
