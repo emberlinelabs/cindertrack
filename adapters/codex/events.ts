@@ -506,7 +506,10 @@ class Reading {
   limits(said: NewsOf<'account/rateLimits/updated'>['rateLimits']) {
     const before = JSON.stringify(this.state.limits);
     for (const { id, share, resetsAt, blocked } of metersIn(said)) {
-      this.state.limits[id] = { id, share, resetsAt: resetsAt == null ? this.state.limits[id]?.resetsAt ?? null : resetsAt * 1_000, blocked: blocked ?? this.state.limits[id]?.blocked ?? false };
+      const old = this.state.limits[id];
+      const until = resetsAt == null ? old?.resetsAt ?? null : resetsAt * 1_000;
+      // Nothing said of it is no end of it, but a new month is.
+      this.state.limits[id] = { id, share, resetsAt: until, blocked: blocked ?? (old?.resetsAt === until && old.blocked) };
     }
     if (JSON.stringify(this.state.limits) !== before) this.tell({ type: 'limits', limits: Object.values(this.state.limits) });
   }

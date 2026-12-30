@@ -191,7 +191,7 @@ test('windows of the plan go by their length, and a sparse piece of news keeps t
 
 test('what one may spend in a month is a limit too, unless it has no bound, and holds the chat only when Codex says so', () => {
   const { hear } = chat();
-  const spends = (limit: unknown, used: string, spendControlReached: boolean | null = null) => hear('account/rateLimits/updated', { rateLimits: { limitId: 'codex', primary: null, secondary: null, spendControlReached, individualLimit: { unit: 'usd', limit, used, remainingPercent: 100, resetsAt: 100 } } });
+  const spends = (limit: unknown, used: string, spendControlReached: boolean | null = null, resetsAt = 100) => hear('account/rateLimits/updated', { rateLimits: { limitId: 'codex', primary: null, secondary: null, spendControlReached, individualLimit: { unit: 'usd', limit, used, remainingPercent: 100, resetsAt } } });
   const month = (share: number, blocked: boolean) => [{ type: 'limits', limits: [{ id: 'month', share, resetsAt: 100_000, blocked }] }];
   for (const none of ['unlimited', '0', null]) assert.deepEqual(spends(none, '0'), []);
   assert.deepEqual(spends('50.00', '12.50'), month(0.25, false));
@@ -199,6 +199,8 @@ test('what one may spend in a month is a limit too, unless it has no bound, and 
   assert.deepEqual(spends('50.00', '51.20', true), month(1, true));
   assert.deepEqual(spends('50.00', '51.20'), [], 'nothing said of it is no end of it');
   assert.deepEqual(spends('80.00', '40.00', false), month(0.5, false));
+  spends('50.00', '51.20', true);
+  assert.deepEqual(spends('50.00', '5.00', null, 200), [{ type: 'limits', limits: [{ id: 'month', share: 0.1, resetsAt: 200_000, blocked: false }] }], 'a new month');
 });
 
 test('a goal is told with its use and its budget, and its end once', () => {
