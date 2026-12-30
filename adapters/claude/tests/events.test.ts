@@ -72,6 +72,27 @@ test('a stream that breaks and begins anew leaves nothing of its first try', () 
   assert.match(only(events, 'said')[0]!.text, /tries again in 1 s \(1 of 10\)/);
 });
 
+const beats = (tool: string, id: string, of: string | null = null) => heard({ type: 'tool_progress', tool_use_id: id, tool_name: tool, parent_tool_use_id: of, elapsed_time_seconds: 30, heartbeat: true });
+const hookBeats = (event: string, of: string, times = 0) => beats(event, `hook-${event}-${of}-heartbeat-${times}`, of);
+
+test('a hook that runs for long is an act, once, until its tool has a result, Claude goes on or the turn ends', () => {
+  const events = play(
+    handed('a'), init(['a']), calls('t1', 'Bash', { command: 'x' }), hookBeats('PreToolUse', 't1'), calls('t2', 'Bash', { command: 'y' }), listed(), hookBeats('PreToolUse', 't1', 1), returns('t2', 'y'),
+    returns('t1', 'x'), hookBeats('PreCompact', 'c1'), starts('r1'), hookBeats('Stop', 's1'), over(['a']), hookBeats('Stop', 's1', 1),
+  );
+  assert.deepEqual(short(events), [
+    '[a', 'person: a', 't1 running', 'hook-PreToolUse-t1 running', 't2 running', 't2 ok', 'hook-PreToolUse-t1 ok', 't1 ok', 'hook-PreCompact-c1 running', 'hook-PreCompact-c1 ok', 'hook-Stop-s1 running', 'hook-Stop-s1 ok', 'done]',
+  ]);
+  assert.deepEqual(only(events, 'act').find(({ itemId }) => itemId === 'hook-Stop-s1')!.act, { kind: 'other', name: 'Stop hook', input: {} });
+});
+
+test('a hook before a tool is over once the tool itself runs, and one of a subagent stands under it', () => {
+  const inside = { parent_tool_use_id: 'help' };
+  const events = play(handed('a'), init(['a']), calls('help', 'Agent', { description: 'look', prompt: 'p' }), calls('t1', 'Bash', { command: 'x' }, inside), hookBeats('PreToolUse', 't1'), starts('r1'), beats('Bash', 't1', 'help'));
+  assert.deepEqual(short(events).slice(-2), ['hook-PreToolUse-t1 running', 'hook-PreToolUse-t1 ok']);
+  assert.equal(only(events, 'act').at(-1)!.parent, 'help');
+});
+
 test('the input for a screen that breaks off is taken back; one that came whole is not', () => {
   const writes = (index: number, id: string, name = 'mcp__cindertrack__surface_put') => part({ type: 'content_block_start', index, content_block: { type: 'tool_use', id, name, input: {} } });
   const more = (index: number, partial_json: string) => part({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json } });

@@ -18,6 +18,7 @@ export function read(course: Course, heard: Heard, now: number): AgentEvent[] {
     for (const id of course.left) if (!isBehind(course, id)) close(course, out, id, 'failed');
     course.left.clear();
   }
+  hooksOver(course, out, heard);
   switch (heard.type) {
     case 'handed':
       course.waiting.set(heard.uuid, heard.message);
@@ -69,6 +70,13 @@ export function read(course: Course, heard: Heard, now: number): AgentEvent[] {
           : { type: 'native-goal', text: null },
       );
       break;
+    case 'tool_progress':
+      if (course.turn && heard.tool_use_id.startsWith(ofHook)) {
+        const id = heard.tool_use_id.replace(/-heartbeat-\d+$/, '');
+        call(course, out, id, `${heard.tool_name} hook`, {}, course.acts.get(heard.parent_tool_use_id ?? '')?.parent);
+        course.acts.get(id)!.settled = true;
+      }
+      break;
     case 'rate_limit_event': {
       const limits = limitsOf(heard.rate_limit_info);
       if (course.turn) course.turn.refused = heard.rate_limit_info.status === 'rejected';
@@ -89,6 +97,20 @@ export function read(course: Course, heard: Heard, now: number): AgentEvent[] {
   }
   tellBackground(course, out);
   return out;
+}
+
+const ofHook = 'hook-';
+/**
+ * Of a hook Claude only says, every 30 seconds, that it still runs. One that belongs to a call is over when that call runs itself or has its result; any
+ * other when Claude goes on.
+ */
+function hooksOver(course: Course, out: AgentEvent[], heard: Heard) {
+  const content = heard.type === 'user' && typeof heard.message.content !== 'string' ? heard.message.content : [];
+  const goOn = heard.type === 'tool_progress' ? [heard.tool_use_id] : content.flatMap((block) => (block.type === 'tool_result' ? [block.tool_use_id] : []));
+  const speaks = (heard.type === 'assistant' || heard.type === 'stream_event') && !heard.parent_tool_use_id;
+  const calls = [...course.acts.keys(), ...course.quiet.keys()];
+  const isOf = (id: string) => (call: string) => id.endsWith(`-${call}`);
+  for (const id of calls) if (id.startsWith(ofHook) && (goOn.some(isOf(id)) || (speaks && !calls.some(isOf(id))))) close(course, out, id, 'ok');
 }
 
 function begin(course: Course, out: AgentEvent[], uuids: string[], woken?: string) {
@@ -296,7 +318,7 @@ function system(course: Course, out: AgentEvent[], message: Extract<SDKMessage, 
       return;
     case 'background_tasks_changed':
       takeTask(course.background, message, now);
-      for (const [id, running] of course.acts) if (running.settled && running.name !== 'steps' && !isBehind(course, id)) course.left.add(id);
+      for (const [id, running] of course.acts) if (running.settled && running.name !== 'steps' && !id.startsWith(ofHook) && !isBehind(course, id)) course.left.add(id);
       return;
     case 'task_started':
     case 'task_updated':
