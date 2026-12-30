@@ -48,6 +48,8 @@ test('a large chat at rest is folded some minutes before its cache goes cold, in
   assert.deepEqual([after.unread, after.changedAt, after.state, after.context!.used], [false, before.changedAt, 'resting', 30_000]);
   assert.equal(w.of(chatId, 'turn')[1]!.body.folds, true);
   assert.equal(w.chat(chatId).foldsEarly, false);
+  // Its runner says that it has the order beside the turn, and may do so later.
+  await until('the order is crossed off', () => !isOrdered(w, chatId));
   // It is as large as before, whatever the agent did: nobody has written, so it is not done again.
   w.store.chats.change(chatId, { context: { used: 250_000, size: 1_000_000 }, warmUntil: before.warmUntil! + hour });
   pass(hour);

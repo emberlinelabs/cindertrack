@@ -688,7 +688,7 @@ test('no Codex: how to install it, and an older one in a project\'s packages doe
   mkdirSync(packages, { recursive: true });
   writeFileSync(path.join(packages, 'codex'), '#!/bin/sh\n', { mode: 0o755 });
   const without = { ...environment, PATH: packages };
-  assert.deepEqual(await codex.find(without), { installed: false, version: null, path: null, signedIn: null, toDo: { command: 'npm install -g @openai/codex' } });
+  assert.deepEqual(await codex.find(without), { installed: false, version: null, path: null, signedIn: null, toDo: { command: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh' } });
   await assert.rejects(new Chat().open({ folder: root, environment: without }), { code: 'not-installed' });
 });
 

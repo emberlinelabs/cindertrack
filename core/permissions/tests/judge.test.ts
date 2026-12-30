@@ -55,7 +55,7 @@ test('without a rule of the person an agent may be let decide, but never on what
   const change = (file: string, more: object = { diff: '+x' }): Act => ({ kind: 'change', files: [{ path: file, how: 'edit', ...more }] });
   const is = (all: (Act | Permission)[]) => all.map((one) => judge.isForPerson(room('auto'), one.kind === 'permission' ? one : asks(one)));
   // As Antigravity asks for a file outside the project, after its own judge has passed it on.
-  const outside = asks(change('/tmp/a/probe.mjs'), { fields: [{ name: 'outside the project', value: '/tmp/a/probe.mjs' }, { name: 'autoReview', value: '{"decision":"escalated","trigger":{"detail":"write_file(/)"}}' }, { name: 'content', value: 'x'.repeat(900) }] });
+  const outside = asks(change('/tmp/ct-no-such-folder/probe.mjs'), { fields: [{ name: 'outside the project', value: '/tmp/ct-no-such-folder/probe.mjs' }, { name: 'autoReview', value: '{"decision":"escalated","trigger":{"detail":"write_file(/)"}}' }, { name: 'content', value: 'x'.repeat(900) }] });
   const free: (Act | Permission)[] = [outside, run('npm test > out.txt'), run(`cat ${home}/worktrees/a/b.ts`), run('git push'), change('src/a.ts'), { kind: 'search', query: 'x', where: 'src' }, { kind: 'other', name: 'mcp__a__b', input: { path: 'src/a.ts' } }, { kind: 'fetch', address: 'https://example.com/a' }];
   assert.deepEqual(is(free), free.map(() => false));
   const closed: (Act | Permission)[] = [
