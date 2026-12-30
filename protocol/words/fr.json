@@ -26,7 +26,7 @@
     "thereIsNoFolder": "Il n’y a pas de dossier {folder}",
     "cannotGoBackToAnEarlier": "{label} ne peut pas revenir à un moment antérieur d’une discussion.",
     "worksInItsModeUntilThe": "{label} travaille dans son mode « {mode} » jusqu’au prochain message.",
-    "withoutTheseToolServersWhichDo": "Sans ces serveurs d’outils, qui ne démarrent pas : {names}",
+    "withoutTheseToolServersWhichDo": "Sans ces serveurs MCP, qui ne démarrent pas : {names}",
     "cannotReachTheToolsOfCindertrack": "{label} n’a pas accès aux outils de CinderTrack.",
     "madeThereWhereEditsNeverAsk": "Cette discussion a été créée dans {label} même, où les modifications ne demandent jamais. Choisissez « Éditer les fichiers », ou commencez une nouvelle discussion.",
     "editsWithoutAskingHere": "Dans cette discussion, {label} modifie des fichiers sans demander, même hors du projet.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "Le serveur demande une connexion. L’agent s’en charge lui-même.",
     "sendsOn": "Le serveur renvoie vers une autre adresse.",
     "answeredWith": "Le serveur a répondu {status}.",
-    "noToolServer": "Cette réponse n’est pas celle d’un serveur d’outils.",
+    "noToolServer": "Cette réponse n’est pas celle d’un serveur MCP.",
     "lineCannotBeRead": "La ligne {line} est illisible.",
     "fileCannotBeRead": "Ce fichier est illisible.",
     "cannotSpeakTo": "Cet agent ne peut pas communiquer avec une adresse en « {kind} ».",
@@ -371,7 +371,8 @@
     "nameTooLong": "Un nom a 200 caractères au plus.",
     "onlyAProjectCanSayWhich": "Seul un projet peut dire quelles tâches sont intégrées sans validation, pas tous les projets à la fois.",
     "theLevelOfThisProjectAsks": "Le niveau de ce projet ne demande aucune preuve, rien ne peut donc être intégré sans validation. Choisissez d’abord un niveau qui demande des tests.",
-    "thatAnotherAgentHasReadIt": "La relecture par un autre agent exige la délégation. Activez-la d’abord, ou retirez cette ligne."
+    "thatAnotherAgentHasReadIt": "La relecture par un autre agent exige la délégation. Activez-la d’abord, ou retirez cette ligne.",
+    "noSignOutCommand": "Aucune commande ne permet de déconnecter cet agent."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "Cette fenêtre n’existe pas. Elle a peut-être été fermée.",

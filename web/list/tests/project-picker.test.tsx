@@ -91,7 +91,7 @@ test('New goes straight on with one project, and asks in which of several, or fo
   await waitFor(() => expect(placeNow()).toEqual({ view: 'new', projectId: 'loose' }));
 });
 
-test('in the list a project is renamed, put at the top and put away, which can be taken back', async () => {
+test('in the list a project is renamed, put at the top and archived, which can be taken back', async () => {
   const [a, b] = [project('/w/a'), project('/w/b')];
   const sent = coreOf({ '/api/projects': { projects: [], clones: [] }, 'POST /api/projects/-w-b': {}, 'POST /api/projects/order': {}, 'DELETE /api/projects/-w-b': {} });
   const { rerender } = render(<ProjectMenu project={b} />);
@@ -104,8 +104,8 @@ test('in the list a project is renamed, put at the top and put away, which can b
   await userEvent.clear(screen.getByRole('textbox', { name: 'Name' }));
   await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'Better{Enter}');
   await press(/^Pin to the top/);
-  await press(/^Put away from the list/);
-  await waitFor(() => expect(lastNote()?.text).toBe('1 project put away'));
+  await press(/^Archive this project/);
+  await waitFor(() => expect(lastNote()?.text).toBe('1 project archived'));
   expect(lastNote()!.back).toBeTruthy();
   expect(sent.map(({ method, where, body }) => [method, where, body])).toEqual([
     ['POST', '/api/projects/-w-b', { name: 'Better' }], ['POST', '/api/projects/order', { ids: ['-w-b'] }], ['DELETE', '/api/projects/-w-b', undefined],

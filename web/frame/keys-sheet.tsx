@@ -26,7 +26,8 @@ export function KeysTable({ change }: { change?: (does: WordKey) => ReactNode })
       {groups.map(({ where, rows }) => (
         <section key={where}>
           <h3>{t(`keys.where.${where}`)}</h3>
-          <dl>{rows.map(({ key, does }) => <div key={does}><dt>{t(does)}</dt><dd>{(canChange(does) && change?.(does)) || (key === noKey ? t('keys.off') : <kbd dir="ltr">{keyWords(key)}</kbd>)}</dd></div>)}</dl>
+          {/* On its page in the settings a group is a card as every other one there. */}
+          <dl className={change && 'leaf-rows'}>{rows.map(({ key, does }) => <div key={does}><dt>{t(does)}</dt><dd>{(canChange(does) && change?.(does)) || (key === noKey ? t('keys.off') : <kbd dir="ltr">{keyWords(key)}</kbd>)}</dd></div>)}</dl>
         </section>
       ))}
       {groups.length === 0 && <p>{t('keys.nothing')}</p>}

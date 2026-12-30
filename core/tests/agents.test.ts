@@ -412,6 +412,40 @@ test('an agent is signed in by its own command in a terminal, whatever the page 
   }
 });
 
+test('an agent is signed out by its own command in a terminal, and only one that is in and has such a command', async (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'sign-out-'));
+  const file = path.join(folder, 'signed-in');
+  writeFileSync(file, '');
+  const its = (signOut: string | false, more: Partial<Found> = {}): Partial<Adapter> => ({ abilities: { ...scriptedAdapter().abilities, signOut }, find: async () => ({ ...found, ...more }) });
+  const { house, send, when } = await houseWith(t, [
+    agent('in', { ...its(`rm '${file}'`), find: async () => ({ ...found, signedIn: existsSync(file) }) }),
+    agent('none', its(false)),
+    agent('gap', its('gap logout <provider>')),
+    agent('free', its('free logout', { signedIn: null, isFree: true })),
+    agent('away', its('away logout', { installed: false, signedIn: null })),
+  ]);
+  for (const id of ['in', 'none', 'gap', 'free', 'away']) await when(id, ({ state }) => state === 'known');
+  try {
+    assert.equal((await house.ask('/api/agents/in/sign-out', { method: 'POST' })).status, 401);
+    for (const id of ['none', 'gap', 'free', 'away']) assert.equal((await send(`/api/agents/${id}/sign-out`)).body.error.code, 'cannot', id);
+    assert.equal((await send('/api/agents/in/sign-out', { line: 'echo no' })).status, 200);
+    await until(() => !existsSync(file));
+    await send('/api/agents/look-again', { id: 'in' });
+    await when('in', ({ signedIn }) => signedIn === false);
+    assert.equal((await send('/api/agents/in/sign-out')).body.error.code, 'cannot');
+  } finally {
+    endShells(house.folder);
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('an agent says whether its page has rules of its own files and work at its maker, so that nobody is led there for nothing', async (t) => {
+  const side = { instructions: [], skills: [], servers: [] };
+  const places = (id: string, more: object): Partial<Adapter> => ({ places: { id, label: id, person: () => ({ ...side, ...more }), project: () => side } as unknown as NonNullable<Adapter['places']> });
+  const { get } = await houseWith(t, [agent('rules', places('rules', { rules: [{}] })), agent('cloud', places('cloud', { cloud: {} })), agent('bare', places('bare', {})), agent('none')]);
+  assert.deepEqual((await get()).agents.map(({ id, hasRules, hasCloud }) => [id, hasRules, hasCloud]), [['rules', true, undefined], ['cloud', undefined, true], ['bare', undefined, undefined], ['none', undefined, undefined]]);
+});
+
 test('an agent is put on this computer by the command of its maker, and only by the one the person saw', async (t) => {
   const folder = mkdtempSync(path.join(tmpdir(), 'install-'));
   const file = path.join(folder, 'installed');

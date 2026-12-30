@@ -86,7 +86,7 @@ const pictures: Record<string, Picture> = {
   } },
   settings: { on: 'desk', async show(page) {
     await open(page, '/settings/work');
-    await seen(page.getByRole('heading', { name: 'How it works' }), page.getByText('Balanced'));
+    await seen(page.getByRole('heading', { name: 'Workflow' }), page.getByText('Balanced'));
   } },
   report: { on: 'desk', async show(page) {
     await open(page, '/settings/server:report');

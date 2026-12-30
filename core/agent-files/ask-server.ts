@@ -201,7 +201,7 @@ function address(url: string, headers: Record<string, string>, end: AbortSignal)
     }
   };
   const fail = (): never => {
-    throw new Silent('Its answer is none of a tool server.');
+    throw new Silent('Its answer is none of an MCP server.');
   };
   return {
     async ask(method, params) {

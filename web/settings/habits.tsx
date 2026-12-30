@@ -4,17 +4,20 @@ import { CheckupSchema, HabitsSchema, mostReserves, type Habits, type HabitWishS
 import type { Agent } from '../../protocol/services.ts';
 import { putAnswer, useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
+import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Switch } from '../parts/switch.tsx';
-import { number, t } from '../words/words.ts';
+import { number, t, upperFirst } from '../words/words.ts';
 import { useShort } from './desk/ask.ts';
 import { countIn, Line, Part, TextLine, useAttempt, useScope, wholeFrom } from './pieces.tsx';
 
+export const habitsOf = (agent: string): string => `/api/agent-files/habits?agent=${encodeURIComponent(agent)}`;
+
 /** A few things that stand in the agent's own settings, and so count in its terminal too. Nothing is shown for an agent that has none. */
 export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
-  const way = `/api/agent-files/habits?agent=${encodeURIComponent(id)}`;
+  const way = habitsOf(id);
   const { value } = useAnswer(HabitsSchema, way);
   const { trouble, attempt } = useAttempt();
   const short = useShort();
@@ -27,7 +30,6 @@ export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
   });
   return (
     <Part name={t('settings.habits.name', { agent: label })} note={t('settings.habits.note', { file: short(habits.file) })}>
-      {trouble}
       {style && <Line name={t('settings.habits.style')}><StyleMenu style={style} onKeep={(name) => keep({ style: name })} /></Line>}
       {reserve && (
         <Line name={t('settings.habits.reserve')} note={t('settings.habits.reserveNote')}>
@@ -43,8 +45,8 @@ export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
       )}
       {foldAt && (
         <TextLine
-          key={foldAt.now} label={t('settings.habits.foldAt')} note={t('settings.habits.foldAtNote', { least: number(foldAt.least) })} kind="number" unit={t('settings.habits.tokens')} value={foldAt.now === null ? '' : String(foldAt.now)}
-          faultOf={(text) => (text === '' ? undefined : wholeFrom(foldAt.least, 10_000_000)(text))} onKeep={(text) => void keep({ foldAt: countIn(text) })}
+          label={t('settings.habits.foldAt')} note={t('settings.habits.foldAtNote', { least: number(foldAt.least) })} kind="number" unit={t('settings.habits.tokens')} value={foldAt.now === null ? '' : String(foldAt.now)}
+          faultOf={(text) => (text === '' ? undefined : wholeFrom(foldAt.least, 10_000_000)(text))} onKeep={(text) => keep({ foldAt: countIn(text) })}
         />
       )}
       {sandbox !== null && <div className="leaf-switch"><Switch label={t('settings.habits.sandbox')} hint={t('settings.habits.sandboxNote')} on={sandbox} onChange={(on) => void keep({ sandbox: on })} /></div>}
@@ -52,8 +54,8 @@ export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
         <>
           <div className="leaf-switch"><Switch label={t('settings.habits.auto')} on={sandboxMore.auto} onChange={(auto) => void keep({ auto })} /></div>
           <TextLine
-            key={sandboxMore.excluded.join()} label={t('settings.habits.excluded')} note={t('settings.habits.excludedNote')} value={sandboxMore.excluded.join(', ')}
-            onKeep={(text) => void keep({ excluded: text.split(',').map((one) => one.trim()).filter(Boolean) })}
+            label={t('settings.habits.excluded')} note={t('settings.habits.excludedNote')} value={sandboxMore.excluded.join(', ')}
+            onKeep={(text) => keep({ excluded: text.split(',').map((one) => one.trim()).filter(Boolean) })}
           />
         </>
       )}
@@ -67,6 +69,7 @@ export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
       )}
       {codeMode !== null && <div className="leaf-switch"><Switch label="Code Mode" hint={t('settings.habits.codeModeNote')} on={codeMode} onChange={(on) => void keep({ codeMode: on })} /></div>}
       {value.checkup && <Checkup agent={id} />}
+      {trouble}
     </Part>
   );
 }
@@ -78,6 +81,7 @@ const summaryOf = (name: string) => (summaries.some((one) => one === name) ? t(`
 /** The agent's own look over itself, in the folder of the project one looks at. */
 function Checkup({ agent }: { agent: string }) {
   const [project] = useScope();
+  const name = useLists().projects.find(({ id }) => id === project)?.name;
   const { trouble, attempt } = useAttempt();
   const [text, setText] = useState<string | null>(null);
   const [isRunning, setRunning] = useState(false);
@@ -88,7 +92,7 @@ function Checkup({ agent }: { agent: string }) {
   };
   return (
     <>
-      <Line name={t('settings.habits.checkup')} note={t('settings.habits.checkupNote')}><Button label={t('settings.habits.checkupRun')} busy={isRunning && t('settings.habits.checkupRuns')} onPress={look} /></Line>
+      <Line name={t('settings.habits.checkup')} note={<>{t('settings.habits.checkupNote')}{name && <> <bdi>{upperFirst(t('settings.agent.ruleProject', { project: name }))}</bdi></>}</>}><Button label={t('settings.habits.checkupRun')} busy={isRunning && t('settings.habits.checkupRuns')} onPress={look} /></Line>
       {trouble}
       {text !== null && <Code text={text} />}
     </>

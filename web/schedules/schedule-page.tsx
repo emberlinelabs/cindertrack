@@ -113,16 +113,18 @@ function Does({ schedule }: { schedule: Schedule }) {
   return (
     <section className="leaf-part schedule-does">
       <header><h2>{t('schedule.does')}</h2></header>
-      {prompt && <blockquote><bdi>{prompt}</bdi></blockquote>}
-      <Line name={t('schedule.project')}>{project ? <ProjectName of={project} /> : t('schedule.wrong.no-project')}</Line>
-      <Line name={t('schedule.agent')} note={asksFirst(options?.permission ?? start?.permission) && t('schedule.asksFirst')}><span>{nameOf(adapter, options)}</span></Line>
-      <Line name={t('schedule.opens')}><span>{t(`schedule.open.${opens.kind}`)}</span>{goal && <a href={addressOf({ view: 'goal', goalId: goal.id })}><bdi>{goal.title}</bdi></a>}</Line>
-      {checkFirst && <Line name={t('schedule.check')}><code>{visible(checkFirst)}</code></Line>}
-      {ownFolder && <Line name={t('schedule.folder')} note={t('schedule.folderWhy')} />}
-      {quiet && <Line name={t('schedule.quiet')} note={t('schedule.quietWhy')} />}
-      {cap !== null && <Line name={t(opens.kind === 'goal' ? 'schedule.capRound' : 'schedule.capNow', { share: share(cap) })} />}
-      {until.kind !== 'off' && <Line name={t('schedule.until')}><span>{until.kind === 'rounds' ? t('schedule.everyRounds', { count: until.count }) : t('schedule.untils.measure')}</span></Line>}
-      {begins.kind !== 'hand' && <p className="schedules-note">{(begins.kind === 'clock' || begins.kind === 'once') && `${t('schedule.lateWhole', { time: duration(lateOf(schedule) * 60_000) })} `}<AwakeWords /></p>}
+      <div className="leaf-rows">
+        {prompt && <blockquote><bdi>{prompt}</bdi></blockquote>}
+        <Line name={t('schedule.project')}>{project ? <ProjectName of={project} /> : t('schedule.wrong.no-project')}</Line>
+        <Line name={t('schedule.agent')} note={asksFirst(options?.permission ?? start?.permission) && t('schedule.asksFirst')}><span>{nameOf(adapter, options)}</span></Line>
+        <Line name={t('schedule.opens')}><span>{t(`schedule.open.${opens.kind}`)}</span>{goal && <a href={addressOf({ view: 'goal', goalId: goal.id })}><bdi>{goal.title}</bdi></a>}</Line>
+        {checkFirst && <Line name={t('schedule.check')}><code>{visible(checkFirst)}</code></Line>}
+        {ownFolder && <Line name={t('schedule.folder')} note={t('schedule.folderWhy')} />}
+        {quiet && <Line name={t('schedule.quiet')} note={t('schedule.quietWhy')} />}
+        {cap !== null && <Line name={t(opens.kind === 'goal' ? 'schedule.capRound' : 'schedule.capNow', { share: share(cap) })} />}
+        {until.kind !== 'off' && <Line name={t('schedule.until')}><span>{until.kind === 'rounds' ? t('schedule.everyRounds', { count: until.count }) : t('schedule.untils.measure')}</span></Line>}
+        {begins.kind !== 'hand' && <p className="schedules-note">{(begins.kind === 'clock' || begins.kind === 'once') && `${t('schedule.lateWhole', { time: duration(lateOf(schedule) * 60_000) })} `}<AwakeWords /></p>}
+      </div>
     </section>
   );
 }

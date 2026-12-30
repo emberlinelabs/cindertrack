@@ -6,11 +6,15 @@ import { expect, test } from 'vitest';
 const root = path.join(import.meta.dirname, '../..');
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
-/** A heading of these stands there only at times, or says nothing to look for: with one agent, one key, one server or one skill open, or once something was put away. */
+/** A heading of these stands there only at times, or says nothing to look for: with one agent, one key, one server or one skill open, or once something was archived. What is always there for somebody is no exception. */
 const atTimes = [
-  'settings.newer.out', 'settings.newer.app', 'settings.newer.byItself', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.fast', 'settings.agent.command', 'settings.agent.own', 'settings.agent.found', 'settings.credits.name', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends',
-  'desk.copies.would', 'desk.helpers.on', 'settings.scope', 'desk.field.for', 'desk.servers.form', 'desk.servers.of', 'desk.whoHas', 'desk.servers.folder', 'desk.skills.of', 'desk.leftBehind', 'desk.prompts.send', 'desk.where', 'desk.words',
-  'settings.api.projects', 'settings.api.made', 'settings.people.gone', 'schedule.agent', 'settings.space.clearedName',
+  'settings.newer.out', 'settings.newer.app', 'settings.newer.byItself', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.command', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends',
+  'desk.copies.would', 'desk.helpers.on', 'settings.scope', 'desk.field.for', 'desk.servers.of', 'desk.whoHas', 'desk.servers.folder', 'desk.skills.of', 'desk.leftBehind', 'desk.prompts.send', 'desk.where', 'desk.words',
+  'settings.api.projects', 'settings.api.made', 'settings.people.gone', 'schedule.agent', 'settings.space.clearedName', 'settings.credits.how',
+  // Rows of what one fills in to add something, there only while it is open.
+  'settings.agent.by', 'settings.api.budget', 'settings.api.end', 'settings.api.wait', 'settings.api.push', 'settings.api.free', 'settings.machines.fromConfig', 'settings.rules.decision', 'settings.rules.for',
+  'settings.people.withTerminal', 'settings.people.askFirst', 'settings.report.public', 'settings.webhooks.words', 'desk.hooks.when', 'desk.plugins.ofAgent', 'desk.plugins.what', 'desk.prompts.kind', 'desk.commands.key',
+  'desk.servers.kind', 'desk.servers.stream', 'desk.servers.known',
 ];
 
 test('every heading and every row of the settings is found by its name', () => {

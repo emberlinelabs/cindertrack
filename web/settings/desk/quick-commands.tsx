@@ -1,5 +1,5 @@
 import { isAppKey } from '../../frame/keys.ts';
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Pencil, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 import { browserKeys, hides, hidesInWords, isFreeKey, ourKeys, QuickCommandLineSchema, QuickPromptLineSchema, type QuickCommandLine, type QuickPromptLine } from '../../../protocol/agent-files.ts';
@@ -11,7 +11,7 @@ import { Notice } from '../../parts/notice.tsx';
 import { Switch } from '../../parts/switch.tsx';
 import { shortcutOf, shownKey, signed } from '../../shells/quick.ts';
 import { t } from '../../words/words.ts';
-import { Line, useScope } from '../pieces.tsx';
+import { Form, Line, Part, useScope } from '../pieces.tsx';
 import { useDesk } from './ask.ts';
 import { Lines, Loaded, Outer, tellGone, useDeskAct } from './shared.tsx';
 import '../shortcuts.css';
@@ -41,15 +41,16 @@ function List({ isOwn }: { isOwn: boolean }) {
     if (await act(z.unknown(), `${one.is}s`, wishOf(one.is, one, null))) tellGone(z.unknown(), line.name, `${one.is}s`, { project, ...wishOf(one.is, null, line) });
   }
   return (
-    <Outer name={t('desk.commands.name')} note={t(isOwn ? 'desk.commands.noteOwn' : 'desk.commands.note')} make={<Button icon={Plus} label={t('desk.add')} off={open === ''} onPress={() => setOpen('')} />}>
-      {trouble}
+    <Outer name={t('desk.commands.name')} note={t(isOwn ? 'desk.commands.noteOwn' : 'desk.commands.note')}>
       <Loaded answer={commands}>
         {(lines) => {
           const all: One[] = [...(prompts.value ?? []).map((line) => ({ is: 'prompt', line }) as const), ...lines.map((line) => ({ is: 'command', line }) as const)];
           return (
-            <section className="leaf-part">
-              {open === '' && <CommandForm all={all} isOwn={isOwn} onDone={() => setOpen(null)} />}
-              {all.length === 0 && open === null && <p className="desk-empty">{t(isOwn ? 'desk.commands.noneOwn' : 'desk.commands.none')}</p>}
+            <Part
+              name={t('desk.commands.name')} onAdd={() => setOpen('')} none={all.length === 0 && t(isOwn ? 'desk.commands.noneOwn' : 'desk.commands.none')}
+              form={open === '' && <CommandForm all={all} isOwn={isOwn} onDone={() => setOpen(null)} />}
+            >
+              {trouble}
               {all.map((one) => (open === keyOf(one) ? <CommandForm key={keyOf(one)} all={all} was={one} isOwn={isOwn} onDone={() => setOpen(null)} /> : (
                 <Line key={keyOf(one)} name={<bdi>{one.line.name}</bdi>} note={one.is === 'command' ? <code dir="ltr">{visible(one.line.command)}</code> : <bdi>{visible(one.line.prompt)}</bdi>}>
                   {one.is === 'prompt' && <small>{t(one.line.send ? 'desk.prompts.sent' : 'desk.prompts.put')}</small>}
@@ -59,7 +60,7 @@ function List({ isOwn }: { isOwn: boolean }) {
                 </Line>
               )))}
               {all.length > 0 && <p className="leaf-sum">{t(isOwn ? 'desk.commands.fileOwn' : 'desk.commands.file')}</p>}
-            </section>
+            </Part>
           );
         }}
       </Loaded>
@@ -87,19 +88,18 @@ function CommandForm({ all, was, isOwn, onDone }: { all: One[]; was?: One; isOwn
   const isWhole = name.trim() !== '' && text.trim() !== '' && !isTaken && !isHiding && !taker && !isBarred;
 
   async function save(): Promise<void> {
-    if (!isWhole) return;
     const next = { name: name.trim(), ...(is === 'command' ? { command: text.trim() } : { prompt: text.trim(), ...(sends && { send: true }) }), ...(shortcut && { shortcut }) };
     if (await act(z.unknown(), `${is}s`, wishOf(is, was ?? null, next))) onDone();
   }
   return (
-    <form className="desk-form framed" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      {!was && <Choice<One['is']> name={t('desk.prompts.kind')} value={is} onChange={setIs} options={[{ value: 'command', label: t('desk.prompts.isCommand') }, { value: 'prompt', label: t('desk.prompts.isWords') }]} />}
-      <Field label={t('desk.field.name')} value={name} onChange={setName} wrong={isTaken ? t('desk.commands.taken') : undefined} />
+    <Form trouble={trouble} act={t('desk.edit.save')} off={!isWhole} onDo={save} onLeave={onDone}>
+      {!was && <Line name={t('desk.prompts.kind')}><Choice<One['is']> name={t('desk.prompts.kind')} value={is} onChange={setIs} options={[{ value: 'command', label: t('desk.prompts.isCommand') }, { value: 'prompt', label: t('desk.prompts.isWords') }]} /></Line>}
+      <Field look="row" label={t('desk.field.name')} value={name} onChange={setName} wrong={isTaken ? t('desk.commands.taken') : undefined} />
       <Lines
         key={is} label={t(is === 'command' ? 'desk.commands.command' : 'desk.prompts.words')} rows={is === 'command' ? 2 : 4} code={is === 'command'} value={text} onChange={setText}
         wrong={isHiding ? t(is === 'command' ? 'desk.commands.oneLine' : 'desk.prompts.hidden') : undefined}
       />
-      {is === 'prompt' && <Switch label={t('desk.prompts.send')} hint={t(isOwn ? 'desk.prompts.sendNote' : 'desk.prompts.sendNoteOf')} on={sends} onChange={setSends} />}
+      {is === 'prompt' && <div className="leaf-switch"><Switch label={t('desk.prompts.send')} hint={t(isOwn ? 'desk.prompts.sendNote' : 'desk.prompts.sendNoteOf')} on={sends} onChange={setSends} /></div>}
       <Line name={t('desk.commands.key')} note={t('desk.commands.keyNote')}>
         <button
           type="button" className="key-field" aria-label={shortcut ? t('desk.commands.keyIs', { key: shownKey(shortcut) }) : t('desk.commands.press')} aria-pressed={isTaking}
@@ -129,12 +129,6 @@ function CommandForm({ all, was, isOwn, onDone }: { all: One[]; was?: One; isOwn
       {shortcut && (taker || isBarred || browserKeys.has(shortcut)) && (
         <Notice level="info">{taker ? t('desk.commands.keyTaken', { name: taker }) : t(isOurs(shortcut) ? 'desk.commands.keyOurs' : isBarred ? 'desk.commands.keyKnown' : 'desk.commands.keyBrowser', { key: shownKey(shortcut) })}</Notice>
       )}
-      {trouble}
-      <div className="leaf-acts">
-        <Button kind="main" label={t('desk.edit.save')} off={!isWhole} onPress={save} />
-        <Button kind="bare" label={t('desk.cancel')} onPress={onDone} />
-      </div>
-      <input type="submit" hidden />
-    </form>
+    </Form>
   );
 }

@@ -1,6 +1,8 @@
 @layer layouts {
   [data-layout="beside"] {
     .settings-pages { padding-inline: 0; a { border-radius: 0; padding-inline: var(--space-16); } h2, .fold > button { padding-inline: var(--space-16); } > p { padding-inline: var(--space-16); } }
+    /* in a card a row begins where all words do, and a fold is as high as the lines around it */
+    .leaf-rows { .row { padding-inline: var(--in); } .fold > button { min-block-size: var(--high); } }
     .settings-find { inline-size: calc(100% - 2 * var(--space-16)); margin-inline: var(--space-16); }
   }
 }

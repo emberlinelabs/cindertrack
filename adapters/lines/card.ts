@@ -108,6 +108,8 @@ const Shape = z.strictObject({
     keys: z.array(z.string().min(1).max(100)).max(20).default([]),
     /** What it says when nobody is signed in. */
     says: words.default([]),
+    /** The command that signs a person out. Left out: only the program itself can. */
+    out: word.optional(),
   }).optional(),
   environment: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), word).default({}),
   /** What stands behind the program, for a new chat, to go on with one, and to go on with one as a new one. The message goes over stdin if no part puts it. */

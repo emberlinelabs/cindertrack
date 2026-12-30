@@ -126,7 +126,7 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     if (before && isOver(before)) return;
     // Only out of work: one that went back by "later" waits. It is not told that it was ready, so that a core that ends just here lands it at its next start.
     // One that may not land so any more is told as ready, and waits for the person.
-    if (key && view.state === 'ready' && before === 'working' && row.wanted.land && mayLand(...landingOf(row))) {
+    if (key && view.state === 'ready' && before === 'working' && row.wanted.land && mayLand(...landingOf(row)) && !barToGoal(key, row)) {
       return void land(goalId, key.name).catch((error) => console.error(`Goal ${goalId} could not be landed:`, error));
     }
     watchTime(row, key);
@@ -171,9 +171,9 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     return Math.min(Math.max(0, key.budget - others), own ?? 1);
   }
 
-  /** The more one of them uses, the less the others may. */
-  function shareOut(key: ApiKey): void {
-    if (key.budget === null) return;
+  /** The more one of them uses, the less the others may. `isNew`: the key had another budget until now, so also none has to be told. */
+  function shareOut(key: ApiKey, isNew = false): void {
+    if (key.budget === null && !isNew) return;
     const all = spent(key);
     for (const { row, goal } of all) {
       // With another cap than ours, the person has agreed to more.
@@ -230,6 +230,18 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     return [start.permission, 'ask' as const, 'edits' as const].find((one) => (one === 'ask' || one === 'edits') && abilities.permissions.includes(one)) ?? null;
   }
   const isMetered = (key: ApiKey, { id }: Pick<Listed, 'id'>) => key.budget === null || id in plans;
+
+  /** What a key could not begin now it does not carry on either, be it a goal or a chat: why not, or null. */
+  function barTo(key: ApiKey, place: ApiOrder['place'], chatId: string): Refusal | null {
+    const isOpen = 'projectId' in place
+      ? key.projects.includes(place.projectId) && store.shown.projects(store.projects.list()).some(({ id }) => id === place.projectId)
+      : key.repositories.includes(repositoryOf(place.repository)!.id);
+    if (!isOpen) return new Refusal(409, 'place-closed', 'This key does not open the place of this any more.');
+    const { adapter, options } = store.chats.get(chatId)!;
+    if (options.permission === 'free' && !key.free) return new Refusal(409, 'not-free', 'This works without asking for permission, and this key may not go without any more.');
+    return isMetered(key, { id: adapter }) ? null : new Refusal(409, 'no-meter', 'This key has a budget, and what the agent of this uses cannot be reckoned as a share of a plan.');
+  }
+  const barToGoal = (key: ApiKey, { id, wanted }: ApiGoal) => barTo(key, wanted.place, store.goals.get(id)!.leadChatId);
 
   /** What this key could name in a call: nothing of what it opens is news to it. */
   async function offers(key: ApiKey) {
@@ -382,7 +394,10 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
   async function land(goalId: string, by: string): Promise<void> {
     const row = rows.get(goalId)!;
     // Let in a moment before.
-    if (!keys.get(row.keyId)) throw new Refusal(401, 'key-over', 'This key was taken back.');
+    const key = keys.get(row.keyId);
+    if (!key) throw new Refusal(401, 'key-over', 'This key was taken back.');
+    const bar = barToGoal(key, row);
+    if (bar) throw bar;
     insistLand(...landingOf(row));
     const work = seenOf(goalId).then((seen) => act({ type: 'goal-land', goalId, seen, commits: 'app' }, by));
     pressing.set(goalId, work);
@@ -437,6 +452,7 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     used,
     shareOut,
     checkRoom,
+    barTo,
     isMetered,
     placeFor,
     refOf,
@@ -460,8 +476,11 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     },
     async sendBack(key: ApiKey, goalId: string, text: string): Promise<void> {
       // Only the person takes a landing back, and works on it again.
-      if (store.goals.get(begun(key, goalId).id)!.state === 'done') throw new Refusal(409, 'goal-state', 'This goal has landed, so it cannot be sent back.');
-      await act({ type: 'goal-send-back', goalId: begun(key, goalId).id, round: store.goals.get(goalId)!.round, text: asWords(text) }, key.name);
+      const row = begun(key, goalId);
+      if (store.goals.get(goalId)!.state === 'done') throw new Refusal(409, 'goal-state', 'This goal has landed, so it cannot be sent back.');
+      const bar = barToGoal(key, row);
+      if (bar) throw bar;
+      await act({ type: 'goal-send-back', goalId, round: store.goals.get(goalId)!.round, text: asWords(text) }, key.name);
     },
     async land(key: ApiKey, goalId: string): Promise<void> {
       await land(begun(key, goalId).id, key.name);
@@ -494,6 +513,11 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     isToldAll(goalId: string, after: number): boolean {
       const last = events.last(goalId);
       return last !== null && last.id === after && isOver((JSON.parse(last.body) as View).state);
+    },
+    /** Its goals at work go by its new budget and time. */
+    keyChanged(key: ApiKey): void {
+      shareOut(key, true);
+      for (const { id, keyId, state } of rows.open()) if (keyId === key.id && state === 'begun') soon(id);
     },
     /** After a key was taken back. What is ready stays for the person, and does not land by what the key has pressed. */
     async stopThoseOf(key: ApiKey): Promise<void> {

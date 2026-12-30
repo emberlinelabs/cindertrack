@@ -15,7 +15,7 @@ import { tryAgent } from '../adapters/try.ts';
 import type { BroughtAgent } from '../protocol/agent-files.ts';
 import { AgentOptionsSchema, type AgentOptions, type Permission, type StartInput } from '../protocol/commands.ts';
 import {
-  AgentsSchema, AgentStartWishSchema, CardWishSchema, LookAgainWishSchema, OwnAgentWishSchema, installsHere, signsInHere, type Agent, type AgentCommand, type AgentModel, type Agents, type CardTried,
+  AgentsSchema, AgentStartWishSchema, CardWishSchema, LookAgainWishSchema, OwnAgentWishSchema, installsHere, signsInHere, signsOutHere, type Agent, type AgentCommand, type AgentModel, type Agents, type CardTried,
 } from '../protocol/services.ts';
 import { forAgent, stepsFor } from '../protocol/efforts.ts';
 import type { Topic } from '../protocol/wire.ts';
@@ -293,12 +293,14 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       const known = { ...told, models: ownModels.withOwn(id, told.models) };
       const { permissions, asks, ...abilities } = adapter.abilities;
       const { mark, meters, install, signIn, untried } = adapter;
+      const own = environment({ agent: id });
+      const files = adapter.places?.person({ home: own.HOME ?? homedir(), environment: own, project: null });
       return [{
         id, label: adapter.label, own: ownLine(id), ...known, ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
         ...(untried && { untried, isMet: isKnownHere(adapter) }), ...(adapter.answerOnce && { canName: true }), notices: noticesOf(adapter, adapter.abilities),
         abilities: { ...abilities, permissions: [...permissions], asks: [...asks] },
         start: startOf(adapter, known.models, projectId), ...(last?.of[id] && { last: lastOf(adapter, known.models, projectId!, last.of[id]) }),
-        ...(adapter.forget && { forgetsRules: true }),
+        ...(adapter.forget && { forgetsRules: true }), ...(files?.rules && { hasRules: true }), ...(files?.cloud && { hasCloud: true }),
         chosen: { all: chosen(id, 'all'), project: projectId === null ? null : chosen(id, projectId) },
       }];
     }));
@@ -565,6 +567,13 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       const known = facts.get(id) ?? unknown;
       if (!signsInHere(known)) throw new Refusal(409, 'cannot', 'There is no command that signs this agent in.');
       return { label: (await adapterFor(id)).label, command: known.toDo!.command! };
+    },
+    /** The command of its own that signs it out; none where nobody is signed in, or a part is left to the person. */
+    async signOutOf(id: string): Promise<{ label: string; command: string }> {
+      checkAgent(id);
+      const { label, abilities } = await adapterFor(id);
+      if (!signsOutHere({ ...(facts.get(id) ?? unknown), abilities })) throw new Refusal(409, 'cannot', 'There is no command that signs this agent out.');
+      return { label, command: String(abilities.signOut) };
     },
     /** The command that puts it on this computer, as its maker gives it. */
     async installOf(id: string): Promise<{ label: string; command: string }> {

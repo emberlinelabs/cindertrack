@@ -26,7 +26,7 @@
     "thereIsNoFolder": "Tidak ada folder {folder}",
     "cannotGoBackToAnEarlier": "{label} tidak bisa kembali ke titik sebelumnya dalam chat.",
     "worksInItsModeUntilThe": "{label} bekerja dalam mode \"{mode}\" sampai pesan berikutnya.",
-    "withoutTheseToolServersWhichDo": "Tanpa server tool ini karena gagal dimulai: {names}",
+    "withoutTheseToolServersWhichDo": "Tanpa server MCP ini karena gagal dimulai: {names}",
     "cannotReachTheToolsOfCindertrack": "{label} tidak bisa menjangkau tool CinderTrack.",
     "madeThereWhereEditsNeverAsk": "Chat ini dibuat di {label} sendiri, tempat pengeditan tidak pernah bertanya. Pilih \"Edit file\", atau mulai chat baru.",
     "editsWithoutAskingHere": "Di chat ini {label} mengedit file tanpa bertanya, juga di luar proyek.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "Server ini perlu login. Agen mengurusnya sendiri.",
     "sendsOn": "Server mengalihkan ke alamat lain.",
     "answeredWith": "Server menjawab dengan {status}.",
-    "noToolServer": "Jawabannya bukan dari server tool.",
+    "noToolServer": "Jawabannya bukan dari server MCP.",
     "lineCannotBeRead": "Baris {line} tidak bisa dibaca.",
     "fileCannotBeRead": "File ini tidak bisa dibaca.",
     "cannotSpeakTo": "Agen ini tidak bisa terhubung ke alamat lewat \"{kind}\".",
@@ -371,7 +371,8 @@
     "nameTooLong": "Nama paling banyak 200 karakter.",
     "onlyAProjectCanSayWhich": "Hanya satu proyek yang dapat menentukan tugas mana yang masuk tanpa ditekan, bukan semua proyek sekaligus.",
     "theLevelOfThisProjectAsks": "Tingkat proyek ini tidak meminta bukti, jadi tidak ada yang dapat masuk tanpa ditekan. Pilih dulu tingkat yang meminta tes.",
-    "thatAnotherAgentHasReadIt": "Agar agen lain membacanya, butuh delegasi. Aktifkan delegasi dulu, atau hilangkan baris itu."
+    "thatAnotherAgentHasReadIt": "Agar agen lain membacanya, butuh delegasi. Aktifkan delegasi dulu, atau hilangkan baris itu.",
+    "noSignOutCommand": "Tidak ada perintah untuk mengeluarkan agen ini dari akun."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "Jendela ini tidak ada. Mungkin sudah ditutup.",

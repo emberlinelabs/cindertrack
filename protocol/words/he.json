@@ -26,7 +26,7 @@
     "thereIsNoFolder": "אין תיקייה {folder}",
     "cannotGoBackToAnEarlier": "{label} לא יכול לחזור לנקודה קודמת בצ'אט.",
     "worksInItsModeUntilThe": "{label} עובד במצב \"{mode}\" עד ההודעה הבאה.",
-    "withoutTheseToolServersWhichDo": "בלי שרתי הכלים האלה, שלא הצליחו לעלות: {names}",
+    "withoutTheseToolServersWhichDo": "בלי שרתי ה-MCP האלה, שלא הצליחו לעלות: {names}",
     "cannotReachTheToolsOfCindertrack": "{label} לא מצליח להגיע לכלים של CinderTrack.",
     "madeThereWhereEditsNeverAsk": "הצ'אט הזה נוצר בתוך {label} עצמו, ושם עריכות אף פעם לא שואלות. צריך לבחור \"לערוך קבצים\" או להתחיל צ'אט חדש.",
     "editsWithoutAskingHere": "בצ'אט הזה {label} עורך קבצים בלי לשאול, גם מחוץ לפרויקט.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "השרת דורש התחברות. הסוכן מטפל בזה בעצמו.",
     "sendsOn": "השרת מפנה לכתובת אחרת.",
     "answeredWith": "השרת החזיר {status}.",
-    "noToolServer": "התשובה אינה של שרת כלים.",
+    "noToolServer": "התשובה אינה של שרת MCP.",
     "lineCannotBeRead": "לא ניתן לקרוא את שורה {line}.",
     "fileCannotBeRead": "לא ניתן לקרוא את הקובץ הזה.",
     "cannotSpeakTo": "הסוכן הזה לא יודע לדבר עם כתובת מסוג \"{kind}\".",
@@ -371,7 +371,8 @@
     "nameTooLong": "לשם יש לכל היותר 200 תווים.",
     "onlyAProjectCanSayWhich": "רק פרויקט יכול לקבוע אילו משימות נכנסות בלי לחיצה, לא כל הפרויקטים יחד.",
     "theLevelOfThisProjectAsks": "הרמה של הפרויקט הזה לא דורשת שום הוכחה, ולכן שום דבר לא יכול להיכנס בלי לחיצה. קודם צריך לבחור רמה שדורשת בדיקות.",
-    "thatAnotherAgentHasReadIt": "כדי שסוכן אחר יקרא את זה צריך האצלה. קודם להפעיל האצלה, או לוותר על השורה הזאת."
+    "thatAnotherAgentHasReadIt": "כדי שסוכן אחר יקרא את זה צריך האצלה. קודם להפעיל האצלה, או לוותר על השורה הזאת.",
+    "noSignOutCommand": "אין פקודה שמנתקת את הסוכן הזה מהחשבון."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "אין חלון כזה. אולי הוא נסגר.",

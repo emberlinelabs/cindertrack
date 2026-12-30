@@ -19,7 +19,7 @@ interface NoticeProps {
 export function Notice({ level, onClose, name, answers, icon, children }: NoticeProps) {
   const Icon = icon ?? (level === 'trouble' ? CircleAlert : Info);
   return (
-    <div className="notice" data-level={level} data-named={name ? '' : undefined} role={level === 'trouble' ? 'alert' : 'status'}>
+    <div className="notice" data-level={level} data-named={name ? '' : undefined} data-closes={onClose ? '' : undefined} role={level === 'trouble' ? 'alert' : 'status'}>
       {isValidElement(Icon) ? Icon : <Icon />}
       <div>{name && <b>{name}</b>}{children}</div>
       {answers && <span className="answers">{answers}</span>}

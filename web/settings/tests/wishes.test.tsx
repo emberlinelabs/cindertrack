@@ -6,7 +6,7 @@ import { go, usePlace } from '../../frame/place.ts';
 import { closeLive, openLive } from '../../live/here.ts';
 import { FakeSocket, openFake } from '../../live/tests/help.ts';
 import { Settings } from '../settings.tsx';
-import { agent, agentsOf, coreOf, keepsSettings } from './help.ts';
+import { agent, agentsOf, coreOf, keepsSettings, unfold } from './help.ts';
 
 const claude = agent('claude', 'Claude');
 const env = (more = {}) => ({ names: [{ name: 'TOKEN', shown: '••••••7Q', pays: false }], args: [], files: [], living: 0, ...more });
@@ -76,9 +76,11 @@ test('names are kept with their values hidden; what was typed is gone afterwards
     '/api/settings/environment?agent=claude': () => now,
     'POST /api/settings/environment': ({ set = {}, remove = [] }: EnvironmentWish) => (now = { ...now, names: [...now.names.filter(({ name }) => !remove.includes(name)), ...Object.keys(set).map((name) => ({ name, shown: '••••••', pays: name === 'ANTHROPIC_API_KEY' }))] }),
   });
+  await unfold();
   const its = await part('Environment');
   expect(await its.findByText('••••••7Q')).toBeTruthy();
   expect(its.queryByText(/In 2 chats it is still loaded/), 'nothing was changed yet').toBe(null);
+  await userEvent.click(its.getByRole('button', { name: 'Add…' }));
   await userEvent.type(its.getByLabelText('Name'), 'ANTHROPIC_API_KEY');
   await userEvent.type(its.getByLabelText('Value'), 'secret-1');
   expect(its.getByLabelText<HTMLInputElement>('Value').type).toBe('password');
@@ -86,7 +88,7 @@ test('names are kept with their values hidden; what was typed is gone afterwards
   expect(sent.at(-1)!.body).toEqual({ agent: 'claude', set: { ANTHROPIC_API_KEY: 'secret-1' } });
   expect(await its.findByText(/an agent may bill this key/)).toBeTruthy();
   expect(its.getByText(/In 2 chats it is still loaded/)).toBeTruthy();
-  expect(its.getByLabelText<HTMLInputElement>('Value').value).toBe('');
+  expect(its.queryByLabelText('Value'), 'what was typed is gone').toBeNull();
   await userEvent.click(its.getByRole('button', { name: 'Acts for TOKEN' }));
   await press('Remove', 'menuitem');
   await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
@@ -98,13 +100,8 @@ test('names are kept with their values hidden; what was typed is gone afterwards
 
 const project = { '/api/settings?project=p': keepsSettings()['/api/settings'], '/api/agents?project=p': agentsOf(claude), '/api/settings/servers?project=p': { agents: [] } };
 async function openProject(core: Record<string, unknown>) {
-  const sent = open('projects', { ...project, '/api/settings/environment?project=p': env({ args: null, files: ['.env'] }), ...core });
-  // What one looks at is kept from page to page, also from the test before.
-  const scope = await screen.findByRole('button', { name: /All projects|shop/ });
-  if (scope.textContent !== 'shop') {
-    await userEvent.click(scope);
-    await press('shop', 'menuitemradio');
-  }
+  const sent = open('projects:p', { ...project, '/api/settings/environment?project=p': env({ args: null, files: ['.env'] }), ...core });
+  await unfold();
   return sent;
 }
 
@@ -157,7 +154,8 @@ test('folders are left out with how many chats that hides, and come back', async
   expect(await screen.findByText('hides 12 chats')).toBeTruthy();
   await press('Show again');
   expect(sent.at(-1)!.body).toEqual({ folder: '/old', on: false });
-  expect(await screen.findByText('No folder is left out')).toBeTruthy();
+  expect(await screen.findByText(/^No folder is left out/)).toBeTruthy();
+  await press('Add…');
   await userEvent.type(screen.getByLabelText('Folder'), '~/x{Enter}');
   expect(sent.at(-1)!.body).toEqual({ folder: '~/x', on: true });
 });
@@ -217,11 +215,11 @@ test('space: what was cleared stands there with its last day, comes back at one 
 test('keeping the computer awake: what is chosen, and what holds it now', async () => {
   const awake = { setting: 'working', state: 'held', by: { chats: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], rings: 0, runs: [] } };
   const sent = open('server', { '/api/awake': awake });
-  const its = await part('Computer stays awake');
-  expect(await its.findByText('Awake now because 2 chats are at work')).toBeTruthy();
-  expect(its.getByRole('radio', { name: 'While agents work', checked: true })).toBeTruthy();
-  expect(its.getByText(/A closed laptop sleeps anyway/)).toBeTruthy();
-  await userEvent.click(its.getByRole('radio', { name: 'Always' }));
+  const its = await part('Startup and sleep');
+  expect(await its.findByText(/Awake now because 2 chats are at work/)).toBeTruthy();
+  expect(its.getByText(/A closed laptop sleeps all the same/)).toBeTruthy();
+  await userEvent.click(its.getByRole('button', { name: 'While agents work' }));
+  await press('Always', 'menuitemradio');
   expect(sent.at(-1)!.body).toEqual({ set: { keepAwake: 'always' } });
 });
 
@@ -237,8 +235,9 @@ test('at login: switched on here, and stopping the server is asked once more', a
   await press(/^Start when I sign in to the computer/, 'switch');
   expect(sent.at(-1)).toEqual({ method: 'POST', where: '/api/at-login', body: { on: true } });
   expect(await screen.findByText(/CinderTrack will not start at the next sign-in/)).toBeTruthy();
+  await unfold();
   expect(screen.getByText('Port 3010 is taken')).toBeTruthy();
-  await press('Stop the server');
+  await press('Stop');
   expect(sent).toHaveLength(1);
   await userEvent.click(within(await screen.findByRole('dialog', { name: 'Stop CinderTrack on studio?' })).getByRole('button', { name: 'Stop' }));
   await waitFor(() => expect(sent.at(-1)!.where).toBe('/api/stop'));
@@ -249,6 +248,7 @@ test('the licence stands under the version, and the notices of the packages open
   open('server', {});
   const others = fetch;
   vi.stubGlobal('fetch', async (where: string, how?: RequestInit) => (where === '/notices.txt' ? (notices ?? new Response('', { status: 404 })) : others(where, how)));
+  await unfold();
   expect(await screen.findByText('Copyright (c) 2026 CinderTrack contributors')).toBeTruthy();
   await press('Licences of the packages in it');
   expect(await screen.findByText(/and this one was not/)).toBeTruthy();
@@ -291,13 +291,14 @@ test('what runs stands there with its memory, the heaviest first, and one of it 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: `Stop ${name}?` })).toBeNull());
   }
   expect(sent.at(-1)!.body).toEqual({ port: 5173, pid: 77 });
+  await unfold();
   expect(screen.getByText('Chat x could not be served')).toBeTruthy();
 });
 
 const restart = { needed: false, can: true, waits: false, newer: null };
 test('a restart is begun now, or waits until nothing is at work', async () => {
   const sent = open('server', { '/api/restart': restart, 'POST /api/restart': {} });
-  const its = await part('Restart');
+  const its = await part('Restart and stop');
   await userEvent.click(its.getByRole('button', { name: 'When nothing is at work' }));
   await userEvent.click(its.getByRole('button', { name: 'Now' }));
   await waitFor(() => expect(sent.map((one) => one.body)).toEqual([{ when: 'quiet' }, { when: 'now' }]));
@@ -364,4 +365,24 @@ test('HTML files open in the browser of the app, or in the one of the computer w
   await press('The browser in CinderTrack');
   await press('This computer’s browser', 'menuitemradio');
   expect(sent.at(-1)!.body).toEqual({ set: { htmlIn: 'computer' } });
+});
+
+test('space: the folder with all of it stands first, with how to back it up, and opens before the computer itself', async () => {
+  const sent = open('space', { '/api/space': { kinds: [], cleared: [], folder: '/data/.cindertrack' }, 'POST /api/space/folder/open': {} });
+  const its = await part('Data folder');
+  expect(its.getByText('/data/.cindertrack')).toBeTruthy();
+  expect(its.getByText(/stop the server and copy the whole folder/)).toBeTruthy();
+  expect(its.getByRole('button', { name: 'Copy the path' })).toBeTruthy();
+  await userEvent.click(its.getByRole('button', { name: 'Open' }));
+  expect(sent.at(-1)).toMatchObject({ method: 'POST', where: '/api/space/folder/open' });
+});
+
+test('space: a folder that does not open says why until one closes it', async () => {
+  open('space', { '/api/space': { kinds: [], cleared: [], folder: '/data/.cindertrack' }, 'POST /api/space/folder/open': Response.json({ error: { code: 'cannot', text: 'No program opens folders here' } }, { status: 500 }) });
+  const its = await part('Data folder');
+  await userEvent.click(its.getByRole('button', { name: 'Open' }));
+  const why = await its.findByRole('alert');
+  expect(why.textContent).toContain('No program opens folders here');
+  await userEvent.click(within(why).getByRole('button', { name: 'Close' }));
+  expect(its.queryByRole('alert')).toBeNull();
 });

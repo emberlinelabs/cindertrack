@@ -8,7 +8,7 @@ import { textsInCode, textsOf } from './texts-in-code.ts';
 import { faultsOf, filesOf, folders, formsIn, formsNeeded, root, type Folder } from './word-files.ts';
 
 /** Keys that read as in English in one language and are right so. How to name one: `docs/languages.md`. */
-const same: Partial<Record<string, string[]>> = { he: ['settings.webhooks.name', 'desk.hooks.name'], de: ['settings.webhooks.name', 'desk.hooks.name', 'pull.review', 'pull.short', 'change.branches', 'frame.agent'], cs: ['pull.review', 'ask.helper', 'stats.helperTurn', 'frame.agent'], es: ['settings.homes.general', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'goal.no', 'ask.part.no', 'tui.unit.minute'], fr: ['settings.homes.instructions', 'list.menu.rings', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'change.branches', 'settings.server.licence', 'tui.keys.menu', 'tui.unit.minute', 'tui.versions', 'menu.services'], id: ['chat.diagram.name', 'menu.edit', 'box.presets.one'], it: ['goal.no', 'ask.part.no', 'tui.unit.minute'], 'pt-BR': ['change.branches', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'pull.short', 'tui.unit.minute'], vi: ['flow.name', 'frame.flow'] };
+const same: Partial<Record<string, string[]>> = { he: ['settings.webhooks.name', 'desk.hooks.name'], de: ['settings.webhooks.name', 'desk.hooks.name', 'pull.review', 'pull.short', 'change.branches', 'frame.agent'], cs: ['frame.as', 'pull.review', 'ask.helper', 'stats.helperTurn', 'frame.agent'], es: ['settings.homes.general', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'goal.no', 'ask.part.no', 'tui.unit.minute'], fr: ['settings.homes.instructions', 'settings.rings.name', 'list.menu.rings', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'change.branches', 'settings.server.licence', 'tui.keys.menu', 'tui.unit.minute', 'tui.versions', 'menu.services'], id: ['chat.diagram.name', 'menu.edit', 'box.presets.one'], it: ['goal.no', 'ask.part.no', 'tui.unit.minute', 'settings.agent.account'], 'pt-BR': ['change.branches', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'pull.short', 'tui.unit.minute'], vi: ['flow.name', 'frame.flow'] };
 
 for (const language of languageTags) {
   const missing = folders.filter((folder) => filesOf(folder, language) === null);
@@ -105,14 +105,18 @@ test('the two made-up languages have every text with its holes, and are as long 
 
 /** Words of our own that were given up for the usual ones (docs/languages.md): a stranger had to learn them. */
 const givenUp: Record<'en' | 'vi', RegExp[]> = {
-  en: [/\bhelpers?\b/i, /\bfold(s|ed|ing)?\b.*\b(context|chats?)\b/i, /\bcontext\b.*\bfolded\b/i, /\bby heat\b|\bstill warm\b/i, /\bput to sleep\b/i],
-  vi: [/trợ thủ/i, /(gộp|gọn) ngữ cảnh/i, /theo nhiệt|còn ấm/i, /cho ngủ/i],
+  en: [
+    /\bhelpers?\b/i, /\bfold(s|ed|ing)?\b.*\b(context|chats?)\b/i, /\bcontext\b.*\bfolded\b/i, /\bby heat\b|\bstill warm\b/i, /\bput to sleep\b/i,
+    /\bputs?\b.*\baway\b/i, /(?<!ember )\brings?\b/i, /\btool servers?\b|\bMCP tools\b/i, /^stats$/i, /\bas at first\b|\bback to the default\b/i,
+  ],
+  vi: [/trợ thủ/i, /(gộp|gọn) ngữ cảnh/i, /theo nhiệt|còn ấm/i, /cho ngủ/i, /(?<!\p{L})cất đi(?!\p{L})/iu, /(?<!\p{L})(chuông|rung)(?!\p{L})/iu, /máy chủ công cụ|công cụ MCP/i],
 };
 const broughtBack = (language: 'en' | 'vi', text: string) => givenUp[language].some((word) => word.test(text.replace(/\{\w+\}/g, '')));
 
 test('a thing has the word other apps have for it, not one of our own', () => {
   const back = folders.flatMap((folder) => (['en', 'vi'] as const).flatMap((language) =>
-    [...formsIn(filesOf(folder, language)!)].flatMap(([key, form]) => (Object.values(form) as string[]).filter((text) => broughtBack(language, text)).map((text) => `${folder}/${language}.json ${key}: ${text}`))));
+    // Under `also` stands whatever somebody may call a thing who looks for it.
+    [...formsIn(filesOf(folder, language)!)].filter(([key]) => !key.startsWith('settings.also.')).flatMap(([key, form]) => (Object.values(form) as string[]).filter((text) => broughtBack(language, text)).map((text) => `${folder}/${language}.json ${key}: ${text}`))));
   assert.deepEqual(back, []);
   assert.deepEqual(['Stop this helper', 'Fold the context', 'Fold all files', '{helpers} at work'].map((text) => broughtBack('en', text)), [true, true, false, false]);
 });

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { Alone } from '../../protocol/goals.ts';
 import { useAsked } from '../live/use-asked.ts';
-import { Choice } from '../parts/choice.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { t } from '../words/words.ts';
 import type { SettingsHere } from './ask.ts';
@@ -21,20 +20,18 @@ export function AlonePart({ project, settings: { answer, change } }: { project: 
   const isWhole = (most: number) => (text: string) => (/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= most ? undefined : t('settings.wholeFrom', { least: 1, most }));
   return (
     <Part name={t('settings.projects.alone.name')} note={t('settings.projects.alone.note')}>
-      {rule === null && wants.length === 0 ? <p className="leaf-sum">{t('settings.projects.alone.noProof')}</p> : (
-        <Choice
-          name={t('settings.projects.alone.name')} value={rule ? 'on' : 'off'}
-          options={(['off', 'on'] as const).map((value) => ({ value, label: t(`settings.projects.alone.${value}`) }))}
-          onChange={(value) => void keep(value === 'on' ? {} : null)}
+      <div className="leaf-switch">
+        <Switch
+          label={t('settings.projects.alone.on')} hint={t('settings.projects.alone.always')} on={rule !== null} off={rule === null && wants.length === 0 ? t('settings.projects.alone.noProof') : undefined}
+          onChange={(on) => void keep(on ? {} : null)}
         />
-      )}
+      </div>
       {rule && (
         <>
-          <p className="leaf-sum">{t('settings.projects.alone.always')}</p>
           <div className="leaf-switch"><Switch label={t('settings.projects.alone.read')} on={rule.read} off={delegation.how === 'off' ? t('settings.projects.alone.readNeeds') : undefined} onChange={(read) => void keep({ read })} /></div>
-          <TextLine label={t('settings.projects.alone.lines')} kind="number" value={String(rule.lines)} faultOf={isWhole(100_000)} onKeep={(lines) => void keep({ lines: Number(lines) })} />
-          <TextLine label={t('settings.projects.alone.files')} kind="number" value={String(rule.files)} faultOf={isWhole(10_000)} onKeep={(files) => void keep({ files: Number(files) })} />
-          <TextLine label={t('settings.projects.alone.never')} note={t('settings.projects.alone.neverNote')} value={rule.never.join(', ')} onKeep={(never) => void keep({ never: [...new Set(never.split(',').map((one) => one.trim()).filter(Boolean))] })} />
+          <TextLine label={t('settings.projects.alone.lines')} kind="number" value={String(rule.lines)} faultOf={isWhole(100_000)} onKeep={(lines) => keep({ lines: Number(lines) })} />
+          <TextLine label={t('settings.projects.alone.files')} kind="number" value={String(rule.files)} faultOf={isWhole(10_000)} onKeep={(files) => keep({ files: Number(files) })} />
+          <TextLine label={t('settings.projects.alone.never')} note={t('settings.projects.alone.neverNote')} value={rule.never.join(', ')} onKeep={(never) => keep({ never: [...new Set(never.split(',').map((one) => one.trim()).filter(Boolean))] })} />
         </>
       )}
       <Lately project={project} rule={rule ?? first} isOn={rule !== null} />

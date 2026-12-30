@@ -1,10 +1,5 @@
 @layer screens {
-  .credits {
-    > .choice { padding-block: var(--space-10); }
-    > .leaf-words { padding-block-start: var(--space-12); }
-    input[type='date'] {
-      block-size: var(--tall); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); font: inherit; color-scheme: inherit;
-    }
+  .credits > input[type='date'] {
+    block-size: max(2rem, calc(var(--tall) + 2px)); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); font: inherit; color-scheme: inherit;
   }
-  @media (width < 760px) { .credits input[type='date'] { block-size: 44px; } }
 }

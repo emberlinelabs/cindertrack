@@ -70,7 +70,7 @@ test('hooks are switched, changed, tried and made where they stand', async () =>
   await userEvent.click(dialog.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(sent.at(-1)).toEqual(['', { project: null, agent: 'claude', side: 'person', spot, version: 'v', hook: null }]));
 
-  await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-  const form = screen.getByRole('heading', { name: 'New hook' }).closest('section')!;
+  await userEvent.click(screen.getByRole('button', { name: 'Add…' }));
+  const form = document.querySelector<HTMLElement>('.leaf-form')!;
   expect((within(form).getByRole('button', { name: 'Create' }) as HTMLButtonElement).getAttribute('aria-disabled') ?? String((within(form).getByRole('button', { name: 'Create' }) as HTMLButtonElement).disabled)).toBe('true');
 });

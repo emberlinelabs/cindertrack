@@ -145,6 +145,6 @@ mod tests {
         let trust = Trust { state: "open".into(), brought: vec![one("a", "server", Some("Claude"), "db"), one("b", "server", Some("Codex"), "db"), one("c", "command", None, "dev"), one("d", "command", None, "test")] };
         let all = shown(&trust);
         assert_eq!((all.len(), all[0].agents.len()), (3, 2));
-        assert_eq!(summary(&all), "1 tool server, 2 quick commands");
+        assert_eq!(summary(&all), "1 MCP server, 2 quick commands");
     }
 }

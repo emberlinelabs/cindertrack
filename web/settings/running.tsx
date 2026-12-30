@@ -86,20 +86,20 @@ export function WhatRuns() {
 
 const restart = '/api/restart';
 
-/** Now, or as soon as nothing is at work. Agents live through both; what waits only wants no gap. */
+/** A row: now, or as soon as nothing is at work. Agents live through both; what waits only wants no gap. */
 export function StartAnew() {
   const { value } = useRestart();
   const { trouble, attempt } = useAttempt();
   if (!value?.can) return null;
   const when = (when: 'now' | 'quiet' | 'never') => async () => void (await attempt(() => ask(z.unknown(), restart, { method: 'POST', body: { when } })));
   return (
-    <Part name={t('settings.restart.name')}>
-      <Line name={t(value.waits ? 'settings.restart.waits' : 'settings.restart.note')}>
+    <>
+      <Line name={t('settings.restart.name')} note={t(value.waits ? 'settings.restart.waits' : 'settings.restart.note')}>
         {value.waits ? <Button label={t('settings.restart.never')} onPress={when('never')} /> : <Button label={t('settings.restart.quiet')} onPress={when('quiet')} />}
         <Button label={t('settings.restart.now')} onPress={when('now')} />
       </Line>
       {trouble}
-    </Part>
+    </>
   );
 }
 

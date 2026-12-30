@@ -15,7 +15,7 @@ export const codex: Adapter = {
   abilities: {
     steer: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true,
     permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'own'), fence: 'own', asks: ['permission', 'question', 'plan'],
-    ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, layers: true, copyInTerminal: 'codex fork {session}',
+    ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, layers: true, copyInTerminal: 'codex fork {session}', signOut: 'codex logout',
     // It speaks over a socket that is a file.
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },

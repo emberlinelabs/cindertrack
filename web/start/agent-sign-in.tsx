@@ -6,6 +6,7 @@ import { putAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { askCore } from '../panels/ask-core.ts';
 import { Button } from '../parts/button.tsx';
+import { Notice } from '../parts/notice.tsx';
 import { t } from '../words/words.ts';
 import './agent-sign-in.css';
 
@@ -14,7 +15,7 @@ export const lookAgain = async (id?: string) => putAnswer('/api/agents', await a
 /** So often the core is asked whether it is done: some of these commands never end by themselves. */
 const pause = 4000;
 
-/** A terminal of ours in the page, for a command of an agent's own. It goes when one leaves it. `look`: how it stands is asked again and again meanwhile. */
+/** A terminal of ours in the page, for a command of an agent's own. It goes when one leaves it. `look`: how it stands is asked again and again meanwhile. `trouble`: why it did not begin; it stands behind the button. */
 export function useTerminalHere({ says, look, onLeft }: { says: string; look?: () => Promise<unknown>; onLeft?: () => void }) {
   const [shellId, setShellId] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -43,17 +44,20 @@ export function useTerminalHere({ says, look, onLeft }: { says: string; look?: (
       }
     },
     leave: () => setShellId(null),
-    terminal: (shellId ? <div className="agent-sign-in"><p>{says}</p><div><Piece is="OneShell" id={shellId} /></div></div> : trouble && <p role="alert">{trouble}</p>) as ReactNode,
+    hush: () => setTrouble(null),
+    terminal: shellId && <div className="agent-sign-in"><p>{says}</p><div><Piece is="OneShell" id={shellId} /></div></div>,
+    trouble: trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{trouble}</Notice>,
   };
 }
 
 /** One press for a command of the agent: `isOver` once the agent says so, and the terminal goes with it. */
-function useAgentCommand({ id }: Agent, { what, body, label, says, isOver }: { what: 'sign-in' | 'install'; body?: object; label: string; says: string; isOver: boolean }): { button: ReactNode; terminal: ReactNode } {
-  const { isOpen, open, leave, terminal } = useTerminalHere({ says, look: () => lookAgain(id) });
+function useAgentCommand({ id }: Agent, { what, body, label, says, isOver }: { what: 'sign-in' | 'install'; body?: object; label: string; says: string; isOver: boolean }): { button: ReactNode; terminal: ReactNode; trouble: ReactNode } {
+  const { isOpen, open, leave, terminal, trouble } = useTerminalHere({ says, look: () => lookAgain(id) });
   useEffect(() => { if (isOver) leave(); }, [isOver]);
   return {
     button: <Button kind={isOpen ? 'bare' : 'plain'} label={isOpen ? t('frame.leaveIt') : label} onPress={isOpen ? leave : async () => void (await open(`/api/agents/${encodeURIComponent(id)}/${what}`, body))} />,
     terminal,
+    trouble,
   };
 }
 

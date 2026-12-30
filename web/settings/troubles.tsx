@@ -6,7 +6,7 @@ import { list, t, withMore } from '../words/words.ts';
 import './troubles.css';
 
 const placeOf = ({ of, id }: Amiss['lost'][number]): Place =>
-  of === 'agent' ? { view: 'settings', page: `agent-${id}` } : of === 'project' ? { view: 'settings', page: 'projects' } : { view: 'schedules', id };
+  of === 'agent' ? { view: 'settings', page: `agent-${id}` } : of === 'project' ? { view: 'settings', page: `projects:${id}` } : { view: 'schedules', id };
 
 /** What is amiss with the data itself, wherever one is; it stays until it is mended. */
 export function Troubles() {

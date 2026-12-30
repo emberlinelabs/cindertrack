@@ -1,22 +1,24 @@
 @layer parts {
   .code {
-    position: relative; min-width: 0; border-radius: var(--corner-tray); background: var(--low); font-size: var(--size-app); line-height: var(--lead-app);
+    /* a style chooses its ground, which the button has too, and by `--to-edge` leaves uncovered what it draws inside the edge */
+    --pit: var(--low); --to-edge: var(--space-4);
+    position: relative; min-width: 0; border-radius: var(--corner-tray); background: var(--pit); font-size: var(--size-app); line-height: var(--lead-app);
     > pre { overflow-x: auto; overscroll-behavior-x: contain; padding-block: var(--space-8); padding-inline: var(--space-12) 0; border-radius: inherit; tab-size: 2; scrollbar-width: none;
       /* at the end of a long line there is room for the button over it */
       > code { display: inline-block; padding-inline-end: calc(var(--tool) + var(--space-12)); } }
     /* a long line fades under it, and no sliver of it comes out behind */
-    .button { position: absolute; inset-block-start: var(--space-4); inset-inline-end: var(--space-4); box-shadow: var(--space-4) 0 var(--low), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--low); &:not(:hover) { background: var(--low); }
+    .button { position: absolute; inset-block-start: var(--space-4); inset-inline-end: var(--space-4); box-shadow: var(--to-edge) 0 var(--pit), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--pit); &:not(:hover) { background: var(--pit); }
       /* small as it is there, it stays over its own line: the next one would lose the heads of its letters */
       @media (width >= 760px) and (pointer: fine) { &:not(:hover, :focus-visible) { clip-path: inset(0 calc(-1 * var(--space-4)) var(--space-4) calc(-1 * var(--space-16))); } }
     }
     &[data-wraps] > pre { white-space: pre-wrap; overflow-wrap: anywhere; > code { display: block; } }
     &[data-one] > pre { padding-block: calc((var(--tool) + 2 * var(--space-4) - 1lh) / 2); }
-    /* as large as a finger needs it, it would lie over two lines: so it stands beside the code */
+    /* as large as a finger needs it, it would lie over two lines: so it stands beside the code, over nothing, and covers no edge */
     @media (pointer: coarse) {
       display: grid; grid-template-columns: minmax(0, 1fr) auto;
       > pre > code { padding-inline-end: var(--space-12); }
       &[data-one] > pre { padding-block: calc((var(--tool) - 1lh) / 2); }
-      .button { position: static; box-shadow: none; }
+      .button { position: static; box-shadow: none; &:not(:hover) { background: none; } }
     }
   }
   [data-code="key"] { color: var(--code-key); }

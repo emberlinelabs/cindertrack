@@ -224,7 +224,7 @@
     "often": { "other": "Từ lần cuối bạn nhắn ở đây, agent đã nhắn cho chat khác {count} lần. Gửi cả tin này cho “{title}” và để agent làm tiếp?\n\n{what}" },
     "yes": "Gửi",
     "no": "Không gửi",
-    "away": "Agent của “{title}” đã cất chat này đi"
+    "away": "Agent của “{title}” đã lưu trữ chat này"
   },
   "pull": {
     "green": "Check của PR #{number} đã qua hết",

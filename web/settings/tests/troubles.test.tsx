@@ -24,7 +24,7 @@ test('keys that cannot be read any more are named, each with the way to where it
   render(<Troubles />);
   expect(await screen.findByRole('alert')).toBeTruthy();
   expect(screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-    ['Claude: A_KEY and B_KEY', '/settings/agent-claude'], ['shop: TOKEN', '/settings/projects'], ['Nightly: a new key for its callers', '/schedules/s'],
+    ['Claude: A_KEY and B_KEY', '/settings/agent-claude'], ['shop: TOKEN', '/settings/projects%3Ap'], ['Nightly: a new key for its callers', '/schedules/s'],
   ]);
 });
 

@@ -371,7 +371,8 @@
     "nameTooLong": "Un nombre tiene como máximo 200 caracteres.",
     "onlyAProjectCanSayWhich": "Solo un proyecto puede decir qué tareas se integran sin pulsar, no todos a la vez.",
     "theLevelOfThisProjectAsks": "El nivel de este proyecto no pide ninguna prueba, así que nada puede integrarse sin pulsar. Elige primero un nivel que pida tests.",
-    "thatAnotherAgentHasReadIt": "Para que otro agente lo lea hace falta delegar. Activa primero la delegación o quita esa línea."
+    "thatAnotherAgentHasReadIt": "Para que otro agente lo lea hace falta delegar. Activa primero la delegación o quita esa línea.",
+    "noSignOutCommand": "No hay ningún comando para cerrar la sesión de este agente."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "No existe esa ventana. Puede que se haya cerrado.",

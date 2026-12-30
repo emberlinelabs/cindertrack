@@ -93,7 +93,7 @@ test('without a terminal they still sign an agent in: what is opened ends with t
   const shells = createShells({ home, folderOf: () => null });
   t.after(() => shells.leave());
   const its = async () => ({ label: 'An agent', command: `echo in >${root}/signed-in` });
-  const { run } = agentCommandRoutes({ signInOf: its, installOf: its }, shells, false)[0]!;
+  const { run } = agentCommandRoutes({ signInOf: its, signOutOf: its, installOf: its }, shells, false)[0]!;
   const { body } = (await run({ params: { id: 'x' } } as never, {} as never)) as { body: { id: string } };
   await until('the command ran', () => existsSync(path.join(root, 'signed-in')));
   await until('and nothing is left to type into', async () => (await shells.list()).find(({ id }) => id === body.id)?.state !== 'running');

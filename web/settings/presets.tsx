@@ -11,7 +11,7 @@ import { Button } from '../parts/button.tsx';
 import { Field } from '../parts/field.tsx';
 import { facts, t } from '../words/words.ts';
 import { useAgents } from './ask.ts';
-import { Leaf, Line, useAttempt } from './pieces.tsx';
+import { Form, Leaf, Line, Part, useAttempt } from './pieces.tsx';
 
 /** Everything about the presets of this person. In the message box they are chosen and made. */
 export function Presets() {
@@ -25,20 +25,19 @@ export function Presets() {
     tell(() => t('desk.gone', { name: was.name }), () => changePreset('', null, was).then(() => {}, (error) => tell(() => failed(error))));
   });
   return (
-    <Leaf name={t('box.presets.name')} aside={<Button icon={Plus} label={t('desk.add')} off={open === '' || !value} onPress={() => setOpen('')} />} note={t('box.presets.note')}>
-      {trouble}
-      {value && (
-        <section className="leaf-part">
-          {open === '' && <PresetForm known={value} onDone={done} />}
-          {value.presets.length === 0 && open === null && <p className="desk-empty">{t('box.presets.none')}</p>}
-          {value.presets.map((preset) => (open === preset.id ? <PresetForm key={preset.id} known={value} was={preset} onDone={done} /> : (
-            <Line key={preset.id} name={<bdi>{preset.name}</bdi>} note={<bdi>{preset.gone ? <span role="alert">{t(`box.presets.gone.${preset.gone}`)}</span> : facts(saysOf(preset, value.agents), preset.note)}</bdi>}>
-              <Button kind="bare" icon={Pencil} hint={t('desk.commands.change', { name: preset.name })} onPress={() => setOpen(preset.id)} />
-              <Button kind="bare" icon={Trash2} hint={t('desk.commands.remove', { name: preset.name })} onPress={async () => void (await remove(preset))} />
-            </Line>
-          )))}
-        </section>
-      )}
+    <Leaf name={t('box.presets.name')} note={t('box.presets.note')}>
+      <Part
+        name={t('box.presets.name')} onAdd={value !== null && (() => setOpen(''))} none={value?.presets.length === 0 && t('box.presets.none')}
+        form={value !== null && open === '' && <PresetForm known={value} onDone={done} />}
+      >
+        {value?.presets.map((preset) => (open === preset.id ? <PresetForm key={preset.id} known={value} was={preset} onDone={done} /> : (
+          <Line key={preset.id} name={<bdi>{preset.name}</bdi>} note={<bdi>{preset.gone ? <span role="alert">{t(`box.presets.gone.${preset.gone}`)}</span> : facts(saysOf(preset, value.agents), preset.note)}</bdi>}>
+            <Button kind="bare" icon={Pencil} hint={t('desk.commands.change', { name: preset.name })} onPress={() => setOpen(preset.id)} />
+            <Button kind="bare" icon={Trash2} hint={t('desk.commands.remove', { name: preset.name })} onPress={async () => void (await remove(preset))} />
+          </Line>
+        )))}
+        {trouble}
+      </Part>
     </Leaf>
   );
 }
@@ -54,21 +53,20 @@ function PresetForm({ known: { agents, first }, was, onDone }: { known: Agents; 
     return { adapter, model, effort, permission };
   };
   const [all, setAll] = useState<PresetAgent[]>(() => (was ? agentsIn(was) : [begun(first ?? '')]));
-  const { trouble, attempt } = useAttempt();
   const isWhole = name.trim() !== '' && all.every(({ adapter }) => agentOf(adapter));
   const change = (at: number, part: Partial<PresetAgent>) => setAll(all.map((one, n) => (n === at ? { ...one, ...part } : one)));
   /** Another provider first, for it sees what the others do not. */
   const add = () => setAll([...all, begun(agents.find(({ id, installed, signedIn }) => installed && signedIn !== false && all.every(({ adapter }) => adapter !== id))?.id ?? all[0]!.adapter)]);
 
   async function save(): Promise<void> {
-    if (!isWhole) return;
     const [one, ...others] = all;
-    if (await attempt(() => changePreset('', was?.id ?? null, { name, note, ...one!, ...(others.length > 0 && { others }) }))) onDone();
+    await changePreset('', was?.id ?? null, { name, note, ...one!, ...(others.length > 0 && { others }) });
+    onDone();
   }
   return (
-    <form className="desk-form framed" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      <Field label={t('desk.field.name')} value={name} onChange={(next) => setName(next.slice(0, 40))} />
-      <Field label={t('box.presets.about')} value={note} onChange={(next) => setNote(next.slice(0, 200))} />
+    <Form act={t('desk.edit.save')} off={!isWhole} onDo={save} onLeave={onDone}>
+      <Field look="row" label={t('desk.field.name')} value={name} onChange={(next) => setName(next.slice(0, 40))} />
+      <Field look="row" label={t('box.presets.about')} value={note} onChange={(next) => setNote(next.slice(0, 200))} />
       {all.map((one, at) => {
         const agent = agentOf(one.adapter);
         const setOptions = ({ model = one.model, effort = one.effort, permission = one.permission }: Partial<AgentOptions>) => change(at, { model, effort, permission });
@@ -88,16 +86,9 @@ function PresetForm({ known: { agents, first }, was, onDone }: { known: Agents; 
           </Line>
         );
       })}
-      <div className="leaf-acts">
-        <Button icon={Plus} label={t('settings.agent.add')} off={all.length >= mostInPreset} onPress={add} />
-        <p className="leaf-words">{t('box.presets.several', { count: mostInPreset })}</p>
-      </div>
-      {trouble}
-      <div className="leaf-acts">
-        <Button kind="main" label={t('desk.edit.save')} off={!isWhole} onPress={save} />
-        <Button kind="bare" label={t('desk.cancel')} onPress={onDone} />
-      </div>
-      <input type="submit" hidden />
-    </form>
+      <Line name={t('settings.agent.add')} note={t('box.presets.several', { count: mostInPreset })}>
+        <Button icon={Plus} hint={t('settings.agent.add')} off={all.length >= mostInPreset} onPress={add} />
+      </Line>
+    </Form>
   );
 }

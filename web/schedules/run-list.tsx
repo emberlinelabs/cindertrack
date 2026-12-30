@@ -68,10 +68,12 @@ export function RunList({ schedule: { id, isOn }, attempt }: { schedule: Schedul
   return (
     <section className="leaf-part">
       <header><h2>{t('schedule.runs')}</h2></header>
-      {entries.length === 0 ? <p className="schedules-note">{t('schedule.noRuns')}</p> : (
-        <ul className="runs">{entries.slice(0, most).map((one) => (Array.isArray(one) ? <Quiet key={one[0]!.id} runs={one} {...rest} /> : <Run key={one.id} run={one} {...rest} />))}</ul>
-      )}
-      {entries.length > most && <Button kind="bare" label={t('schedule.moreRuns', { count: entries.length - most })} onPress={() => setMost(entries.length)} />}
+      <div className="leaf-rows">
+        {entries.length === 0 ? <p className="schedules-note">{t('schedule.noRuns')}</p> : (
+          <ul className="runs">{entries.slice(0, most).map((one) => (Array.isArray(one) ? <Quiet key={one[0]!.id} runs={one} {...rest} /> : <Run key={one.id} run={one} {...rest} />))}</ul>
+        )}
+        {entries.length > most && <div className="leaf-acts"><Button kind="bare" label={t('schedule.moreRuns', { count: entries.length - most })} onPress={() => setMost(entries.length)} /></div>}
+      </div>
     </section>
   );
 }

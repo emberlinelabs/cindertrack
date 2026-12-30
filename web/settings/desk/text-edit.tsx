@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { z } from 'zod';
 import { TextSchema } from '../../../protocol/agent-files.ts';
 import { DiffView } from '../../chat/diff-view.tsx';
@@ -28,9 +28,9 @@ export function TextEdit(of: TextOf) {
   // Another file is another editor: the words of one are never kept as those of the next.
   return <OneText key={of.path} {...of} />;
 }
-interface TextOf { path: string; mayBeNew?: boolean; aside?: ReactNode }
+interface TextOf { path: string; mayBeNew?: boolean }
 
-function OneText({ path, mayBeNew = false, aside }: TextOf) {
+function OneText({ path, mayBeNew = false }: TextOf) {
   const [project] = useScope();
   const short = useShort();
   /** Written and not saved, with the version it stands on. */
@@ -164,7 +164,6 @@ function OneText({ path, mayBeNew = false, aside }: TextOf) {
       <div className="one-text-bar">
         <bdi className="leaf-path"><code>{short(path)}</code></bdi>
         <span role="status">{isEdited ? t('desk.edit.unsaved') : isSaved ? t('desk.edit.saved') : first?.version === null ? t('desk.edit.new') : ''}</span>
-        {aside}
         <Button kind={isEdited && !theirs ? 'main' : 'plain'} label={t('desk.edit.save')} hint="⌘S" off={!isEdited || theirs !== null} onPress={() => save()} />
       </div>
       {failed && <Notice level="trouble" answers={<Button kind="bare" label={t('state.tryAgain')} onPress={load} />}>{t('desk.edit.notRead', { why: failed })}</Notice>}

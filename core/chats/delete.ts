@@ -31,7 +31,7 @@ export function deletingOn({ store, chats, home, worktreeOf, now, closeSurface }
   /** The chats that go, if they may. */
   function lookAt(chatId: string): Chat[] {
     const all = deleted.familyOf(chatId).map((id) => store.chats.get(id)!);
-    if (all[0]!.archivedAt === null) refuse('not-archived', 'Only a chat that was put away can be deleted.');
+    if (all[0]!.archivedAt === null) refuse('not-archived', 'Only an archived chat can be deleted.');
     const goal = store.goals.list().find(({ leadChatId, endedAt }) => endedAt === null && all.some(({ id }) => id === leadChatId));
     if (goal) refuse('busy', `The goal "${goal.title}" of this chat is not over. Land it or drop it first.`);
     const run = store.scheduleRuns.open().find((one) => all.some(({ id }) => id === one.chatId));

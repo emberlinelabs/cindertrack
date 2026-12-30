@@ -25,7 +25,7 @@ export function formsIn(texts: Texts, before = ''): Map<string, Forms> {
 }
 
 /** Names, units and words of the trade that are written alike in many languages. */
-const alike = new Set(`Browser Folder Normal Output Tablet Tip Version Agent Agents App Branch Cache Chat Chats Claude CinderTrack Code Codex Console Commit Commits Diff Email English Enter Fetch File Files Git GitHub Goal Goals Host ID Issue Key Link Log Merge Mode Model Models MB OK PR Pi
+const alike = new Set(`Browser Folder Normal Output Tablet Tip Version Agent Agents App Branch Cache Chat Chats Claude CinderTrack Cloud Code Codex Console Commit Commits Diff Email English Enter Fetch File Files Git GitHub Goal Goals Host ID Issue Key Link Log Merge Mode Model Models MB OK PR Pi
 Min Plugin Plugins Port Ports Prompt Pull Push QR Rebase Repository Server Servers Skill Skills Slash Stage SVG System Tag Tailscale Terminal Terminals Token Tokens Unix URL Web Worktree Worktrees Xcode iOS iPhone API Webhook Esc Shift Simulator Tab Text Name Status Start Stop Test Tests Plan Panel Pause Menu Info`.split(/\s+/));
 const holes = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
 /** What is left of it when holes, marks, names with a dot in them and the words above are gone. */

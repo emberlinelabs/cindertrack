@@ -27,13 +27,13 @@ const open = async () => { await userEvent.click(await screen.findByRole('button
 test('the plus has what has no tab of its own, and says why nothing can be brought back', async () => {
   show();
   const items = await open();
-  expect(items.map((item) => item.querySelector('bdi')!.textContent)).toEqual(['New terminal', 'Browser', 'Stats', 'Reopen closed tab']);
+  expect(items.map((item) => item.querySelector('bdi')!.textContent)).toEqual(['New terminal', 'Browser', 'Usage', 'Reopen closed tab']);
   expect([items.at(-1)!.getAttribute('aria-disabled'), items.at(-1)!.textContent]).toEqual(['true', 'Reopen closed tabnone was closed']);
   await userEvent.click(items.at(-1)!);
   expect(location.pathname, 'nothing happens').toBe('/chat/c/changes');
   await userEvent.click(items[2]!);
   expect(location.pathname).toBe('/chat/c/stats');
-  expect(screen.getByRole('link', { name: 'Stats' }).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('link', { name: 'Usage' }).getAttribute('aria-current')).toBe('page');
 });
 
 test('closed pages come back in turn, the one closed last first', async () => {

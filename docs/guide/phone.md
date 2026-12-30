@@ -13,7 +13,7 @@ There are three ways. Take the first if you can.
 
 ### Over Tailscale
 
-[Tailscale](https://tailscale.com) is a private network of your own. It works from anywhere, is encrypted, and lets the phone ring.
+[Tailscale](https://tailscale.com) is a private network of your own. It works from anywhere, is encrypted, and brings notifications to the phone.
 
 1. Install Tailscale on the computer and on the phone, and sign in to the same account on both.
 2. On the computer open **Settings**, **Devices and people**, and press **Open it for the phone**.
@@ -35,7 +35,7 @@ The computer still needs Tailscale, 1.72 or newer. Its address is then open to t
 
 ### On the same Wi-Fi
 
-Nothing to install, but it works only near the computer, without rings and without encryption. Open it only where you trust everybody.
+Nothing to install, but it works only near the computer, without notifications and without encryption. Open it only where you trust everybody.
 
 1. On the computer open **Settings**, **Devices and people**, and press **Open it in this Wi-Fi**.
 2. Press **Show the code for this Wi-Fi** and scan it with the camera of the phone, which has to be in the same Wi-Fi.
@@ -44,13 +44,13 @@ In every other network it stays closed. If the router gives your computer anothe
 
 [SECURITY.md](../../SECURITY.md#the-way-in-from-anywhere) says what strangers could do on each way.
 
-## Have it ring
+## Get notifications
 
-On an iPhone, open the page in Safari, tap Share, then Add to Home Screen, and open it from there: only then does iOS allow rings. The app then offers them. What rings, and for which chats, you choose on the same page of the settings.
+On an iPhone, open the page in Safari, tap Share, then Add to Home Screen, and open it from there: only then does iOS allow notifications. The app then offers them. What they are about you choose under **Settings**, **Notifications**.
 
 ## Keep the computer reachable
 
-- Under **Settings**, **Version and space**, switch on **Start when I sign in to the computer**.
+- Under **Settings**, **System**, switch on **Start when I sign in to the computer**.
 - **Computer stays awake** on that page keeps it from falling asleep while agents work. A laptop with a closed lid still sleeps.
 
 ## A phone that is lost

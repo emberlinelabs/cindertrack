@@ -48,7 +48,7 @@ test('the browser and the simulator are given to agents in all projects, or in o
   await userEvent.click(await screen.findByRole('menuitemradio', { name: 'cindertrack' }));
   await waitFor(async () => expect((await may('Agents may use the browser')).checked).toBe(false));
   const row = within((await may('Agents may use the browser')).closest<HTMLElement>('.leaf-switch')!);
-  expect(row.getByText('this project only')).toBeTruthy();
+  // The arrow beside it says that this project has its own way, and leads back.
   await userEvent.click(row.getByRole('button', { name: 'Same as all' }));
   expect(sent.at(-1)!.body).toEqual({ giveBack: ['agentsBrowser'], project: 'p' });
   await userEvent.click(screen.getByRole('button', { name: 'cindertrack' }));

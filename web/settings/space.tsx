@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { SpaceGoneSchema, SpacePiecesSchema, SpaceSchema, type Space, type SpaceKind, type SpacePieces } from '../../protocol/more-settings.ts';
+import { CopyButton } from '../chat/copy.tsx';
 import { putAnswer, useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { Button } from '../parts/button.tsx';
@@ -8,6 +9,7 @@ import { Dialog } from '../parts/dialog.tsx';
 import { Fold } from '../parts/fold.tsx';
 import { Logo } from '../parts/logo.tsx';
 import { Notice } from '../parts/notice.tsx';
+import { isThisComputer } from '../start/code.ts';
 import { moment, number, said as inWords, t } from '../words/words.ts';
 import { Leaf, Line, Part, useAttempt } from './pieces.tsx';
 import { sizeOf } from './size.ts';
@@ -107,6 +109,20 @@ function sumOf({ state, bytes, canGo }: Kind): string {
   return canGo > 0 ? `${t('settings.space.canGo', { size: sizeOf(canGo) })}, ${size}` : size;
 }
 
+/** Where all of it lies, to copy the path of and, before the computer itself, to open. */
+function DataFolder({ folder }: { folder: string }) {
+  const { trouble, attempt } = useAttempt();
+  return (
+    <Part name={t('settings.space.folder')}>
+      <Line name={<code dir="ltr">{folder}</code>} note={t('settings.space.backup')}>
+        <CopyButton text={folder} label={t('file.copyPath')} />
+        {isThisComputer() && <Button label={t('panel.open')} onPress={async () => void (await attempt(() => ask(z.unknown(), `${where}/folder/open`, { method: 'POST' })))} />}
+      </Line>
+      {trouble}
+    </Part>
+  );
+}
+
 export function SpacePage() {
   const { value, error, again } = useAnswer(SpaceSchema, where);
   const [opened, setOpened] = useState<SpaceKind | null>(null);
@@ -118,18 +134,19 @@ export function SpacePage() {
     return () => clearInterval(looks);
   }, [isMeasuring, again]);
   return (
-    <Leaf
-      name={t('settings.space.name')} note={t('settings.space.note')}
-      aside={<Button label={t('settings.space.again')} busy={isMeasuring && t('settings.space.measuring')} onPress={async () => putAnswer(where, await ask(SpaceSchema, `${where}?again=1`))} />}
-    >
-      {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
-      <section className="leaf-part space">
+    <Leaf name={t('settings.space.name')} note={t('settings.space.note')}>
+      {value?.folder && <DataFolder folder={value.folder} />}
+      <Part
+        name={t('settings.space.takes')}
+        aside={<Button kind="bare" label={t('settings.space.again')} busy={isMeasuring && t('settings.space.measuring')} onPress={async () => putAnswer(where, await ask(SpaceSchema, `${where}?again=1`))} />}
+      >
+        {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
         {value?.kinds.map((kind) => (
           <Fold key={kind.id} name={t(`settings.space.kind.${kind.id}`)} sum={sumOf(kind)} open={opened === kind.id} onOpen={(open) => setOpened(open ? kind.id : null)}>
             {opened === kind.id && <Pieces kind={kind.id} canComeBack={value.cleared.some((one) => one.kind === kind.id)} onCleared={again} />}
           </Fold>
         ))}
-      </section>
+      </Part>
       {value && value.cleared.length > 0 && <ClearedPart all={value.cleared} again={again} />}
     </Leaf>
   );

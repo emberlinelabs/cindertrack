@@ -369,7 +369,7 @@ export function gitRoutes({ ports, grounds, askOnce, acted = () => {}, more }: {
       const { branch } = await lossOf(top);
       const { chats, goals } = ports.lodgers.of(top);
       const lodger = goals[0] ?? chats.find((chat) => !chat.isAway)?.title;
-      if (lodger !== undefined) throw new Refusal(409, 'lived-in', `"${lodger}" works in this folder. Put that chat away first, or end the goal.`);
+      if (lodger !== undefined) throw new Refusal(409, 'lived-in', `"${lodger}" works in this folder. Archive that chat first, or end the goal.`);
       const base = await defaultBase(top);
       const removed = await removeWorktree(top, { branch, into: base ? [base] : [], agreed, keepsBranch });
       if (removed.gone) ports.lodgers.moveOut(top);

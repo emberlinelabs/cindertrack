@@ -65,7 +65,7 @@ test('a key is shown once and stored hashed, has a name, its projects, a budget 
   const endsAt = Date.now() + 1_000_000;
   const made = await ask('POST', '/api/keys', { key: device, body: { name: '  Nightly\nbuild ', projects: ['r'], repositories: ['Acme/Tool'], budget: 0.05, endsAt } });
   assert.match(made.body.secret, /^ct_[\w-]{43}$/);
-  const { id, createdAt, ...its } = made.body.key;
+  const { id, createdAt, version: _, ...its } = made.body.key;
   assert.deepEqual(its, { name: 'Nightly build', projects: ['r'], repositories: ['acme/tool'], budget: 0.05, waitMinutes: 60, free: false, push: false, endsAt, usedAt: null, over: false });
 
   const listed = await ask('GET', '/api/keys', { key: device });
@@ -140,4 +140,134 @@ test('a key ends: at its time, and at once when it is taken back, with its open 
   await until('the end of its agent', () => w.store.chats.get(chatId)!.turnId === null);
   assert.ok(w.of(chatId, 'said').some(({ body }) => body.text.includes('"Leaked" was taken back')));
   assert.equal((await ask('DELETE', `/api/keys/${taken.id}`, { key: device })).status, 404);
+});
+
+const change = { name: 'CI', projects: ['r'], repositories: [], budget: null, waitMinutes: 60, free: false, push: false, endsAt: null };
+
+test('a key is changed by the whole of a new wish: it opens and may another thing at once, and the key itself stays and is told to nobody', async (t) => {
+  const { ask, device, begin, makeKey } = await openOutside(t);
+  const its = await makeKey({ name: 'CI', push: true });
+  const goalId = await begin({}, its);
+  const inList = async () => (await ask('GET', '/api/keys', { key: device })).body.find(({ id }: { id: string }) => id === its.id);
+  const before = await inList();
+  const wish = { name: '  Nightly\nbuild ', projects: ['p'], repositories: ['Acme/Tool'], budget: 0.2, waitMinutes: 480, free: true, push: false, endsAt: Date.now() + 1_000_000 };
+  const changed = await ask('POST', `/api/keys/${its.id}`, { key: device, body: { ...wish, version: before.version } });
+  assert.deepEqual([changed.status, changed.body], [200, { ...before, ...wish, name: 'Nightly build', repositories: ['acme/tool'], version: changed.body.version }]);
+  assert.deepEqual(await inList(), changed.body);
+  assert.ok(!/ct_|hash|secret/i.test(JSON.stringify(changed.body)));
+
+  assert.equal((await ask('GET', `/api/v1/goals/${goalId}`, its)).status, 200, 'the same key, and what it began is still its own');
+  const wanted = { wish: 'do it', provider: 'scripted' };
+  assert.equal((await ask('POST', '/api/v1/goals', { ...its, body: { ...wanted, project: 'Tool' } })).status, 404, 'a project it does not open any more');
+
+  const now = await inList();
+  for (const [wrong, status] of [[{ projects: [] }, 400], [{ projects: ['nobody'] }, 404], [{ budget: 2 }, 400], [{ name: '' }, 400], [{ repositories: ['https://gitlab.com/a/b'] }, 400], [{ more: 1 }, 400]] as const)
+    assert.equal((await ask('POST', `/api/keys/${its.id}`, { key: device, body: { ...change, version: now.version, ...wrong } })).status, status, JSON.stringify(wrong));
+  assert.deepEqual(await inList(), now, 'what is refused changes nothing');
+  assert.equal((await ask('POST', '/api/keys/nobody', { key: device, body: { ...change, version: now.version } })).status, 404);
+  assert.equal((await ask('POST', `/api/keys/${its.id}`, { key: its.key, body: { ...change, version: now.version, free: true } })).status, 401, 'no key changes itself');
+});
+
+test('what was read before somebody else changed the key does not make it wide again', async (t) => {
+  const { ask, device, makeKey } = await openOutside(t);
+  const its = await makeKey({ projects: ['r', 'p'], free: true });
+  const inList = async () => (await ask('GET', '/api/keys', { key: device })).body.find(({ id }: { id: string }) => id === its.id);
+  const to = (part: object) => ask('POST', `/api/keys/${its.id}`, { key: device, body: { ...change, ...part } });
+  const { version } = await inList();
+  assert.equal((await ask('GET', '/api/v1/offers', its)).status, 200);
+  assert.equal((await inList()).version, version, 'to use it is no change');
+
+  assert.equal((await to({ projects: ['r'], version })).status, 200);
+  const narrow = await inList();
+  const old = await to({ name: 'Renamed', projects: ['r', 'p'], free: true, version });
+  assert.deepEqual([old.status, old.body.error.code], [409, 'changed']);
+  assert.equal((await to({ name: 'Renamed' })).status, 400, 'nor one that does not say what it has read');
+  assert.deepEqual(await inList(), narrow);
+  assert.equal((await to({ name: 'Renamed', version: narrow.version })).body.name, 'Renamed');
+});
+
+test('what a key may no more holds for all that begins after it: working without asking, and pushing', async (t) => {
+  const { ask, device, begin, makeKey, chatOf, w } = await openOutside(t);
+  const its = await makeKey({ free: true, push: true });
+  const permission = (goalId: string) => w.store.chats.get(chatOf(goalId))!.options.permission;
+  const ways = async () => (await ask('GET', '/api/v1/offers', its)).body.projects[0].land as string[];
+  assert.equal(permission(await begin({}, its)), 'free');
+  assert.ok((await ways()).includes('merge-push'));
+  await begin({ land: 'merge-push' }, its);
+
+  const { version } = (await ask('GET', '/api/keys', { key: device })).body.find(({ id }: { id: string }) => id === its.id);
+  assert.equal((await ask('POST', `/api/keys/${its.id}`, { key: device, body: { ...change, version } })).status, 200);
+  assert.equal(permission(await begin({}, its)), 'ask');
+  assert.ok(!(await ways()).includes('merge-push'));
+  const refused = await ask('POST', '/api/v1/goals', { ...its, body: { project: 'Tool', wish: 'do it', provider: 'scripted', land: 'merge-push' } });
+  assert.deepEqual([refused.status, refused.body.error.code], [403, 'may-not-push']);
+});
+
+test('another end, budget and time for an answer hold for what a key has at work, also for the line it listens on', async (t) => {
+  const { clock, on } = ownClock();
+  const { ask, asks, begin, listen, makeKey, device, working, core, w } = await openOutside(t, undefined, { clock });
+  const its = await makeKey({ waitMinutes: 10, endsAt: clock.now() + 5 * 60_000 });
+  const to = async (part: object) => {
+    const { version } = (await ask('GET', '/api/keys', { key: device })).body.find(({ id }: { id: string }) => id === its.id);
+    return ask('POST', `/api/keys/${its.id}`, { key: device, body: { ...change, ...part, version } });
+  };
+  const goalId = await begin({}, its);
+  await working(goalId);
+  asks(goalId);
+  const told = read(await listen(goalId, undefined, its.key));
+  const isIn = async () => (await ask('GET', `/api/v1/goals/${goalId}`, its)).status === 200;
+
+  assert.equal((await to({ waitMinutes: 40, budget: 0.1, endsAt: clock.now() + 30 * 60_000 })).status, 200);
+  await until('its part of the budget', () => w.store.goals.get(goalId)!.capShare === 0.1);
+  on(12);
+  assert.deepEqual([await isIn(), core.goals.get(goalId).state], [true, 'needs-you'], 'neither the old end nor the old time counts');
+  assert.equal((await to({ waitMinutes: 40, budget: null, endsAt: clock.now() + 18 * 60_000 })).status, 200);
+  await until('no budget', () => w.store.goals.get(goalId)!.capShare === null);
+  on(20);
+  await told;
+  assert.equal(await isIn(), false, 'over at its new end, with its line');
+  assert.equal((await to({ waitMinutes: 40 })).body.over, false);
+  assert.equal(await isIn(), true, 'and in again with a later one');
+  assert.ok((await read(await listen(goalId, undefined, its.key), (all) => all.length > 0)).length > 0, 'and it listens again');
+  on(10);
+  await until('it was stopped', () => core.goals.get(goalId).state === 'dropped');
+});
+
+test('a goal the key could not begin any more it neither sends back nor lands; it still reads it, answers it and drops it', async (t) => {
+  const { ask, asks, begin, makeKey, readies, working, core, w } = await openOutside(t);
+  const its = await makeKey();
+  const [done, open] = [await begin({}, its), await begin({}, its)];
+  await readies(done);
+  await working(open);
+  asks(open);
+  const press = async (goalId: string, what: string, body?: object) => {
+    const answer = await ask('POST', `/api/v1/goals/${goalId}/${what}`, { ...its, body });
+    return answer.body.error?.code ?? answer.status;
+  };
+  for (const [part, code] of [[{ projects: ['p'] }, 'place-closed'], [{ budget: 0.1 }, 'no-meter']] as [{ projects?: string[]; budget?: number }, string][]) {
+    w.store.api.keys.change(its.id, part);
+    assert.deepEqual([await press(done, 'send-back', { text: 'Once more' }), await press(done, 'land')], [code, code]);
+    assert.equal(core.goals.get(done).state, 'ready');
+    w.store.api.keys.change(its.id, { projects: ['r'], budget: null });
+  }
+  const chatId = core.goals.get(done).leadChatId;
+  w.store.chats.change(chatId, { options: { ...w.store.chats.get(chatId)!.options, permission: 'free' } });
+  assert.deepEqual([await press(done, 'send-back', { text: 'Once more' }), await press(done, 'land')], ['not-free', 'not-free']);
+
+  w.store.api.keys.change(its.id, { projects: ['p'] });
+  assert.equal((await ask('GET', `/api/v1/goals/${open}`, its)).body.state, 'needs-you');
+  assert.deepEqual([await press(open, 'answer', { text: 'Red' }), await press(open, 'drop'), core.goals.get(open).state], [200, 200, 'dropped']);
+});
+
+test('a goal that was to land by itself waits for the person once its key does not open the project any more', async (t) => {
+  const { begin, listen, makeKey, readies, working, core, w } = await openOutside(t);
+  const its = await makeKey();
+  const goalId = await begin({ land: 'merge' }, its);
+  await working(goalId);
+  w.store.api.keys.change(its.id, { projects: ['p'] });
+  const told = read(await listen(goalId, undefined, its.key), (all) => all.at(-1)!.body.state !== 'working');
+  await readies(goalId);
+  // One that lands by itself is told as landing, and never as ready.
+  assert.equal((await told).at(-1)!.body.state, 'ready');
+  assert.equal(core.goals.get(goalId).state, 'ready');
 });

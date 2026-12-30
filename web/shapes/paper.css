@@ -38,9 +38,8 @@
     .switch:not([data-off]) > input:checked { background: color-mix(in oklab, var(--ink), transparent 15%); }
     .switch[data-off] > input:checked { background: color-mix(in oklab, var(--ink), var(--ground) 45%); }
 
+    .field:not([data-look="row"]) { gap: var(--space-6); > label { color: var(--faint); } }
     .field {
-      gap: var(--space-6);
-      > label { color: var(--faint); }
       > span { padding-inline: var(--space-12); background: var(--wash); &:not(:focus-within, :has([aria-invalid])) { border-color: transparent; } }
     }
 
@@ -56,7 +55,7 @@
       hr { margin-block: var(--space-6); }
     }
     .notice { border-radius: var(--corner-tray); background: var(--wash); &[data-named] { border-color: transparent; } }
-    .code { --pit: color-mix(in oklab, var(--ground), var(--ink) 5%); background: var(--pit); .button { box-shadow: 0 0 var(--space-6) var(--space-4) var(--pit); &:not(:hover) { background: var(--pit); } } }
+    .code { --pit: color-mix(in oklab, var(--ground), var(--ink) 5%); }
     .row { padding-inline: var(--space-10); &[data-on] { background: var(--wash); } }
 
     kbd, .button > kbd { padding: 1px 5px; border-radius: var(--corner-small); background: var(--wash); color: var(--faint); font: 400 var(--size-small) / 1.3 var(--face-code); }
@@ -114,9 +113,9 @@
     /* what one writes in is filled and has no line, until somebody is in it */
     :where(
       .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
       :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid transparent; background-color: var(--wash);
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; }
@@ -169,13 +168,12 @@
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: var(--line); background: var(--paper); } }
     .turn-files > p { padding: 0 var(--space-6) var(--space-6); &:first-child, .one + & { padding-block-start: var(--space-6); } > :is(button, a) { padding-inline: var(--space-10); border-radius: var(--corner); } }
     .background { > header + .body { border: 0; } .kinds > .sign { border: 0; border-radius: var(--corner-small); background: var(--wash); } }
-    .leaf-part, .schedule-lines, .schedule-form > .leaf-line { margin-block-start: var(--space-16); padding: var(--space-4) var(--space-16); border: 1px solid var(--line); border-radius: var(--corner-sheet); background: var(--paper); > header { border: 0; } @media (width < 760px) { margin-inline: calc(-1 * var(--space-8)); padding-inline: var(--space-12); } }
+    .leaf-rows, .schedule-lines, .schedule-form > .leaf-line { --surface-ground: var(--paper); border: 1px solid var(--line); border-radius: var(--corner-sheet); background: var(--paper); }
+    .schedule-lines, .schedule-form > .leaf-line { margin-block-start: var(--space-16); padding: var(--space-4) var(--space-16); @media (width < 760px) { margin-inline: calc(-1 * var(--space-8)); padding-inline: var(--space-12); } }
     /* what is raised on a sheet is no higher than this paper: on it, it is filled */
-    .leaf-part { [data-found], .level:has(:checked), .stepper { background: var(--wash); } @media (hover: hover) { .level:hover { background: var(--wash); } } .level { border-radius: var(--corner); } [data-found] { box-shadow: 0 0 0 var(--space-8) var(--wash); } }
-    /* what stays there while rows pass under it has the ground of the paper */
-    .leaf-part :is(.seen thead th, .one-text-bar) { background: var(--paper); }
+    .leaf-rows { [data-found], .level:has(:checked), .stepper { background: var(--wash); } @media (hover: hover) { .level:hover { background: var(--wash); } } .level { border-radius: var(--corner); } [data-found] { box-shadow: 0 0 0 var(--space-8) var(--wash); } }
     .schedule-form > :is(.schedule-lines, .leaf-line) { margin-block-start: 0; }
-    :is(.ask-card, .goal-row, .leaf-part, .dialog) .code { --pit: color-mix(in oklab, var(--paper), var(--ink) 6%); }
+    :is(.ask-card, .goal-row, .leaf-rows, .dialog) .code { --pit: color-mix(in oklab, var(--paper), var(--ink) 6%); }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre { background: color-mix(in oklab, var(--paper), var(--ink) 6%); }
     .goal-files .goal-file > summary { background: var(--paper); @media (hover: hover) { &:hover { background: var(--lift); } } }
     /* what was asked has four corners alike */

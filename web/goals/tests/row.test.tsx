@@ -127,8 +127,9 @@ test('the rule of a project: off at first, begins small, says what it would have
   page.shows([]);
   const { rerender } = render(part());
   expect(await screen.findByText('In the last 30 days 11 of 19 goals would have landed so.')).toBeTruthy();
-  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Off' }).checked).toBe(true);
-  await userEvent.click(screen.getByRole('radio', { name: 'When all of this is so' }));
+  const itself = () => screen.getByRole<HTMLInputElement>('switch', { name: 'Land when all of this is so' });
+  expect(itself().checked).toBe(false);
+  await userEvent.click(itself());
   const alone = { read: false, lines: 200, files: 5, never: ['package.json', 'migrations/**', '.github/**', '**/auth/**'] };
   expect(wishes).toEqual([{ set: { landing: { how: 'merge-push', into: 'main', after: 'make', alone } } }]);
 
@@ -140,6 +141,6 @@ test('the rule of a project: off at first, begins small, says what it would have
   await userEvent.type(never, 'db/, *.sql , db/{Enter}');
   expect(wishes.at(-1)).toEqual({ set: { landing: { how: 'merge', into: null, after: null, alone: { ...alone, never: ['db/', '*.sql'] } } } });
   rerender(part({ wants: [] }));
-  expect(screen.queryByRole('radio')).toBeNull();
+  expect(itself().disabled).toBe(true);
   expect(screen.getByText(/asks for no proof/)).toBeTruthy();
 });

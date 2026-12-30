@@ -26,7 +26,7 @@ export function pushRoutes({ ports, bell, sender, publicKey }: { ports: Ports; b
 
   async function ringNow(deviceId: string): Promise<{ error: string | null }> {
     const [sent] = await sender.send(firstRing(bell.badge(), bell.manner().language), { urgent: true, only: deviceId });
-    return { error: sent ? sent.error : 'Rings are not on for this device.' };
+    return { error: sent ? sent.error : 'Notifications are not on for this device.' };
   }
 
   return [

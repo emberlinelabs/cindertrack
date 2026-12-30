@@ -26,7 +26,7 @@
     "thereIsNoFolder": "Es gibt keinen Ordner {folder}",
     "cannotGoBackToAnEarlier": "{label} kann in einem Chat nicht zu einer früheren Stelle zurück.",
     "worksInItsModeUntilThe": "{label} arbeitet bis zur nächsten Nachricht im Modus „{mode}“.",
-    "withoutTheseToolServersWhichDo": "Ohne diese Tool-Server, die nicht starten: {names}",
+    "withoutTheseToolServersWhichDo": "Ohne diese MCP-Server, die nicht starten: {names}",
     "cannotReachTheToolsOfCindertrack": "{label} erreicht die Tools von CinderTrack nicht.",
     "madeThereWhereEditsNeverAsk": "Dieser Chat wurde in {label} selbst erstellt, wo Änderungen nie nachfragen. Wähle „Dateien bearbeiten“ oder beginne einen neuen Chat.",
     "editsWithoutAskingHere": "In diesem Chat bearbeitet {label} Dateien ohne zu fragen, auch außerhalb des Projekts.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "Er verlangt eine Anmeldung. Das macht der Agent selbst.",
     "sendsOn": "Er leitet an eine andere Adresse weiter.",
     "answeredWith": "Er hat mit {status} geantwortet.",
-    "noToolServer": "So antwortet kein Tool-Server.",
+    "noToolServer": "So antwortet kein MCP-Server.",
     "lineCannotBeRead": "Zeile {line} lässt sich nicht lesen.",
     "fileCannotBeRead": "Diese Datei lässt sich nicht lesen.",
     "cannotSpeakTo": "Dieser Agent kann nicht mit einer Adresse über „{kind}“ sprechen.",
@@ -371,7 +371,8 @@
     "nameTooLong": "Ein Name hat höchstens 200 Zeichen.",
     "onlyAProjectCanSayWhich": "Nur ein Projekt kann sagen, welche Aufgaben ohne Knopfdruck übernommen werden, nicht alle Projekte zugleich.",
     "theLevelOfThisProjectAsks": "Die Stufe dieses Projekts verlangt keinen Nachweis, darum kann nichts ohne Knopfdruck übernommen werden. Wähle zuerst eine Stufe, die Tests verlangt.",
-    "thatAnotherAgentHasReadIt": "Dass ein anderer Agent es liest, geht nur, wenn „Arbeit an andere Agenten geben“ an ist. Schalte das zuerst ein, oder lass diese Zeile weg."
+    "thatAnotherAgentHasReadIt": "Dass ein anderer Agent es liest, geht nur, wenn „Arbeit an andere Agenten geben“ an ist. Schalte das zuerst ein, oder lass diese Zeile weg.",
+    "noSignOutCommand": "Es gibt keinen Befehl, der diesen Agenten abmeldet."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "Dieses Fenster gibt es nicht. Vielleicht wurde es geschlossen.",

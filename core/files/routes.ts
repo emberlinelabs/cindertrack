@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
-import { check, type Answered, type Asked, type Route } from '../http.ts';
+import { check, isAtComputer, type Answered, type Asked, type Route } from '../http.ts';
 import { Refusal } from '../refusal.ts';
 import { createBin } from './bin.ts';
 import { bestOf, createNames, pointAt } from './find.ts';
@@ -94,8 +94,7 @@ export function filesRoutes({ rooms, home, systemBin, openIn, mostUpload = 200 *
     }),
     route('GET', 'open', OpenSchema, async (room, { path: asked, line, at }, _, places) => ({ body: await openFile(places, await places.at(room, asked), { line, at }) })),
     route('POST', 'open-in', OpenInSchema, async (room, { path: asked, line, show, program }, { address }, places) => {
-      // A window that opens on a computer far away helps nobody.
-      if (!openIn || !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):/.test(address)) throw new Refusal(409, 'not-here', 'A program is opened only from a page on the computer itself.');
+      if (!openIn || !isAtComputer(address)) throw new Refusal(409, 'not-here', 'A program is opened only from a page on the computer itself.');
       const { real } = await places.at(room, asked);
       await openIn(real, line, show, program);
       return {};

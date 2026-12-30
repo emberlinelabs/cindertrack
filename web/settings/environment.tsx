@@ -10,7 +10,8 @@ import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { facts, t } from '../words/words.ts';
-import { Line, Part, useAttempt } from './pieces.tsx';
+import { Lines } from './desk/shared.tsx';
+import { Form, Line, Part, useAttempt } from './pieces.tsx';
 
 type Of = { project: string } | { agent: string };
 const where = '/api/settings/environment';
@@ -18,26 +19,16 @@ const wordOf = { new: 'settings.env.state.new', other: 'settings.env.state.repla
 const named = (of: Of) => new URLSearchParams(of).toString();
 
 /** One name with its value: a new one, or another value for one that is there. What was typed is forgotten once it is kept. */
-function Pair({ name: given, taken = [], onKeep, onLeave }: { name?: string; /** Names that are there: their value would be replaced. */ taken?: string[]; onKeep: (name: string, value: string) => Promise<boolean>; onLeave?: () => void }) {
+function Pair({ name: given, taken = [], onKeep, onLeave }: { name?: string; /** Names that are there: their value would be replaced. */ taken?: string[]; onKeep: (name: string, value: string) => Promise<void>; onLeave: () => void }) {
   const [name, setName] = useState(given ?? '');
   const [value, setValue] = useState('');
   const isWhole = name.trim() !== '' && (value !== '' || given === undefined);
-  async function keep(): Promise<void> {
-    if (!isWhole || !(await onKeep(name.trim(), value))) return;
-    setName('');
-    setValue('');
-    onLeave?.();
-  }
+  const keep = async () => { await onKeep(name.trim(), value); onLeave(); };
   return (
-    <form className="leaf-text env-pair" onSubmit={(event) => { event.preventDefault(); void keep(); }}>
-      {given === undefined && <Field label={t('settings.env.key')} value={name} onChange={setName} />}
-      <Field label={given === undefined ? t('settings.env.value') : t('settings.env.newValue', { name: given })} kind="password" value={value} onChange={setValue} />
-      <div>
-        <Button label={t(given !== undefined ? 'settings.env.save' : taken.includes(name.trim()) ? 'settings.env.replace' : 'settings.env.add')} off={!isWhole} onPress={keep} />
-        {onLeave && <Button kind="bare" label={t('settings.env.cancel')} onPress={onLeave} />}
-      </div>
-      <input type="submit" hidden />
-    </form>
+    <Form act={t(given !== undefined ? 'settings.env.save' : taken.includes(name.trim()) ? 'settings.env.replace' : 'settings.env.add')} off={!isWhole} onDo={keep} onLeave={onLeave}>
+      {given === undefined && <Field look="row" label={t('settings.env.key')} value={name} onChange={setName} />}
+      <Field look="row" label={given === undefined ? t('settings.env.value') : t('settings.env.newValue', { name: given })} kind="password" value={value} onChange={setValue} />
+    </Form>
   );
 }
 
@@ -45,13 +36,13 @@ function Pair({ name: given, taken = [], onKeep, onLeave }: { name?: string; /**
 function Taking({ project, file, onTaken, onLeave }: { project: string; file: string; onTaken: (answer: EnvironmentAnswer) => void; onLeave: () => void }) {
   const { value, error } = useAnswer(EnvironmentFileSchema, `${where}/file?${new URLSearchParams({ project, file })}`);
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
-  const { trouble, attempt } = useAttempt();
   if (!value) return error && <Notice level="trouble" onClose={onLeave}>{error.message}</Notice>;
   const isChosen = ({ name, state, pays }: EnvironmentFile['rows'][number]) => chosen[name] ?? (state === 'new' && !pays);
   const canCome = value.rows.filter(({ state }) => state === 'new' || state === 'other');
   const take = canCome.filter(isChosen).map(({ name }) => name);
+  const takeThem = async () => onTaken(await ask(EnvironmentSchema, `${where}/file`, { method: 'POST', body: { project, file, take } }));
   return (
-    <div className="env-taking">
+    <Form act={t('settings.env.takeThem', { count: take.length })} off={take.length === 0} onDo={takeThem} onLeave={onLeave}>
       <p className="leaf-words">{value.rows.length > 0 ? t('settings.env.takeNote', { file }) : t('settings.env.empty', { file })}</p>
       {value.rows.map((row) => {
         const { name, shown, state, pays } = row;
@@ -63,12 +54,7 @@ function Taking({ project, file, onTaken, onLeave }: { project: string; file: st
           </div>
         );
       })}
-      <div className="leaf-acts">
-        {canCome.length > 0 && <Button label={t('settings.env.takeThem', { count: take.length })} off={take.length === 0} onPress={async () => void (await attempt(async () => onTaken(await ask(EnvironmentSchema, `${where}/file`, { method: 'POST', body: { project, file, take } }))))} />}
-        <Button kind="bare" label={t('settings.env.cancel')} onPress={onLeave} />
-      </div>
-      {trouble}
-    </div>
+    </Form>
   );
 }
 
@@ -77,13 +63,9 @@ function Arguments({ args, onKeep }: { args: string[]; onKeep: (args: string[]) 
   const text = draft ?? args.join('\n');
   const wanted = text.split('\n').map((line) => line.trim()).filter(Boolean);
   return (
-    <form className="leaf-text" onSubmit={(event) => event.preventDefault()}>
-      <label className="env-args">
-        <span>{t('settings.env.args')}</span>
-        <textarea rows={Math.max(2, Math.min(8, text.split('\n').length))} value={text} spellCheck={false} autoCapitalize="off" autoComplete="off" dir="ltr" onChange={(event) => setDraft(event.target.value)} />
-      </label>
-      <small>{t('settings.env.argsNote')}</small>
-      {draft !== null && wanted.join('\n') !== args.join('\n') && <Button label={t('settings.env.argsKeep')} onPress={async () => { if (await onKeep(wanted)) setDraft(null); }} />}
+    <form onSubmit={(event) => event.preventDefault()}>
+      <Lines label={t('settings.env.args')} hint={t('settings.env.argsNote')} rows={2} value={text} onChange={setDraft} />
+      {draft !== null && wanted.join('\n') !== args.join('\n') && <div className="leaf-acts"><Button kind="bare" label={t('settings.env.cancel')} onPress={() => setDraft(null)} /><Button label={t('settings.env.argsKeep')} onPress={async () => { if (await onKeep(wanted)) setDraft(null); }} /></div>}
     </form>
   );
 }
@@ -92,6 +74,7 @@ function Arguments({ args, onKeep }: { args: string[]; onKeep: (args: string[]) 
 export function EnvironmentPart({ of }: { of: Of }) {
   const address = `${where}?${named(of)}`;
   const { value, error, again } = useAnswer(EnvironmentSchema, address);
+  /** The one whose value is changed; '' is a new one. */
   const [changing, setChanging] = useState<string | null>(null);
   const [file, setFile] = useState<string | null>(null);
   const [going, setGoing] = useState<string | null>(null);
@@ -102,23 +85,18 @@ export function EnvironmentPart({ of }: { of: Of }) {
     putAnswer(address, answer);
     setChanged(true);
   };
-  const change = (wish: EnvironmentWish) => attempt(async () => take(await ask(EnvironmentSchema, where, { method: 'POST', body: { ...of, ...wish } })));
+  const send = async (wish: EnvironmentWish) => take(await ask(EnvironmentSchema, where, { method: 'POST', body: { ...of, ...wish } }));
+  const change = (wish: EnvironmentWish) => attempt(() => send(wish));
   const isProject = 'project' in of;
   return (
-    <Part name={t('settings.env.name')}>
-      <p className="leaf-words">{t(isProject ? 'settings.env.ofProject' : 'settings.env.ofAgent')}</p>
+    <Part
+      name={t('settings.env.name')} note={t(isProject ? 'settings.env.ofProject' : 'settings.env.ofAgent')}
+      onAdd={value !== null && (() => setChanging(''))} none={value?.names.length === 0 && t('settings.env.none')}
+      form={changing === '' && <Pair taken={value!.names.map(({ name }) => name)} onKeep={(name, next) => send({ set: { [name]: next } })} onLeave={() => setChanging(null)} />}
+    >
       {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
       {value && (
         <>
-          {value.byKey && (
-            <div className="leaf-switch">
-              <Switch
-                label={t('settings.env.byKey')} hint={value.byKey.found && !value.byKey.on ? t('settings.env.byKeyLeftOut', { name: value.byKey.found }) : t('settings.env.byKeyNote')}
-                on={value.byKey.on} onChange={(on) => void change({ set: { [value.byKey!.name]: on ? '1' : '0' } })}
-              />
-            </div>
-          )}
-          {value.names.length === 0 && <p className="leaf-sum">{t('settings.env.none')}</p>}
           {value.names.map(({ name, shown, pays, lost }) => (
             <div key={name}>
               <Line name={<bdi dir="ltr"><code>{name}</code></bdi>} note={lost ? t('settings.env.lost') : <><bdi dir="ltr">{shown}</bdi>{pays && `, ${t('settings.env.pays')}`}</>}>
@@ -127,10 +105,17 @@ export function EnvironmentPart({ of }: { of: Of }) {
                   items={[{ label: t('settings.env.change'), onPress: () => setChanging(name) }, { label: t('settings.env.removeIt'), danger: true, onPress: () => (lost ? void change({ remove: [name] }) : setGoing(name)) }]}
                 />
               </Line>
-              {changing === name && <Pair name={name} onKeep={(_, next) => change({ set: { [name]: next } })} onLeave={() => setChanging(null)} />}
+              {changing === name && <Pair name={name} onKeep={(_, next) => send({ set: { [name]: next } })} onLeave={() => setChanging(null)} />}
             </div>
           ))}
-          <Pair taken={value.names.map(({ name }) => name)} onKeep={(name, next) => change({ set: { [name]: next } })} />
+          {value.byKey && (
+            <div className="leaf-switch">
+              <Switch
+                label={t('settings.env.byKey')} hint={value.byKey.found && !value.byKey.on ? t('settings.env.byKeyLeftOut', { name: value.byKey.found }) : t('settings.env.byKeyNote')}
+                on={value.byKey.on} onChange={(on) => void change({ set: { [value.byKey!.name]: on ? '1' : '0' } })}
+              />
+            </div>
+          )}
           {isProject && file === null && value.files.length > 0 && <div className="leaf-acts">{value.files.map((one) => <Button key={one} kind="bare" label={t('settings.env.take', { file: one })} onPress={() => setFile(one)} />)}</div>}
           {isProject && file !== null && <Taking project={of.project} file={file} onLeave={() => setFile(null)} onTaken={(answer) => { take(answer); setFile(null); }} />}
           {value.args && <Arguments args={value.args} onKeep={(args) => change({ args })} />}

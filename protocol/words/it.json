@@ -26,7 +26,7 @@
     "thereIsNoFolder": "La cartella {folder} non esiste",
     "cannotGoBackToAnEarlier": "{label} non può tornare a un punto precedente di una chat.",
     "worksInItsModeUntilThe": "{label} lavora in modalità “{mode}” fino al prossimo messaggio.",
-    "withoutTheseToolServersWhichDo": "Senza questi server di strumenti, che non si avviano: {names}",
+    "withoutTheseToolServersWhichDo": "Senza questi server MCP, che non si avviano: {names}",
     "cannotReachTheToolsOfCindertrack": "{label} non riesce a usare gli strumenti di CinderTrack.",
     "madeThereWhereEditsNeverAsk": "Questa chat è stata creata in {label} stesso, dove le modifiche non chiedono mai. Scegli “Modifica i file” o inizia una nuova chat.",
     "editsWithoutAskingHere": "In questa chat {label} modifica i file senza chiedere, anche fuori dal progetto.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "Richiede l'accesso. Se ne occupa l'agente.",
     "sendsOn": "Rimanda a un altro indirizzo.",
     "answeredWith": "Ha risposto con {status}.",
-    "noToolServer": "La risposta non è quella di un server di strumenti.",
+    "noToolServer": "La risposta non è quella di un server MCP.",
     "lineCannotBeRead": "La riga {line} non è leggibile.",
     "fileCannotBeRead": "Questo file non è leggibile.",
     "cannotSpeakTo": "Questo agente non supporta indirizzi di tipo “{kind}”.",
@@ -371,7 +371,8 @@
     "nameTooLong": "Un nome ha al massimo 200 caratteri.",
     "onlyAProjectCanSayWhich": "Solo un progetto può dire quali attività si integrano da sole, non tutti i progetti insieme.",
     "theLevelOfThisProjectAsks": "Il livello di questo progetto non chiede prove, quindi nulla può integrarsi da solo. Scegli prima un livello che chieda i test.",
-    "thatAnotherAgentHasReadIt": "Perché lo legga un altro agente serve la delega. Attivala prima, oppure togli quella riga."
+    "thatAnotherAgentHasReadIt": "Perché lo legga un altro agente serve la delega. Attivala prima, oppure togli quella riga.",
+    "noSignOutCommand": "Non c'è un comando per disconnettere questo agente."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "Questa finestra non esiste. Potrebbe essere stata chiusa.",

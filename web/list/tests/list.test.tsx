@@ -394,7 +394,7 @@ test('a parent is put away with helpers at work only when the person lets them b
   await userEvent.click(screen.getByRole('button', { name: 'Not now' }));
   expect(sent).toEqual([]);
   await away();
-  await userEvent.click(await screen.findByRole('button', { name: 'Stop them and put it away' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Stop them and archive it' }));
   expect(sent).toEqual(['/api/chats/a/helpers/stop']);
   changed(helper('owl', { ...over, how: 'stopped' }));
   expect(asked()).toEqual([]);
@@ -650,9 +650,9 @@ test('what was put away by itself is said once in the list, and comes back by on
     return Response.json({ chats });
   });
   show([chatLine('a')]);
-  expect(await screen.findByText('2 chats were put away')).toBeTruthy();
+  expect(await screen.findByText('2 chats archived')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Bring back' }));
-  await waitFor(() => expect(screen.queryByText('2 chats were put away')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('2 chats archived')).toBeNull());
   expect(wishes).toEqual([{ back: true }]);
 });
 

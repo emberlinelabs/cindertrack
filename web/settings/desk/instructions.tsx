@@ -34,8 +34,7 @@ function AllFiles({ files, agents }: { files: TextLine[]; agents: OneAgent[] }) 
     const here = files.filter((line) => line.side === side);
     const [there, missing] = [here.filter((line) => line.there), here.filter((line) => !line.there)];
     return (
-      <Part key={side} name={side === 'project' ? t('desk.instructions.ofProject', { project: project!.name }) : t('desk.instructions.ofPerson')}>
-        {there.length === 0 && <p className="desk-empty">{t('desk.instructions.none')}</p>}
+      <Part key={side} name={side === 'project' ? t('desk.instructions.ofProject', { project: project!.name }) : t('desk.instructions.ofPerson')} none={here.length === 0 && t('desk.instructions.none')}>
         {there.length > 0 && (
           <SeenTable
             name={t('desk.instructions.file')} agents={agents} tokensNote={t('desk.tokens')} find={t('desk.instructions.find')}
@@ -80,11 +79,13 @@ function OneFile({ path, line, all, agents }: { path: string; line: TextLine | u
       note={<>{line && <span>{sideName(line.side, project?.name)}</span>}<span>{readers ? t('desk.instructions.readBy', { agents: readers }) : t('desk.instructions.readByNone')}</span></>}
     >
       {line?.link && <Notice level="info">{t('desk.instructions.isLink', { path: short(line.link) })}</Notice>}
-      {trouble}
-      <TextEdit
-        path={path} mayBeNew
+      <Part
+        name={t('desk.words')}
         aside={line?.there && <><ToAgent label={t('desk.copyTo')} agents={agents} takes={isFree} onChoose={copy} /><Button kind="bare" icon={Trash2} hint={t(line.link ? 'desk.dropLink' : 'desk.remove')} onPress={remove} /></>}
-      />
+      >
+        <TextEdit path={path} mayBeNew />
+      </Part>
+      {trouble}
     </Inner>
   );
 }

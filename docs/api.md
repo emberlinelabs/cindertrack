@@ -214,6 +214,10 @@ It ends when the chat rests. With `Last-Event-ID` you go on after a break, and `
 A refusal is `{"error": {"code", "text"}}`: `400` not understood, `401` no key or one that is over, `403` not allowed to land like this, `404` not there or not yours, `409` not now, `413` too long, `422` see above, `429` too many
 at once or the budget is used.
 
+What a key could not begin any more it does not carry on either: `send-back`, `land` and `messages` are refused (`409`) once the person has taken the project or repository out of the key (`place-closed`), where
+the agent works without asking for permission and the key may not any more (`not-free`), and where the key has a budget now that the use of this agent cannot be counted against (`no-meter`). To read, to answer a
+question, to drop and to stop stay possible.
+
 ## AG-UI
 
 `POST /api/v1/ag-ui` is a second face of the same goals for clients of [AG-UI 1.0](https://docs.ag-ui.com/spec/1.0). A thread is a goal, the last message of the user is the wish, and the place stands in

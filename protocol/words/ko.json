@@ -26,7 +26,7 @@
     "thereIsNoFolder": "{folder} 폴더가 없어요",
     "cannotGoBackToAnEarlier": "{label}에서는 채팅의 이전 시점으로 돌아갈 수 없어요.",
     "worksInItsModeUntilThe": "{label}에서는 다음 메시지까지 “{mode}” 모드로 작업해요.",
-    "withoutTheseToolServersWhichDo": "시작되지 않는 도구 서버를 빼고 작업해요: {names}",
+    "withoutTheseToolServersWhichDo": "시작되지 않는 MCP 서버를 빼고 작업해요: {names}",
     "cannotReachTheToolsOfCindertrack": "{label}에서 CinderTrack 도구에 접근할 수 없어요.",
     "madeThereWhereEditsNeverAsk": "이 채팅은 {label} 자체에서 만들어졌고, 거기서는 파일을 수정할 때 묻지 않아요. “파일 수정”을 고르거나 새 채팅을 시작하세요.",
     "editsWithoutAskingHere": "이 채팅에서는 {label}에서 묻지 않고 파일을 수정해요. 프로젝트 밖도 마찬가지예요.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "로그인이 필요해요. 에이전트가 직접 해요.",
     "sendsOn": "다른 주소로 넘겨요.",
     "answeredWith": "응답 코드: {status}.",
-    "noToolServer": "도구 서버의 응답이 아니에요.",
+    "noToolServer": "MCP 서버의 응답이 아니에요.",
     "lineCannotBeRead": "{line}번째 줄을 읽을 수 없어요.",
     "fileCannotBeRead": "이 파일을 읽을 수 없어요.",
     "cannotSpeakTo": "이 에이전트는 “{kind}” 주소와 통신할 수 없어요.",
@@ -371,7 +371,8 @@
     "nameTooLong": "이름은 최대 200자까지예요.",
     "onlyAProjectCanSayWhich": "버튼 없이 반영할 작업은 프로젝트마다 정할 수 있고, 모든 프로젝트에 한꺼번에 정할 수는 없어요.",
     "theLevelOfThisProjectAsks": "이 프로젝트의 수준은 확인을 요구하지 않아서 버튼 없이는 아무것도 반영할 수 없어요. 먼저 테스트를 요구하는 수준을 고르세요.",
-    "thatAnotherAgentHasReadIt": "다른 에이전트가 읽으려면 위임이 필요해요. 먼저 위임을 켜거나 이 조건을 빼세요."
+    "thatAnotherAgentHasReadIt": "다른 에이전트가 읽으려면 위임이 필요해요. 먼저 위임을 켜거나 이 조건을 빼세요.",
+    "noSignOutCommand": "이 에이전트에서 로그아웃하는 명령이 없어요."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "그런 창이 없어요. 이미 닫혔을 수 있어요.",

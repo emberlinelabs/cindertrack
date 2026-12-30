@@ -1,5 +1,5 @@
-import { FlaskConical, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { FlaskConical, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { z } from 'zod';
 import type { SideName } from '../../../protocol/agent-files.ts';
 import { HooksSchema, HookTriedSchema, sampleOf, type HookLine, type Hooks as All, type HookTried } from '../../../protocol/hooks.ts';
@@ -14,7 +14,7 @@ import { Menu, type MenuItem } from '../../parts/menu.tsx';
 import { Notice } from '../../parts/notice.tsx';
 import { Switch } from '../../parts/switch.tsx';
 import { facts, number, t } from '../../words/words.ts';
-import { Part } from '../pieces.tsx';
+import { Form, Line, Part } from '../pieces.tsx';
 import { nameOf, sideName, useDesk, useOneAgents, useProjectHere, useShort, type OneAgent } from './ask.ts';
 import { SideChoice } from './make-form.tsx';
 import { Lines, Loaded, Outer, StillLooking, useDeskAct } from './shared.tsx';
@@ -29,23 +29,17 @@ const keyOf = ({ agent, side, file, event, version, spot, id }: HookLine) => id 
 export function Hooks() {
   const answer = useDesk('hooks', HooksSchema);
   const agents = useOneAgents();
-  const [isMaking, setMaking] = useState(false);
   return (
-    <Outer name={t('desk.hooks.name')} note={t('desk.hooks.note')} make={<Button icon={Plus} label={t('desk.add')} off={!answer.value || !agents} onPress={() => setMaking(true)} />}>
-      <Loaded answer={answer}>
-        {(all) => (agents ? (
-          <>
-            {isMaking && <NewHook all={all} agents={agents} onClose={() => setMaking(false)} />}
-            <AllHooks all={all} agents={agents} />
-          </>
-        ) : <p className="desk-empty" role="status">{t('desk.looking')}</p>)}
-      </Loaded>
+    <Outer name={t('desk.hooks.name')} note={t('desk.hooks.note')}>
+      <Loaded answer={answer}>{(all) => (agents ? <AllHooks all={all} agents={agents} /> : <p className="desk-empty" role="status">{t('desk.looking')}</p>)}</Loaded>
     </Outer>
   );
 }
 
-function AllHooks({ all: { hooks, troubles, agents: places }, agents }: { all: All; agents: OneAgent[] }) {
+function AllHooks({ all, agents }: { all: All; agents: OneAgent[] }) {
+  const { hooks, troubles, agents: places } = all;
   const able = agents.filter(({ id }) => places.some(({ agent }) => agent === id));
+  const [isMaking, setMaking] = useState(false);
   /** What is open below one of them. */
   const [open, setOpen] = useKept<{ key: string; is: 'change' | 'try' } | null>('hooks open', null);
   return (
@@ -53,22 +47,27 @@ function AllHooks({ all: { hooks, troubles, agents: places }, agents }: { all: A
       {troubles.filter((one) => able.some(({ id }) => id === one.agent)).map(({ file, line, text }) => (
         <Notice key={file} level="trouble" name={line === null ? t('desk.servers.closed', { file: nameOf(file) }) : t('desk.servers.broken', { file: nameOf(file), line })}>{line === null && text}</Notice>
       ))}
-      {able.map(({ id, label }) => {
-        const mine = hooks.filter(({ agent }) => agent === id).sort((a, b) => orderOf(a.event) - orderOf(b.event));
-        const its = places.filter(({ agent }) => agent === id);
-        const off = its.find(({ allOff }) => allOff !== null)?.allOff;
-        const command = its.find(({ asksWith }) => asksWith !== null)?.asksWith;
-        return (
-          <Part key={id} name={label}>
-            {off && <Notice level="info">{t('desk.hooks.allOff', { file: nameOf(off) })}</Notice>}
-            {mine.length === 0 && <p className="desk-empty">{t('desk.hooks.none')}</p>}
-            {mine.map((hook) => (
-              <OneHook key={keyOf(hook)} hook={hook} events={its.find(({ side }) => side === hook.side)!.events} open={open?.key === keyOf(hook) ? open.is : null} onOpen={(is) => setOpen(is && { key: keyOf(hook), is })} />
-            ))}
-            {mine.length > 0 && command && <p className="leaf-sum">{t('desk.hooks.asksItself', { agent: label, command })}</p>}
-          </Part>
-        );
-      })}
+      <Part
+        name={t('desk.hooks.name')} onAdd={able.length > 0 && (() => setMaking(true))} none={!hooks.some(({ agent }) => able.some(({ id }) => id === agent)) && t('desk.hooks.none')}
+        form={isMaking && <NewHook all={all} agents={agents} onClose={() => setMaking(false)} />}
+      >
+        {/* Those of one agent stand together, in the order in which they run. */}
+        {able.map((agent) => {
+          const mine = hooks.filter((hook) => hook.agent === agent.id).sort((a, b) => orderOf(a.event) - orderOf(b.event));
+          const its = places.filter((one) => one.agent === agent.id);
+          const off = its.find(({ allOff }) => allOff !== null)?.allOff;
+          const command = its.find(({ asksWith }) => asksWith !== null)?.asksWith;
+          return (
+            <Fragment key={agent.id}>
+              {off && <Notice level="info">{t('desk.hooks.allOff', { file: nameOf(off) })}</Notice>}
+              {mine.map((hook) => (
+                <OneHook key={keyOf(hook)} hook={hook} agent={agent} events={its.find(({ side }) => side === hook.side)!.events} open={open?.key === keyOf(hook) ? open.is : null} onOpen={(is) => setOpen(is && { key: keyOf(hook), is })} />
+              ))}
+              {mine.length > 0 && command && <p className="leaf-sum">{t('desk.hooks.asksItself', { agent: agent.label, command })}</p>}
+            </Fragment>
+          );
+        })}
+      </Part>
       <StillLooking />
     </>
   );
@@ -76,7 +75,7 @@ function AllHooks({ all: { hooks, troubles, agents: places }, agents }: { all: A
 
 type Events = All['agents'][number]['events'];
 
-function OneHook({ hook, events, open, onOpen }: { hook: HookLine; events: Events; open: 'change' | 'try' | null; onOpen: (is: 'change' | 'try' | null) => void }) {
+function OneHook({ hook, agent, events, open, onOpen }: { hook: HookLine; agent: OneAgent; events: Events; open: 'change' | 'try' | null; onOpen: (is: 'change' | 'try' | null) => void }) {
   const project = useProjectHere();
   const { act, trouble } = useDeskAct();
   const name = facts(whenOf(hook.event), hook.matcher);
@@ -97,9 +96,10 @@ function OneHook({ hook, events, open, onOpen }: { hook: HookLine; events: Event
   return (
     <div className="hook">
       <div className="desk-switch">
+        <Logo of={agent.id} />
         <Switch
           label={name} on={hook.spot !== null} onChange={(on) => void turn(on)}
-          hint={facts(project && sideName(hook.side, project.name), hook.spot === null && t('desk.hooks.offHere', { file: nameOf(hook.file) }), hook.timeout !== null && t('desk.hooks.after', { count: hook.timeout }), !isCommand && t('desk.hooks.noCommand', { kind: hook.kind })) || undefined}
+          hint={facts(agent.label, project && sideName(hook.side, project.name), hook.spot === null && t('desk.hooks.offHere', { file: nameOf(hook.file) }), hook.timeout !== null && t('desk.hooks.after', { count: hook.timeout }), !isCommand && t('desk.hooks.noCommand', { kind: hook.kind }))}
         />
         <Menu button={<Button kind="bare" icon={MoreHorizontal} hint={t('desk.more', { name })} />} items={items} />
       </div>
@@ -134,13 +134,12 @@ function Fields({ draft, events, onChange }: { draft: Draft; events: Events; onC
   const { matches } = events.find(({ name }) => name === draft.event) ?? { matches: true };
   return (
     <>
-      <div className="hook-when">
-        <span>{t('desk.hooks.when')}</span>
+      <Line name={t('desk.hooks.when')}>
         <Menu button={<Button opens label={whenOf(draft.event)} />} items={events.toSorted((a, b) => orderOf(a.name) - orderOf(b.name)).map(({ name }) => ({ label: whenOf(name), fact: name, on: name === draft.event, onPress: () => set({ event: name }) }))} />
-      </div>
+      </Line>
       {matches && <Lines label={t('desk.hooks.matcher')} hint={t('desk.hooks.matcherHint')} rows={1} value={draft.matcher} onChange={(matcher) => set({ matcher: matcher.replaceAll('\n', '') })} />}
       <Lines label={t('desk.hooks.command')} hint={t('desk.hooks.commandHint')} rows={2} value={draft.command} onChange={(command) => set({ command })} />
-      <Field label={t('desk.hooks.seconds')} kind="number" unit={t('desk.hooks.secondsUnit')} value={draft.timeout} onChange={(timeout) => set({ timeout })} wrong={secondsIn(draft.timeout) === undefined ? t('desk.hooks.secondsWrong') : undefined} />
+      <Field look="row" label={t('desk.hooks.seconds')} kind="number" unit={t('desk.hooks.secondsUnit')} value={draft.timeout} onChange={(timeout) => set({ timeout })} wrong={secondsIn(draft.timeout) === undefined ? t('desk.hooks.secondsWrong') : undefined} />
     </>
   );
 }
@@ -154,11 +153,9 @@ function ChangeHook({ hook, events, onClose }: { hook: HookLine; events: Events;
     if ((await act(z.unknown(), 'hooks', { agent: hook.agent, side: hook.side, spot: hook.spot, version: hook.version, hook: hookOf(draft, events) })) !== null) onClose();
   };
   return (
-    <div className="desk-form">
+    <Form trouble={trouble} act={t('desk.edit.save')} off={!canSave(draft)} onDo={save} onLeave={onClose}>
       <Fields draft={draft} events={events} onChange={setDraft} />
-      {trouble}
-      <div className="leaf-acts"><Button label={t('desk.edit.save')} off={!canSave(draft)} onPress={save} /><Button kind="bare" label={t('desk.cancel')} onPress={onClose} /></div>
-    </div>
+    </Form>
   );
 }
 
@@ -178,20 +175,13 @@ function NewHook({ all, agents, onClose }: { all: All; agents: OneAgent[]; onClo
     if ((await act(z.unknown(), 'hooks', { agent: agent!.id, side, spot: null, version: null, hook: hookOf(draft, events) })) !== null) onClose();
   };
   return (
-    <Part name={t('desk.hooks.make')}>
-      <div className="desk-form">
-        <SideChoice side={side} onChange={setSide} />
-        <div className="hook-when">
-          <span>{t('desk.field.for')}</span>
-          <Menu button={<Button opens label={agent?.label ?? t('desk.nothing')} />} items={able.map(({ id, label }) => ({ label, icon: <Logo of={id} />, on: id === agent?.id, onPress: () => choose(id) }))} />
-        </div>
-        <Fields draft={draft} events={events} onChange={setDraft} />
-        {place && <small>{t('desk.hooks.goesTo', { file: short(place.file) })}</small>}
-        {side === 'project' && <small>{t('desk.hooks.inGit')}</small>}
-        {trouble}
-        <div className="leaf-acts"><Button kind="main" label={t('desk.makeDo')} off={!agent || !isKnown || !canSave(draft)} onPress={add} /><Button kind="bare" label={t('desk.cancel')} onPress={onClose} /></div>
-      </div>
-    </Part>
+    <Form trouble={trouble} act={t('desk.makeDo')} off={!agent || !isKnown || !canSave(draft)} onDo={add} onLeave={onClose}>
+      <SideChoice side={side} onChange={setSide} />
+      <Line name={t('desk.field.for')} note={place && [t('desk.hooks.goesTo', { file: short(place.file) }), side === 'project' && t('desk.hooks.inGit')].filter(Boolean).join('\n')}>
+        <Menu button={<Button opens label={agent?.label ?? t('desk.nothing')} />} items={able.map(({ id, label }) => ({ label, icon: <Logo of={id} />, on: id === agent?.id, onPress: () => choose(id) }))} />
+      </Line>
+      <Fields draft={draft} events={events} onChange={setDraft} />
+    </Form>
   );
 }
 
@@ -207,10 +197,8 @@ function TryHook({ hook, onClose }: { hook: HookLine; onClose: () => void }) {
     setTried(await act(HookTriedSchema, 'hooks/try', { spot: hook.spot, id: hook.id, version: hook.version, input }));
   };
   return (
-    <div className="desk-form">
+    <Form trouble={trouble} act={t('desk.hooks.run')} onDo={run} onLeave={onClose}>
       <Lines label={t('desk.hooks.event')} hint={t('desk.hooks.tryNote')} rows={8} value={input} onChange={setInput} />
-      {trouble}
-      <div className="leaf-acts"><Button label={t('desk.hooks.run')} onPress={run} /><Button kind="bare" label={t('desk.cancel')} onPress={onClose} /></div>
       {tried && (
         <div role="status">
           <Notice level={bad.includes(tried.verdict) ? 'trouble' : 'info'} name={t(`desk.hooks.verdict.${tried.verdict}`)}>
@@ -219,6 +207,6 @@ function TryHook({ hook, onClose }: { hook: HookLine; onClose: () => void }) {
           {[tried.out, tried.said].filter(Boolean).map((text) => <Code key={text} text={text} />)}
         </div>
       )}
-    </div>
+    </Form>
   );
 }

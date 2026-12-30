@@ -27,6 +27,7 @@ test('who is here is told by numbers; before a code is made it says in plain wor
   render(<PeoplePage />);
   const line = await screen.findByRole('group', { name: 'Ann' });
   await waitFor(() => expect(line.textContent).toMatch(/2 devices, 1 chat at work, agents ask before every command, since .*, 5\.3 MB/));
+  await press('Add…');
   expect(screen.getByText('Invite only people you would hand this computer to, unlocked.')).toBeTruthy();
   expect(screen.getByText(/can read what that account can read/)).toBeTruthy();
   await press('Make a code');
@@ -57,6 +58,17 @@ test('taken off and deleted are two things, and each is asked before', async () 
   expect(screen.getByRole('dialog').textContent).toContain('5.3 MB go for good');
   await press('Delete for good');
   await waitFor(() => expect(sent.map(({ where }) => where)).toContain('/api/people/abcd1234/folder'));
+});
+
+test('why a folder could not be deleted is said in the card of those who are gone, where it was pressed', async () => {
+  const people = [person(), person({ id: 'wxyz9876', name: 'Sam', state: 'off', devices: 0 })];
+  coreOf({ '/api/people': { can: true, people }, 'DELETE /api/people/wxyz9876/folder': Response.json({ error: { code: 'busy', text: 'A program still uses it' } }, { status: 409 }), ...space, '/api/people/wxyz9876/space': { bytes: 1_000_000, isAll: true } });
+  render(<PeoplePage />);
+  await press('Delete the folder…');
+  await press('Delete for good');
+  const why = await screen.findByRole('alert');
+  expect(why.textContent).toContain('A program still uses it');
+  expect([why.closest('section')!.textContent!.includes('Sam'), why.closest('section')!.textContent!.includes('Ann')]).toEqual([true, false]);
 });
 
 test('a guest is told whose computer it is and is shown nothing that belongs to it', async () => {

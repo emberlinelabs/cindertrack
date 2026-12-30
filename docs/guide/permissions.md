@@ -27,12 +27,12 @@ Read the command, then press **Run it once** or **Refuse**. You can also write w
 
 ## Write rules of your own
 
-Under **Settings**, **Permissions and tools**, press **New rule**. A rule allows, asks or refuses by how a command begins, such as `git push`, or by a file, such as `.env`. Refuse goes before ask, and ask before allow.
+Under **Settings**, **Permissions and tools**, press **Add…**. A rule allows, asks or refuses by how a command begins, such as `git push`, or by a file, such as `.env`. Refuse goes before ask, and ask before allow.
 
 Where nothing asks, no rule stops anything: in **Never ask** and **Behind a fence** they do not hold.
 
 ## A folder with things that start by themselves
 
-If a project brings hooks, tool servers or commands, the app asks once whether you trust them. Choose **Files only, start nothing** for a folder you do not know.
+If a project brings hooks, MCP servers or commands, the app asks once whether you trust them. Choose **Files only, start nothing** for a folder you do not know.
 
 [SECURITY.md](../../SECURITY.md) says exactly what each of these holds back, and what it does not.

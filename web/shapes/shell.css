@@ -44,7 +44,7 @@
     }
     .dialog { border: var(--space-4) solid var(--frame); border-radius: var(--corner-box); background-clip: padding-box; box-shadow: var(--hairline), 0 12px 32px -16px var(--shade); }
     .notice { border-radius: var(--corner-tray); background: var(--card); box-shadow: var(--hairline); &[data-named] { border-color: transparent; } }
-    .code { background: var(--card); box-shadow: inset var(--hairline); .button { background: var(--card); box-shadow: var(--space-4) 0 var(--card), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--card); @media (hover: hover) { &:hover:not([aria-disabled]) { background: color-mix(in oklab, var(--card), var(--ink) 10%); } } } }
+    .code { --pit: var(--card); --to-edge: calc(var(--space-4) - 1px); box-shadow: inset var(--hairline); .button { @media (hover: hover) { &:hover:not([aria-disabled]) { background: color-mix(in oklab, var(--card), var(--ink) 10%); } } } }
     .row { border-radius: var(--corner-tray); }
 
     kbd {
@@ -144,9 +144,9 @@
     /* the fields that screens draw themselves, as the part is */
     :where(
       .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
       :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid var(--edge); border-radius: var(--corner-tray); background-color: var(--card);
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: transparent; outline: 2px solid var(--fire-text); outline-offset: -1px; }
@@ -194,7 +194,7 @@
     /* each answer to choose from is a small block, the chosen one a piece of the panel */
     .options { border-color: transparent; background: var(--pit); }
     /* a small panel in its shell */
-    .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
+    .leaf-rows, .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--card); border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
     @media (width >= 760px) { .talk-foot > .land-bar { border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); } }
     .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--card); border-color: transparent; box-shadow: var(--hairline); }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre, .act-row > .inside { background: var(--card); box-shadow: inset var(--hairline); }

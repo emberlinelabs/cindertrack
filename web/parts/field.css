@@ -14,6 +14,26 @@
       /* millions, and the wider figures of another face */
       @supports (field-sizing: content) { > input { width: auto; min-width: 7ch; field-sizing: content; } }
     }
-    > small { color: var(--minus); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; }
+    > small { color: var(--minus); font-size: var(--size-small); line-height: var(--lead-small); overflow-wrap: anywhere; text-wrap: pretty; }
+    > .note { color: var(--faint); }
+    > span > [role="status"] { display: flex; align-items: center; gap: var(--space-4); color: var(--plus); &:empty { display: none; } }
+
+    &[data-look="row"] {
+      grid-template-columns: minmax(0, 1fr) 17.5rem; align-content: center; align-items: center; gap: var(--space-2) var(--space-16);
+      > label { grid-column: 1; color: var(--ink); font-size: inherit; line-height: inherit; cursor: pointer; }
+      &:not(:has(> .note)) > label { grid-row: 1 / span 2; }
+      > .note { grid-column: 1; }
+      > span { grid-area: 1 / 2 / span 2; }
+      > :not(.note, label, span) { grid-column: 2; }
+      &[data-kind="number"] { grid-template-columns: minmax(0, 1fr) auto; > span { justify-self: end; } > small:not(.note) { grid-column: 1 / -1; } }
+      /* no room for both beside each other: a phone, or a sheet that others leave little of */
+      @container (width < 32rem) {
+        &:not([data-kind="number"]) {
+          grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6);
+          > :is(span, label, small) { grid-area: auto / 1; }
+          > .note { margin-block-start: calc(-1 * var(--space-4)); }
+        }
+      }
+    }
   }
 }

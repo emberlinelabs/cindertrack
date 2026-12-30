@@ -18,9 +18,8 @@
       &:checked:dir(rtl)::before { translate: -12px 0; }
     }
 
+    .field:not([data-look="row"]) { gap: var(--space-6); > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); } }
     .field {
-      gap: var(--space-6);
-      > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); }
       > span {
         background: light-dark(var(--box), var(--ground)); transition: box-shadow var(--slide);
         &:focus-within { box-shadow: var(--light); }
@@ -78,9 +77,9 @@
     /* the fields that screens draw themselves, as the part is */
     :where(
       .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
       :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid var(--edge); background-color: light-dark(var(--box), var(--ground));
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; box-shadow: var(--light); }
@@ -173,23 +172,20 @@
     .plan-plot .here { fill: var(--lift); }
 
     /* what belongs together lies on one panel, parted by room and not by lines */
-    .leaf-part, .schedule-lines, .schedule-form > .leaf-line, .keys-table dl, .figures > div, .goal-row[data-open], .plan-card, .folder-picker, .hello-how, .agent-sign-in > div { border: 0; border-radius: var(--corner-sheet); background: var(--raised); }
+    .leaf-rows, .schedule-lines, .schedule-form > .leaf-line, .keys-table dl, .figures > div, .goal-row[data-open], .plan-card, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--raised); border: 0; border-radius: var(--corner-sheet); background: var(--raised); }
     /* where the reader brings their own colours a ground is painted away */
-    @media (forced-colors: active) { .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: 1px solid; } }
-    .leaf { --leaf-width: 688px; }
-    .leaf-part { margin-block-start: var(--space-16); > header { border: 0; } }
-    .leaf-part, .schedule-lines, .schedule-form > .leaf-line, .keys-table dl { padding: var(--space-8) var(--space-20); }
-    @media (width < 760px) { .leaf-part { margin-inline: calc(-1 * var(--space-8)); padding-inline: var(--space-12); } }
-    .leaf-line, .leaf-switch, .leaf-sum, .skill, .provider, .schedule-lines > *, .keys-table dl > div, .space-piece, .space > .fold, .desk-switch, .hook, .tools-of > li, .asked-of-you > li, .runs > li,
+    @media (forced-colors: active) { .leaf-rows, .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: 1px solid; } }
+    .schedule-lines, .schedule-form > .leaf-line, .keys-table dl { padding: var(--space-8) var(--space-20); }
+    .leaf-line, .leaf-switch, .leaf-sum, .leaf-acts, .leaf-rows :is(.field, .lines, .row, .fold), .skill, .provider, .schedule-lines > *, .keys-table dl > div, .space-piece, .desk-switch, .hook, .tools-of > li, .runs > li,
     .goal-body > .goal-proofs[data-proven], .goal-proofs[data-proven] li:nth-child(n), .goal-decided li:nth-child(n), .plan-windows { border-color: transparent; }
-    /* what stays there while rows pass under it has the ground of the panel */
-    .leaf-part :is(.seen thead th, .one-text-bar) { background: var(--raised); }
     /* what is `raised` on a sheet is one step further up on a panel */
-    :is(.leaf-part, .schedule-lines) :is([data-found], .level:has(:checked), .stepper) { background: var(--lift); }
-    .leaf-part [data-found] { box-shadow: 0 0 0 var(--space-8) var(--lift); }
+    :is(.leaf-rows, .schedule-lines) :is([data-found], .level:has(:checked), .stepper) { background: var(--lift); }
+    .leaf-rows [data-found] { box-shadow: 0 0 0 var(--space-8) var(--lift); }
+    /* and code one step further down, or by day nobody sees where it begins */
+    .leaf-rows .code { --pit: var(--lower); }
     .stepper { border-radius: var(--corner-pill); }
     .level { border-color: transparent; border-radius: var(--corner); @media (hover: hover) { &:hover { background: var(--lift); } } }
-    :is(.schedule-prompt, .leaf-area, .lines, .sign-in > form) > label, .env-args > span { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); }
+    :is(.schedule-prompt, .lines, .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); }
     .chat-goals { --state: 112px; }
     .goal-group[data-group="needsYou"] {
       border-color: transparent;

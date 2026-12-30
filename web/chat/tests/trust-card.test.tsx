@@ -35,7 +35,7 @@ const card = () => screen.findByRole('region', { name: 'Do you trust what this f
 
 test('it says in short what was found, one thing once, and shows the words of each', async () => {
   render(<TrustCard of={{ projectId: 'p1' }} />);
-  expect((await card()).textContent).toContain('1 tool server, 1 hook of Claude Code, and 1 quick command');
+  expect((await card()).textContent).toContain('1 MCP server, 1 hook of Claude Code, and 1 quick command');
   expect(screen.queryByText('sh a.sh')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Look at each' }));
   expect(screen.getByText('sh a.sh')).toBeTruthy();
@@ -47,7 +47,7 @@ test('a command for new folders is not called a quick one: it starts by itself',
   render(<TrustCard of={{ projectId: 'p1' }} />);
   expect((await card()).textContent).toContain('1 command for new folders');
   fireEvent.click(screen.getByRole('button', { name: 'Look at each' }));
-  expect(screen.getByText('Command in each new folder').closest('li')!.textContent).toContain('npm ci');
+  expect(screen.getByText('Command in each new worktree').closest('li')!.textContent).toContain('npm ci');
 });
 
 test('the answer is for all that was shown, and then it is gone', async () => {

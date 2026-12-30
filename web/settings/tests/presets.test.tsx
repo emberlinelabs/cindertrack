@@ -31,8 +31,8 @@ test('presets are made, renamed, changed and deleted on one page, and a deleted 
     'DELETE /api/agents/presets/p0': () => keep([]),
   });
   render(<Presets />);
-  await screen.findByText('No presets yet');
-  await user.click(screen.getByRole('button', { name: 'Add' }));
+  await screen.findByText(/^No presets yet/);
+  await user.click(screen.getByRole('button', { name: 'Add…' }));
   await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Quick');
   await user.type(screen.getByRole('textbox', { name: 'What it is for' }), 'Small mends');
   await user.click(screen.getByRole('button', { name: /^Model/ }));
@@ -46,7 +46,7 @@ test('presets are made, renamed, changed and deleted on one page, and a deleted 
   expect(await screen.findByText('Quicker')).toBeTruthy();
   expect(screen.getByRole('alert').textContent).toBe('Its model is not offered any more. Press to change it');
   await user.click(screen.getByRole('button', { name: 'Delete Quicker' }));
-  await screen.findByText('No presets yet');
+  await screen.findByText(/^No presets yet/);
   expect(lastNote()?.text).toBe('Quicker deleted');
   await inReact(() => takeBack(lastNote()!, String));
   await waitFor(() => expect(now.presets.map(({ name, model }) => [name, model])).toEqual([['Quicker', 'a-small']]));
@@ -57,7 +57,7 @@ test('a preset takes up to five agents, each with a model of its own, and gives 
   let now: Agents = { ...agentsOf(agent('a', 'Ay'), agent('b', 'Bee')), presets: [] };
   coreOf({ '/api/agents': () => now, 'POST /api/agents/presets': (wish: Preset) => (now = { ...now, presets: [{ ...wish, id: 'p0' }] }) });
   render(<Presets />);
-  await user.click(await screen.findByRole('button', { name: 'Add' }));
+  await user.click(await screen.findByRole('button', { name: 'Add…' }));
   await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Review');
   expect(screen.queryByRole('button', { name: /^Remove/ }), 'one has to stay').toBeNull();
   const add = screen.getByRole('button', { name: 'Add an agent' });

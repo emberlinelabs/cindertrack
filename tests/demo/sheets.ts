@@ -10,7 +10,7 @@ import { chromium, devices, webkit, type Browser, type BrowserContext, type Page
 import { languages, type Language } from '../../protocol/languages.ts';
 import { PaletteSchema } from '../../protocol/services.ts';
 import { faultsIn, isNoFault, wordsFor } from './faults.ts';
-import { makeChat, openFull, scenes, screens, settingsPages, type Known } from './screens.ts';
+import { makeChat, openFull, scenes, screens, type Known } from './screens.ts';
 import { openWorld, type World } from './world.ts';
 
 interface Shot { screen: string; layout: string; width: string; look: string; palette: string; shape: string; language: string; size: string; fonts: string; scene: string }
@@ -36,7 +36,7 @@ const seenIn = (names: string[], some = views) => some.flatMap(([layout, width, 
 
 const sets: Record<string, () => Shot[]> = {
   looks: () => seenIn(usual),
-  settings: () => seenIn(settingsPages.map((page) => `settings-${page}`), [views[0]!, views[1]!, views[4]!, views[5]!]),
+  settings: () => seenIn(Object.keys(screens).filter((name) => name.startsWith('settings-')), [views[0]!, views[1]!, views[4]!, views[5]!]),
   palettes: () => each({ palette: palettes, look: looks, screen: ['working', 'goal-ready', 'difference', 'statistics', 'permission'] }).map((shot, at) => ({ ...shot, layout: layouts[at % 2]! })),
   languages: () => [['beside', '1440', 'day'], ['inline', '390', 'night']].flatMap(([layout, width, look]) => each({ layout: [layout!], width: [width!], look: [look!], language: tongues, screen: ['working', 'goal-ready', 'permission', 'schedule-new', 'statistics', 'settings-work', 'settings-look', 'credits', 'changes', 'all'] })),
   fonts: () => ['1440', '390'].flatMap((width) => each({ width: [width], fonts: Object.keys(fonts), size: ['small', 'large'], screen: ['working', 'goal-ready', 'difference', 'settings-look'] })),
@@ -146,9 +146,12 @@ async function take(shot: Shot): Promise<void> {
     // It says so only after a moment, for a short break is nobody's concern.
     await page.waitForTimeout(4_000);
   }
-  if (screen.isTall) {
+  // What a press brought may fill itself only now: it grows until nothing is left to scroll to.
+  for (let high = 0; screen.isTall && high < 3200;) {
     const all = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].filter((one) => /auto|scroll/.test(getComputedStyle(one).overflowY) && one.clientWidth > innerWidth / 3).map((one) => innerHeight + one.scrollHeight - one.clientHeight), innerHeight));
-    await page.setViewportSize({ width: Number(shot.width), height: Math.min(all, 3200) });
+    if (all === high) break;
+    high = Math.min(all, 3200);
+    await page.setViewportSize({ width: Number(shot.width), height: high });
     await settle();
   }
   await page.mouse.move(0, 0);

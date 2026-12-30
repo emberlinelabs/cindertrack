@@ -33,11 +33,12 @@ function world(t: TestContext, more: Partial<SpacePorts> = {}) {
     ...more,
   });
   t.after(async () => (await space.close(), store.close()));
-  const [all, one, press, back, drop] = space.routes;
+  const [all, one, press, back, drop, folder] = space.routes;
   const answer = async (again = '') => SpaceSchema.parse((await all!.run({ query: new URLSearchParams(again) } as never, {} as never)).body);
   const get = async (again = '') => (await answer(again)).kinds;
   return {
-    home, project, store, news, binned, deleted, open, get, clock,
+    home, project, store, news, binned, deleted, open, get, clock, answer,
+    openFolder: (address: string) => folder!.run({ address } as never, {} as never),
     cleared: async () => (await answer()).cleared,
     back: (id: string) => back!.run({ params: { id } } as never, {} as never),
     drop: (id: string) => drop!.run({ params: { id } } as never, {} as never),
@@ -274,4 +275,17 @@ test('the profile of the browser stays while it is open', async (t) => {
   await back(id);
   const [other] = await cleared();
   assert.deepEqual([path.join(home, 'browser'), path.join(home, 'cleared', other!.id, 'thing')].map((folder) => readFileSync(path.join(folder, 'state.json'), 'utf8')), ['cookies', 'newer']);
+});
+
+test('the owner is told where the data lies, and it opens only from a page on the computer itself', async (t) => {
+  const opened: string[] = [];
+  const { home, answer, openFolder } = world(t, { openFolder: async (folder) => void opened.push(folder) });
+  assert.equal((await answer()).folder, home);
+  await assert.rejects(async () => openFolder('https://far.example'), { code: 'not-here' });
+  await openFolder('http://127.0.0.1:3010');
+  assert.deepEqual(opened, [home]);
+  // One who was invited has no folder of their own to take along.
+  const guest = world(t);
+  assert.equal((await guest.answer()).folder, undefined);
+  await assert.rejects(async () => guest.openFolder('http://127.0.0.1:3010'), { code: 'not-here' });
 });

@@ -26,7 +26,7 @@
     "thereIsNoFolder": "没有文件夹 {folder}",
     "cannotGoBackToAnEarlier": "{label} 无法回到对话中更早的位置。",
     "worksInItsModeUntilThe": "在下一条消息之前，{label} 以“{mode}”模式工作。",
-    "withoutTheseToolServersWhichDo": "缺少这些无法启动的工具服务器：{names}",
+    "withoutTheseToolServersWhichDo": "缺少这些无法启动的 MCP 服务器：{names}",
     "cannotReachTheToolsOfCindertrack": "{label} 无法使用 CinderTrack 的工具。",
     "madeThereWhereEditsNeverAsk": "此对话是在 {label} 自身中创建的，在那里编辑从不询问。请选择“编辑文件”，或开始新对话。",
     "editsWithoutAskingHere": "在此对话中，{label} 编辑文件时不会询问，项目之外的文件也一样。",
@@ -250,7 +250,7 @@
     "wantsSignIn": "它需要登录。Agent 会自行处理。",
     "sendsOn": "它转向了另一个地址。",
     "answeredWith": "它返回了 {status}。",
-    "noToolServer": "它的响应不像来自工具服务器。",
+    "noToolServer": "它的响应不像来自 MCP 服务器。",
     "lineCannotBeRead": "无法读取第 {line} 行。",
     "fileCannotBeRead": "无法读取此文件。",
     "cannotSpeakTo": "此 Agent 无法连接“{kind}”类型的地址。",
@@ -371,7 +371,8 @@
     "nameTooLong": "名称最多 200 个字符。",
     "onlyAProjectCanSayWhich": "只有单个项目能决定哪些任务无需按下就合入，不能对所有项目一起设置。",
     "theLevelOfThisProjectAsks": "此项目的级别不要求任何验证，因此不能无需按下就合入。请先选择要求测试的级别。",
-    "thatAnotherAgentHasReadIt": "由另一个 Agent 阅读需要委派功能。请先开启委派，或去掉这一条。"
+    "thatAnotherAgentHasReadIt": "由另一个 Agent 阅读需要委派功能。请先开启委派，或去掉这一条。",
+    "noSignOutCommand": "没有可以让此 Agent 退出登录的命令。"
   },
   "browser": {
     "thereIsNoSuchWindowIt": "没有这个窗口。它可能已经关闭。",

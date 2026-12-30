@@ -12,7 +12,7 @@ export const cursor: Profile = {
   abilities: {
     steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
     // By report its mode `agent` changes files without asking, and asks for commands only. So `ask` is not promised.
-    permissions: ['edits', 'free', 'read', 'plan'], asks: ['permission', 'plan'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp',
+    permissions: ['edits', 'free', 'read', 'plan'], asks: ['permission', 'plan'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', signOut: 'cursor-agent logout',
   },
   signIn: 'cursor-agent login',
   signedIn: { words: ['status'], read: (code, said) => (/not (?:logged|signed) in/i.test(said) ? false : code === 0 ? true : null) },

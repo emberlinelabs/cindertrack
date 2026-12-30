@@ -15,7 +15,7 @@ export const antigravity: Profile = {
   home: 'https://antigravity.google',
   abilities: {
     steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: false,
-    permissions: ['ask', 'edits', 'auto', 'free', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours',
+    permissions: ['ask', 'edits', 'auto', 'free', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours', signOut: 'agy logout',
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
   },
   signIn: 'agy login',

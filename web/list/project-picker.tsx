@@ -23,27 +23,33 @@ export interface Choosing {
   first?: MenuItem[];
 }
 
-/** The projects as they stand wherever one is chosen: above those with a chat or put at the top by hand, below, folded, the others. */
-export function useProjectItems({ value, onPick, only = ({ missing }) => !missing, first = [] }: Choosing): { items: (MenuItem | 'line')[]; find: string | false } {
-  const { projects: all, chats } = useLists();
-  const machines = useMachines();
+/** In their order, those with a chat, put at the top by hand or chosen; of many, the others apart. */
+export function useNear(some: ProjectLine[], value?: string | null): { near: ProjectLine[]; older: ProjectLine[] } {
+  const { chats } = useLists();
   // The lists have only the last chats, and the core counts those of its own projects only.
   const { value: known } = useAnswer(ProjectsSchema, '/api/projects');
   const inUse = new Set([...(known?.projects ?? []).filter((one) => one.chats > 0).map(({ id }) => id), ...chats.filter(({ archivedAt }) => archivedAt === null).map(({ projectId }) => projectId)]);
-  const projects = inOrder(all.filter(only));
+  const projects = inOrder(some);
+  const { near = [], older = [] } = Object.groupBy(projects, ({ id, place }) => (inUse.has(id) || place !== undefined || id === value ? 'near' : 'older'));
+  return projects.length > few && near.length > 0 ? { near, older } : { near: projects, older: [] };
+}
+
+/** The projects as they stand wherever one is chosen: above those with a chat or put at the top by hand, below, folded, the others. */
+export function useProjectItems({ value, onPick, only = ({ missing }) => !missing, first = [] }: Choosing): { items: (MenuItem | 'line')[]; find: string | false } {
+  const machines = useMachines();
+  const projects = useLists().projects.filter(only);
   const above = foldersAbove(projects);
+  const { near, older } = useNear(projects, value);
   const itemOf = (project: ProjectLine): MenuItem => ({
     label: project.name, before: above.get(project.id), icon: <ProjectMark of={project} />, whole: project.path, fact: machines.find(({ id }) => id === machineOf(project.id))?.name,
     ...(value !== undefined && { on: project.id === value }), onPress: () => onPick(project.id),
   });
-  const { near = [], older = [] } = Object.groupBy(projects, ({ id, place }) => (inUse.has(id) || place !== undefined || id === value ? 'near' : 'older'));
-  const isFolded = projects.length > few && near.length > 0 && older.length > 0;
   return {
     find: projects.length > few && t('list.findProject'),
     items: [
       ...first.map((item) => ({ ...item, stays: true })), 'line',
-      ...(isFolded ? near : projects).map(itemOf), 'line',
-      ...(isFolded ? [{ label: t('list.olderProjects'), fact: number(older.length), folded: older.map(itemOf) }] : []),
+      ...near.map(itemOf), 'line',
+      ...(older.length > 0 ? [{ label: t('list.olderProjects'), fact: number(older.length), folded: older.map(itemOf) }] : []),
     ],
   };
 }

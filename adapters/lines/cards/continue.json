@@ -5,7 +5,7 @@
   "untried": true,
   "program": ["cn"],
   "install": {"command": "npm install -g @continuedev/cli", "address": "https://docs.continue.dev/cli/quickstart"},
-  "signIn": {"command": "cn login", "keys": ["CONTINUE_API_KEY"], "says": ["cn login"]},
+  "signIn": {"command": "cn login", "keys": ["CONTINUE_API_KEY"], "says": ["cn login"], "out": "cn logout"},
   "begin": ["-p", "--silent", {"put": "permission"}, "--", {"put": "message"}],
   "permissions": {"read": ["--readonly"], "edits": ["--allow", "Write", "--allow", "Edit"], "free": ["--auto"]}
 }

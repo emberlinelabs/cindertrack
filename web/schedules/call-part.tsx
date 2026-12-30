@@ -21,16 +21,18 @@ export function CallPart({ schedule: { id, name, refusedCalls } }: { schedule: S
   return (
     <section className="leaf-part">
       <header><h2>{t('schedule.call')}</h2></header>
-      {trouble}
-      {known ? (
-        <>
-          <Line name={t('schedule.address')} note={<code>{known.address}</code>}>{copyButton('address', t('schedule.copyAddress'))}</Line>
-          <Line name={t('schedule.key')} note={<code>{known.key}</code>}>{copyButton('key', t('schedule.copyKey'))}</Line>
-          <div className="leaf-acts">{copyButton('example', t('schedule.copyExample'))}<Button kind="bare" label={t('schedule.newKey')} onPress={() => setAsking(true)} /></div>
-        </>
-      ) : <div className="leaf-acts"><Button label={t('schedule.showKey')} onPress={() => read('GET')} /></div>}
-      {refusedCalls.length > 0 && <p className="schedules-note">{t('schedule.refusedCalls', { what: refusedCalls.map(({ why, count }) => t(`schedule.refusedWhy.${why}`, { count })).join(', ') })}</p>}
-      <p className="schedules-note">{t('schedule.callFar')}</p>
+      <div className="leaf-rows">
+        {trouble}
+        {known ? (
+          <>
+            <Line name={t('schedule.address')} note={<code>{known.address}</code>}>{copyButton('address', t('schedule.copyAddress'))}</Line>
+            <Line name={t('schedule.key')} note={<code>{known.key}</code>}>{copyButton('key', t('schedule.copyKey'))}</Line>
+            <div className="leaf-acts">{copyButton('example', t('schedule.copyExample'))}<Button kind="bare" label={t('schedule.newKey')} onPress={() => setAsking(true)} /></div>
+          </>
+        ) : <div className="leaf-acts"><Button label={t('schedule.showKey')} onPress={() => read('GET')} /></div>}
+        {refusedCalls.length > 0 && <p className="schedules-note">{t('schedule.refusedCalls', { what: refusedCalls.map(({ why, count }) => t(`schedule.refusedWhy.${why}`, { count })).join(', ') })}</p>}
+        <p className="schedules-note">{t('schedule.callFar')}</p>
+      </div>
       <Dialog
         name={t('schedule.newKeyName', { name })} open={isAsking} onClose={() => setAsking(false)}
         answers={<><Button label={t('schedule.cancel')} onPress={() => setAsking(false)} /><Button label={t('schedule.newKeyYes')} onPress={() => { setAsking(false); setCopied(''); return read('POST'); }} /></>}

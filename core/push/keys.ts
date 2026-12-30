@@ -14,6 +14,6 @@ export function keysIn(home: string): Keys {
   try {
     return KeysSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
   } catch (error) {
-    throw new Error(`${file} cannot be read. Bring it back from a backup, or delete it: then every device has to turn rings on again.`, { cause: error });
+    throw new Error(`${file} cannot be read. Bring it back from a backup, or delete it: then every device has to turn notifications on again.`, { cause: error });
   }
 }

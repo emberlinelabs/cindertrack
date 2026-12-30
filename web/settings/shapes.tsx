@@ -31,7 +31,7 @@ export function Shapes({ shape, palette, onChoose }: { shape: Shape; palette: Pa
               <div className="shape-sample" data-shape={id}>
                 <Choice name="" value="night" options={(['night', 'day'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={none} />
                 <Switch label={t('settings.code.lines')} on onChange={none} />
-                <Button label={t('settings.look.useFont')} onPress={none} />
+                <Button label={t('desk.cancel')} onPress={none} />
               </div>
             </div>
             <span aria-hidden>{names[id]}</span>

@@ -102,12 +102,12 @@ test('the bell stands in the head only while a ring is on, and ends it; without 
   let now = { whenDone: ['c'], alwaysDone: [] as string[], anywhere: false };
   const sent = await open('', { '/api/push': () => now, 'POST /api/push/when-done': ({ chatId, on }: { chatId: string; on: boolean }) => ((now = { ...now, whenDone: on ? [chatId] : [] }), {}) });
   render(<ChatHead chat={chat as never} />);
-  await userEvent.click(await screen.findByRole('button', { name: /^Rings when this chat is done/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^You are notified when this chat is done/ }));
   expect(sent.at(-1)!.body).toEqual({ chatId: 'c', on: false, always: false });
-  await waitFor(() => expect(screen.queryByRole('button', { name: /^Rings when/ })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^You are notified when/ })).toBeNull());
   await act(() => ringWhenDone('c', 'once', () => {}));
   expect(sent.at(-1)!.body).toEqual({ chatId: 'c', on: true, always: false });
-  expect(lastNote()!.text).toMatch(/no device has its rings on/);
+  expect(lastNote()!.text).toMatch(/no device has notifications on/);
 });
 
 const at = () => location.pathname + location.search;

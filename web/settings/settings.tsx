@@ -1,7 +1,8 @@
 import { ChevronLeft, Plus } from 'lucide-react';
-import { Fragment, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { addressOf, go, goBack, settingsPage } from '../frame/place.ts';
 import { isUnderThumb } from '../frame/width.ts';
+import { confirmsWord } from '../files/match.ts';
 import { BrandHome } from '../frame/brand.tsx';
 import { Side, Talk } from '../frame/shell.tsx';
 import { Button } from '../parts/button.tsx';
@@ -17,8 +18,8 @@ import { useAgents } from './ask.ts';
 import { FoundThings } from './desk/found.tsx';
 import { useInUse } from './in-use.ts';
 import { jumpTo } from './jump.ts';
-import { homes, pages, type SettingsHome, type SettingsPage } from './pages.tsx';
-import { Leaf, TabOf, useScope } from './pieces.tsx';
+import { calledOfAgent, forGuest, homes, pages, type Called, type SettingsHome, type SettingsPage } from './pages.tsx';
+import { Leaf, Sought, TabOf } from './pieces.tsx';
 import './settings.css';
 import './desk/desk.css';
 import '../layouts/settings.css';
@@ -36,27 +37,68 @@ interface Entry {
   under?: string;
   /** The rows on the page that were looked for, by their words. */
   found?: string[];
+  /** Its own name was looked for, and not only one of its rows: it leads to its top. */
+  isNamed?: boolean;
   /** The open page is a tab of it. */
   isOpen?: boolean;
 }
-/** What stands on the page of every agent. */
-const ofAgent: WordKey[] = ['settings.habits.style', 'settings.habits.reserve', 'settings.habits.foldAt', 'settings.habits.sandbox', 'settings.habits.auto', 'settings.habits.excluded', 'settings.habits.summary', 'settings.habits.checkup', 'frame.as', 'settings.agent.start', 'settings.agent.rules', 'settings.agent.model', 'settings.agent.effort', 'settings.agent.permission', 'settings.agent.models.name', 'settings.agent.models.add', 'settings.limits.name', 'settings.limits.ask', 'settings.versions.name', 'settings.env.name', 'settings.env.byKey', 'settings.env.args'];
+/** What stands on the page of every agent. shortcut: some of it is missing for some agents, such as credits, which only asking for each would tell; more when agents say so themselves. */
+const ofAgent: WordKey[] = ['settings.credits.name', 'settings.habits.style', 'settings.habits.reserve', 'settings.habits.foldAt', 'settings.habits.sandbox', 'settings.habits.auto', 'settings.habits.excluded', 'settings.habits.summary', 'settings.habits.checkup', 'frame.as', 'settings.agent.start', 'settings.agent.rules', 'settings.agent.model', 'settings.agent.effort', 'settings.agent.permission', 'settings.agent.models.name', 'settings.agent.models.add', 'settings.versions.name', 'settings.env.name', 'settings.env.byKey', 'settings.env.args'];
+/** Only where somebody is signed in, or may be. */
+const ofAccount: WordKey[] = ['settings.agent.account', 'settings.limits.ask'];
 
-const foundIn = (holds: WordKey[], wanted: string) => [...new Set(holds.map((key) => t(key)))].filter((text) => plain(text).includes(wanted)).slice(0, 5);
+const most = 5;
+const foundIn = (holds: WordKey[], wanted: string, agent = '') => [...new Set(holds.map((key) => t(key, { agent })))].filter((text) => plain(text).includes(wanted)).slice(0, most);
 
 const fits = (key: WordKey, wanted: string) => plain(t(key)).includes(wanted);
-/** Another name people have for a page, or for one of the groups, that was looked for. */
-const alsoOf = (id: string, wanted: string) => t(`settings.also.${id}` as WordKey).split(/[,、]\s*/).find((name) => plain(name).includes(wanted));
+/** The one of these other names that was looked for. */
+const nameIn = (names: WordKey, wanted: string) => t(names).split(/[,、]\s*/).find((name) => plain(name).includes(wanted));
+/** Another name people have for a page, or for one of the groups. */
+const alsoOf = (id: string, wanted: string) => nameIn(`settings.also.${id}` as WordKey, wanted);
+
+/** The rows that were looked for, by their own words (`isByName`) or by another name people have for them (`other`). `agent`: the name of the one whose page it is. */
+function rowsFor(holds: WordKey[], called: Called[] = [], wanted: string, agent?: string): { found: string[]; isByName: boolean; other: string | undefined } {
+  const byName = foundIn(holds, wanted, agent);
+  const others = called.filter(({ names }) => nameIn(names, wanted));
+  const found = [...new Set([...byName, ...others.flatMap(({ rows }) => rows.map((key) => t(key)))])].slice(0, most);
+  return { found, isByName: byName.length > 0, other: others[0] && nameIn(others[0].names, wanted) };
+}
 
 /** `isAll`: the group it is in was looked for. */
-const entryOf = ({ id, name, tab, icon: Icon, holds, ofProject = [] }: SettingsPage, wanted: string, isAll: boolean): Entry | null => {
+const entryOf = ({ id, name, tab, icon: Icon, holds, called, ofAll = [], ofProject = [] }: SettingsPage, wanted: string, isAll: boolean): Entry | null => {
   const entry = { id, name: t(name), lead: <Icon /> };
   if (!wanted) return entry;
-  const found = foundIn([...holds, ...ofProject], wanted);
-  if (found.length > 0 || fits(name, wanted)) return { ...entry, found };
-  const under = tab && fits(tab, wanted) ? t(tab) : alsoOf(id, wanted);
-  return under || isAll ? { ...entry, ...(under && { under }) } : null;
+  const isNamed = fits(name, wanted);
+  const { found, isByName, other } = rowsFor([...holds, ...ofAll, ...ofProject], called, wanted);
+  if (isByName || isNamed) return { ...entry, isNamed, found };
+  const under = tab && fits(tab, wanted) ? t(tab) : other ?? alsoOf(id, wanted);
+  return under || isAll ? { ...entry, found, ...(under && { under }) } : null;
 };
+
+const hitsIn = (list: HTMLElement) => [...list.querySelectorAll('a')];
+/** Marks the hit that Enter opens, and tells the field, which keeps the focus. It stands behind all hits, also those that come late, so it looks anew with each of them. */
+function MarkHit({ at, list, field }: { at: number; list: RefObject<HTMLElement | null>; field: RefObject<HTMLElement | null> }) {
+  const id = useId();
+  const marked = useRef<HTMLElement | null>(null);
+  const mark = (hit: HTMLElement | null) => {
+    // Told anew, it would also be read aloud anew.
+    if (hit === marked.current) return;
+    marked.current?.removeAttribute('id');
+    delete marked.current?.dataset.marked;
+    field.current?.removeAttribute('aria-activedescendant');
+    marked.current = hit;
+    if (!hit) return;
+    hit.id = id;
+    hit.dataset.marked = '';
+    field.current?.setAttribute('aria-activedescendant', id);
+  };
+  useLayoutEffect(() => {
+    const hits = hitsIn(list.current!);
+    mark(hits[Math.min(at, hits.length - 1)] ?? null);
+  });
+  useLayoutEffect(() => () => mark(null), []);
+  return null;
+}
 
 function Entries({ name, entries, current, onFound }: { name?: string; entries: (Entry | null)[]; current: string; onFound: (page: string, text: string) => void }) {
   const shown = entries.filter((entry) => entry !== null);
@@ -64,8 +106,8 @@ function Entries({ name, entries, current, onFound }: { name?: string; entries: 
   return (
     <section>
       {name && <h2>{name}</h2>}
-      {shown.map(({ id, name: label, lead, end, under, found = [], href: own, isOpen }) => {
-        const open = (event: MouseEvent, text?: string) => {
+      {shown.map(({ id, name: label, lead, end, under, found = [], isNamed, href: own, isOpen }) => {
+        const open = (event: MouseEvent, text = isNamed ? undefined : found[0]) => {
           if (own || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           // From page to page is no step to go back by: back leads to where one came from.
@@ -99,7 +141,7 @@ export function Settings({ page }: { page?: string }) {
   const agents = value?.agents ?? [];
   const guest = useGuest();
   const isThumb = isUnderThumb();
-  const mine = homes.flatMap((home) => home.pages.map((id) => pages.find((one) => one.id === id)!)).filter(({ isOwners, isOfKeys }) => !(guest && isOwners) && !(isThumb && isOfKeys));
+  const mine = homes.flatMap((home) => home.pages.map((id) => pages.find((one) => one.id === id)!)).filter(({ isOwners, isOfKeys }) => !(guest && isOwners) && !(isThumb && isOfKeys)).map((one) => (guest ? forGuest(one) : one));
   const isAgent = asked === 'add-agent' || (asked.startsWith('agent-') && (!value || agents.some(({ id }) => asked === `agent-${id}`)));
   const isThere = isAgent || mine.some(({ id }) => id === asked);
   // An old address, or one of somebody with other pages: the first one, with a word.
@@ -121,29 +163,50 @@ export function Settings({ page }: { page?: string }) {
   const isLess = ({ signedIn }: (typeof here)[number]) => signedIn === false;
   const inUse = useInUse(here.every(isLess) ? here : here.filter((one) => !isLess(one)));
   const less = wanted ? [] : here.filter((one) => !inUse.includes(one)).toSorted((a, b) => Number(isLess(a)) - Number(isLess(b)));
-  const foundOfAgent = wanted ? foundIn(ofAgent, wanted) : [];
-  const isAgents = foundOfAgent.length > 0 || fits('settings.groups.agents', wanted) || alsoOf('agent', wanted) !== undefined;
+  const isAgents = fits('settings.groups.agents', wanted) || alsoOf('agent', wanted) !== undefined;
   const entriesOf = (some: typeof here): (Entry | null)[] =>
-    some.map(({ id, label, signedIn }) => (
-      isAgents || plain(label).includes(wanted)
-        ? { id: `agent-${id}`, name: label, lead: <Logo of={id} />, found: foundOfAgent, ...(signedIn === false && { end: t('settings.work.notSignedIn') }) }
-        : null
-    ));
+    some.map(({ id, label, signedIn, models, start, hasRules, hasCloud }) => {
+      // Only a model that can be fast has the switch for it.
+      const isFast = models.some((model) => model.id === start.model && model.fast);
+      const isOut = signedIn === false;
+      const called = calledOfAgent.filter(({ rows }) => !isOut || !rows.some((key) => ofAccount.includes(key)));
+      const holds: WordKey[] = [...ofAgent, ...(isOut ? [] : ofAccount), ...(isFast ? ['settings.agent.fast' as const] : []), ...(hasRules ? ['settings.ownRules.name' as const] : []), ...(hasCloud && !isOut ? ['settings.cloud.name' as const] : [])];
+      const { found, isByName, other } = wanted ? rowsFor(holds, called, wanted, label) : { found: [] };
+      const isNamed = plain(label).includes(wanted);
+      return isNamed || isAgents || found.length > 0 ? { id: `agent-${id}`, name: label, lead: <Logo of={id} />, isNamed, found, ...(!isNamed && !isByName && other && { under: other }), ...(isOut && { end: t('settings.work.notSignedIn') }) } : null;
+    });
   const ofAgents = entriesOf(here.filter((one) => !less.includes(one)));
-  const add: (Entry | null)[] = [
-    plain(t('settings.agent.add')).includes(wanted) ? { id: 'add-agent', name: t('settings.agent.add'), lead: <Plus /> } : null,
-  ];
+  const foundInAdd = wanted ? foundIn(['settings.agent.own', 'settings.agent.found'], wanted) : [];
+  const isAdd = fits('settings.agent.add', wanted);
+  const add: (Entry | null)[] = [isAdd || foundInAdd.length > 0 ? { id: 'add-agent', name: t('settings.agent.add'), lead: <Plus />, isNamed: isAdd, found: foundInAdd } : null];
   const isNothing = [...of('app'), ...of('desk'), ...ofAgents, ...add, ...of('machine')].every((entry) => entry === null);
   const [target, setTarget] = useState<{ page: string; text: string } | null>(null);
   useEffect(() => {
     if (target?.page === current) return jumpTo(document.querySelector<HTMLElement>('.talk-body')!, target.text);
   }, [target, current]);
-  const [scope] = useScope();
   const { projects } = useLists();
   const onFound = (page: string, text: string) => {
-    const project = scope === null && pages.find(({ id }) => id === page)?.ofProject?.some((key) => t(key) === text) && projects.find(({ missing }) => !missing)?.id;
-    if (project) go({ view: 'settings', page, project }, { replace: true });
+    const { ofAll = [], ofProject = [] } = pages.find(({ id }) => id === page) ?? {};
+    const isIn = (keys: WordKey[]) => keys.some((key) => t(key) === text);
+    // What stands only on the page of a project is shown on that of the first one.
+    const thingOf = isIn(ofAll) ? 'all' : isIn(ofProject) && projects.find(({ missing }) => !missing)?.id;
+    if (thingOf) go({ view: 'settings', page: `${page}:${thingOf}` }, { replace: true });
     setTarget({ page, text });
+  };
+  /** The marked hit, by its place in the list. */
+  const [at, setAt] = useState(0);
+  const [field, list, listId] = [useRef<HTMLInputElement>(null), useRef<HTMLDivElement>(null), useId()];
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const hits = wanted && !confirmsWord(event.nativeEvent) ? hitsIn(list.current!) : [];
+    if (hits.length === 0 || (step === undefined && event.key !== 'Enter')) return;
+    event.preventDefault();
+    // The list may have become shorter since.
+    const now = Math.min(at, hits.length - 1);
+    if (step === undefined) return hits[now]!.click();
+    const next = (now + step + hits.length) % hits.length;
+    hits[next]!.scrollIntoView?.({ block: 'nearest' });
+    setAt(next);
   };
   // Led there by an address or by "?" a page is shown, also where the list leaves it out as of no use.
   const tabOf = home && home.name && home.tabs.length > 1 ? {
@@ -160,8 +223,11 @@ export function Settings({ page }: { page?: string }) {
   return (
     <>
       <Side name={t('settings.name')} head={<><BrandHome /><Button icon={ChevronLeft} hint={t('settings.back')} onPress={leave} /><h1>{t('settings.name')}</h1></>}>
-        <input className="settings-find" type="search" aria-label={t('settings.find')} placeholder={t('settings.find')} value={typed} autoComplete="off" spellCheck={false} onChange={(event) => setTyped(event.target.value)} />
-        <div className="settings-pages">
+        <input
+          className="settings-find" type="search" ref={field} aria-label={t('settings.find')} aria-controls={listId} placeholder={t('settings.find')} value={typed} autoComplete="off" spellCheck={false} enterKeyHint="go"
+          onChange={(event) => { setTyped(event.target.value); setAt(0); }} onKeyDown={onKeyDown}
+        />
+        <div className="settings-pages" ref={list} id={listId}>
           <Entries name={t('settings.groups.agents')} entries={ofAgents} current={current} onFound={onFound} />
           {less.length > 0 && (
             <Fold name={t('settings.agent.others', { count: less.length })} open={showsLess || less.some(({ id }) => `agent-${id}` === current)} onOpen={setShowsLess}>
@@ -178,6 +244,7 @@ export function Settings({ page }: { page?: string }) {
                 <>
                   <Entries name={t('settings.groups.files')} entries={found.map(({ key: id, ...one }) => ({ id, ...one }))} current={current} onFound={onFound} />
                   {isNothing && found.length === 0 && <p>{t('settings.nothingFound')}</p>}
+                  <MarkHit at={at} list={list} field={field} />
                 </>
               )}
             </FoundThings>
@@ -186,7 +253,9 @@ export function Settings({ page }: { page?: string }) {
       </Side>
       <Talk key={hasTabs ? current : (page ?? current)} head={<span className="settings-here">{t('settings.name')}</span>}>
         {!isThere && <div className="leaf leaf-lost"><Notice level="info">{t('settings.noPage')}</Notice></div>}
-        {current === 'add-agent' ? <AddAgent /> : Page ? <TabOf value={tabOf}><Page at={(isThere && thing) || undefined} /></TabOf> : <AgentPage id={current.slice('agent-'.length)} />}
+        <Sought value={target?.page === current ? target : null}>
+          {current === 'add-agent' ? <AddAgent /> : Page ? <TabOf value={tabOf}><Page at={(isThere && thing) || undefined} /></TabOf> : <AgentPage id={current.slice('agent-'.length)} />}
+        </Sought>
       </Talk>
     </>
   );

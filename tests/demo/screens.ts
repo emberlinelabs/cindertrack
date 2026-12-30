@@ -69,10 +69,10 @@ const inApp = (next: Partial<NonNullable<AppUpdate['next']>>, endsWork = false):
 });
 const beside = (title: string, view: string, waits: string, file?: string): Screen => ({ at: ({ chat }) => `/chat/${chat(title)}/${view}${file ? `?path=${encodeURIComponent(file)}` : ''}`, waits });
 
+/** In the order of the list. */
+const settingsPages = ['agent-claude', 'agent-codex', 'add-agent', 'work', 'look', 'notifications', 'chat', 'presets', 'commands', 'keys', 'projects', 'outside', 'rules', 'tools', 'skills', 'servers', 'instructions', 'helpers', 'hooks', 'plugins', 'copies', 'devices', 'people', 'machines', 'api', 'webhooks', 'server', 'space'];
 /** One without a chat has no address that is known before. The panel may lie over the line that leads there, as the picture before has left it. */
 const ownSubagent = (nth: number): Screen => ({ at: ({ chat }) => `/chat/${chat('The busiest pier')}`, waits: '.background', then: (page) => page.locator(`.background li:nth-child(${nth}) a.who`).dispatchEvent('click') });
-
-export const settingsPages = ['work', 'look', 'chat', 'projects', 'keys', 'skills', 'servers', 'instructions', 'helpers', 'plugins', 'hooks', 'commands', 'copies', 'agent-claude', 'agent-codex', 'machines', 'devices', 'people', 'outside', 'space', 'api', 'webhooks', 'server'];
 export const scenes = ['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'workbench', 'none'];
 
 export const screens: Record<string, Screen> = {
@@ -120,6 +120,18 @@ export const screens: Record<string, Screen> = {
   'app-failed': inApp({ step: 'failed', why: 'SHA256SUMS.txt: 404 Not Found' }),
   away: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', how: 'away' },
   ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
+  'settings-projects-all': settings('projects:all'),
+  'settings-project': { ...settings(''), at: ({ project }) => `/settings/projects:${project('harbour-board')}` },
+  'settings-list': { at: () => '/settings', waits: '.settings-pages a', isTall: true, only: 'phone' },
+  // What stands there only after a press: the rare rest of a page, a form for a new one, the question before signing out. In that order of a page's buttons.
+  'settings-agent-claude-more': { ...settings('agent-claude'), then: press('.leaf > .fold > button') },
+  'settings-agent-claude-out': { ...settings('agent-claude'), then: press('.leaf-part:nth-of-type(2) .leaf-line .button:not([data-kind="bare"])') },
+  'settings-look-more': { ...settings('look'), then: press('.leaf > .fold > button') },
+  'settings-api-new': { ...settings('api'), then: press('.leaf-part > header .button:has(> .lucide-plus)') },
+  'settings-servers-new': { ...settings('servers'), then: press('.leaf-part > header .button:has(> .lucide-plus)') },
+  'settings-projects-none': { ...settings('projects'), how: 'bare' },
+  // With one project chosen: what a change holds for then.
+  ...Object.fromEntries(['work', 'tools', 'skills'].map((page) => [`settings-${page}-one`, { ...settings(page), at: ({ project }: Known) => `/settings/${page}?in=${project('harbour-board')}` }])),
 };
 
 /** The made-up world, and what else is needed to see every screen. */
@@ -146,6 +158,12 @@ export async function openFull(folder: string): Promise<Known> {
     await act({ type: 'name', chatId: tested, title: 'Tests of the board' });
     await ask('/api/credits/key', { agent: 'claude', key: 'made-up-key-7KQ2' });
     await ask('/api/credits', { agent: 'claude', how: 'ask', given: 100, bound: 40 });
+    // One of each thing that is added in the settings.
+    await ask('/api/agents/presets', { name: 'Careful reader', note: 'For what goes to the harbour office', adapter: 'claude', model: 'opus', effort: 'high', permission: 'ask' });
+    await ask('/api/rules', { of: 'command', how: 'ask', text: 'git push', projectId: null });
+    await ask('/api/rules', { of: 'file', how: 'refuse', text: '.env', projectId: harbour });
+    await ask('/api/keys', { name: 'Nightly build', projects: [harbour], repositories: ['harbour/tide-tables'], budget: 0.05, waitMinutes: 60, push: true, endsAt: null });
+    await ask('/api/webhooks', { id: null, address: 'http://127.0.0.1:9/hooks/harbour', events: ['needs-you', 'ready'], words: false, on: false });
 
     // What stands in the agents' own files, for the pages about them.
     const skill = (name: string, what: string) => `---\nname: ${name}\ndescription: ${what}\n---\n\n${what}\n`;

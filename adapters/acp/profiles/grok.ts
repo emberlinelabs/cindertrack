@@ -11,5 +11,7 @@ export const grok: Profile = {
   untried: true,
   commands: [['grok', 'agent', 'stdio']],
   home: 'https://docs.x.ai',
+  signIn: 'grok login',
+  abilities: { ...unknownYet.abilities, signOut: 'grok logout' },
   tailMs: 300,
 };

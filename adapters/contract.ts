@@ -48,6 +48,8 @@ export interface Abilities {
   layers?: true;
   /** The line for a terminal that opens the agent's own program on a copy of a conversation; `{session}` is its id there. Left out: it can open only the same one, in which two would write. */
   copyInTerminal?: string;
+  /** The line for a terminal that signs the person out of it; a `<gap>` in it is theirs to fill in. False: nothing but its own program can. */
+  signOut: string | false;
   /** The agent's own program can run in a terminal on the very same conversation while the chat goes on (`StartInput.inTerminal`). */
   sharesTerminal?: true;
   /**

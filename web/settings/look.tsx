@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { SettingName } from '../../protocol/services.ts';
 import { faces, familyOf, isThere, wear, wornBy, type Place, type WornValues } from '../frame/look.ts';
 import { useWidth } from '../frame/width.ts';
 import { Button } from '../parts/button.tsx';
@@ -7,11 +6,11 @@ import { Choice } from '../parts/choice.tsx';
 import { Field } from '../parts/field.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Switch } from '../parts/switch.tsx';
-import { t } from '../words/words.ts';
+import { t, withMore } from '../words/words.ts';
 import { useSettings, type SettingsHere } from './ask.ts';
 import { LanguageMenu } from '../words/language-menu.tsx';
 import { Palettes } from './palettes.tsx';
-import { AsAll, GiveBack, Leaf, Line, Part, sourceOf, Troubles, withSource } from './pieces.tsx';
+import { Advanced, AsAll, GiveBack, Leaf, Line, Part, Troubles } from './pieces.tsx';
 import { Shapes } from './shapes.tsx';
 import { StartScenes } from './start-scenes.tsx';
 import { SmallLayout } from './small-layout.tsx';
@@ -31,7 +30,8 @@ function Sample({ place, font }: { place: Place; font: string }) {
   return place === 'code' ? <code style={written}>const last = await draw(ring, 16.4); // 0O 1lI</code> : <bdi style={written}>{t('settings.look.sample')}</bdi>;
 }
 
-function Font({ place, value, onChange }: { place: Place; value: string; onChange: (font: string) => void }) {
+function Font({ place, settings, onChange }: { place: Place; settings: SettingsHere; onChange: (font: string) => void }) {
+  const value = settings.answer!.values[`font-${place}`];
   const [typed, setTyped] = useState<string | null>(null);
   const ours = faces.filter((face) => face.for.includes(place));
   const isOwn = value !== '' && !ours.some(({ id }) => id === value);
@@ -40,8 +40,7 @@ function Font({ place, value, onChange }: { place: Place; value: string; onChang
   const isMissing = typed !== null && typed.trim() !== '' && !isThere(typed);
   return (
     <>
-      <Line name={t(`settings.look.font.${place}`)} note={<Sample place={place} font={value} />}>
-        {value !== '' && <Button kind="bare" label={t('settings.look.toDefault')} onPress={() => { setTyped(null); onChange(''); }} />}
+      <Line name={t(`settings.look.font.${place}`)} note={<Sample place={place} font={value} />} back={<GiveBack settings={settings} names={[`font-${place}`]} of={t(`settings.look.font.${place}`)} />}>
         <Menu
           button={<Button opens label={all.find(({ id }) => id === value)!.name} />}
           items={[
@@ -52,10 +51,12 @@ function Font({ place, value, onChange }: { place: Place; value: string; onChang
         />
       </Line>
       {typed !== null && (
-        <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); if (!isMissing && typed.trim()) { onChange(typed.trim()); setTyped(null); } }}>
-          <Field label={t('settings.look.fontName')} value={typed} onChange={setTyped} wrong={isMissing ? t('settings.look.fontMissing') : undefined} />
-          {!isMissing && typed.trim() !== '' && <p><Sample place={place} font={typed} /></p>}
-          <Button label={t('settings.look.useFont')} off={isMissing || typed.trim() === ''} onPress={() => { onChange(typed.trim()); setTyped(null); }} />
+        <form className="leaf-form" onSubmit={(event) => { event.preventDefault(); if (!isMissing && typed.trim()) { onChange(typed.trim()); setTyped(null); } }}>
+          <Field look="row" label={t('settings.look.fontName')} note={!isMissing && typed.trim() !== '' ? <Sample place={place} font={typed} /> : t('settings.look.fontNote')} value={typed} onChange={setTyped} wrong={isMissing ? t('settings.look.fontMissing') : undefined} />
+          <div className="leaf-acts">
+            <Button kind="bare" label={t('desk.cancel')} onPress={() => setTyped(null)} />
+            <Button label={t('settings.look.useFont')} off={isMissing || typed.trim() === ''} onPress={() => { onChange(typed.trim()); setTyped(null); }} />
+          </div>
         </form>
       )}
     </>
@@ -65,8 +66,7 @@ function Font({ place, value, onChange }: { place: Place; value: string; onChang
 function TalkLine<Name extends 'talk-size' | 'talk-space' | 'talk-width' | 'code-size'>({ settings, setting, name, values, onChoose }: { settings: SettingsHere; setting: Name; name: string; values: WornValues[Name][]; onChoose: (set: Partial<WornValues>) => void }) {
   const { answer } = settings;
   return (
-    <Line name={name} note={sourceOf(answer!, [setting])}>
-      <GiveBack settings={settings} names={[setting]} />
+    <Line name={name} back={<GiveBack settings={settings} names={[setting]} of={name} />}>
       <Choice name={name} value={answer!.values[setting] as WornValues[Name]} options={values.map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(value) => onChoose({ [setting]: value })} />
     </Line>
   );
@@ -78,15 +78,25 @@ export function Look() {
   const { answer, change } = settings;
   const values = answer?.values;
 
-  const source = (name: SettingName) => sourceOf(answer!, [name]);
-
   const choose = dresser(settings);
   return (
-    <Leaf name={t('settings.look.name')} note={t('settings.look.from')}>
-      <Troubles settings={settings} />
+    <Leaf name={t('settings.look.name')}>
       {values && (
         <>
-          <Part name={t('settings.look.layout')} aside={<AsAll settings={settings} names={['layout']} />}>
+          <Part name={t('settings.homes.general')}>
+            <Line name={t('settings.look.colours')} back={<GiveBack settings={settings} names={['colours']} of={t('settings.look.colours')} />}>
+              <Choice name={t('settings.look.colours')} value={values.colours} options={(['night', 'day', 'computer'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(colours) => choose({ colours })} />
+            </Line>
+            <Line name={t('settings.look.size')} back={<GiveBack settings={settings} names={['text-size']} of={t('settings.look.size')} />}>
+              <Choice name={t('settings.look.size')} value={values['text-size']} options={(['small', 'normal', 'large'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(size) => choose({ 'text-size': size })} />
+            </Line>
+            <Line name={t('settings.look.language')} note={t('settings.look.languageNote')}>
+              <LanguageMenu value={values.language} onChange={(language) => void change(language === null ? { giveBack: ['language'] } : { set: { language } })} />
+            </Line>
+          </Part>
+          <Palettes kept={values.palette} onKeep={(palette) => choose({ palette })} />
+          <Shapes shape={values.shape} palette={values.palette} onChoose={choose} />
+          <Part name={t('settings.look.layout')} aside={<AsAll settings={settings} names={['layout']} of={t('settings.look.layout')} />}>
             <div className="layouts" role="radiogroup" aria-label={t('settings.look.layout')}>
               {(['inline', 'beside', 'track'] as const).map((layout) => (
                 <label key={layout}>
@@ -97,35 +107,31 @@ export function Look() {
                 </label>
               ))}
             </div>
+            <UsageAtFoot settings={settings} />
           </Part>
-          <Shapes shape={values.shape} palette={values.palette} onChoose={choose} />
-          <Palettes kept={values.palette} onKeep={(palette) => choose({ palette })} />
           <StartScenes kept={values.startScene} onKeep={(startScene) => choose({ startScene })} />
-          <UsageAtFoot settings={settings} />
-          <section className="leaf-part">
-            <Line name={t('settings.look.colours')} note={source('colours')}>
-              <GiveBack settings={settings} names={['colours']} />
-              <Choice name={t('settings.look.colours')} value={values.colours} options={(['night', 'day', 'computer'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(colours) => choose({ colours })} />
-            </Line>
-            <Line name={t('settings.look.size')} note={source('text-size')}>
-              <GiveBack settings={settings} names={['text-size']} />
-              <Choice name={t('settings.look.size')} value={values['text-size']} options={(['small', 'normal', 'large'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(size) => choose({ 'text-size': size })} />
-            </Line>
-            <TalkLine settings={settings} setting="talk-size" name={t('settings.look.talkSize')} values={['small', 'normal', 'large']} onChoose={choose} />
-            <TalkLine settings={settings} setting="talk-space" name={t('settings.look.talkSpace')} values={['tight', 'normal', 'loose']} onChoose={choose} />
-            {/* A phone is as wide as it is. */}
-            {!isPhone && <TalkLine settings={settings} setting="talk-width" name={t('settings.look.talkWidth')} values={['narrow', 'normal', 'wide']} onChoose={choose} />}
-            {(['app', 'talk', 'code'] as const).map((place) => <Font key={place} place={place} value={values[`font-${place}`]} onChange={(font) => (font === '' ? change({ giveBack: [`font-${place}`] }) : choose({ [`font-${place}`]: font }))} />)}
-            <p className="leaf-sum">{t('settings.look.fontNote')}</p>
-            <TalkLine settings={settings} setting="code-size" name={t('settings.code.size')} values={['small', 'normal', 'large']} onChoose={choose} />
-            <div className="leaf-switch"><Switch label={t('settings.code.lines')} on={values['code-lines']} onChange={(lines) => choose({ 'code-lines': lines })} /></div>
-            <div className="leaf-switch"><Switch label={t('settings.code.wrap')} hint={t('settings.code.wrapNote')} on={values['code-wrap']} onChange={(wrap) => choose({ 'code-wrap': wrap })} /></div>
-            <Line name={t('settings.look.language')} note={withSource(t('settings.look.languageNote'), source('language'))}>
-              <LanguageMenu value={values.language} onChange={(language) => void change(language === null ? { giveBack: ['language'] } : { set: { language } })} />
-            </Line>
-          </section>
+          <Advanced
+            about={[t('settings.look.text'), t('settings.look.fonts'), t('settings.code.name')]}
+            holds={['settings.look.text', 'settings.look.talkSize', 'settings.look.talkSpace', 'settings.look.talkWidth', 'settings.look.fonts', 'settings.look.font.app', 'settings.look.font.talk', 'settings.look.font.code', 'settings.code.name', 'settings.code.size', 'settings.code.lines', 'settings.code.wrap']}
+          >
+            <Part name={t('settings.look.text')}>
+              <TalkLine settings={settings} setting="talk-size" name={t('settings.look.talkSize')} values={['small', 'normal', 'large']} onChoose={choose} />
+              <TalkLine settings={settings} setting="talk-space" name={t('settings.look.talkSpace')} values={['tight', 'normal', 'loose']} onChoose={choose} />
+              {/* A phone is as wide as it is. */}
+              {!isPhone && <TalkLine settings={settings} setting="talk-width" name={t('settings.look.talkWidth')} values={['narrow', 'normal', 'wide']} onChoose={choose} />}
+            </Part>
+            <Part name={t('settings.look.fonts')}>
+              {(['app', 'talk', 'code'] as const).map((place) => <Font key={place} place={place} settings={settings} onChange={(font) => (font === '' ? change({ giveBack: [`font-${place}`] }, () => ({ names: [`font-${place}`], text: withMore(t(`settings.look.font.${place}`), t('settings.undone.first')) })) : choose({ [`font-${place}`]: font }))} />)}
+            </Part>
+            <Part name={t('settings.code.name')}>
+              <TalkLine settings={settings} setting="code-size" name={t('settings.code.size')} values={['small', 'normal', 'large']} onChoose={choose} />
+              <div className="leaf-switch"><Switch label={t('settings.code.lines')} on={values['code-lines']} onChange={(lines) => choose({ 'code-lines': lines })} /></div>
+              <div className="leaf-switch"><Switch label={t('settings.code.wrap')} hint={t('settings.code.wrapNote')} on={values['code-wrap']} onChange={(wrap) => choose({ 'code-wrap': wrap })} /></div>
+            </Part>
+          </Advanced>
         </>
       )}
+      <Troubles settings={settings} />
     </Leaf>
   );
 }

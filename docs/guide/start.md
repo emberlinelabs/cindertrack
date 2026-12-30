@@ -30,7 +30,7 @@ The agent begins. When it wants to run a command, a card asks you, and the chat 
 
 Close the page, or stop the app with Ctrl+C: an agent at work goes on. Start the app again and everything it did meanwhile is there.
 
-To have it always there, open **Settings**, **Version and space**, and switch on **Start when I sign in to the computer**.
+To have it always there, open **Settings**, **System**, and switch on **Start when I sign in to the computer**.
 
 ```sh
 npx cindertrack status   # what is at work, and what waits for you

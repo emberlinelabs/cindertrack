@@ -26,7 +26,7 @@
     "thereIsNoFolder": "フォルダ{folder}がありません",
     "cannotGoBackToAnEarlier": "{label}はチャットの以前の時点に戻れません。",
     "worksInItsModeUntilThe": "{label}は、次のメッセージまで「{mode}」モードで動きます。",
-    "withoutTheseToolServersWhichDo": "起動しないため、次のツールサーバーなしで動きます：{names}",
+    "withoutTheseToolServersWhichDo": "起動しないため、次のMCPサーバーなしで動きます：{names}",
     "cannotReachTheToolsOfCindertrack": "{label}はCinderTrackのツールを使えません。",
     "madeThereWhereEditsNeverAsk": "このチャットは{label}自身で作られたもので、そこでは編集の確認がありません。「ファイルを編集」を選ぶか、新しいチャットを始めてください。",
     "editsWithoutAskingHere": "このチャットでは、{label}は確認なしでファイルを編集します。プロジェクトの外も含みます。",
@@ -250,7 +250,7 @@
     "wantsSignIn": "ログインが必要です。エージェントが自分で行います。",
     "sendsOn": "別のアドレスに転送されます。",
     "answeredWith": "応答：{status}。",
-    "noToolServer": "ツールサーバーの応答ではありません。",
+    "noToolServer": "MCPサーバーの応答ではありません。",
     "lineCannotBeRead": "{line}行目を読み取れません。",
     "fileCannotBeRead": "このファイルを読み取れません。",
     "cannotSpeakTo": "このエージェントは「{kind}」のアドレスと通信できません。",
@@ -371,7 +371,8 @@
     "nameTooLong": "名前は 200 文字までです。",
     "onlyAProjectCanSayWhich": "ボタンなしで取り込むタスクを決められるのは個々のプロジェクトだけです。全プロジェクト一括ではできません。",
     "theLevelOfThisProjectAsks": "このプロジェクトのレベルは確認を求めていないため、ボタンなしでは取り込めません。先にテストを求めるレベルを選んでください。",
-    "thatAnotherAgentHasReadIt": "別のエージェントに読ませるには委任が必要です。先に委任をオンにするか、この条件を外してください。"
+    "thatAnotherAgentHasReadIt": "別のエージェントに読ませるには委任が必要です。先に委任をオンにするか、この条件を外してください。",
+    "noSignOutCommand": "このエージェントからログアウトするコマンドはありません。"
   },
   "browser": {
     "thereIsNoSuchWindowIt": "そのウインドウはありません。閉じられた可能性があります。",

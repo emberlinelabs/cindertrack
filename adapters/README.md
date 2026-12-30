@@ -68,6 +68,7 @@ go the first way here, to begin your own from. The least one:
 | `meters` | sees no limits, and a budget cannot stop it |
 | `nativeGoal` | does not see a goal that was set with the agent's own `/goal` |
 | `ownHelpers: "always-on"` | cannot switch its helpers off |
+| `signOut` | is told to sign out in the agent's own program |
 
 ## Agents and their ways
 
@@ -93,6 +94,9 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Amp | 2, `cards/amp.json` | | no | it cannot be held back; model and effort stay as the chat began; threads lie on Amp's servers |
 | Aider | 3, `cards/aider.json` | | no | sees only answers; it remembers nothing; pictures |
 | Continue | 3, `cards/continue.json` | 2 (`--format json`: one answer, no events) | no | sees only answers; it remembers nothing; pictures; long messages (a command line holds 120 KB) |
+
+**Signing out**, from the `--help` of each program that was here (Claude, Codex, Pi, OMP, OpenCode, Antigravity, DSH), the source of Hermes and Crush, and the documents of the others, read on 2026-12-29. A command: Claude, Codex, OpenCode, Antigravity, Cursor, Grok, Hermes, Crush, Kilo, Kimi CLI, Amp, Continue; Pi too, but it has to be told of which provider.
+Only within its own program: OMP, Gemini CLI, GitHub Copilot and Droid by `/logout`, Qwen Code by `/auth`, Goose by `goose configure`, DSH on the page of `dsh web`. Cline tells of nothing, and Aider knows only keys.
 
 ### Hermes
 

@@ -208,6 +208,8 @@ export const AgentSchema = z.object({
     suggests: z.literal(true).optional(),
     layers: z.literal(true).optional(),
     copyInTerminal: z.string().optional(),
+    /** Not said by a core from before. */
+    signOut: z.union([z.string(), z.literal(false)]).default(false),
     sharesTerminal: z.literal(true).optional(),
     seen: z.enum(['words', 'terminal']).optional(),
   }),
@@ -220,6 +222,9 @@ export const AgentSchema = z.object({
   last: AgentOptionsSchema.pick({ model: true, effort: true, climbs: true }).optional(),
   /** What an answer allowed for a project or for good can be taken back from here. */
   forgetsRules: z.boolean().optional(),
+  /** Its page shows permission rules of its own files (`agent-files/rules`), and work at its maker (`agent-files/cloud`). */
+  hasRules: z.literal(true).optional(),
+  hasCloud: z.literal(true).optional(),
   /** Only what the person chose, for all projects and for the one that was asked about. */
   chosen: z.object({ all: ChosenSchema, project: ChosenSchema.nullable() }),
 });
@@ -227,6 +232,9 @@ export type Agent = z.infer<typeof AgentSchema>;
 /** Whether `POST /api/agents/:id/sign-in` can sign it in: it lacks nothing else, and its command has no `<gap>` to fill in. */
 export const signsInHere = ({ installed, signedIn, toDo }: Pick<Agent, 'installed' | 'signedIn' | 'toDo'>): boolean =>
   installed && signedIn === false && toDo?.command !== undefined && !/<\w/.test(toDo.command);
+/** Whether `POST /api/agents/:id/sign-out` can sign it out: somebody may be signed in, and its own command for that has no `<gap>`. */
+export const signsOutHere = ({ installed, signedIn, isFree, abilities: { signOut } }: Pick<Agent, 'installed' | 'signedIn' | 'isFree'> & { abilities: Pick<Agent['abilities'], 'signOut'> }): boolean =>
+  installed && signedIn !== false && !isFree && signOut !== false && !/<\w/.test(signOut);
 
 /** Whether `POST /api/agents/:id/install` can put it on this computer: its maker gives a command, and it has no `<gap>`. */
 export const installsHere = ({ installed, state, toDo }: Pick<Agent, 'installed' | 'state' | 'toDo'>): boolean => !installed && state === 'known' && toDo?.command !== undefined && !/<\w/.test(toDo.command);

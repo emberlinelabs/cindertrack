@@ -8,7 +8,7 @@ import { Logo } from '../parts/logo.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { t } from '../words/words.ts';
 import { useAgents, type SettingsHere } from './ask.ts';
-import { AsAll, Part } from './pieces.tsx';
+import { GiveBack, Line } from './pieces.tsx';
 
 type Chosen = Exclude<SettingValues['usageAtFoot'], 'chat'>;
 
@@ -30,8 +30,12 @@ export function UsageAtFoot({ settings }: { settings: SettingsHere }) {
     return settings.change({ set: { usageAtFoot: 'chat' } });
   };
   return (
-    <Part name={t('settings.usageAtFoot.name')} aside={<AsAll settings={settings} names={['usageAtFoot']} />}>
-      <Choice name={t('settings.usageAtFoot.name')} value={kept === 'chat' ? 'chat' : 'own'} options={(['chat', 'own'] as const).map((value) => ({ value, label: t(`settings.usageAtFoot.${value}`) }))} onChange={(how) => void choose(how)} />
+    <>
+      <Line name={t('settings.usageAtFoot.name')} back={<GiveBack settings={settings} names={['usageAtFoot']} of={t('settings.usageAtFoot.name')} />}>
+        <Choice name={t('settings.usageAtFoot.name')} value={kept === 'chat' ? 'chat' : 'own'} options={(['chat', 'own'] as const).map((value) => ({ value, label: t(`settings.usageAtFoot.${value}`) }))} onChange={(how) => void choose(how)} />
+      </Line>
+      {/* Behind the choice: over it, it would push away what was just pressed. */}
+      {kept !== 'chat' && <p className="leaf-sum">{t('settings.usageAtFoot.note')}</p>}
       {kept !== 'chat' && [...chosen, ...others].map((id) => {
         const at = chosen.indexOf(id);
         return (
@@ -46,7 +50,6 @@ export function UsageAtFoot({ settings }: { settings: SettingsHere }) {
           </div>
         );
       })}
-      {kept !== 'chat' && <p className="leaf-sum">{t('settings.usageAtFoot.note')}</p>}
-    </Part>
+    </>
   );
 }

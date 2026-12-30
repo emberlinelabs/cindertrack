@@ -184,7 +184,8 @@ test('the next core goes on where the last one ended: before the agent was heard
     });
     if (!isThereBefore) assert.equal(g.state(g.goalId).commitsFirst, true);
     fs.writeFileSync(go, '');
-    assert.equal((await g.looked()).state, 'done');
+    const { state } = await g.looked();
+    assert.equal(state, 'done', JSON.stringify([isThereBefore, (await g.page()).stuck, g.said()]));
     assert.deepEqual([log(g.folder)[0], g.asked().length], ['feat: c is new', 1]);
     fs.rmSync(go);
   }

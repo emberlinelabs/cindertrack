@@ -31,6 +31,7 @@ export const claude: Adapter = {
     tools: 'mcp',
     beginsAs: true,
     copyInTerminal: 'claude --resume {session} --fork-session',
+    signOut: 'claude auth logout',
     // The way into its box is a script of a shell.
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
     suggests: true,

@@ -56,13 +56,19 @@ const inBook = (book: Book): Script =>
     get: (_, text) => typeof text === 'string' && (book[text] ?? Object.entries(book).find(([key]) => /^\/.*\/$/.test(key) && new RegExp(key.slice(1, -1)).test(text))?.[1]),
   }) as Script;
 
-function agent(about: About, version: string, models: ModelChoice[]): Adapter {
+/** Signed out is a file in the made-up home. Their real commands would sign out whoever runs this world on their own computer. */
+const outOf = (id: string) => `.signed-out-${id}`;
+const signsOut = ({ id, label }: About) => `touch ~/${outOf(id)}; echo Signed out of ${label}`;
+
+function agent(about: About, version: string, models: ModelChoice[], signOut: string | false): Adapter {
   const its = scriptedAdapter();
+  const isIn = () => !existsSync(path.join(environment.HOME!, outOf(about.id)));
   return {
     ...its,
     ...about,
+    abilities: { ...its.abilities, signOut },
     answerOnce: undefined,
-    find: async () => ({ installed: true, version, path: `/usr/local/bin/${about.id}`, signedIn: true, toDo: null }),
+    find: async () => ({ installed: true, version, path: `/usr/local/bin/${about.id}`, signedIn: isIn(), toDo: isIn() ? null : { command: `rm ~/${outOf(about.id)}; echo Signed in to ${about.label}` } }),
     models: async () => models,
     open(start, tell) {
       const scratch = start.scratch!;
@@ -90,9 +96,9 @@ function answered(answer: Extract<AgentEvent, { type: 'ask-over' }>['answer']): 
 
 const model = (id: string, label: string, rank: number): ModelChoice => ({ id, label, efforts: ['low', 'medium', 'high'], defaultEffort: 'medium', fast: false, context: 200_000, rank });
 export const claude: Adapter = {
-  ...agent(aboutClaude, '2.4.0', [model('sonnet', 'Sonnet', 1), model('opus', 'Opus', 2)]),
+  ...agent(aboutClaude, '2.4.0', [model('sonnet', 'Sonnet', 1), model('opus', 'Opus', 2)], signsOut(aboutClaude)),
   // Nobody is asked whether it knows a key.
   credits: { answer: 32_000, grows: 25_000, pages: { keys: 'https://agent.example/keys', bill: 'https://agent.example/bill', about: 'https://agent.example/credits' }, check: async () => {} },
 };
-export const codex = agent(aboutCodex, '1.8.0', [model('gpt-mini', 'GPT mini', 1), model('gpt', 'GPT', 2)]);
-export const pi = agent(aboutPi, '0.9.0', [model('local', 'Local', 1)]);
+export const codex = agent(aboutCodex, '1.8.0', [model('gpt-mini', 'GPT mini', 1), model('gpt', 'GPT', 2)], signsOut(aboutCodex));
+export const pi = agent(aboutPi, '0.9.0', [model('local', 'Local', 1)], 'pi auth logout <provider>');

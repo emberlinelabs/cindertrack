@@ -7,7 +7,8 @@ import { Button } from '../parts/button.tsx';
 import { Logo } from '../parts/logo.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Switch } from '../parts/switch.tsx';
-import { number, said, t } from '../words/words.ts';
+import { go } from '../frame/place.ts';
+import { facts, number, said, t } from '../words/words.ts';
 import { Part, useAttempt } from './pieces.tsx';
 
 type Agent = ProjectServers['agents'][number];
@@ -34,7 +35,8 @@ function ServerLine({ project, agent, server, onChange }: { project: string; age
   return (
     <>
       <div className="skill server">
-        <Switch label={name} hint={line} on={on} off={off} onChange={onChange} />
+        <Logo of={agent.id} />
+        <Switch label={name} hint={<bdi>{facts(agent.label, line)}</bdi>} on={on} off={off} onChange={onChange} />
         {cost ? <output>{number(cost.tokens)}</output> : <Button kind="bare" label={t('settings.servers.measure')} busy={isAsking && t('settings.servers.measuring')} onPress={measure} />}
       </div>
       {why !== null && <Notice level="trouble" onClose={() => setWhy(null)}>{t('settings.servers.notHeard', { name, why })}</Notice>}
@@ -48,16 +50,14 @@ export function ServersPart({ project }: { project: string }) {
   const { trouble, attempt } = useAttempt();
   const turn = (agent: string, name: string, on: boolean) => attempt(async () => putAnswer(address, await ask(ProjectServersSchema, '/api/settings/servers', { method: 'POST', body: { project, agent, name, on } })));
   return (
-    <Part name={t('settings.servers.name')} note={t('settings.servers.note')}>
+    <Part
+      name={t('settings.servers.name')} note={t('settings.servers.note')} none={value?.agents.length === 0 && t('settings.servers.none')}
+      onAdd={() => go({ view: 'settings', page: 'servers:new', project })}
+    >
       {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
       {trouble}
-      {value?.agents.map((agent) => (
-        <div key={agent.id} className="servers-of">
-          <h3><Logo of={agent.id} />{agent.label}</h3>
-          {agent.servers.map((server) => <ServerLine key={`${server.side} ${server.place} ${server.name}`} project={project} agent={agent} server={server} onChange={(on) => void turn(agent.id, server.name, on)} />)}
-        </div>
-      ))}
-      {value && <p className="leaf-sum">{t(value.agents.length > 0 ? 'settings.servers.holds' : 'settings.servers.none')}</p>}
+      {value?.agents.flatMap((agent) => agent.servers.map((server) => <ServerLine key={`${agent.id} ${server.side} ${server.place} ${server.name}`} project={project} agent={agent} server={server} onChange={(on) => void turn(agent.id, server.name, on)} />))}
+      {value && value.agents.length > 0 && <p className="leaf-sum">{t('settings.servers.holds')}</p>}
     </Part>
   );
 }

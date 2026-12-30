@@ -19,7 +19,7 @@ test('an address is added with its events, its key is shown once, and a call tha
     return Response.json(path === '' && how.method === 'POST' ? { hook, key: 'the-key' } : {});
   });
   render(<Webhooks />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Add an address' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Add…' }));
   await userEvent.type(screen.getByRole('textbox', { name: 'Address' }), 'https://bot.example/x');
   await userEvent.click(screen.getByRole('switch', { name: 'failed' }));
   // Enter keeps no more than the button would: an address without any event is never called.
@@ -31,12 +31,34 @@ test('an address is added with its events, its key is shown once, and a call tha
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
   await screen.findByText('the-key');
   expect(sent).toEqual([['POST ', { id: null, address: 'https://bot.example/x', events: ['needs-you', 'ready'], words: false, on: true }]]);
+  // It is shown once, so nothing else that is done here takes it away.
+  await userEvent.click(await screen.findByRole('button', { name: 'More for https://bot.example/x' }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Change' }));
+  expect(screen.getByText('the-key')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   await userEvent.click(screen.getByRole('button', { name: 'I have kept it' }));
   expect(screen.queryByText('the-key')).toBeNull();
   expect(screen.getByText(/There was no answer in time/)).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: 'Call again' }));
   await userEvent.click(screen.getByRole('switch', { name: /bot\.example/ }));
   await waitFor(() => expect(sent.slice(1)).toEqual([['POST /sent/s/again', null], ['POST ', { ...hook, on: false }]]));
+});
+
+test('what a form was refused ends with the form: neither the list nor the next form says it again', async () => {
+  const hook = { id: 'h', address: 'https://bot.example/x', events: ['ready'], words: false, on: true };
+  page.core([]);
+  vi.stubGlobal('fetch', async (_: string, how?: RequestInit) => ((how?.method ?? 'GET') === 'GET' ? Response.json({ hooks: [hook], sent: [] }) : Response.json({ error: { code: 'bad-address', text: 'This is no address' } }, { status: 400 })));
+  render(<Webhooks />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Add…' }));
+  await userEvent.type(screen.getByRole('textbox', { name: 'Address' }), 'x{Enter}');
+  expect((await screen.findByRole('alert')).textContent).toContain('This is no address');
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Add…' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  // What a row is refused is said in the list, also while a form is open.
+  await userEvent.click(screen.getByRole('switch', { name: /bot\.example/ }));
+  expect((await screen.findByRole('alert')).closest('form')).toBeNull();
 });
 
 test('what cannot be brought back goes only after a yes: the key of an address, the value of a name', async () => {

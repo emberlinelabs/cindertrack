@@ -26,7 +26,7 @@
     "thereIsNoFolder": "{folder} klasörü yok",
     "cannotGoBackToAnEarlier": "{label} sohbette önceki bir noktaya dönemiyor.",
     "worksInItsModeUntilThe": "{label} sonraki mesaja kadar “{mode}” modunda çalışıyor.",
-    "withoutTheseToolServersWhichDo": "Şu araç sunucuları başlamadığı için onlarsız devam ediliyor: {names}",
+    "withoutTheseToolServersWhichDo": "Şu MCP sunucuları başlamadığı için onlarsız devam ediliyor: {names}",
     "cannotReachTheToolsOfCindertrack": "{label} CinderTrack araçlarına erişemiyor.",
     "madeThereWhereEditsNeverAsk": "Bu sohbet doğrudan {label} içinde oluşturuldu ve orada düzenlemeler hiç sormaz. “Dosyaları düzenle” iznini seçin veya yeni bir sohbet başlatın.",
     "editsWithoutAskingHere": "Bu sohbette {label}, proje dışında da olmak üzere dosyaları sormadan düzenliyor.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "Oturum açılmasını istiyor. Bunu ajan kendisi yapar.",
     "sendsOn": "Başka bir adrese yönlendiriyor.",
     "answeredWith": "Şu kodla yanıt verdi: {status}.",
-    "noToolServer": "Verdiği yanıt bir araç sunucusunun yanıtı değil.",
+    "noToolServer": "Verdiği yanıt bir MCP sunucusunun yanıtı değil.",
     "lineCannotBeRead": "Satır {line} okunamıyor.",
     "fileCannotBeRead": "Bu dosya okunamıyor.",
     "cannotSpeakTo": "Bu ajan “{kind}” türündeki adreslerle konuşamıyor.",
@@ -371,7 +371,8 @@
     "nameTooLong": "Bir ad en fazla 200 karakter olabilir.",
     "onlyAProjectCanSayWhich": "Hangi görevlerin basılmadan alınacağını yalnızca bir proje belirleyebilir, tüm projeler birden değil.",
     "theLevelOfThisProjectAsks": "Bu projenin düzeyi kanıt istemiyor, bu yüzden hiçbir şey basılmadan alınamaz. Önce test isteyen bir düzey seçin.",
-    "thatAnotherAgentHasReadIt": "Başka bir ajanın okuması için iş devretme gerekir. Önce onu açın ya da bu satırı çıkarın."
+    "thatAnotherAgentHasReadIt": "Başka bir ajanın okuması için iş devretme gerekir. Önce onu açın ya da bu satırı çıkarın.",
+    "noSignOutCommand": "Bu ajanın oturumunu kapatmak için bir komut yok."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "Böyle bir pencere yok. Kapatılmış olabilir.",

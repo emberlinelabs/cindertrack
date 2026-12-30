@@ -7,15 +7,15 @@ import { putAnswer, useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { toCore } from '../live/key.ts';
 import { Button } from '../parts/button.tsx';
-import { Choice } from '../parts/choice.tsx';
 import { Code } from '../parts/code.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Fold } from '../parts/fold.tsx';
+import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Switch } from '../parts/switch.tsx';
-import { t } from '../words/words.ts';
-import { useSettings } from './ask.ts';
-import { AsAll, Leaf, Line, Part, Troubles, useAttempt } from './pieces.tsx';
+import { t, type WordKey } from '../words/words.ts';
+import { useSettings, type SettingsHere } from './ask.ts';
+import { Advanced, GiveBack, Leaf, Line, Part, Troubles, useAttempt } from './pieces.tsx';
 import { guides } from './report-link.ts';
 import { ReportBug, ReportPage } from './report.tsx';
 import { NewerVersion, StartAnew, useRunning, WhatRuns } from './running.tsx';
@@ -50,21 +50,16 @@ function holdsNow({ state, by }: Awake): string {
   return t(by.rings > 0 ? 'settings.awake.holdsRings' : 'settings.awake.holds');
 }
 
-function KeepAwake() {
-  const settings = useSettings(null);
+function KeepAwake({ settings }: { settings: SettingsHere }) {
   const { value: awake } = useAnswer(AwakeSchema, '/api/awake');
   const { answer, change } = settings;
-  if (!answer) return <Troubles settings={settings} />;
-  return (
-    <Part name={t('settings.awake.name')} aside={<AsAll settings={settings} names={['keepAwake']} />}>
-      <Troubles settings={settings} />
-      <Choice
-        name={t('settings.awake.name')} value={answer.values.keepAwake} onChange={(keepAwake) => change({ set: { keepAwake } })}
-        options={(['never', 'working', 'always'] as const).map((value) => ({ value, label: t(`settings.awake.${value}`) }))}
+  return answer && (
+    <Line name={t('settings.awake.name')} note={[t('settings.awake.note'), awake && holdsNow(awake)].filter(Boolean).join('\n')} back={<GiveBack settings={settings} names={['keepAwake']} of={t('settings.awake.name')} />}>
+      <Menu
+        button={<Button opens label={t(`settings.awake.${answer.values.keepAwake}`)} />}
+        items={(['never', 'working', 'always'] as const).map((value) => ({ label: t(`settings.awake.${value}`), on: value === answer.values.keepAwake, onPress: () => change({ set: { keepAwake: value } }) }))}
       />
-      {awake && <p className="leaf-words awake-now">{holdsNow(awake)}</p>}
-      <p className="leaf-sum">{t('settings.awake.note')}</p>
-    </Part>
+    </Line>
   );
 }
 
@@ -93,7 +88,10 @@ function Licence() {
 
 export const Server = ({ at }: { at?: string }) => (at === 'report' ? <ReportPage /> : <TheServer />);
 
+const rare: WordKey[] = ['settings.server.log', 'settings.server.licence', 'settings.server.notices'];
+
 function TheServer() {
+  const settings = useSettings(null);
   const { value: house, again: lookAgain } = useAnswer(HouseSchema, '/api/house');
   const { value, error, again } = useAtLogin();
   const { value: running, again: whatRuns } = useRunning();
@@ -124,10 +122,9 @@ function TheServer() {
     <Leaf name={t('settings.server.name')} note={house && <><span>{t('settings.server.version', { version: house.version })}</span><span>{t('settings.server.on', { computer })}</span><span><a className="leaf-link" href={guides} target="_blank" rel="noreferrer">{t('settings.server.guides')}</a></span></>}>
       <NewerVersion />
       <NewerAgents />
-      <WhatRuns />
-      {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
-      {value && (
-        <Part name={t('settings.server.start')}>
+      <Part name={t('settings.server.start')}>
+        {error && !value && <Notice level="trouble">{t('settings.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
+        {value && (
           <div className="leaf-switch">
             <Switch
               label={t('settings.server.atLogin')} hint={[t('settings.server.atLoginNote'), value.isSo && t('settings.server.isSo')].filter(Boolean).join('. ')}
@@ -135,25 +132,29 @@ function TheServer() {
               onChange={(on) => void attempt(() => say(on))}
             />
           </div>
-          {value.state === 'blocked' && <Notice level="trouble">{t('settings.server.blocked')}</Notice>}
-          {trouble}
-        </Part>
-      )}
-      <KeepAwake />
-      <ReportBug />
-      {(log || running) && <Part name={t('settings.server.log')} note={value && log === value.log && <bdi dir="ltr">{value.logFile}</bdi>}>{log ? <Code text={log} /> : <p className="leaf-sum">{t('settings.server.noLog')}</p>}</Part>}
-      <Licence />
-      <StartAnew />
-      <Part name={t('settings.server.stop')}>
-        <Line name={t(isStopped ? 'settings.server.stopped' : 'settings.server.on', { computer })} note={t('settings.server.stopNote')}><Button label={t('settings.server.stop')} off={isStopped} onPress={() => setAsking(true)} /></Line>
+        )}
+        {value?.state === 'blocked' && <Notice level="trouble">{t('settings.server.blocked')}</Notice>}
+        {trouble}
+        <KeepAwake settings={settings} />
+      </Part>
+      <WhatRuns />
+      <Part name={t('settings.server.power')}>
+        <StartAnew />
+        <Line name={t('settings.server.stop')} note={isStopped ? t('settings.server.stopped') : t('settings.server.stopNote')}><Button label={t('settings.server.stopYes')} off={isStopped} onPress={() => setAsking(true)} /></Line>
         {notStopped && <Notice level="trouble" onClose={() => setNotStopped(null)}>{t('chat.couldNot', { why: notStopped })}</Notice>}
       </Part>
+      <ReportBug />
+      <Advanced about={[t('settings.server.log'), t('settings.server.licence')]} holds={rare}>
+        {(log || running) && <Part name={t('settings.server.log')} note={value && log === value.log && <bdi dir="ltr">{value.logFile}</bdi>}>{log ? <Code text={log} /> : <p className="leaf-words">{t('settings.server.noLog')}</p>}</Part>}
+        <Licence />
+      </Advanced>
       <Dialog
         name={t('settings.server.stopAsk', { computer })} open={isAsking} onClose={() => setAsking(false)}
         answers={<><Button label={t('settings.server.stopNo')} onPress={() => setAsking(false)} /><Button label={t('settings.server.stopYes')} onPress={stop} /></>}
       >
         <p>{t('settings.server.stopTells')}</p>
       </Dialog>
+      <Troubles settings={settings} />
     </Leaf>
   );
 }

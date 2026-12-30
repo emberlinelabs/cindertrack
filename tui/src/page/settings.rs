@@ -19,7 +19,7 @@ const LANGUAGES: [(&str, &str); 16] = [
     ("pt-BR", "Português (Brasil)"), ("ru", "Русский"), ("tr", "Türkçe"), ("zh-CN", "简体中文"), ("zh-TW", "繁體中文"),
 ];
 /// Shares of the week one can be asked at, as in the app.
-const CAPS: [f64; 16] = [0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5];
+const CAPS: [f64; 9] = [0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5];
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[cfg_attr(test, derive(serde::Serialize))]
@@ -261,6 +261,8 @@ impl App {
                 let with = |count: Option<i64>| { let mut now = delegation.clone(); now["atOnce"] = json!(count); now };
                 app.choose(t!("settings.work.atOnce"), &delegation, (1..=8).map(Some).chain([None]).map(|count| (with(count), said(count), String::new())).collect(), "delegation");
             }));
+            let stops = of("helpersOnStop") == "stop";
+            work.push(one("helpersOnStop", t!("settings.chat.helpers"), yes(stops), t!("settings.chat.helpersNote"), move |app| app.set(json!({ "helpersOnStop": if stops { "leave" } else { "stop" } }))));
         }
         let caps = of("caps");
         for (kind, name, note) in [("goal", "perGoal", ""), ("chat", "perChat", "settings.work.perChatNote")] {
@@ -269,7 +271,11 @@ impl App {
             let value = caps[kind].as_f64().map_or_else(|| t!("settings.work.never"), words::share);
             work.push(one("caps", title.clone(), value, words::facts([t!("settings.work.stopNote"), if note.is_empty() { String::new() } else { t!(note) }].into_iter().filter(|text| !text.is_empty())), move |app| {
                 let with = |cap: Option<f64>| { let mut now = caps.clone(); now[kind] = json!(cap); now };
-                let all = CAPS.iter().map(|cap| (with(Some(*cap)), words::share(*cap), String::new())).chain([(with(None), t!("settings.work.never"), String::new())]).collect();
+                // One that was set elsewhere to another share stands among them.
+                let mut shares = CAPS.to_vec();
+                shares.extend(caps[kind].as_f64().filter(|cap| !CAPS.contains(cap)));
+                shares.sort_by(f64::total_cmp);
+                let all = std::iter::once((with(None), t!("settings.work.never"), String::new())).chain(shares.into_iter().map(|cap| (with(Some(cap)), words::share(cap), String::new()))).collect();
                 app.choose(title.clone(), &caps, all, "caps");
             }));
         }
@@ -277,7 +283,7 @@ impl App {
 
         let landing = of("landing");
         let how = landing["how"].as_str().unwrap_or("commit").to_string();
-        let mut land = vec![one("landing", t!("settings.projects.landing"), t!(&format!("settings.projects.how.{how}")), t!("settings.projects.landingNote"), {
+        let mut land = vec![one("landing", t!("settings.projects.landing"), t!(&format!("settings.projects.how.{how}")), String::new(), {
             let landing = landing.clone();
             move |app| {
                 let with = |how: &str| { let mut now = landing.clone(); now["how"] = json!(how); now };
@@ -311,7 +317,7 @@ impl App {
         }));
         let credits = of("creditLines") == true;
         land.push(one("creditLines", t!("settings.projects.credits"), yes(credits), t!("settings.projects.creditsNote"), move |app| app.set(json!({ "creditLines": !credits }))));
-        groups.push((t!("settings.projects.name"), land));
+        let projects = (t!("settings.projects.name"), land);
 
         if project.is_none() {
             let flip = |name: &'static str, label: &str, note: &str| {
@@ -319,22 +325,25 @@ impl App {
                 one(name, t!(label), yes(is_on), t!(note), move |app| app.set(json!({ name: !is_on })))
             };
             let with_mod = of("sendWith") == "mod-enter";
-            let stops = of("helpersOnStop") == "stop";
             let opens = of("openIn").as_str().map(clean::line).unwrap_or_default();
             let html = of("htmlIn");
             let place = |html: &str| t!(if html == "computer" { "settings.chat.htmlComputer" } else { "settings.chat.htmlApp" });
-            groups.push((t!("settings.chat.name"), vec![
+            let mut chat = vec![
                 one("sendWith", t!("settings.chat.sendWith"), if with_mod { "^⏎".into() } else { t!("settings.chat.enter") }, String::new(), move |app| app.set(json!({ "sendWith": if with_mod { "enter" } else { "mod-enter" } }))),
                 flip("thoughts", "settings.chat.thoughts", "settings.chat.thoughtsNote"),
                 flip("goOnAfterLimit", "settings.chat.goOn", "settings.chat.goOnNote"),
-                one("helpersOnStop", t!("settings.chat.helpers"), yes(stops), t!("settings.chat.helpersNote"), move |app| app.set(json!({ "helpersOnStop": if stops { "leave" } else { "stop" } }))),
                 flip("nameChats", "settings.chat.names.on", "settings.chat.names.does"),
-                one("namedBy", format!("  {}", t!("settings.chat.names.by")), self.named_by(&of("namedBy")), t!("settings.chat.names.byNote"), { let now = of("namedBy"); move |app| app.open_named_by(&now) }),
                 one("openIn", t!("settings.chat.openIn"), if opens.is_empty() { t!("settings.chat.ownPage") } else { opens.clone() }, t!("settings.chat.openInNote"), move |app| app.open_open_in(&opens)),
                 one("htmlIn", t!("settings.chat.htmlIn"), place(html.as_str().unwrap_or("app")), t!("settings.chat.openInNote"), move |app| {
                     app.choose(t!("settings.chat.htmlIn"), &html, ["app", "computer"].map(|one| (json!(one), place(one), String::new())).into(), "htmlIn");
                 }),
-            ]));
+            ];
+            // While chats get no names, nobody gives one.
+            if of("nameChats") == true {
+                let at = chat.iter().position(|one| one.of == "nameChats").map_or(chat.len(), |at| at + 1);
+                let now = of("namedBy");
+                chat.insert(at, one("namedBy", format!("  {}", t!("settings.chat.names.by")), self.named_by(&now), t!("settings.chat.names.byNote"), move |app| app.open_named_by(&now)));
+            }
             let language = of("language");
             let named = language.as_str().and_then(words::language_of).and_then(|tag| LANGUAGES.iter().find(|(one, _)| *one == tag)).map_or_else(|| t!("tui.asTerminal"), |(_, name)| name.to_string());
             let colours = of("colours");
@@ -356,6 +365,8 @@ impl App {
                 one("", t!("tui.ownGround"), yes(is_bare), t!("tui.ownGroundNote"), |app| { app.look.is_bare = !app.look.is_bare }),
                 one("", t!("tui.still"), yes(is_still), t!("tui.stillNote"), |app| app.is_still = !app.is_still),
             ]));
+            groups.push((t!("settings.chat.name"), chat));
+            groups.push(projects);
             let awake = of("keepAwake");
             let version = self.known.house.version.clone();
             let computer = clean::line(&self.known.house.computer.name);
@@ -372,6 +383,8 @@ impl App {
                     }));
                 }),
             ]));
+        } else {
+            groups.push(projects);
         }
 
         let wide = columns.min(92);

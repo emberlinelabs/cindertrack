@@ -28,10 +28,7 @@
     code { overflow-wrap: anywhere; }
   }
   .schedule-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
-  .schedule-does {
-    > blockquote { max-inline-size: 68ch; padding-block: var(--space-12) var(--space-16); color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
-    > .schedules-note { padding-block-start: var(--space-8); }
-  }
+  .schedule-does blockquote { max-inline-size: 68ch; padding-block: var(--space-12); color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
 
   .runs + .button { margin-inline-start: calc(-1 * var(--space-10)); }
   .runs {

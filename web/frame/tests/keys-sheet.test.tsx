@@ -19,8 +19,8 @@ test('"?" opens the sheet with every key that is listened to; one is found by it
   const sheet = within(screen.getByRole('dialog', { name: 'Phím tắt' }));
   const rows = [everywhere, onCard, onQuestion, onLine, onText].flatMap((table) => Object.keys(table)).length + boxKeys('enter').length + moreBoxKeys.length;
   expect(sheet.getAllByRole('definition')).toHaveLength(rows);
-  await userEvent.type(sheet.getByRole('searchbox'), 'cat di');
-  expect(sheet.getAllByRole('term').map((term) => term.textContent)).toEqual(['Cất đi']);
+  await userEvent.type(sheet.getByRole('searchbox'), 'luu tru');
+  expect(sheet.getAllByRole('term').map((term) => term.textContent)).toEqual(['Lưu trữ']);
   await userEvent.clear(sheet.getByRole('searchbox'));
   await userEvent.type(sheet.getByRole('searchbox'), 'ctrl z');
   expect(sheet.getAllByRole('term').map((term) => term.textContent)).toEqual(['Lấy lại việc vừa làm với một chat']);

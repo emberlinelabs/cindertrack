@@ -48,6 +48,10 @@ test('a page of the settings is found by the word one has for it, and so is the 
   await waitFor(() => expect(placeNow()).toEqual({ view: 'settings', page: 'look' }));
 });
 
+test('an agent is found by what one wants of its page', async () => {
+  expect(await seek('log out')).toContain('Claude');
+});
+
 test('a bug can be reported from there', async () => {
   expect((await seek('bug'))[0]).toBe('Report a bug…');
   await userEvent.keyboard('{Enter}');

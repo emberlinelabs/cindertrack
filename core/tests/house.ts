@@ -150,7 +150,8 @@ export async function openHouse(options: { mostUpload?: number; askOnce?: AskOnc
       http.closeAllConnections();
       void services.close();
       store.close();
-      rmSync(folder, { recursive: true, force: true });
+      // What keeps the shells may still write there while it ends.
+      rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
     },
   };
 }

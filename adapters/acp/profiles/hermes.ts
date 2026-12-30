@@ -39,7 +39,7 @@ export const hermes: Profile = {
   home: 'https://hermesagent.com',
   abilities: {
     steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: false,
-    permissions: ['ask', 'edits', 'free'], asks: ['permission', 'question'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', goesOnAlone: true,
+    permissions: ['ask', 'edits', 'free'], asks: ['permission', 'question'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', goesOnAlone: true, signOut: 'hermes logout',
   },
   signIn: 'hermes model',
   // The way to sign in is always among them; a provider only where one is set up.

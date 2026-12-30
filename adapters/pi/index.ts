@@ -12,7 +12,7 @@ export const pi: Adapter = {
   abilities: {
     steer: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false,
     // Pi asks nothing by itself; `gate.ts` does. Dialogs of a person's own extensions arrive as questions.
-    permissions: withFence(permissions, 'ours'), fence: 'ours', asks: ['permission', 'question'], ownHelpers: 'none', skills: 'per-chat', tools: 'command', copyInTerminal: 'pi --fork {session}',
+    permissions: withFence(permissions, 'ours'), fence: 'ours', asks: ['permission', 'question'], ownHelpers: 'none', skills: 'per-chat', tools: 'command', copyInTerminal: 'pi --fork {session}', signOut: 'pi auth logout <provider>',
   },
   find, models: (environment) => models(environment), forgetModels, commands, answerOnce, open, ...outside,
 };

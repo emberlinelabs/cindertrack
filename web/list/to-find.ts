@@ -8,7 +8,7 @@ import { isLoose } from '../live/loose.ts';
 import type { MenuItem } from '../parts/menu.tsx';
 import type { SettingsHere } from '../settings/ask.ts';
 import { dresser } from '../settings/look.tsx';
-import { pages } from '../settings/pages.tsx';
+import { calledOfAgent, forGuest, pages } from '../settings/pages.tsx';
 import { guides } from '../settings/report-link.ts';
 import { facts, t, withMore, type WordKey } from '../words/words.ts';
 import type { Doing } from './finding.ts';
@@ -62,10 +62,10 @@ export function toFind({ chat, items, agents, settings, isGuest, isThumb }: Here
     ...(['night', 'day', 'computer'] as const).filter((look) => values && values.colours !== look).map((look): Doing => ({
       name: t(`settings.look.${look}`), of: t('settings.look.colours'), also: t(`list.finder.also.${look}`), to: () => void dresser(settings)({ colours: look }),
     })),
-    ...pages.filter(({ isOwners, isOfKeys }) => !(isGuest && isOwners) && !(isThumb && isOfKeys)).map(({ id, name, holds }): Doing => ({
-      name: t(name), ...inSettings, also: facts(t(`settings.also.${id}` as WordKey), ...holds.map((key) => t(key))), to: { view: 'settings', page: id },
+    ...pages.filter(({ isOwners, isOfKeys }) => !(isGuest && isOwners) && !(isThumb && isOfKeys)).map((page) => (isGuest ? forGuest(page) : page)).map(({ id, name, holds, called = [] }): Doing => ({
+      name: t(name), ...inSettings, also: facts(t(`settings.also.${id}` as WordKey), ...[...called.map(({ names }) => names), ...holds].map((key) => t(key))), to: { view: 'settings', page: id },
     })),
-    ...agents.filter(({ installed, own }) => installed || own).map(({ id, label }): Doing => ({ name: label, ...inSettings, also: t('settings.also.agent'), to: { view: 'settings', page: `agent-${id}` } })),
+    ...agents.filter(({ installed, own }) => installed || own).map(({ id, label }): Doing => ({ name: label, ...inSettings, also: facts(t('settings.also.agent'), ...calledOfAgent.map(({ names }) => t(names))), to: { view: 'settings', page: `agent-${id}` } })),
     { name: t('settings.agent.add'), ...inSettings, to: { view: 'settings', page: 'add-agent' } },
     { name: t('settings.server.guides'), also: t('settings.server.guidesAlso'), to: () => void window.open(guides, '_blank', 'noopener') },
     ...(isGuest ? [] : [{ name: t('settings.report.open'), ...inSettings, also: t('settings.report.also'), to: { view: 'settings', page: 'server:report' } }] satisfies Doing[]),

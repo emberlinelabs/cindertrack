@@ -211,6 +211,8 @@ export const SpaceSchema = z.object({
   })),
   /** What was cleared and is still here, the newest first: until `goesAt` it can be brought back. */
   cleared: z.array(z.object({ id: z.string(), kind: SpaceKindSchema, piece: z.string(), name: z.string().nullable(), bytes: z.number(), goesAt: z.number() })).default([]),
+  /** The data folder, which `POST /api/space/folder/open` opens on the computer itself. Left out for one who was invited. */
+  folder: z.string().optional(),
 });
 export type Space = z.infer<typeof SpaceSchema>;
 /** `GET /api/space/:kind`: what would go, by name, the largest first. What holds work or belongs to a living chat is only counted. */

@@ -24,7 +24,7 @@ import { updatesOn } from './update/update.ts';
 interface ExtrasPorts { core: Core; shells: Shells; home: string }
 
 /** What the settings of every person hold besides values (`protocol/more-settings.ts`), put together for the door. */
-export function ownExtrasOf({ core, home, systemBin = async () => false, isFixed }: Pick<ExtrasPorts, 'core' | 'home'> & Partial<Pick<SpacePorts, 'systemBin'>> & Pick<Parameters<typeof environmentRoutes>[0], 'isFixed'>) {
+export function ownExtrasOf({ core, home, systemBin = async () => false, openFolder, isFixed }: Pick<ExtrasPorts, 'core' | 'home'> & Partial<Pick<SpacePorts, 'systemBin' | 'openFolder'>> & Pick<Parameters<typeof environmentRoutes>[0], 'isFixed'>) {
   const { store, services, environments } = core;
   const { news } = services;
   const now = Date.now;
@@ -40,7 +40,7 @@ export function ownExtrasOf({ core, home, systemBin = async () => false, isFixed
   };
   const servers = projectServers({ store, world, now, news });
   const space = spaceOn({
-    store, home, now, news, systemBin, isBrowserRunning: core.isBrowserRunning,
+    store, home, now, news, systemBin, openFolder, isBrowserRunning: core.isBrowserRunning,
     deleteChat: (chatId) => core.act({ type: 'delete', chatId }, ''),
     openOutside: core.outside.openNow, lookOutside: core.outside.look,
   });
@@ -58,8 +58,8 @@ export function ownExtrasOf({ core, home, systemBin = async () => false, isFixed
 export function extrasOf({ core, shells, home, stop, restart, others, logEnd, owner }: ExtrasPorts & { logEnd(): string; /** By name. */ owner: string; /** Ends this core in good order. */ stop(): void; restart(next: () => string[]): void; /** What other people have at work. */ others(): number }) {
   const { store, services } = core;
   const { news } = services;
-  const own = ownExtrasOf({ core, home, systemBin: toSystemBin });
   const programs = openInOn({ system: process.platform, home: homedir(), environment: process.env });
+  const own = ownExtrasOf({ core, home, systemBin: toSystemBin, openFolder: (folder) => programs.open('system', folder) });
   const awake = awakeOn({ store, news, onNews: services.onNews, environment: process.env, others });
   const atLogin = atLoginOn({
     system: process.platform, uid: process.getuid?.() ?? 0, home: homedir(), data: home, environment: process.env,

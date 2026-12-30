@@ -39,12 +39,12 @@ export function BrowserSwitches({ projectId }: { projectId: string }) {
   );
 }
 
-const ofAgents = { agentsBrowser: 'browser.forAgents', agentsLook: 'browser.looks', agentsSimulator: 'simulator.forAgents' } as const;
+export const ofAgents = { agentsBrowser: 'browser.forAgents', agentsLook: 'browser.looks', agentsSimulator: 'simulator.forAgents' } as const;
 
 /** What agents may use besides, for one project or for all. */
-export function AgentSwitch({ name, why = name === 'agentsLook' ? t('browser.looksWhy') : undefined, settings: { answer, change } }: { name: keyof typeof ofAgents; why?: string; settings: SettingsHere }) {
+export function AgentSwitch({ name, why = name === 'agentsLook' ? t('browser.looksWhy') : undefined, saysFrom = false, settings: { answer, change } }: { name: keyof typeof ofAgents; why?: string; /** Where no way back beside it says that it is set for this project. */ saysFrom?: boolean; settings: SettingsHere }) {
   if (!answer) return null;
-  const hint = [why, sourceOf(answer, [name])].filter(Boolean).join('\n');
+  const hint = [why, saysFrom && sourceOf(answer, [name])].filter(Boolean).join('\n');
   return <Switch label={t(ofAgents[name])} hint={hint || undefined} on={answer.values[name]} onChange={(on) => void change({ set: { [name]: on } })} />;
 }
 
@@ -53,8 +53,8 @@ export function AgentSwitches({ of, projectId }: { of: 'browser' | 'simulator'; 
   const settings = useSettings(projectId);
   return (
     <div className="switches">
-      <AgentSwitch name={of === 'browser' ? 'agentsBrowser' : 'agentsSimulator'} why={t('browser.forAgentsWhy')} settings={settings} />
-      {of === 'browser' && settings.answer?.values.agentsBrowser && <AgentSwitch name="agentsLook" settings={settings} />}
+      <AgentSwitch name={of === 'browser' ? 'agentsBrowser' : 'agentsSimulator'} why={t('browser.forAgentsWhy')} saysFrom settings={settings} />
+      {of === 'browser' && settings.answer?.values.agentsBrowser && <AgentSwitch name="agentsLook" saysFrom settings={settings} />}
       <Troubles settings={settings} />
     </div>
   );

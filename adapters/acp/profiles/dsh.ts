@@ -109,6 +109,8 @@ export const dsh: Profile = {
   abilities: {
     steer: false, resume: true, branch: false, cutBack: false, images: true, changeInChat: true, fold: false, nativeGoal: true,
     permissions: ['ask', 'edits', 'free', 'read'], asks: ['permission'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours',
+    // Its account is on the page that `dsh web` opens, in and out.
+    signOut: false,
   },
   signIn: 'dsh web',
   oldest: '0.2.0',

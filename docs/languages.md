@@ -70,7 +70,7 @@ The app is a calm colleague: short, plain, never jolly, never sorry. It says wha
 **Never translated:** CinderTrack, Claude, Codex, Pi and every other agent's or model's name, Git, GitHub, MCP, API, JSON, iPhone, Tailscale, Xcode, names of keys (Esc, Enter, ⌘K), everything in backticks, commands, paths, and `CINDERTRACK_…`.
 **Words of the trade** (branch, commit, push, merge, pull request, worktree, checkout, stage, token, prompt, cache): what developers of your language say while they work. If they say the English word, so do we; inflect it as they do.
 
-**The usual word first.** Before you name something new, look at what Claude Code, Codex and the other agent apps call it, and take that word. `tests/languages.test.ts` knows the words of our own that were given up and names a text that brings one back: helper, fold the context, by heat, still warm, put to sleep.
+**The usual word first.** Before you name something new, look at what Claude Code, Codex and the other agent apps call it, and take that word. `tests/languages.test.ts` knows the words of our own that were given up and names a text that brings one back: helper, fold the context, by heat, still warm, put to sleep, put away, tool server, ring, stats, as at first.
 
 | English | Vietnamese | What it is |
 |---|---|---|
@@ -98,10 +98,13 @@ The app is a calm colleague: short, plain, never jolly, never sorry. It says wha
 | to snooze | tạm ẩn | Put aside by the person until a time, as mail programs do. The code calls it `sleep` |
 | queue, waits | hàng đợi, đang chờ | Messages that go to the agent when its turn is over |
 | to steer | gửi vào lượt đang chạy | To give a running agent a message at once |
-| ring | thông báo | A notification on a phone or a computer. Not a sound, not a circle |
+| notification | thông báo | What a phone or a computer shows when a chat needs the person. Not a sound, not a bell. The code calls it `ring` |
 | schedule, run | lịch, lần chạy | What begins at a time or by a call; each time it does |
 | permission | quyền | What an agent may do without asking |
-| to put away | cất đi | To archive a chat; it can be brought back |
+| to archive | lưu trữ | A chat or a project leaves the lists; it can be brought back. The code calls it `putAway` or `away` |
+| MCP server | máy chủ MCP | A program that gives agents more tools |
+| usage | thống kê | What the work has used, by day, agent and project: the page, its tab and its key have this one name |
+| reset to default | đặt lại mặc định | The way back to how a setting is for a new person |
 | shell, terminal | terminal | Both are "terminal" to a person |
 | key | key | Of the API, for a program. A key of the keyboard is said to be one |
 | device | thiết bị | A browser or phone that was let in by a code |
@@ -119,7 +122,7 @@ The first name of the key is the place; step 1 gives the line in the code.
 | `box`, `ask` | the message box and its menus; what an agent asks, with the buttons |
 | `trust` | the one question about what a project's folder brings along; `trust.count` is joined to one line |
 | `goal` | goals in the talk and in the panel; `goal.groups` are heads of a list, `goal.known` is joined to one line |
-| `settings` | a name on the left (up to 40 letters), a note under it (a sentence), a switch or a button on the right |
+| `settings`, `desk` | a name at the start (up to 40 letters), a note under it (one short sentence), a switch or a button at the end; `settings.also` are other words people look for |
 | `shell`, `panel` | the panel beside the talk: terminals, and finding in a file |
 | `surface` | the frame around what an agent has built |
 | `state` | one word beside a mark, also read aloud |

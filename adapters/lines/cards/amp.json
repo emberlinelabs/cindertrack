@@ -7,7 +7,7 @@
   "program": ["amp"],
   "version": ["version"],
   "install": {"command": "curl -fsSL https://ampcode.com/install.sh | bash", "address": "https://ampcode.com/docs/cli"},
-  "signIn": {"command": "amp login", "keys": ["AMP_API_KEY"], "says": ["amp login"]},
+  "signIn": {"command": "amp login", "keys": ["AMP_API_KEY"], "says": ["amp login"], "out": "amp logout"},
   "environment": {"AMP_SKIP_UPDATE_CHECK": "1"},
   "begin": [
     "--execute",

@@ -14,7 +14,7 @@ test('over Wi-Fi no guest, no program and no agent gets in, and nothing that is 
   // Whoever asks these two shows nothing and is told nothing. Any other door without a sign-in stays shut here.
   assert.deepEqual(routes.filter((route) => route.for === 'anyone' && !route.secret).map(({ path }) => path).sort(), ['/api/door', '/api/pair']);
   const secrets = routes.filter(({ secret }) => secret).map(({ method, path }) => `${method} ${path}`);
-  for (const one of ['POST /api/codes', 'POST /api/keys', 'GET /api/rounds/:id/key', 'POST /api/rounds/:id/key', 'POST /api/rounds/:id/call', 'POST /api/webhooks', 'POST /api/credits/key', 'POST /api/settings/environment']) assert.ok(secrets.includes(one), one);
+  for (const one of ['POST /api/codes', 'POST /api/keys', 'POST /api/keys/:id', 'GET /api/rounds/:id/key', 'POST /api/rounds/:id/key', 'POST /api/rounds/:id/call', 'POST /api/webhooks', 'POST /api/credits/key', 'POST /api/settings/environment']) assert.ok(secrets.includes(one), one);
 
   const { state, address } = await two.owner.get('/api/wifi', { on: true });
   if (state !== 'on') return t.skip(`this computer is in no network whose router it knows: ${state}`);

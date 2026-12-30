@@ -2,6 +2,7 @@ import { act as inReact, cleanup, fireEvent, render, screen, waitFor, within } f
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { keyOf, layKeys, useKey } from '../../frame/keys.ts';
+import { failed, lastNote, takeBack } from '../../list/way-back.ts';
 import { forgetAnswers } from '../../live/answers.ts';
 import { closeLive, openLive } from '../../live/here.ts';
 import { FakeSocket, openFake } from '../../live/tests/help.ts';
@@ -31,6 +32,16 @@ afterEach(() => {
   closeLive();
   layKeys({});
   vi.unstubAllGlobals();
+});
+
+test('the arrow beside a key gives the first one back, and that can be undone', async () => {
+  keys = { 'keys.does.next': 'Z', 'keys.does.write': 'N' };
+  render(<KeysPage />);
+  await userEvent.click((await screen.findAllByRole('button', { name: 'Reset to default' })).find((one) => one.closest('.key-choice')?.textContent?.includes('Z'))!);
+  await waitFor(() => expect(lastNote()?.text).toBe('Go to the question that waits longest: reset to default'));
+  expect(keys).toEqual({ 'keys.does.write': 'N' });
+  await inReact(() => takeBack(lastNote()!, failed));
+  expect(keys).toEqual({ 'keys.does.next': 'Z', 'keys.does.write': 'N' });
 });
 
 const field = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}: `) });
@@ -63,7 +74,7 @@ test('a key is laid elsewhere and holds at once; the first one does nothing then
   // Its own first key is no choice worth keeping, so another one has to make room for it first.
   await choose('Go to the question that waits longest', { key: 'n', code: 'KeyN' });
   expect((await screen.findByRole('alert')).textContent).toBe('N is taken: Write in the message box');
-  await userEvent.click(screen.getAllByRole('button', { name: 'As at first' })[0]!);
+  await userEvent.click(screen.getByRole('button', { name: 'Reset to default: Keyboard shortcuts' }));
   await waitFor(() => expect(keys).toEqual({}));
 });
 
@@ -80,7 +91,7 @@ test('a key is switched off and on again; one laid on a letter that a later vers
   await waitFor(() => expect(row.textContent).toBe('Off'));
   fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' });
   expect(next).not.toHaveBeenCalled();
-  await userEvent.click(within(row).getByRole('button', { name: 'As at first' }));
+  await userEvent.click(within(row).getByRole('button', { name: 'Reset to default' }));
   await waitFor(() => expect(keys).toEqual({}));
   layKeys({ 'keys.does.goalNext': 'G' });
   expect([keyOf('keys.does.goalNext'), keyOf('frame.changes')]).toEqual(['G', 'off']);

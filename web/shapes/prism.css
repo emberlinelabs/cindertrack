@@ -41,9 +41,8 @@
     }
     .switch[data-off] > input:checked { background: var(--edge); }
 
+    .field:not([data-look="row"]) { gap: var(--space-6); > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; } }
     .field {
-      gap: var(--space-6);
-      > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
       > span {
         border-color: transparent; background: var(--frost); box-shadow: var(--drop);
         &:focus-within { border-color: var(--fire-text); }
@@ -59,7 +58,7 @@
 
     .notice { border: 1px solid transparent; border-radius: var(--corner-tray); background: var(--frost); box-shadow: var(--drop); &[data-level="trouble"] { --halo: linear-gradient(90deg, transparent 20%, var(--minus)); } }
     .tip { border-radius: var(--corner); box-shadow: var(--rim), var(--drop); }
-    .code { box-shadow: var(--rim); }
+    .code { --to-edge: calc(var(--space-4) - 1px); box-shadow: var(--rim); }
   }
 }
 
@@ -106,9 +105,9 @@
     /* the fields that screens draw themselves, as the part is */
     :where(
       .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
       :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       --rest: var(--edge);
       border: 1px solid transparent; box-shadow: var(--drop);
@@ -120,7 +119,7 @@
     .form .entry select { border-color: var(--edge); background: linear-gradient(45deg, transparent 50%, var(--faint) 50%) calc(100% - 17px) 50% / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--faint) 50%) calc(100% - 12px) 50% / 5px 5px no-repeat, var(--box); &:dir(rtl) { background-position: 12px 50%, 17px 50%, 0 0; } }
     .find-field { --rest: var(--line-strong); &:active { background: var(--lift); } }
     .ask-more textarea { border-radius: var(--corner); }
-    :is(.leaf-area, .schedule-prompt, .lines, .sign-in > form) > label, .env-args > span { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+    :is(.schedule-prompt, .lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
 
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
@@ -175,12 +174,12 @@
     @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup { &::backdrop { backdrop-filter: blur(6px); } } }
 
     /* quiet cards: two edges with a gap between them */
-    .turn-files, .background, .goal-body > .goal-files, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .background, .goal-body > .goal-files, .leaf-rows, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: light-dark(var(--over), var(--box));
       border: 0; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); > :is(header, h3) { background: none; }
     }
     /* where the reader brings their own colours a shadow is painted away */
-    @media (forced-colors: active) { .turn-files, .background, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
+    @media (forced-colors: active) { .turn-files, .background, .leaf-rows, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
     .turn-files > header { border-block-end: 1px solid var(--line); }
     .goal-files .goal-file:not([open]) > summary:not(:hover, :active) { background: light-dark(var(--over), var(--box)); }
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: transparent; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); } }

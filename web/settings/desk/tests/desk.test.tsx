@@ -110,6 +110,23 @@ test('a skill is deleted at once, and the way back is offered', async () => {
   expect(sent.at(-1)!.where).toBe(`${from}/copies/c1/back`);
 });
 
+test.each([
+  ['a skill of one agent', 'skills', { [`${from}/skills`]: [skill('lean'), skill('ship')] }, 'Claude', /^lean/, /^ship/],
+  ['a server of one agent', 'servers', { [`${from}/servers`]: { servers: [server('claude', 'notes'), server('claude', 'vault')], troubles: [] } }, 'Claude', /^notes/, /^vault/],
+  ['one server of several agents', 'servers:notes', { [`${from}/servers`]: { servers: [server('claude', 'notes'), server('codex', 'notes')], troubles: [] } }, null, /^Claude/, /^Codex/],
+])('a refused switch says why behind the last row, and moves none of them: %s', async (_, page, core, choose, first, last) => {
+  open(page, { ...core, [`POST ${from}/turn`]: Response.json({ error: { code: 'changed', text: 'x' } }, { status: 409 }) });
+  if (choose) await userEvent.click((await screen.findAllByRole('button', { name: new RegExp(`^${choose}`) }))[0]!);
+  await press(first, 'switch');
+  const why = await screen.findByRole('alert');
+  const row = screen.getByRole('switch', { name: last });
+  expect(row.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(why.closest('.leaf-rows')!.contains(row), 'in the card it was pressed in').toBe(true);
+  expect(why.closest('.desk-switch')).toBeNull();
+  // Which agent was chosen is kept for the next page.
+  if (choose) await press('See all');
+});
+
 test('agents that start a server in the same way are changed together, each over its own version, and dots stay', async () => {
   const servers = [server('claude', 'vault'), server('codex', 'vault')];
   const sent = open('servers:vault', { [`${from}/servers`]: { servers, troubles: [] }, [`POST ${from}/servers`]: { version: 'n' } });
@@ -168,7 +185,7 @@ test('a server from a readme fills the form; one agent that refuses does not cos
     [`POST ${from}/servers/read`]: { servers: [{ name: 'time', server: { command: 'uvx', args: ['time'] } }] },
     [`POST ${from}/servers`]: ({ spot }: { spot: { agent: string } }) => (spot.agent === 'codex' && isBroken ? Response.json({ error: { code: 'exists', text: 'There is one.' } }, { status: 409 }) : { version: 'n' }),
   });
-  await userEvent.type(await screen.findByLabelText(/JSON of any agent/), 'uvx time');
+  await userEvent.type(await screen.findByLabelText('Paste from a readme'), 'uvx time');
   await press('Fill in the form');
   await waitFor(() => expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('time'));
   await press('Codex', 'switch');
@@ -197,12 +214,12 @@ test('the search of the settings finds a page by its words, and things by their 
   expect(screen.queryByRole('link', { name: /^shipping/ })).toBe(null);
   await userEvent.clear(screen.getByRole('searchbox'));
   await userEvent.type(screen.getByRole('searchbox'), 'bien moi truong');
-  expect(await screen.findByRole('link', { name: /^Công cụ MCP/ })).toBeTruthy();
+  expect(await screen.findByRole('link', { name: /^Máy chủ MCP/ })).toBeTruthy();
 });
 
 test('Escape ends the taking of a key for a quick command, and what was written stays', async () => {
   open('commands', { [`${from}/commands`]: [] });
-  await press('Add');
+  await press('Add…');
   await userEvent.type(screen.getByLabelText('Name'), 'Dev');
   await userEvent.click(screen.getByRole('button', { name: 'Press the keys to use' }));
   const left = vi.fn();
@@ -215,7 +232,7 @@ test('Escape ends the taking of a key for a quick command, and what was written 
 
 test('a key is taken only once its field was pressed, not from who comes by with Tab', async () => {
   open('commands', { [`${from}/commands`]: [] });
-  await press('Add');
+  await press('Add…');
   const field = screen.getByRole('button', { name: 'Press the keys to use' });
   inReact(() => field.focus());
   await userEvent.keyboard('{Alt>}{F7}{/Alt}');
@@ -231,6 +248,7 @@ test('a plugin that could not be installed is said, and its name stays to be tri
     [`${from}/plugins`]: { plugins: [], troubles: [] },
     [`POST ${from}/plugins/run`]: Response.json({ error: { code: 'too-many', text: 'There are too many terminals.' } }, { status: 409 }),
   });
+  await press('Add…');
   const field = await screen.findByLabelText<HTMLInputElement>('Its name');
   await userEvent.type(field, 'new@shop{Enter}');
   expect((await screen.findByRole('alert')).textContent).toBe('There are too many terminals.');
@@ -254,10 +272,11 @@ test('a plugin is installed, updated and removed by its agent, in a terminal on 
     [`${from}/plugins`]: { plugins: [plugin('lean@shop'), plugin('house@org', { scope: 'managed' })], troubles: [] },
     [`POST ${from}/plugins/run`]: { id: 's1' }, 'DELETE /api/shells/s1': {},
   });
+  await press('Add…');
   await user.type(await screen.findByLabelText('Its name'), 'new@shop{Enter}');
   await screen.findByRole('button', { name: 'Close' });
   expect(sent.filter(({ method }) => method === 'POST').map(({ body }) => body)).toEqual([{ project: null, agent: 'claude', side: 'person', act: 'add', name: 'new@shop' }]);
-  expect(screen.getByRole('button', { name: 'Add' }).getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Add…' }).getAttribute('aria-disabled')).toBe('true');
   await user.click(screen.getByRole('button', { name: 'Close' }));
   await waitFor(() => expect(sent.some(({ method, where }) => method === 'DELETE' && where.startsWith('/api/shells/s1'))).toBe(true));
   // What the organisation has put there is not the person's to take away.

@@ -29,9 +29,8 @@
     }
     .switch[data-off] > input:checked { background: var(--edge); }
 
+    .field:not([data-look="row"]) { gap: var(--space-6); > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; } }
     .field {
-      gap: var(--space-6);
-      > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
       > span {
         border: 0; background: var(--plain); box-shadow: 0 0 0 1px var(--edge), var(--drop);
         &:focus-within { outline: 2px solid var(--fire-text); outline-offset: 0; }
@@ -42,7 +41,7 @@
     @media (width >= 760px) { .over hr { margin-inline: calc(-1 * var(--space-4)); } }
     .dialog { box-shadow: var(--deep); }
     .notice { border-radius: var(--corner-tray); background: var(--plain); box-shadow: var(--hair); &[data-named] { border-color: transparent; } }
-    .code { background: var(--plain); box-shadow: var(--hair); .button { box-shadow: var(--space-4) 0 var(--plain), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--plain); &:not(:hover) { background: var(--plain); } } }
+    .code { --pit: var(--plain); box-shadow: var(--hair); }
 
     /* a key is a key */
     kbd {
@@ -101,9 +100,9 @@
     /* the fields that screens draw themselves, as the part is */
     :where(
       .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
       :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid var(--edge); background-color: var(--plain); box-shadow: var(--drop);
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: transparent; outline: 2px solid var(--fire-text); outline-offset: -1px; }
@@ -112,7 +111,7 @@
     .list-seek { --seek: var(--plain); --seek-line: var(--edge); > button:first-child { @media (hover: hover) { &:hover { background: var(--lift); } } &:active { background: var(--line-strong); } } }
     .find-field { border-color: transparent; box-shadow: var(--hair), var(--drop); &:active { background-color: var(--lift); } }
     .ask-more textarea { border-radius: var(--corner); }
-    :is(.leaf-area, .schedule-prompt, .lines, .sign-in > form) > label, .env-args > span { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+    :is(.schedule-prompt, .lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
     :is(.list-seek, .finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.3 var(--face-app); }
 
     /* what lies over the page as a dialog does */
@@ -128,7 +127,7 @@
     .options { border-color: transparent; background: var(--plain); box-shadow: var(--hair); [aria-checked="true"] { background: var(--wash); } }
 
     /* whatever is a thing is a card */
-    .turn-files, .background, .goal-body > .goal-files, .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .background, .goal-body > .goal-files, .leaf-rows, .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--plain);
       border-color: transparent; background: var(--plain); box-shadow: var(--hair), var(--drop); > :is(header, h3) { background: none; }
     }

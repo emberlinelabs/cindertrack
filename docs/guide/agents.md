@@ -21,11 +21,11 @@ Two agents in one folder write into the same files. Give each chat **A folder of
 
 ## Let an agent call others
 
-Ask for it: "Have two subagents look for mistakes in this, one of them Codex." The subagents stand under their chat, in the list and at the end of the talk, where you can stop each of them or open it beside the chat. To call a preset, write "@" and its name: "@review-safe look at this change." Who may call whom is set under **Settings**, **How it works**, **Give work to other agents**.
+Ask for it: "Have two subagents look for mistakes in this, one of them Codex." The subagents stand under their chat, in the list and at the end of the talk, where you can stop each of them or open it beside the chat. To call a preset, write "@" and its name: "@review-safe look at this change." Who may call whom is set under **Settings**, **Workflow**, **Give work to other agents**.
 
 ## Keep an eye on the plan
 
-At the foot of the list stands how much of your plan is used. Open it for all agents, or **Usage** in the settings for the days before. Under **How it works** you can set a share of the week at which a goal or a chat stops and asks you.
+At the foot of the list stands how much of your plan is used. Open it for all agents, or **Usage** in the settings for the days before. Under **Workflow** you can set a share of the week at which a goal or a chat stops and asks you.
 
 When the plan is used up, the message box says until when. Press **Go on at that time**, and the chat goes on by itself then. **Go on when a limit ends**, in the settings under **Chat**, does so for every chat, if the limit is over within a day.
 

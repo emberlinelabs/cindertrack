@@ -38,7 +38,7 @@ test('a key is tried once and is only four letters afterwards; one that is none 
   render(<CreditsPart agent="claude" />);
   const field = await screen.findByLabelText<HTMLInputElement>('API key');
   expect(field.type).toBe('password');
-  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.queryByText('When the plan is used up')).toBeNull();
   await userEvent.type(field, 'nothing');
   await userEvent.click(screen.getByRole('button', { name: 'Try and keep' }));
   expect(await screen.findByText(/no API key of the Claude platform/)).toBeTruthy();
@@ -47,7 +47,12 @@ test('a key is tried once and is only four letters afterwards; one that is none 
   await userEvent.type(field, 'sk-ant-api03-abcwxyz{Enter}');
   expect(await screen.findByText('Key …wxyz')).toBeTruthy();
   expect(document.body.innerHTML).not.toContain('abcwxyz');
-  expect(screen.getByRole<HTMLInputElement>('radio', { name: /Ask in each chat/ }).checked).toBe(true);
+  expect(screen.getByRole('button', { name: 'Ask in each chat' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Take back…' }));
+  expect(await screen.findByRole('dialog', { name: 'Take back the key …wxyz?' })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
+  expect(now.key, 'nobody knows it any more, so it goes only on a yes').toBe('wxyz');
+  await userEvent.click(screen.getByRole('button', { name: 'Take back…' }));
   await userEvent.click(screen.getByRole('button', { name: 'Take back' }));
   expect(await screen.findByLabelText('API key')).toBeTruthy();
 });
@@ -56,7 +61,8 @@ test('by itself is chosen together with a bound, and an amount is an amount', as
   now = { ...first, key: 'wxyz', spent: 3.2, held: 0.6 };
   render(<CreditsPart agent="claude" />);
   expect(await screen.findByText(/\$3\.20 of \$10 is spent, \$0\.60 is kept/)).toBeTruthy();
-  await userEvent.click(screen.getByRole('radio', { name: /Go on by itself/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Ask in each chat' }));
+  await userEvent.click(await screen.findByRole('menuitemradio', { name: /Go on by itself/ }));
   expect(screen.getByText(/Then chats go on by themselves/)).toBeTruthy();
   expect(sent).toEqual([]);
   const bound = screen.getByLabelText<HTMLInputElement>('Spend at most');

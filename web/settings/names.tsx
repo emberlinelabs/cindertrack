@@ -5,11 +5,11 @@ import { Menu } from '../parts/menu.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { t } from '../words/words.ts';
 import { useAgents, type SettingsHere } from './ask.ts';
-import { GiveBack, Line, sourceOf, withSource } from './pieces.tsx';
+import { GiveBack, Line } from './pieces.tsx';
 
 /** What chats are called: by a name an agent gives, or by their first message. */
 export function Names({ settings, values: { nameChats, namedBy } }: { settings: SettingsHere; values: SettingValues }) {
-  const { answer, change } = settings;
+  const { change } = settings;
   const { value } = useAgents();
   const able = value?.agents.filter(({ id, installed, signedIn, canName }) => installed && canName && (signedIn !== false || id === namedBy?.adapter)) ?? [];
   const by = able.find(({ id }) => id === namedBy?.adapter);
@@ -26,11 +26,10 @@ export function Names({ settings, values: { nameChats, namedBy } }: { settings: 
   ] : [];
   return (
     <>
-      <div className="leaf-switch"><Switch label={t('settings.chat.names.on')} hint={withSource(t('settings.chat.names.does'), sourceOf(answer!, ['nameChats']))} on={nameChats} onChange={(on) => change({ set: { nameChats: on } })} /><GiveBack settings={settings} names={['nameChats']} /></div>
-      <Line name={t('settings.chat.names.by')} note={withSource(t('settings.chat.names.byNote'), sourceOf(answer!, ['namedBy']))}>
-        <GiveBack settings={settings} names={['namedBy']} />
-        <Menu button={<Button opens {...(by && { icon: <Logo of={by.id} /> })} label={by?.label ?? namedBy?.adapter ?? own} />} items={agents} />
-        {by && <Menu button={<Button opens label={by.models.find(({ id }) => id === namedBy!.model)?.label ?? namedBy!.model ?? cheapest} />} items={models} find={models.length > 10} />}
+      <div className="leaf-switch"><Switch label={t('settings.chat.names.on')} hint={t('settings.chat.names.does')} on={nameChats} onChange={(on) => change({ set: { nameChats: on } })} /><GiveBack settings={settings} names={['nameChats']} of={t('settings.chat.names.on')} /></div>
+      <Line name={t('settings.chat.names.by')} note={t('settings.chat.names.byNote')} back={<GiveBack settings={settings} names={['namedBy']} of={t('settings.chat.names.by')} />}>
+        <Menu button={<Button opens off={!nameChats} {...(by && { icon: <Logo of={by.id} /> })} label={by?.label ?? namedBy?.adapter ?? own} />} items={agents} />
+        {by && <Menu button={<Button opens off={!nameChats} label={by.models.find(({ id }) => id === namedBy!.model)?.label ?? namedBy!.model ?? cheapest} />} items={models} find={models.length > 10} />}
       </Line>
     </>
   );

@@ -35,24 +35,19 @@ export function CloudPart({ agent: { id, label } }: { agent: Agent }) {
   const busy = (one: Act['do']) => asks === one && t('settings.cloud.asks');
   const name = projects.find((one) => one.id === project)?.name;
   return (
-    <Part name={`${label} Cloud`} aside={<ScopeMenu />}>
-      <div className="leaf-text">
-        <p>{t('settings.cloud.note', { agent: label })}</p>
+    <Part name={t('settings.cloud.name', { agent: label })} note={t('settings.cloud.note', { agent: label })} aside={<ScopeMenu />}>
+      <Field look="row" label={t('settings.cloud.id')} value={task} onChange={setTask} />
+      <div className="leaf-acts">
         <Button label={t('settings.cloud.list')} busy={busy('list')} onPress={() => send({ do: 'list' })} />
-        <Field label={t('settings.cloud.id')} value={task} onChange={setTask} />
-        <div className="leaf-acts">
-          <Button label={t('settings.cloud.diff')} off={!task.trim()} busy={busy('diff')} onPress={() => send({ do: 'diff', id: task.trim() })} />
-          <Button label={name === undefined ? t('settings.cloud.applyNone') : t('settings.cloud.apply', { project: name })} off={!task.trim() || name === undefined} busy={busy('apply')} onPress={() => send({ do: 'apply', id: task.trim() })} />
-        </div>
-        {trouble}
-        {text !== null && <Code text={text} />}
+        <Button label={t('settings.cloud.diff')} off={!task.trim()} busy={busy('diff')} onPress={() => send({ do: 'diff', id: task.trim() })} />
+        <Button label={name === undefined ? t('settings.cloud.applyNone') : t('settings.cloud.apply', { project: name })} off={!task.trim() || name === undefined} busy={busy('apply')} onPress={() => send({ do: 'apply', id: task.trim() })} />
       </div>
-      <form className="leaf-text" onSubmit={(event) => event.preventDefault()}>
-        <Field label={t('settings.cloud.environment')} value={environment} onChange={setEnvironment} />
-        <Field label={t('settings.cloud.branch')} value={branch} onChange={setBranch} />
-        <Field label={t('settings.cloud.task')} value={wish} onChange={setWish} />
-        <Button label={t('settings.cloud.begin')} off={!environment.trim() || !wish.trim()} busy={busy('begin')} onPress={() => send({ do: 'begin', environment: environment.trim(), branch: branch.trim() || null, task: wish.trim() })} />
-      </form>
+      {trouble}
+      {text !== null && <Code text={text} />}
+      <Field look="row" label={t('settings.cloud.environment')} value={environment} onChange={setEnvironment} />
+      <Field look="row" label={t('settings.cloud.branch')} value={branch} onChange={setBranch} />
+      <Field look="row" label={t('settings.cloud.task')} value={wish} onChange={setWish} />
+      <div className="leaf-acts"><Button label={t('settings.cloud.begin')} off={!environment.trim() || !wish.trim()} busy={busy('begin')} onPress={() => send({ do: 'begin', environment: environment.trim(), branch: branch.trim() || null, task: wish.trim() })} /></div>
     </Part>
   );
 }

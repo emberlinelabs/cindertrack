@@ -12,7 +12,7 @@ import { Notice } from '../../parts/notice.tsx';
 import { Tip } from '../../parts/tip.tsx';
 import { number, t } from '../../words/words.ts';
 import { mostSeen, useInUse } from '../in-use.ts';
-import { Leaf, ScopeMenu, useScope } from '../pieces.tsx';
+import { Leaf, useScope } from '../pieces.tsx';
 import { sideName, tellDesk, useIsLooking, useProjectHere, whyOf, type OneAgent } from './ask.ts';
 
 export const plain = (text: string): string => text.normalize('NFD').replaceAll(/\p{M}/gu, '').replaceAll('đ', 'd').replaceAll('Đ', 'D').toLowerCase();
@@ -31,9 +31,9 @@ export function Inner({ page, back, name, note, children }: { page: string; back
   );
 }
 
-/** A list of the desk: for whom, and a button that makes another one. */
-export function Outer({ name, note, make, children }: { name: string; note?: ReactNode; make?: ReactNode; children: ReactNode }) {
-  return <div className="desk"><Leaf name={name} note={note} aside={<>{make}<ScopeMenu /></>}>{children}</Leaf></div>;
+/** A list of the desk, and for whom it is. */
+export function Outer({ name, note, children }: { name: string; note?: ReactNode; children: ReactNode }) {
+  return <div className="desk"><Leaf name={name} note={note} scope="settings.partlyHere">{children}</Leaf></div>;
 }
 
 /** An answer of the core: not there yet, not to be had, or here. */
@@ -152,7 +152,7 @@ export function SeenTable({ name, rows, agents, tokensNote, find }: { name: stri
           <tbody>
             {shown.map((row) => (
               <tr key={row.key}>
-                <th scope="row"><a href={row.href}><bdi>{row.name}</bdi></a>{row.under && <small>{row.under}</small>}</th>
+                <th scope="row"><a href={row.href}><bdi>{row.name}</bdi></a>{row.under && <small>{typeof row.under === 'string' ? <bdi>{row.under}</bdi> : row.under}</small>}</th>
                 {isSummed ? <SummedCell agents={agents} has={row.has} /> : agents.map((agent) => <SeenCell key={agent.id} agent={agent} how={row.has.get(agent.id)} />)}
                 {tokensNote && <td className="tokens">{row.tokens != null && number(row.tokens)}</td>}
               </tr>
@@ -195,14 +195,16 @@ export function FindField({ label, value, onChange }: { label: string; value: st
 /** Several lines of text, such as variables one below the other. */
 export function Lines({ label, hint, value, onChange, wrong, rows = 3, code = true }: { label: string; hint?: string; value: string; onChange: (value: string) => void; wrong?: string; rows?: number; code?: boolean }) {
   const id = useId();
+  const more = [hint && `${id}-hint`, wrong && `${id}-wrong`].filter(Boolean).join(' ');
   return (
     <div className="lines">
       <label htmlFor={id}>{label}</label>
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
       <textarea
         id={id} rows={rows} value={value} data-code={code || undefined} dir={code ? 'ltr' : 'auto'} spellCheck={!code} autoComplete="off" autoCapitalize="off"
-        aria-invalid={wrong !== undefined || undefined} aria-describedby={wrong || hint ? `${id}-more` : undefined} onChange={(event) => onChange(event.target.value)}
+        aria-invalid={wrong !== undefined || undefined} aria-describedby={more || undefined} onChange={(event) => onChange(event.target.value)}
       />
-      {(wrong || hint) && <small id={`${id}-more`} data-wrong={wrong !== undefined || undefined} role={wrong ? 'alert' : undefined}>{wrong ?? hint}</small>}
+      {wrong && <small id={`${id}-wrong`} data-wrong="" role="alert">{wrong}</small>}
     </div>
   );
 }

@@ -75,13 +75,16 @@ test('a machine is added by name or from the config; what is refused stays in th
     'POST /api/machines': ({ host }: { host: string }) => (host === 'nas' ? { machine: machine('connecting') } : Response.json({ error: { code: 'no-host', text: 'This is no name ssh can go to.' } }, { status: 400 })),
   });
   render(<Machines />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Add…' }));
   const field = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Name or address' });
   await userEvent.type(field, '-oProxyCommand=x{Enter}');
   expect((await screen.findByRole('alert')).textContent).toContain('no name ssh can go to');
   expect(field.value).toBe('-oProxyCommand=x');
-  await userEvent.click(screen.getByRole('button', { name: 'Pick one that ssh knows' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'nas' }));
-  await waitFor(() => expect(field.value).toBe(''));
+  await userEvent.click(screen.getByRole('button', { name: 'Choose one' }));
+  await userEvent.click(await screen.findByRole('menuitemradio', { name: 'nas' }));
+  expect(field.value, 'it is only filled in').toBe('nas');
+  await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Name or address' })).toBeNull());
   expect(sent.map(({ body }) => body.host)).toEqual(['-oProxyCommand=x', 'nas']);
 });
 

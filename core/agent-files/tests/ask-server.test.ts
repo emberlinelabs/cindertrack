@@ -93,7 +93,7 @@ test('an address is asked over HTTP, with its headers and its session', async (t
   assert.deepEqual(seen, ['POST initialize - - Bearer tok', 'POST notifications/initialized s1 2025-06-18 Bearer tok', 'POST tools/list s1 2025-06-18 Bearer tok', 'DELETE end s1 - Bearer tok']);
   assert.equal((await at('/closed')).needsSignIn, true);
   assert.match((await at('/away')).text!, /another address/);
-  assert.match((await at('/page')).text!, /none of a tool server/);
+  assert.match((await at('/page')).text!, /none of an MCP server/);
 });
 
 test('of a long trace that line is told that names the error', async (t) => {

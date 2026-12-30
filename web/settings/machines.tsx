@@ -11,7 +11,7 @@ import { Field } from '../parts/field.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { moment, said, t } from '../words/words.ts';
-import { Leaf, Line, Part, useAttempt } from './pieces.tsx';
+import { Form, Leaf, Line, Part, useAttempt } from './pieces.tsx';
 
 const nothing = z.unknown();
 const wayOf = (id: string) => `/api/machines/${encodeURIComponent(id)}`;
@@ -70,9 +70,11 @@ function MachineLine({ machine, ours, onRemove }: { machine: Machine; ours: stri
   const { id, name, host, state, offers } = machine;
   const { trouble, attempt } = useAttempt();
   const [draft, setDraft] = useState<string | null>(null);
-  const wish = (what: MachineWish) => attempt(() => ask(nothing, wayOf(id), { method: 'POST', body: what }));
+  const send = (what: MachineWish) => ask(nothing, wayOf(id), { method: 'POST', body: what });
+  const wish = (what: MachineWish) => attempt(() => send(what));
   const save = async () => {
-    if (draft?.trim() && (await wish({ do: 'name', name: draft.trim() }))) setDraft(null);
+    await send({ do: 'name', name: draft!.trim() });
+    setDraft(null);
   };
   const way = again[state];
   const canUpdate = offers !== null && state !== 'no-app';
@@ -90,36 +92,30 @@ function MachineLine({ machine, ours, onRemove }: { machine: Machine; ours: stri
       </Line>
       <div className="machine-waits">{waits}</div>
       {draft !== null && (
-        <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <Field label={t('settings.machines.newName')} value={draft} onChange={setDraft} />
-          <Button label={t('settings.machines.save')} off={!draft.trim()} onPress={save} />
-        </form>
+        <Form act={t('settings.machines.save')} off={!draft.trim()} onDo={save} onLeave={() => setDraft(null)}>
+          <Field look="row" label={t('settings.machines.newName')} value={draft} onChange={setDraft} />
+        </Form>
       )}
       {trouble}
     </div>
   );
 }
 
-function AddMachine({ hosts }: { hosts: string[] }) {
+function AddMachine({ hosts, onLeave }: { hosts: string[]; onLeave: () => void }) {
   const [host, setHost] = useState('');
   const [wrong, setWrong] = useState<string | undefined>(undefined);
-  const add = async (its: string) => {
-    if (!its.trim()) return;
-    setWrong(undefined);
-    await ask(MachineAddedSchema, '/api/machines', { method: 'POST', body: { host: its.trim() } }).then(() => setHost(''), (error: Error) => {
-      setHost(its);
-      setWrong(error.message);
-    });
-  };
+  const put = (its: string) => { setHost(its); setWrong(undefined); };
+  const add = () => ask(MachineAddedSchema, '/api/machines', { method: 'POST', body: { host: host.trim() } }).then(onLeave, (error: Error) => setWrong(error.message));
   return (
-    <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); void add(host); }}>
-      <Field label={t('settings.machines.host')} value={host} onChange={(next) => { setHost(next); setWrong(undefined); }} wrong={wrong} />
-      {wrong === undefined && <small>{t('settings.machines.hostHint')}</small>}
-      <div className="leaf-acts">
-        <Button label={t('settings.machines.addIt')} off={!host.trim()} onPress={() => add(host)} />
-        {hosts.length > 0 && <Menu find={hosts.length > 10} button={<Button kind="bare" opens label={t('settings.machines.fromConfig')} />} items={hosts.map((one) => ({ label: one, onPress: () => void add(one) }))} />}
-      </div>
-    </form>
+    <Form act={t('settings.machines.addIt')} off={!host.trim()} onDo={add} onLeave={onLeave}>
+      {hosts.length > 0 && (
+        <Line name={t('settings.machines.fromConfig')}>
+          <Menu find={hosts.length > 10} button={<Button opens label={hosts.includes(host) ? host : t('desk.servers.pick')} />} items={hosts.map((one) => ({ label: one, on: one === host, onPress: () => put(one) }))} />
+        </Line>
+      )}
+      <Field look="row" label={t('settings.machines.host')} note={t('settings.machines.hostHint')} value={host} onChange={put} wrong={wrong} />
+      <p className="leaf-sum">{t('settings.machines.addNote')}</p>
+    </Form>
   );
 }
 
@@ -127,6 +123,7 @@ function AddMachine({ hosts }: { hosts: string[] }) {
 export function Machines() {
   const { value, error, again: load } = useAnswer(MachinesSchema, '/api/machines');
   const [leaving, setLeaving] = useState<Machine | null>(null);
+  const [isAdding, setAdding] = useState(false);
   const { trouble, attempt } = useAttempt();
   const remove = async () => {
     await attempt(() => ask(nothing, wayOf(leaving!.id), { method: 'DELETE' }));
@@ -136,14 +133,13 @@ export function Machines() {
     <Leaf name={t('settings.machines.name')} note={t('settings.machines.about')}>
       {error && !value && <Notice level="trouble">{t('settings.machines.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={load} /></Notice>}
       {value && (
-        <>
-          <Part name={t('settings.machines.list')}>
-            {value.machines.length === 0 && <p className="leaf-words">{t('settings.machines.none')}</p>}
-            {value.machines.map((machine) => <MachineLine key={machine.id} machine={machine} ours={value.version} onRemove={() => setLeaving(machine)} />)}
-            {trouble}
-          </Part>
-          <Part name={t('settings.machines.add')} note={t('settings.machines.addNote')}><AddMachine hosts={value.hosts} /></Part>
-        </>
+        <Part
+          name={t('settings.machines.list')} onAdd={() => setAdding(true)} none={value.machines.length === 0 && t('settings.machines.none')}
+          form={isAdding && <AddMachine hosts={value.hosts} onLeave={() => setAdding(false)} />}
+        >
+          {value.machines.map((machine) => <MachineLine key={machine.id} machine={machine} ours={value.version} onRemove={() => setLeaving(machine)} />)}
+          {trouble}
+        </Part>
       )}
       <Dialog
         name={t('settings.machines.removeAsk', { machine: leaving?.name ?? '' })} open={leaving !== null} onClose={() => setLeaving(null)}

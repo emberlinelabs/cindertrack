@@ -11,7 +11,7 @@ const id = 'comparedabcd';
 const one = (chatId: string, name: string, more = {}) => chatLine(chatId, { title: `${name}: add tax`, compared: id, branch: `goal/${chatId}`, cutFrom: 'main', ...more });
 const home = { ways: [{ how: 'merge', lands: { key: 'land.merge', values: { branch: 'goal/a', into: 'main' }, text: 'Merge goal/a into main.', seen: 's' } }] };
 
-test('what each model did stands side by side; one is taken home, and the others are offered to be put away', async () => {
+test('what each model did stands side by side; one is taken home, and the others are offered to be archived', async () => {
   page.core([], { '/api/chats/a/home': home, '/api/chats/b/home': { ways: [] }, '/api/chats/a/goals': { used: 0.01, cap: null }, '/api/chats/b/goals': { used: null, cap: null } });
   render(<Compare id={id} />);
   page.shows([], [one('a', 'Opus'), one('b', 'Luna', { state: 'working', createdAt: 2 }), chatLine('x', { title: 'Other' })]);
@@ -24,7 +24,7 @@ test('what each model did stands side by side; one is taken home, and the others
   page.tells([goalLine('g', { leadChatId: 'a', state: 'done' })]);
   expect(await screen.findByText(/Opus was taken/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Take this one' })).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Put the other away' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Archive the other' }));
   await waitFor(() => expect(page.actions().at(-1)).toMatchObject({ type: 'archive', chatId: 'b', archived: true }));
 });
 

@@ -12,7 +12,7 @@ export function profileOf(card: Card, about: About): Profile {
     ...unknownYet, ...about,
     home: card.install.address ?? '',
     commands: card.program.map((program) => [program, ...words] as const),
-    abilities: { ...unknownYet.abilities, permissions: Object.keys(card.permissions) as Profile['abilities']['permissions'], ownHelpers: card.helpers },
+    abilities: { ...unknownYet.abilities, permissions: Object.keys(card.permissions) as Profile['abilities']['permissions'], ownHelpers: card.helpers, signOut: card.signIn?.out ?? false },
     modes: Object.fromEntries(modes),
     tools: card.tools,
     start: ({ environment }) => ({ environment: { ...Object.fromEntries(foreignKeys(card, environment).map((name) => [name, undefined])), ...card.environment } }),

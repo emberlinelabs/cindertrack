@@ -42,12 +42,12 @@ test('the list has eleven pages at most, and each page of the settings is in one
 
 test('an address of old opens its tab, under the name of the whole page', async () => {
   await open('hooks');
-  expect(list()).toEqual(['How it works', 'Appearance', 'Chat', 'Projects', 'Permissions and tools', 'Keyboard shortcuts', 'Usage', 'The agents\' files', 'Devices and people', 'API and webhooks', 'Version and space']);
-  expect(screen.getByRole('heading', { level: 1, name: 'The agents\' files' })).toBeTruthy();
-  expect(tabs('The agents\' files').map((tab) => [tab.textContent, tab.getAttribute('aria-current')])).toEqual([
-    ['Skills', null], ['MCP tools', null], ['Instructions', null], ['Subagents', null], ['Hooks', 'page'], ['Plugins', null], ['Older versions', null],
+  expect(list()).toEqual(['Workflow', 'Appearance', 'Notifications', 'Chat', 'Projects', 'Permissions and tools', 'Usage', 'Skills and MCP', 'Devices and people', 'API and webhooks', 'System']);
+  expect(screen.getByRole('heading', { level: 1, name: 'Skills and MCP' })).toBeTruthy();
+  expect(tabs('Skills and MCP').map((tab) => [tab.textContent, tab.getAttribute('aria-current')])).toEqual([
+    ['Skills', null], ['MCP servers', null], ['Instructions', null], ['Subagents', null], ['Hooks', 'page'], ['Plugins', null], ['Older versions', null],
   ]);
-  expect(document.querySelector('.settings-pages a[aria-current]')!.textContent).toBe('The agents\' files');
+  expect(document.querySelector('.settings-pages a[aria-current]')!.textContent).toBe('Skills and MCP');
 });
 
 test('from tab to tab the focus stays on the row, and back leads out of the settings, not through the tabs', async () => {
@@ -60,7 +60,7 @@ test('from tab to tab the focus stays on the row, and back leads out of the sett
 });
 
 test('a page alone has no tabs, and a guest sees no tab that is the owner\'s', async () => {
-  await open('projects', { of: 'Max', terminal: true });
+  await open('look', { of: 'Max', terminal: true });
   expect(document.querySelector('.page-tabs')).toBeNull();
   // Of version and space a guest has the space alone, so the line is called that.
   await vi.waitFor(() => expect(list().at(-1)).toBe('Space'));

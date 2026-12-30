@@ -82,7 +82,7 @@ These open in the app, in your browser, with one press:
 - charts and pictures of a screen an agent made, beyond bars and lines
 - the small pictures under an answer that names them
 - the flow of a chat or goal
-- the files, tool servers, plugins and hooks of the agents, their environment, API keys, people, push messages to a phone, and the space on the disk
+- the files, MCP servers, plugins and hooks of the agents, their environment and signing out of them, API keys, people, notifications on a phone, the space on the disk and the data folder
 - remarks on single lines of a change
 
 A device that wants in from outside is asked about only on the page **Phone and devices**, and where a code is shown.

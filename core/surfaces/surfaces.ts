@@ -427,7 +427,7 @@ export function createSurfaces(ports: Ports) {
     const makers = [current(id).byChat, rows.versions(id).find(({ byChat }) => byChat !== null)?.byChat, chatId].filter((one) => one !== null && one !== undefined);
     if (makers.length === 0) throw new Refusal(409, 'no-agent', 'No agent works on this surface yet. Ask one in a chat to go on with it.');
     const alive = makers.find((one) => store.chats.get(one)!.archivedAt === null);
-    if (!alive) throw new Refusal(409, 'archived', 'The chat of this surface was put away. Bring it back first.');
+    if (!alive) throw new Refusal(409, 'archived', 'The chat of this surface is archived. Bring it back first.');
     return alive;
   }
 

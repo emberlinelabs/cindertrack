@@ -1,8 +1,8 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import './switch.css';
 
 /** Acts at once. `off` says why it cannot be changed. */
-export function Switch({ label, hint, on, onChange, off }: { label: string; hint?: string; on: boolean; onChange: (on: boolean) => void; off?: string }) {
+export function Switch({ label, hint, on, onChange, off }: { label: string; hint?: ReactNode; on: boolean; onChange: (on: boolean) => void; off?: string }) {
   const id = useId();
   const more = off ?? hint;
   return (

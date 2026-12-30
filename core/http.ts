@@ -58,6 +58,9 @@ export type Route =
   | (Way & { for: 'key'; run(asked: Asked): Answered | Promise<Answered> })
   | (Way & { for: 'computer' | 'anyone'; run(asked: Asked, device: Device | null): Answered | Promise<Answered> });
 
+/** Whether the page stands on the computer itself (`Visitor.address`): a window that opens on a computer far away helps nobody. */
+export const isAtComputer = (address: string): boolean => /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):/.test(address);
+
 const mostBody = 64 * 1024;
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

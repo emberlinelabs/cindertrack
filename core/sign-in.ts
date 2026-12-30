@@ -15,11 +15,11 @@ export const runSeenIn = (shells: Pick<Shells, 'open' | 'openAgent'>, mayOpen = 
 
 type Known = (id: string) => Promise<{ label: string; command: string }>;
 
-/** Signs an agent in, or puts it on this computer, by its own command. What runs is what the core knows of it. */
-export function agentCommandRoutes(agents: { signInOf: Known; installOf: Known }, shells: Pick<Shells, 'open' | 'openAgent' | 'close'>, mayOpen = true): Route[] {
+/** Signs an agent in or out, or puts it on this computer, by its own command. What runs is what the core knows of it. */
+export function agentCommandRoutes(agents: { signInOf: Known; signOutOf: Known; installOf: Known }, shells: Pick<Shells, 'open' | 'openAgent' | 'close'>, mayOpen = true): Route[] {
   const last = new Map<string, string>();
   const run = runSeenIn(shells, mayOpen);
-  const route = (what: 'sign-in' | 'install', of: Known): Route => ({
+  const route = (what: 'sign-in' | 'sign-out' | 'install', of: Known): Route => ({
     method: 'POST',
     path: `/api/agents/:id/${what}`,
     for: 'device',
@@ -36,6 +36,6 @@ export function agentCommandRoutes(agents: { signInOf: Known; installOf: Known }
       return { body: shell };
     },
   });
-  return [route('sign-in', agents.signInOf), route('install', agents.installOf)];
+  return [route('sign-in', agents.signInOf), route('sign-out', agents.signOutOf), route('install', agents.installOf)];
 }
 const InstallWishSchema = z.object({ command: z.string() });

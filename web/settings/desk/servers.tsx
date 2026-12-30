@@ -1,5 +1,5 @@
-import { ChevronRight, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, MoreHorizontal, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { HeardSchema, ServerCopiedSchema, ServersSchema, type Heard, type ServerLine, type SideName, type Trouble } from '../../../protocol/agent-files.ts';
 import { ProjectServersSchema } from '../../../protocol/more-settings.ts';
@@ -18,7 +18,7 @@ import { Notice } from '../../parts/notice.tsx';
 import { Row } from '../../parts/row.tsx';
 import { Switch } from '../../parts/switch.tsx';
 import { number, said, t } from '../../words/words.ts';
-import { Line, Part, useScope } from '../pieces.tsx';
+import { Form, Line, Part, useScope } from '../pieces.tsx';
 import { nameOf, sideName, tellDesk, useDesk, useOneAgents, useProjectHere, useShort, whyOf, type OneAgent } from './ask.ts';
 import { draftOf, serverOf } from './server-draft.ts';
 import { NewServer, ServerFields } from './server-form.tsx';
@@ -60,8 +60,7 @@ const useHeard = () => useKept<Record<string, Heard>>('servers heard', {});
 export function Servers({ at }: { at?: string }) {
   const servers = useServers();
   const agents = useOneAgents();
-  if (at === 'new') return <Inner page="servers" back={t('desk.servers.name')} name={t('desk.servers.make')}>{agents && <NewServer agents={agents} taken={servers.value?.servers.map(({ name }) => name) ?? []} />}</Inner>;
-  if (at) {
+  if (at && at !== 'new') {
     return (
       <Loaded answer={servers}>
         {(all) => {
@@ -72,21 +71,23 @@ export function Servers({ at }: { at?: string }) {
     );
   }
   return (
-    <Outer name={t('desk.servers.name')} note={t('desk.servers.note')} make={<Button icon={Plus} label={t('desk.add')} onPress={() => open('servers', 'new')} />}>
+    <Outer name={t('desk.servers.name')} note={t('desk.servers.note')}>
       <Loaded answer={servers}>
-        {({ servers: all, troubles }) => (agents ? <AllServers all={all} troubles={troubles} agents={agents} /> : <p className="desk-empty" role="status">{t('desk.looking')}</p>)}
+        {({ servers: all, troubles }) => (agents ? <AllServers all={all} troubles={troubles} agents={agents} isNew={at === 'new'} /> : <p className="desk-empty" role="status">{t('desk.looking')}</p>)}
       </Loaded>
     </Outer>
   );
 }
 
-function AllServers({ all, troubles, agents }: { all: SeenServer[]; troubles: Trouble[]; agents: OneAgent[] }) {
+function AllServers({ all, troubles, agents, isNew }: { all: SeenServer[]; troubles: Trouble[]; agents: OneAgent[]; isNew: boolean }) {
   const [of, choose] = useKept<string | null>('servers of', null);
+  const [isMaking, setMaking] = useState(isNew);
   const short = useShort();
   const lines = all.filter((line) => agents.some(({ id }) => id === line.agent));
   const names = [...new Set(lines.map(({ name }) => name))].sort((a, b) => a.localeCompare(b));
   const agent = agents.find(({ id }) => id === of);
   const costs = (some: SeenServer[]) => some.map(({ cost }) => cost).filter((cost) => cost !== null);
+  const adding = { onAdd: () => setMaking(true), form: isMaking && <NewServer agents={agents} taken={all.map(({ name }) => name)} onLeave={() => setMaking(false)} /> };
   return (
     <>
       {troubles.filter((one) => agents.some(({ id }) => id === one.agent)).map(({ file, line, text }) => (
@@ -109,9 +110,9 @@ function AllServers({ all, troubles, agents }: { all: SeenServer[]; troubles: Tr
         }}</EachAgent>
         <StillLooking />
       </Part>
-      {agent ? <OfAgent key={agent.id} agent={agent} lines={lines.filter((line) => line.agent === agent.id)} onAll={() => choose(null)} /> : (
-        <Part name={names.length === 0 ? t('desk.servers.name') : t('desk.servers.all', { count: names.length })}>
-          {names.length === 0 ? <p className="desk-empty">{t('desk.servers.none')}</p> : (
+      {agent ? <OfAgent key={agent.id} agent={agent} lines={lines.filter((line) => line.agent === agent.id)} onAll={() => choose(null)} adding={adding} /> : (
+        <Part name={names.length === 0 ? t('desk.servers.name') : t('desk.servers.all', { count: names.length })} none={names.length === 0 && t('desk.servers.none')} {...adding}>
+          {names.length > 0 && (
             <SeenTable
               name={t('desk.servers.one')} agents={agents} tokensNote={t('desk.tokens')} find={t('desk.servers.find')}
               rows={names.map((name) => {
@@ -133,9 +134,8 @@ function AllServers({ all, troubles, agents }: { all: SeenServer[]; troubles: Tr
 }
 
 /** In a project our own chats do without it, where the agent lets us; else the agent's own switch is turned, which counts for all it does. */
-function ServerSwitch({ line, label }: { line: SeenServer; label: string }) {
+function ServerSwitch({ line, label, desk: { act, fail } }: { line: SeenServer; label: string; /** Of the list it stands in, which says at its end what was refused. */ desk: ReturnType<typeof useDeskAct> }) {
   const project = useProjectHere();
-  const { act, fail, trouble } = useDeskAct();
   const isOurs = line.ours && !line.offThere;
   const hints = [project && sideName(line.side, project.name), !isOurs && line.onlyHere && line.canSwitch && t('desk.servers.onlyHere')].filter(Boolean).join('. ');
   const why = isOurs || line.canSwitch ? undefined : t(line.offThere ? 'desk.servers.offThere' : line.onlyHere ? 'desk.servers.onlyInProject' : 'desk.servers.noSwitch');
@@ -148,34 +148,31 @@ function ServerSwitch({ line, label }: { line: SeenServer; label: string }) {
       fail(whyOf(error));
     }
   }
-  return (
-    <>
-      <Switch label={label} hint={hints || undefined} on={line.on} off={why} onChange={(on) => void turn(on)} />
-      {trouble}
-    </>
-  );
+  return <Switch label={label} hint={hints || undefined} on={line.on} off={why} onChange={(on) => void turn(on)} />;
 }
 
 const OurChats = ({ lines }: { lines: SeenServer[] }) => (lines.some(({ ours }) => ours) ? <p className="leaf-sum">{t('desk.servers.ourChats')}</p> : null);
 
-function OfAgent({ agent, lines, onAll }: { agent: OneAgent; lines: SeenServer[]; onAll: () => void }) {
+function OfAgent({ agent, lines, onAll, adding }: { agent: OneAgent; lines: SeenServer[]; onAll: () => void; adding: { onAdd: () => void; form: ReactNode } }) {
   const [typed, setTyped] = useState('');
+  const desk = useDeskAct();
   const shown = lines.filter(({ name, line }) => plain(`${name} ${line}`).includes(plain(typed.trim())));
   return (
-    <Part name={t('desk.servers.of', { agent: agent.label })} aside={<Button kind="bare" label={t('desk.seeAll')} onPress={onAll} />}>
+    <Part name={t('desk.servers.of', { agent: agent.label })} aside={<Button kind="bare" label={t('desk.seeAll')} onPress={onAll} />} none={lines.length === 0 && t('desk.servers.noneOf', { agent: agent.label })} {...adding}>
       {lines.length > 10 && <FindField label={t('desk.servers.find')} value={typed} onChange={setTyped} />}
-      {lines.length === 0 && <p className="desk-empty">{t('desk.servers.noneOf', { agent: agent.label })}</p>}
       {shown.map((line) => (
-        <div key={keyOf(line)} className="desk-switch">{line.cost !== null && <output>{number(line.cost)}</output>}<ServerSwitch line={line} label={line.name} /><Button kind="bare" icon={ChevronRight} hint={t('desk.open', { name: line.name })} onPress={() => open('servers', line.name)} /></div>
+        <div key={keyOf(line)} className="desk-switch">{line.cost !== null && <output>{number(line.cost)}</output>}<ServerSwitch line={line} label={line.name} desk={desk} /><Button kind="bare" icon={ChevronRight} hint={t('desk.open', { name: line.name })} onPress={() => open('servers', line.name)} /></div>
       ))}
       <OurChats lines={lines} />
+      {desk.trouble}
     </Part>
   );
 }
 
 function OneServer({ name, lines, agents }: { name: string; lines: SeenServer[]; agents: OneAgent[] }) {
   const project = useProjectHere();
-  const { project: projectId, act, trouble } = useDeskAct();
+  const desk = useDeskAct();
+  const { project: projectId, act } = desk;
   const [copied, setCopied] = useState<z.infer<typeof ServerCopiedSchema> | null>(null);
   const labelOf = (id: string) => agents.find((agent) => agent.id === id)?.label ?? id;
   const groups = [...Map.groupBy(lines, sameAs).values()];
@@ -193,7 +190,6 @@ function OneServer({ name, lines, agents }: { name: string; lines: SeenServer[];
   }
   return (
     <Inner page="servers" back={t('desk.servers.name')} name={name}>
-      {trouble}
       {copied && (
         <Notice level="info" onClose={() => setCopied(null)}>
           {copied.shares && t('desk.servers.shares')} {copied.left.length > 0 && t('desk.servers.left', { agent: labelOf(copied.agent), fields: copied.left.join(', ') })}
@@ -203,14 +199,15 @@ function OneServer({ name, lines, agents }: { name: string; lines: SeenServer[];
         {lines.map((line) => (
           <div key={keyOf(line)} className="desk-switch">
             <Logo of={line.agent} />
-            <ServerSwitch line={line} label={labelOf(line.agent)} />
+            <ServerSwitch line={line} label={labelOf(line.agent)} desk={desk} />
             <Menu button={<Button kind="bare" icon={MoreHorizontal} hint={t('desk.more', { name: labelOf(line.agent) })} />} items={[{ label: t('desk.servers.remove', { agent: labelOf(line.agent) }), icon: Trash2, danger: true, onPress: () => void remove(line) }]} />
           </div>
         ))}
         <OurChats lines={lines} />
         {without.length > 0 && <p className="leaf-sum">{t('desk.hasNot', { agents: without.map(({ label }) => label).join(', ') })}</p>}
+        {project === null && lines.some(({ canSwitch }) => !canSwitch) && <p className="leaf-sum">{t('desk.servers.chooseProject')}</p>}
+        {desk.trouble}
       </Part>
-      {project === null && lines.some(({ canSwitch }) => !canSwitch) && <p className="desk-empty">{t('desk.servers.chooseProject')}</p>}
       {groups.map((same) => <OneWay key={keyOf(same[0]!)} same={same} agents={agents} isOnly={groups.length === 1} />)}
     </Inner>
   );
@@ -246,17 +243,11 @@ function OneWay({ same, agents, isOnly }: { same: ServerLine[]; agents: OneAgent
     tell(() => t('desk.servers.changed', { name: line.name }));
   }
   return (
-    <Part name={isOnly ? t('desk.servers.how') : t('desk.servers.howOf', { agents: labels })} aside={!draft && <Button label={t('desk.servers.change')} onPress={() => { setChecked(false); setDraft(draftOf(line.name, line.server)); }} />}>
+    <Part name={isOnly ? t('desk.servers.how') : t('desk.servers.howOf', { agents: labels })} note={draft && t('desk.servers.dots')} aside={!draft && <Button label={t('desk.servers.change')} onPress={() => { setChecked(false); setDraft(draftOf(line.name, line.server)); }} />}>
       {draft ? (
-        <div className="desk-form">
+        <Form trouble={trouble} act={same.length > 1 ? t('desk.servers.saveFor', { agents: labels }) : t('desk.edit.save')} onDo={change} onLeave={() => { setDraft(null); fail(null); }}>
           <ServerFields draft={draft} onChange={setDraft} isChecked={isChecked} streams={(['sse', 'ws'] as const).filter((one) => forms.every(({ streams }) => streams.includes(one)))} folder={forms.every((form) => form.folder)} />
-          <small>{t('desk.servers.dots')}</small>
-          {trouble}
-          <div className="leaf-acts">
-            <Button kind="main" label={same.length > 1 ? t('desk.servers.saveFor', { agents: labels }) : t('desk.edit.save')} onPress={change} />
-            <Button kind="bare" label={t('desk.cancel')} onPress={() => { setDraft(null); fail(null); }} />
-          </div>
-        </div>
+        </Form>
       ) : (
         <>
           <Code text={line.line} />
@@ -285,10 +276,9 @@ function AskServer({ line }: { line: ServerLine }) {
   }
   return (
     <>
-      <div className="leaf-acts">
+      <Line name={t(line.server.command === undefined ? 'desk.servers.askNoteAddress' : 'desk.servers.askNote')}>
         <Button label={t(heard ? 'desk.servers.askAgain' : 'desk.servers.ask')} busy={isAsking && t('desk.servers.asking')} onPress={askIt} />
-        <small>{t(line.server.command === undefined ? 'desk.servers.askNoteAddress' : 'desk.servers.askNote')}</small>
-      </div>
+      </Line>
       {trouble}
       {heard && !heard.ok && <Notice level={heard.needsSignIn ? 'info' : 'trouble'}>{heard.needsSignIn ? t('desk.servers.signIn') : t('desk.servers.failed', { why: said(heard.text ?? '') })}</Notice>}
       {heard?.ok && (

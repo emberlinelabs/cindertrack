@@ -3,7 +3,6 @@
     container: desk / inline-size;
     /* what is chosen stands out from the ground one reads on, not from that of a list */
     --row-on: light-dark(var(--lift), var(--raised));
-    > .leaf > * { max-inline-size: none; }
     .leaf > header { flex-wrap: wrap; }
     .crumb { margin-inline-start: calc(-1 * var(--space-8)); }
     .leaf-part > header > :is(.over-of, .tip-of) { color: inherit; font-size: inherit; }
@@ -11,9 +10,6 @@
     .about { max-inline-size: 68ch; margin-block-start: var(--space-12); color: var(--soft); }
     code { font-size: var(--size-small); }
     kbd { padding: 1px var(--space-6); border: 1px solid var(--line-strong); border-radius: var(--corner-small); color: var(--soft); font: inherit; font-size: var(--size-small); white-space: nowrap; }
-    /* a line of a part that opens something begins where the others do */
-    .leaf-part > .row, .leaf-part > .fold > div > .row, .files > .row { margin-inline: calc(-1 * var(--space-8)); }
-    .leaf-part > .fold > button > .lucide { margin-inline: calc((var(--icon) - var(--icon-small)) / 2); }
     output { color: var(--faint); font-size: var(--size-small); white-space: nowrap; }
   }
   .settings-pages a > .under { grid-column: 2 / -1; display: -webkit-box; overflow: hidden; padding-block-end: var(--space-6); line-height: var(--lead-small); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -23,8 +19,8 @@
 
   /* a line with its switch: a logo, the words, what it costs, the switch, what else there is to do */
   .desk-switch {
-    display: flex; align-items: center; column-gap: var(--space-10); min-block-size: 48px; border-block-start: 1px solid var(--line);
-    > .switch { flex: 1; min-inline-size: 0; align-self: stretch; > small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
+    display: flex; align-items: center; column-gap: var(--space-10); min-block-size: 3.5rem; padding-block: var(--space-8); border-block-start: 1px solid var(--line);
+    > .switch { flex: 1; min-inline-size: 0; align-self: stretch; align-content: center; padding-block: 0; > small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }
     > .switch ~ :is(.tip-of, .over-of, .button) { flex: none; }
     /* the number stands before the switch, which is a part of the label */
     &:has(> output) { position: relative; > .switch { column-gap: 72px; } }
@@ -41,9 +37,8 @@
     tbody th {
       inline-size: 100%; max-inline-size: 0; padding-block: var(--space-6);
       > a { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; outline: 0; &::after { content: ""; position: absolute; inset: 0; } &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; border-radius: var(--corner); } }
-      > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; > span:not(:first-child) { margin-inline-start: var(--space-10); } }
-      /* a command or a path gives way to what is said of it */
-      > small:has(> code) { display: flex; > * { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; } > code { flex-shrink: 100000; min-inline-size: 25%; } }
+      /* each is cut where its own words end, also in a language that is read from the other side; a command or a path gives way to what is said of it */
+      > small { display: flex; white-space: nowrap; > * { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; } > :not(:first-child) { margin-inline-start: var(--space-10); } > code { flex-shrink: 100000; min-inline-size: 25%; } }
     }
     .of-agent { inline-size: 40px; min-inline-size: 40px; text-align: center; > .lucide, .tip-of > span { display: inline-grid; vertical-align: middle; } .as-logo { display: none; } }
     td.of-agent[data-how="on"] { color: var(--ink); }
@@ -69,7 +64,16 @@
     .seen td.of-agent[data-how="off"] .as-logo { opacity: .55; }
   }
 
-  .files { max-block-size: 240px; margin-block-end: var(--space-12); overflow: auto; }
+  /* on a card the table fills it from edge to edge, as every row does that is pressed whole */
+  .leaf-rows > .seen {
+    inline-size: calc(100% + 2 * var(--in)); margin-inline: calc(-1 * var(--in));
+    /* a style may give the card another ground: rows pass under this */
+    thead th { background: var(--surface-ground, var(--box)); }
+    :is(th, td):first-child { padding-inline-start: var(--in); } :is(th, td):last-child { padding-inline-end: var(--in); }
+    tbody th { padding-block: var(--space-8); > a { font-weight: 400; } }
+  }
+  @container desk (width < 560px) { .leaf-rows > .seen tbody { tr { padding-inline: var(--in); } :is(th, td):is(:first-child, :last-child) { padding-inline: 0; } } }
+  .leaf-rows > .files { max-block-size: 240px; margin-inline: calc(-1 * var(--in)); overflow: auto; > .row { margin-inline: 0; } }
 
   .one-text {
     margin-block-start: var(--space-20); border-block: 1px solid var(--line);
@@ -77,7 +81,8 @@
     > p { padding-block: var(--space-16); color: var(--faint); }
     .cm-editor { min-block-size: 240px; }
   }
-  .leaf-part > .one-text { margin-block-start: 0; }
+  /* on a card it fills it from edge to edge */
+  .leaf-rows > .one-text { margin: 0 calc(-1 * var(--in)); border: 0; > :is(.one-text-bar, p, .both) { padding-inline: var(--in); } > .notice { margin-inline: var(--in); } > .one-text-bar { background: var(--surface-ground, var(--box)); } }
   .one-text-bar {
     position: sticky; inset-block-start: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); padding-block: var(--space-6); border-block-end: 1px solid var(--line); background: var(--ground);
     > bdi { flex: 1 1 200px; min-inline-size: 0; }
@@ -85,22 +90,10 @@
   }
   .both { padding-block: var(--space-8); border-block-end: 1px solid var(--line-strong); > .diff-view { max-block-size: 40dvh; overflow: auto; margin-block-start: var(--space-8); } }
 
-  .desk-form {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); margin-block-start: var(--space-20);
-    .leaf-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); margin-block-start: var(--space-12); > header { padding-block-end: 0; } > .choice { justify-self: start; } > .desk-switch { margin-block-end: calc(-1 * var(--space-12)); } }
-    &.framed { margin-block: 0 var(--space-12); padding-block: var(--space-12); border-block-start: 1px solid var(--line); }
-    > .choice { justify-self: start; }
-    > .leaf-acts:last-of-type { margin-block-start: var(--space-8); }
-  }
-  .hook {
-    border-block-start: 1px solid var(--line);
-    > .desk-switch { border-block-start: 0; }
-    > .desk-form { margin-block: var(--space-12) var(--space-20); }
-    padding-block-end: var(--space-12);
-  }
-  .hook-when { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
-  .leaf-part > .desk-form { margin-block-start: 0; }
+  .hook { padding-block-end: var(--space-12); border-block-start: 1px solid var(--line); > .desk-switch { border-block-start: 0; } > .leaf-form { margin-block-start: var(--space-12); } }
 
+  /* on a card it is a row whose field needs the whole width: its name as that of the other rows, and the field below */
+  .leaf-rows .lines { gap: var(--space-2); padding-block: var(--space-12); border-block-start: 1px solid var(--line); > label { color: var(--ink); font-size: inherit; line-height: inherit; } > textarea { margin-block-start: var(--space-6); } }
   .lines {
     display: grid; gap: var(--space-4); min-inline-size: 0;
     > label { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
@@ -115,10 +108,10 @@
 
   .tools-of > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-12); padding-block: var(--space-6); border-block-start: 1px solid var(--line); overflow-wrap: anywhere; > small { grid-column: 1; } }
 
-  @media (width < 760px), (pointer: coarse) { .desk-find { block-size: 44px; } }
+  @media (width < 760px), (pointer: coarse) { .desk-find { block-size: 44px; } .lines > textarea { min-block-size: 44px; padding-block: var(--space-10); } }
   @media (width < 760px) {
     .desk .crumb { display: none; }
-    .desk-switch { min-block-size: 60px; }
+    .desk-switch { min-block-size: 3.75rem; }
     .desk .leaf > header:has(> .button + *) { padding-block-end: var(--space-8); > h1 { flex-basis: 100%; } }
   }
 }

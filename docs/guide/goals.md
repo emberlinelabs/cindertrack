@@ -40,7 +40,7 @@ Which of these the button does is set for each project under **Settings**, **Pro
 | **Balanced** | Also a review by another agent, for larger or riskier changes |
 | **Thorough** | Also a review of every change, and an agent that tries to break it |
 
-Choose it under **Settings**, **How it works**, or for one chat over the words of its first message. More checking uses more of your plan.
+Choose it under **Settings**, **Workflow**, or for one chat over the words of its first message. More checking uses more of your plan.
 
 A goal you give Claude, Codex, OpenCode or OMP with their own `/goal` stands in the same list, by their word alone: the app checks and lands nothing of it.
 

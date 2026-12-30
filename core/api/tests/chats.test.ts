@@ -177,6 +177,51 @@ test('the budget counts chats and goals together: what is used up stops the chat
     assert.deepEqual([status, body.error.code], [429, 'budget-used']);
 });
 
+test('a lower budget that is used up already stops its chats at once, not with the next thing they use', async (t) => {
+  const { start, ask, device, makeKey, comes, infos, w } = await open(t);
+  const { key, id } = await makeKey();
+  const chatId = await start('do it', {}, key);
+  await comes(chatId, 'working', key);
+  w.core.goals.spentBy = () => ({ share: 0.2, tokens: 0 });
+  const { over: _, usedAt: __, createdAt: ___, id: ____, ...its } = (await ask('GET', '/api/keys', { key: device })).body.find((one: { id: string }) => one.id === id);
+  assert.equal((await ask('POST', `/api/keys/${id}`, { key: device, body: { ...its, budget: 0.1 } })).status, 200);
+  await until('its turn is over', () => w.store.chats.get(chatId)!.turnId === null && infos(chatId).some((text) => text.includes('budget')));
+});
+
+test('a chat the key could not begin any more gets no more words of it; it still reads it, answers it and stops it', async (t) => {
+  const { start, press, see, comes, makeKey, w } = await open(t);
+  const { key, id } = await makeKey();
+  const chatId = await start('asks', {}, key);
+  await comes(chatId, 'needs-you', key);
+  const send = async () => (await press(chatId, 'messages', { text: 'more' }, {}, key)).body.error?.code;
+  const { options } = w.store.chats.get(chatId)!;
+  w.store.api.keys.change(id, { projects: ['p'] });
+  assert.equal(await send(), 'place-closed');
+  w.store.api.keys.change(id, { projects: ['r'], budget: 0.1 });
+  assert.equal(await send(), 'no-meter');
+  w.store.api.keys.change(id, { budget: null });
+  w.store.chats.change(chatId, { options: { ...options, permission: 'free' } });
+  assert.equal(await send(), 'not-free');
+  w.store.api.keys.change(id, { free: true, projects: ['p'] });
+  assert.equal((await see(chatId, key)).state, 'needs-you');
+  assert.deepEqual([(await press(chatId, 'answer', { text: 'Red' }, {}, key)).status, (await press(chatId, 'stop', undefined, {}, key)).status], [200, 200]);
+  w.store.api.keys.change(id, { projects: ['r'] });
+  assert.equal(await send(), undefined, 'and goes on once it may again');
+});
+
+test('a chat at rest is not woken by a key that could not begin it any more', async (t) => {
+  const { start, press, comes, makeKey, w } = await open(t);
+  const { key, id } = await makeKey();
+  const chatId = await start('quick', {}, key);
+  await comes(chatId, 'resting', key);
+  const turns = () => w.of(chatId, 'turn').length;
+  const before = turns();
+  w.store.api.keys.change(id, { projects: ['p'] });
+  const refused = await press(chatId, 'messages', { text: 'more' }, {}, key);
+  assert.deepEqual([refused.status, refused.body.error.code, w.line(chatId).state, turns()], [409, 'place-closed', 'resting', before]);
+  assert.ok(!w.said(chatId).some((text) => text.includes('more')));
+});
+
 test('a question that waits too long and a key that is taken back stop its chats', async (t) => {
   const time = ownClock();
   const { start, comes, see, infos, ask, device, keyId, w } = await open(t, {}, { clock: time.clock });

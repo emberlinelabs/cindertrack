@@ -11,7 +11,7 @@ import { spotOf } from './git/look.ts';
 import { git, line } from './git/run.ts';
 import { dropRefs, keptBelow, ours } from './git/states.ts';
 import { removeWorktree, wouldLose, type Loss } from './git/worktree.ts';
-import { check, type Route } from './http.ts';
+import { check, isAtComputer, type Route } from './http.ts';
 import { Refusal } from './refusal.ts';
 import { copiesOf } from './store/copies.ts';
 import type { Store } from './store/open.ts';
@@ -54,6 +54,8 @@ export interface SpacePorts {
   isBrowserRunning(): boolean;
   /** Puts a file into the bin of the system, and says whether it did. */
   systemBin(file: string): Promise<boolean>;
+  /** Opens the data folder in the file manager. Not there for one who was invited: it is not theirs to take along. */
+  openFolder?(folder: string): Promise<void>;
   /** Of chats begun outside: those somebody has open over there. */
   openOutside(): Promise<Set<string>>;
   lookOutside(): Promise<void>;
@@ -61,7 +63,7 @@ export interface SpacePorts {
 }
 
 export function spaceOn(ports: SpacePorts) {
-  const { store, home, now, news, limitMs = 30_000 } = ports;
+  const { store, home, now, news, openFolder, limitMs = 30_000 } = ports;
   const at = (...parts: string[]) => path.join(home, ...parts);
   const known = new Map<SpaceKind, Known>(SpaceKindSchema.options.map((id) => [id, { bytes: 0, state: 'waiting', canGo: 0, pieces: 0, at: null }]));
   const running = new Map<SpaceKind, AbortController>();
@@ -353,7 +355,7 @@ export function spaceOn(ports: SpacePorts) {
         for (const [id, { at }] of known) if (query.get('again') === '1' || at === null || now() - at > freshFor) measure(id);
         const kinds = [...known].map(([id, one]) => ({ id, ...one }));
         const all = (await cleared()).map(({ id, kind, piece, name, bytes, since }) => ({ id, kind, piece, name, bytes, goesAt: since + keptFor }));
-        return { body: { kinds, cleared: all } satisfies Space };
+        return { body: { kinds, cleared: all, ...(openFolder && { folder: home }) } satisfies Space };
       },
     },
     { method: 'GET', path: '/api/space/:kind', for: 'device', run: async ({ params }) => ({ body: listed(await lookNow(check(SpaceKindSchema, params.kind))) }) },
@@ -389,6 +391,16 @@ export function spaceOn(ports: SpacePorts) {
     },
     { method: 'POST', path: '/api/space/cleared/:id/back', for: 'device', run: ({ params }) => ofCleared(params.id!, putBack) },
     { method: 'DELETE', path: '/api/space/cleared/:id', for: 'device', run: ({ params }) => ofCleared(params.id!, end) },
+    {
+      method: 'POST',
+      path: '/api/space/folder/open',
+      for: 'device',
+      async run({ address }) {
+        if (!openFolder || !isAtComputer(address)) throw new Refusal(409, 'not-here', 'A program is opened only from a page on the computer itself.');
+        await openFolder(home);
+        return {};
+      },
+    },
   ];
   async function ofCleared(id: string, work: (one: Cleared) => Promise<void>): Promise<{ body: object }> {
     const one = (await cleared()).find((note) => note.id === id);

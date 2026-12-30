@@ -117,12 +117,12 @@ function AgentLine({ agent }: { agent: Agent }) {
         {isHere ? signIn.button : needs ? <Button kind={isOpen || !installed ? 'bare' : 'plain'} label={isOpen ? t('frame.leaveIt') : name} onPress={() => setOpen(!isOpen)} />
           : <span className="hello-ok"><Mark state="done" />{t(signedIn ? 'frame.signedIn' : 'frame.isHere')}</span>}
       </div>
-      {isHere && signIn.terminal}
+      {isHere && <>{signIn.terminal}{signIn.trouble}</>}
       {needs && !isHere && isOpen && (
         <div className="hello-how">
           {trouble && <p>{said(trouble)}</p>}
           {toDo?.command && <>{!installsHere(agent) && <p>{t('frame.runThis')}</p>}<Code text={toDo.command} /></>}
-          {installsHere(agent) && <>{install.terminal}{install.button}</>}
+          {installsHere(agent) && <>{install.terminal}{install.button}{install.trouble}</>}
           {toDo?.address && <p><a href={toDo.address} target="_blank" rel="noreferrer">{toDo.address}</a></p>}
           {!toDo && !trouble && <p>{t('frame.noWay')}</p>}
           <Button label={t('frame.lookAgain')} onPress={() => lookAgain(id)} />

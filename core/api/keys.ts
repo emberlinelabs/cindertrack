@@ -26,7 +26,13 @@ export const KeyWishSchema = z.strictObject({
   endsAt: z.number().nullable(),
 });
 
+/** `version`: of the key as whoever changes it has read it. */
+const KeyChangeSchema = KeyWishSchema.extend({ version: z.string() });
+
 const hashOf = (key: string) => createHash('sha256').update(key).digest();
+/** Another one as soon as anything of what the key opens or may is another. */
+export const versionOf = ({ name, projects, repositories, budget, waitMinutes, free, push, endsAt }: ApiKey): string =>
+  hashOf(JSON.stringify([name, projects, repositories, budget, waitMinutes, free, push, endsAt])).toString('base64url').slice(0, 16);
 
 export type Keys = ReturnType<typeof createKeys>;
 
@@ -37,7 +43,26 @@ export function createKeys({ store, clock, mark = '' }: { store: Store; clock: C
   const lives = new Map<string, AbortController>();
   let wrong = { since: 0, count: 0 };
 
+  const get = (id: string): ApiKey | null => rows.list().find((key) => key.id === id) ?? null;
   const isOver = ({ endsAt }: ApiKey) => endsAt !== null && endsAt <= clock.now();
+  /** Only if that is still its end by then: it may have got another one. */
+  function endAt(life: AbortController, { id, endsAt }: ApiKey): void {
+    if (endsAt !== null) clock.at(endsAt, () => { const key = get(id); if (!key || isOver(key)) life.abort(); });
+  }
+
+  /** What a person wants of a key, all checked. */
+  function wished(wish: unknown) {
+    const { name, projects, repositories, ...limits } = check(KeyWishSchema, wish);
+    const known = new Set(store.shown.projects(store.projects.list()).map(({ id }) => id));
+    if (projects.some((id) => !known.has(id))) throw new Refusal(404, 'not-found', 'There is no such project.');
+    const named = repositories.map((one) => {
+      const its = repositoryOf(/^[^/:@]+\/[^/:@]+$/.test(one.trim()) ? `https://github.com/${one.trim()}` : one);
+      if (!its) throw new Refusal(400, 'bad-address', `"${one}" is no repository on GitHub. It is written as owner/name.`);
+      return its.id;
+    });
+    if (projects.length + named.length === 0) throw new Refusal(400, 'no-place', 'A key needs at least one project or repository: it opens nothing else.');
+    return { name: plain(name, 60) || 'API', projects: [...new Set(projects)], repositories: [...new Set(named)], ...limits };
+  }
 
   function refuseWrong(isTry: boolean): never {
     const noKey = new Refusal(401, 'no-key', 'This needs a key of this CinderTrack, sent as "Authorization: Bearer ct_…".');
@@ -65,33 +90,37 @@ export function createKeys({ store, clock, mark = '' }: { store: Store; clock: C
     life(id: string): AbortSignal {
       const known = lives.get(id);
       if (known) return known.signal;
-      const key = rows.list().find((one) => one.id === id);
+      const key = get(id);
       if (!key || isOver(key)) return AbortSignal.abort();
       const life = new AbortController();
       lives.set(id, life);
-      if (key.endsAt !== null) clock.at(key.endsAt, () => life.abort());
+      endAt(life, key);
       return life.signal;
     },
-    get: (id: string): ApiKey | null => rows.list().find((key) => key.id === id) ?? null,
+    get,
     list: rows.list,
     isOver,
     /** `secret` is told this once and is kept nowhere. */
     make(wish: unknown): { key: ApiKey; secret: string } {
-      const { name, projects, repositories, ...limits } = check(KeyWishSchema, wish);
-      const known = new Set(store.shown.projects(store.projects.list()).map(({ id }) => id));
-      if (projects.some((id) => !known.has(id))) throw new Refusal(404, 'not-found', 'There is no such project.');
-      const named = repositories.map((one) => {
-        const its = repositoryOf(/^[^/:@]+\/[^/:@]+$/.test(one.trim()) ? `https://github.com/${one.trim()}` : one);
-        if (!its) throw new Refusal(400, 'bad-address', `"${one}" is no repository on GitHub. It is written as owner/name.`);
-        return its.id;
-      });
-      if (projects.length + named.length === 0) throw new Refusal(400, 'no-place', 'A key needs at least one project or repository: it opens nothing else.');
+      const its = wished(wish);
       const secret = `ct_${mark}${randomBytes(32).toString('base64url')}`;
-      const key: ApiKey = {
-        id: newId(), name: plain(name, 60) || 'API', keyHash: hashOf(secret).toString('hex'), projects: [...new Set(projects)], repositories: [...new Set(named)], ...limits, createdAt: clock.now(), usedAt: null,
-      };
+      const key: ApiKey = { id: newId(), keyHash: hashOf(secret).toString('hex'), ...its, createdAt: clock.now(), usedAt: null };
       rows.add(key);
       return { key, secret };
+    },
+    /** The whole of a new wish in the place of the old one, unless somebody else has changed that meanwhile: what they took away would be back. The key itself stays as it is. */
+    change(id: string, given: unknown): ApiKey {
+      const { version, ...wish } = check(KeyChangeSchema, given);
+      const was = get(id);
+      if (!was) throw new Refusal(404, 'not-found', 'There is no such key.');
+      const its = wished(wish);
+      if (versionOf(was) !== version) throw new Refusal(409, 'changed', 'This key was changed elsewhere meanwhile.');
+      rows.change(id, its);
+      const key = get(id)!;
+      const life = lives.get(id);
+      if (life?.signal.aborted) lives.delete(id);
+      else if (life) endAt(life, key);
+      return key;
     },
     remove(id: string): boolean {
       const isGone = rows.remove(id);

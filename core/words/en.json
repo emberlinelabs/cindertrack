@@ -194,7 +194,7 @@
     "done": "Is done",
     "many": { "one": "{count} chat has news", "other": "{count} chats have news" },
     "hidden": "Something waits for you",
-    "on": "Rings are on for this device",
+    "on": "Notifications are on for this device",
     "landed": { "one": "{count} goal landed without you", "other": "{count} goals landed without you" },
     "goalUntil": "Waits for your answer until {time}, then goes on"
   },
@@ -225,7 +225,7 @@
     "often": { "one": "The agent has written to other chats {count} time since you last wrote here. Send this one to “{title}” too, and let it go on?\n\n{what}", "other": "The agent has written to other chats {count} times since you last wrote here. Send this one to “{title}” too, and let it go on?\n\n{what}" },
     "yes": "Send it",
     "no": "Do not send",
-    "away": "Put away by the agent of “{title}”"
+    "away": "Archived by the agent of “{title}”"
   },
   "pull": {
     "green": "The checks of PR #{number} pass",

@@ -14,8 +14,7 @@ import { Field } from '../parts/field.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { facts, moment, t } from '../words/words.ts';
-import { Leaf, Line, Part, useAttempt } from './pieces.tsx';
-import { RingsHere } from './rings-here.tsx';
+import { Form, Leaf, Line, Part, useAttempt } from './pieces.tsx';
 import { AtLoginOffer } from './server.tsx';
 import { isPhone } from '../start/code.ts';
 
@@ -59,7 +58,7 @@ function useTurn({ asked: { again }, onTurned }: ReachProps) {
     again();
     onTurned(now);
   };
-  return { trouble, said, turn };
+  return { trouble: trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{trouble}</Notice>, said, turn };
 }
 const TailscalePage = ({ link = 'https://tailscale.com/download' }: { link?: string | undefined }) => <a className="leaf-link" href={link} target="_blank" rel="noreferrer">{t('settings.devices.getTailscale')}</a>;
 
@@ -77,14 +76,14 @@ function ReachHere(its: ReachProps) {
       )}
       <p className="leaf-words">{t(`settings.devices.reach.${state}`, { address, by, words })}</p>
       {state === 'taken' && toEnd && <Code text={toEnd} />}
-      {state === 'on' && (toEnd ? <details><summary>{t('settings.devices.toEnd')}</summary><Code text={toEnd} /></details> : <p className="leaf-words">{t('settings.devices.endThere')}</p>)}
-      {trouble && <Notice level="trouble">{trouble}</Notice>}
+      {trouble}
       <div className="leaf-acts">
         {state === 'off' && <Button label={t('settings.devices.turnOn')} onPress={() => turn(true)} />}
         {state === 'on' && toEnd && <Button kind="bare" label={t('settings.devices.turnOff')} onPress={() => turn(false)} />}
         {(state === 'not-installed' || state === 'not-allowed') && <TailscalePage link={link} />}
         {state !== 'on' && state !== 'off' && <Button label={t('settings.devices.checkAgain')} onPress={again} />}
       </div>
+      {state === 'on' && (toEnd ? <details><summary>{t('settings.devices.toEnd')}</summary><Code text={toEnd} /></details> : <p className="leaf-words">{t('settings.devices.endThere')}</p>)}
       {gone && (
         <>
           <p className="leaf-words">{t('settings.devices.gone', { ...gone })}</p>
@@ -117,7 +116,7 @@ function AnywhereHere(its: ReachProps) {
       {isChosen && isFromFar() && <p className="leaf-words">{t('settings.devices.anywhere.self')}</p>}
       {said && <Notice level="trouble">{said.state === 'not-allowed' ? <>{t('settings.devices.anywhere.notAllowed')} <TailscalePage link={said.link} /></> : t(`settings.devices.reach.${said.state}`, { address: said.address ?? '', by: said.by ?? '', words: said.words ?? '' })}</Notice>}
       {said?.toEnd && <Code text={said.toEnd} />}
-      {trouble && <Notice level="trouble">{trouble}</Notice>}
+      {trouble}
       <div className="leaf-acts">
         {canOpen && <Button label={t('settings.devices.anywhere.open')} onPress={() => turn(true, { way: 'anywhere' })} />}
         {isChosen && <Button label={t('settings.devices.anywhere.close')} onPress={() => turn(true, { way: 'network' })} />}
@@ -201,10 +200,11 @@ function CodeHere({ devices, look, way, asksFirst = false }: { devices: Device[]
       {isOpen && !shown.isSpent ? (
         <CodeShown code={shown.code}>{opensOnlyHere(shown.code.link) ? <p>{t('settings.devices.codeHere')}</p> : asksFirst && <p>{t('settings.devices.anywhere.code')}</p>}</CodeShown>
       ) : (
-        <div className="leaf-acts"><Button label={t(way ? 'settings.devices.wifi.code' : 'settings.devices.showCode')} onPress={show} /></div>
+        // Until it is known who is in already (this one always is), all of them would look like newcomers.
+        <div className="leaf-acts"><Button label={t(way ? 'settings.devices.wifi.code' : 'settings.devices.showCode')} off={devices.length === 0} onPress={show} /></div>
       )}
       {cameIn && <Notice level="info" onClose={() => setShown(null)}>{t('settings.devices.cameIn', { device: cameIn.name })}</Notice>}
-      {trouble && <Notice level="trouble">{trouble}</Notice>}
+      {trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{trouble}</Notice>}
     </>
   );
 }
@@ -221,32 +221,61 @@ function PhoneWays(its: { devices: Device[]; look: () => void }) {
     if (isFromFar() && now && now.way !== 'anywhere') setCut(true);
   };
   if (isCut) return <Notice level="info">{t('settings.devices.anywhere.cut')}</Notice>;
+  // As long as one usually is: it is not known yet.
+  const address = 'https://computer.example.ts.net';
+  const again = t('settings.devices.checkAgain');
   return (
     <>
-      <Way name={t('settings.devices.net.name')} note={t('settings.devices.net.note')}><ReachHere asked={reach} onTurned={onTurned} /></Way>
-      <Way name={t('settings.devices.anywhere.name')} note={t('settings.devices.anywhere.note')}><AnywhereHere asked={reach} onTurned={onTurned} /></Way>
-      <Way name={t('settings.devices.wifi.name')} note={t('settings.devices.wifi.note')}>
+      <Way
+        name={t('settings.devices.net.name')} note={t('settings.devices.net.note')}
+        usual={[
+          { words: t('settings.devices.reach.not-installed'), acts: [t('settings.devices.getTailscale'), again] }, { words: t('settings.devices.reach.not-connected'), acts: [again] },
+          { words: t('settings.devices.reach.off', { address }), acts: [t('settings.devices.turnOn')] }, { words: t('settings.devices.reach.on', { address }), acts: [t('settings.devices.turnOff')], more: t('settings.devices.toEnd') },
+        ]}
+      >
+        <ReachHere asked={reach} onTurned={onTurned} />
+      </Way>
+      <Way name={t('settings.devices.anywhere.name')} note={t('settings.devices.anywhere.note')} usual={[{ words: t('settings.devices.anywhere.first') }, { words: t('settings.devices.anywhere.off'), acts: [t('settings.devices.anywhere.open')] }]}>
+        <AnywhereHere asked={reach} onTurned={onTurned} />
+      </Way>
+      <Way
+        name={t('settings.devices.wifi.name')} note={t('settings.devices.wifi.note')}
+        usual={[{ words: t('settings.devices.wifi.no-network'), acts: [again] }, { words: t('settings.devices.wifi.off'), acts: [t('settings.devices.wifi.open')] }, { words: t('settings.devices.wifi.on', { address }), acts: [t('settings.devices.wifi.close')] }]}
+      >
         <WifiHere asked={wifi} onTurned={onTurned}>{!isOverWifi() && <CodeHere key={turns} way="wifi" {...its} />}</WifiHere>
       </Way>
       {isOverWifi() ? <p className="leaf-words">{t('settings.devices.codeThere')}</p> : <CodeHere key={turns} {...its} asksFirst={reach.value?.way === 'anywhere'} />}
     </>
   );
 }
-const Way = ({ name, note, children }: { name: string; note: string; children: ReactNode }) => (
+interface Usual { words: string; acts?: string[]; more?: string }
+/**
+ * How it stands with a way takes a while to be known. It has the room of the highest of what is `usual` there, so that nothing under it moves when the answer comes; let go then, what
+ * stands under it would come up under the finger. Where the way is open, as for a phone that came by it, none of it stays empty. The sheet
+ * draws what only takes room: nobody reads it, and no search finds it.
+ */
+const Way = ({ name, note, usual, children }: { name: string; note: string; usual: Usual[]; children: ReactNode }) => (
   <section className="way">
     <h3>{name}</h3>
     <p>{note}</p>
-    {children}
+    <div className="way-now">
+      {children}
+      {usual.map(({ words, acts = [], more }) => (
+        <div key={words} className="reach" aria-hidden>
+          <p className="leaf-words" data-words={words} />
+          <div className="leaf-acts">{acts.map((act) => <span key={act} className="button" data-words={act} />)}</div>
+          {more && <p data-words={more} />}
+        </div>
+      ))}
+    </div>
   </section>
 );
 
 function DeviceLine({ device: { id, name, seenAt, here, rings, self }, look, onRemove }: { device: Device; look: () => void; onRemove: () => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const its = [self && t('settings.devices.self'), here ? t('settings.devices.here') : t('settings.devices.lastSeen', { time: moment(seenAt) }), rings && t('settings.devices.rings')];
-  const { trouble, attempt } = useAttempt();
   const save = async () => {
-    const wanted = draft?.trim();
-    if (!wanted || !(await attempt(() => ask(nothing, `/api/devices/${encodeURIComponent(id)}`, { method: 'POST', body: { name: wanted } })))) return;
+    await ask(nothing, `/api/devices/${encodeURIComponent(id)}`, { method: 'POST', body: { name: draft!.trim() } });
     setDraft(null);
     look();
   };
@@ -256,11 +285,9 @@ function DeviceLine({ device: { id, name, seenAt, here, rings, self }, look, onR
         <Menu button={<Button icon={Ellipsis} hint={name} />} items={[{ label: t('settings.devices.rename'), onPress: () => setDraft(name) }, { label: t('settings.devices.remove'), danger: true, onPress: onRemove }]} />
       </Line>
       {draft !== null && (
-        <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <Field label={t('settings.devices.newName')} value={draft} onChange={setDraft} />
-          <Button label={t('settings.devices.save')} off={!draft.trim()} onPress={save} />
-          {trouble}
-        </form>
+        <Form act={t('settings.devices.save')} off={!draft.trim()} onDo={save} onLeave={() => setDraft(null)}>
+          <Field look="row" label={t('settings.devices.newName')} value={draft} onChange={setDraft} />
+        </Form>
       )}
     </>
   );
@@ -288,15 +315,14 @@ export function Devices() {
   return (
     <Leaf name={t('settings.devices.name')}>
       <Part name={t('settings.devices.phone')}>
-        {value && (guest ? <CodeHere devices={devices} look={again} /> : <PhoneWays devices={devices} look={again} />)}
+        {guest ? <CodeHere devices={devices} look={again} /> : <PhoneWays devices={devices} look={again} />}
         {!guest && <AtLoginOffer devices={devices.length} />}
       </Part>
-      <RingsHere />
       <Part name={t('settings.devices.list')}>
         {error && !value && <Notice level="trouble">{t('settings.devices.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
-        {trouble && <Notice level="trouble">{trouble}</Notice>}
         {devices.toSorted((a, b) => Number(b.self) - Number(a.self) || b.seenAt - a.seenAt).map((device) => <DeviceLine key={device.id} device={device} look={again} onRemove={() => setLeaving(device)} />)}
         {devices.length > 1 && <div className="leaf-acts"><Button kind="bare" label={t('settings.devices.removeOthers')} onPress={() => setLeaving('others')} /></div>}
+        {trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{trouble}</Notice>}
       </Part>
       <Dialog
         name={leaving === 'others' ? t('settings.devices.removeOthersAsk') : t('settings.devices.removeAsk', { device: leaving?.name ?? '' })}

@@ -61,7 +61,7 @@ export function Over(props: { button: ReactNode; kind: 'menu' | 'dialog'; name?:
         wasOpen.current = false;
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'ArrowDown' || !button().contains(event.target as Node)) return;
+        if (event.key !== 'ArrowDown' || !button().contains(event.target as Node) || button().getAttribute('aria-disabled') === 'true') return;
         event.preventDefault();
         if (isLeaving.current) comeBack();
         if (open) over.current!.querySelector<HTMLElement>('[data-first]')?.focus();

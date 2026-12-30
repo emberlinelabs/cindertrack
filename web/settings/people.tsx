@@ -17,7 +17,7 @@ import { ProjectPicker } from '../list/project-picker.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { moment, t } from '../words/words.ts';
 import { CodeShown, opensOnlyHere } from './devices.tsx';
-import { Leaf, Line, Part, useAttempt } from './pieces.tsx';
+import { Form, Leaf, Line, Part, useAttempt } from './pieces.tsx';
 import { sizeOf } from './size.ts';
 
 const nothing = z.unknown();
@@ -53,9 +53,11 @@ function PersonLine({ person, onLeave }: { person: Person; onLeave: () => void }
   const space = useSpace(id);
   const [draft, setDraft] = useState<string | null>(null);
   const [code, setCode] = useState<{ invite: Invite; before: number } | null>(null);
-  const wish = (body: PersonWish) => attempt(() => ask(nothing, wayOf(id), { method: 'POST', body }));
+  const send = (body: PersonWish) => ask(nothing, wayOf(id), { method: 'POST', body });
+  const wish = (body: PersonWish) => attempt(() => send(body));
   const save = async () => {
-    if (draft?.trim() && (await wish({ do: 'name', name: draft.trim() }))) setDraft(null);
+    await send({ do: 'name', name: draft!.trim() });
+    setDraft(null);
   };
   const more = projects.filter((project) => !project.missing && machineOf(project.id) === null && !shared.some(({ path }) => path === project.path));
   return (
@@ -75,10 +77,9 @@ function PersonLine({ person, onLeave }: { person: Person; onLeave: () => void }
       ))}
       {code && devices <= code.before && <InviteShown invite={code.invite} onOver={() => setCode(null)} />}
       {draft !== null && (
-        <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <Field label={t('settings.people.newName')} value={draft} onChange={setDraft} />
-          <Button label={t('settings.people.save')} off={!draft.trim()} onPress={save} />
-        </form>
+        <Form act={t('settings.people.save')} off={!draft.trim()} onDo={save} onLeave={() => setDraft(null)}>
+          <Field look="row" label={t('settings.people.newName')} value={draft} onChange={setDraft} />
+        </Form>
       )}
       {trouble}
     </div>
@@ -94,41 +95,33 @@ function GoneLine({ person: { id, name }, onDelete }: { person: Person; onDelete
   );
 }
 
-function InviteSomebody({ people }: { people: Person[] }) {
+function InviteSomebody({ people, onLeave }: { people: Person[]; onLeave: () => void }) {
   const [name, setName] = useState('');
   const [terminal, setTerminal] = useState(true);
   const [asks, setAsks] = useState(false);
   const [shown, setShown] = useState<{ invite: Invite; before: string[] } | null>(null);
-  const { trouble, attempt } = useAttempt();
   const cameIn = shown && people.find(({ id }) => !shown.before.includes(id));
-  const make = () => {
-    if (!name.trim()) return;
-    return attempt(async () => {
-      const invite = await ask(InviteSchema, where, { method: 'POST', body: { name: name.trim(), terminal, asks } });
-      setShown({ invite, before: people.map(({ id }) => id) });
-      setName('');
-    }).then(() => {});
+  const make = async () => {
+    const invite = await ask(InviteSchema, where, { method: 'POST', body: { name: name.trim(), terminal, asks } });
+    setShown({ invite, before: people.map(({ id }) => id) });
+    setName('');
   };
+  if (cameIn) return <Notice level="info" onClose={onLeave}>{t('settings.people.cameIn', { name: cameIn.name })}</Notice>;
+  if (shown) {
+    return (
+      <>
+        <InviteShown invite={shown.invite} onOver={() => setShown(null)} />
+        <div className="leaf-acts"><Button kind="bare" label={t('settings.people.another')} onPress={() => setShown(null)} /><Button kind="bare" label={t('keys.close')} onPress={onLeave} /></div>
+      </>
+    );
+  }
   return (
-    <>
-      <Notice level="info">{t('settings.people.trust')}</Notice>
-      <p className="leaf-words">{t('settings.people.trustWhy')}</p>
-      {shown && !cameIn ? (
-        <>
-          <InviteShown invite={shown.invite} onOver={() => setShown(null)} />
-          <div className="leaf-acts"><Button kind="bare" label={t('settings.people.another')} onPress={() => setShown(null)} /></div>
-        </>
-      ) : (
-        <form onSubmit={(event) => { event.preventDefault(); void make(); }}>
-          <div className="leaf-text"><Field label={t('settings.people.name')} value={name} onChange={setName} /></div>
-          <div className="leaf-switch"><Switch label={t('settings.people.withTerminal')} on={terminal} onChange={setTerminal} /></div>
-          <div className="leaf-switch"><Switch label={t('settings.people.askFirst')} hint={t('settings.people.noWall')} on={asks} onChange={setAsks} /></div>
-          <div className="leaf-acts"><Button label={t('settings.people.makeCode')} off={!name.trim()} onPress={make} /></div>
-        </form>
-      )}
-      {cameIn && <Notice level="info" onClose={() => setShown(null)}>{t('settings.people.cameIn', { name: cameIn.name })}</Notice>}
-      {trouble}
-    </>
+    <Form act={t('settings.people.makeCode')} off={!name.trim()} onDo={make} onLeave={onLeave}>
+      <Notice level="info" name={t('settings.people.trust')}>{t('settings.people.trustWhy')}</Notice>
+      <Field look="row" label={t('settings.people.name')} value={name} onChange={setName} />
+      <div className="leaf-switch"><Switch label={t('settings.people.withTerminal')} on={terminal} onChange={setTerminal} /></div>
+      <div className="leaf-switch"><Switch label={t('settings.people.askFirst')} hint={t('settings.people.noWall')} on={asks} onChange={setAsks} /></div>
+    </Form>
   );
 }
 
@@ -136,28 +129,38 @@ function InviteSomebody({ people }: { people: Person[] }) {
 export function PeoplePage() {
   const { value, error, again } = useAnswer(PeopleSchema, where);
   const [leaving, setLeaving] = useState<{ person: Person; size?: string | null } | null>(null);
+  const [isInviting, setInviting] = useState(false);
   const { trouble, attempt } = useAttempt();
+  const deleting = useAttempt();
   const people = value?.people ?? [];
   const [here, gone] = [people.filter(({ state }) => state === 'here'), people.filter(({ state }) => state === 'off')];
   const isFolder = leaving?.size !== undefined;
   const go = async () => {
-    await attempt(() => ask(nothing, `${wayOf(leaving!.person.id)}${isFolder ? '/folder' : ''}`, { method: 'DELETE' }));
+    // Each says why in the card it was pressed in.
+    await (isFolder ? deleting.attempt : attempt)(() => ask(nothing, `${wayOf(leaving!.person.id)}${isFolder ? '/folder' : ''}`, { method: 'DELETE' }));
     setLeaving(null);
   };
   const name = leaving?.person.name ?? '';
   return (
     <Leaf name={t('settings.people.title')} note={t('settings.people.about')}>
       {error && !value && <Notice level="trouble">{t('settings.people.loadFailed', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>}
-      {value && (value.can || people.length > 0) && (
-        <Part name={t('settings.people.list')}>
-          {here.length === 0 && <p className="leaf-words">{t('settings.people.none')}</p>}
+      {value && (
+        <Part
+          name={t('settings.people.list')} onAdd={value.can && (() => setInviting(true))} none={here.length === 0 && t(value.can ? 'settings.people.none' : 'settings.people.cannot')}
+          form={isInviting && <InviteSomebody people={here} onLeave={() => setInviting(false)} />}
+        >
           {here.map((person) => <PersonLine key={person.id} person={person} onLeave={() => setLeaving({ person })} />)}
           {here.length > 0 && <p className="leaf-sum">{t('settings.people.sharedNote')}</p>}
+          {here.length > 0 && !value.can && <p className="leaf-sum">{t('settings.people.cannot')}</p>}
           {trouble}
         </Part>
       )}
-      {gone.length > 0 && <Part name={t('settings.people.gone')}>{gone.map((person) => <GoneLine key={person.id} person={person} onDelete={(size) => setLeaving({ person, size })} />)}</Part>}
-      {value && <Part name={t('settings.people.invite')}>{value.can ? <InviteSomebody people={here} /> : <p className="leaf-words">{t('settings.people.cannot')}</p>}</Part>}
+      {gone.length > 0 && (
+        <Part name={t('settings.people.gone')}>
+          {gone.map((person) => <GoneLine key={person.id} person={person} onDelete={(size) => setLeaving({ person, size })} />)}
+          {deleting.trouble}
+        </Part>
+      )}
       <Dialog
         name={t(isFolder ? 'settings.people.deleteAsk' : 'settings.people.offAsk', { name })} open={leaving !== null} onClose={() => setLeaving(null)}
         answers={<><Button label={t('settings.people.keep')} onPress={() => setLeaving(null)} /><Button label={t(isFolder ? 'settings.people.deleteYes' : 'settings.people.offYes')} onPress={go} /></>}

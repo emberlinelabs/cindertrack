@@ -1,5 +1,6 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
+import { HabitsSchema } from '../../protocol/agent-own.ts';
 import { AgentSchema, CardTriedSchema, installsHere, signsInHere, type Agent } from '../../protocol/services.ts';
 import { glance } from '../chat/asked.ts';
 import { effortWord } from '../chat/models.ts';
@@ -12,6 +13,7 @@ import { useKept } from '../frame/kept.ts';
 import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
 import { Code } from '../parts/code.tsx';
+import { Dialog } from '../parts/dialog.tsx';
 import { Field } from '../parts/field.tsx';
 import { Fold } from '../parts/fold.tsx';
 import { Logo } from '../parts/logo.tsx';
@@ -19,16 +21,17 @@ import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { useInstall, useSignIn } from '../start/agent-sign-in.tsx';
-import { said, t } from '../words/words.ts';
+import { said, t, type WordKey } from '../words/words.ts';
+import { AccountPart } from './account.tsx';
 import { useAgents } from './ask.ts';
 import { CloudPart } from './cloud.tsx';
 import { CreditsPart } from './credits.tsx';
+import { Lines } from './desk/shared.tsx';
 import { EnvironmentPart } from './environment.tsx';
-import { HabitsPart } from './habits.tsx';
-import { LimitsPart } from './limits.tsx';
+import { habitsOf, HabitsPart } from './habits.tsx';
 import { ModelsPart } from './models.tsx';
 import { OwnRulesPart } from './own-rules.tsx';
-import { Leaf, Line, Part, useAttempt } from './pieces.tsx';
+import { Advanced, Form, Leaf, Line, Part, ScopeWords, useAttempt } from './pieces.tsx';
 import { LastingRules } from './rules.tsx';
 import { VersionPart } from './versions.tsx';
 
@@ -67,6 +70,7 @@ function ToDo({ agent }: { agent: Agent }) {
           <Button label={t('settings.agent.lookAgain')} onPress={async () => void (await attempt(() => post('/api/agents/look-again', { id })))} />
         </div>
         {trouble}
+        {here?.trouble}
       </div>
     </>
   );
@@ -124,7 +128,6 @@ function Begins({ agent }: { agent: Agent }) {
   const itsOwn = t('box.ownModel');
   return (
     <Part name={t('settings.agent.start')}>
-      {trouble}
       {models.length > 0 && (
         <Line name={t('settings.agent.model')}>
           <Menu
@@ -148,14 +151,24 @@ function Begins({ agent }: { agent: Agent }) {
       {abilities.beginsAs && <AsWhich agent={agent} onKeep={(as) => keep({ as })} />}
       {abilities.fence && !abilities.permissions.includes('fenced') && <p className="leaf-words">{t('settings.agent.fenceNeeds')} <code>sudo apt install bubblewrap</code></p>}
       {model?.fast && <div className="leaf-switch"><Switch label={t('settings.agent.fast')} hint={t('settings.agent.fastNote')} on={start.fast} onChange={(fast) => keep({ fast })} /></div>}
+      {trouble}
     </Part>
   );
 }
 
+/** The rows that stand folded on the page of every agent, for whoever looks for one of them. */
+const rare: WordKey[] = [
+  'settings.habits.style', 'settings.habits.reserve', 'settings.habits.foldAt', 'settings.habits.sandbox', 'settings.habits.auto', 'settings.habits.excluded', 'settings.habits.summary', 'settings.habits.checkup',
+  'settings.ownRules.name', 'settings.cloud.name', 'settings.env.name', 'settings.env.byKey', 'settings.env.args',
+];
+
 export function AgentPage({ id }: { id: string }) {
   const guest = useGuest();
+  const habits = useAnswer(HabitsSchema, habitsOf(id)).value?.habits;
   const { value, error, again } = useAgents();
   const { trouble, attempt } = useAttempt();
+  /** One of the person's own is to go. That is asked: a card is not known here any more, and a command only comes back if its program answers. */
+  const [isGoing, setGoing] = useState(false);
   const agent = value?.agents.find((one) => one.id === id);
   useEffect(() => glance(''), []);
   if (!agent) {
@@ -164,28 +177,41 @@ export function AgentPage({ id }: { id: string }) {
   }
   const { label, own, state, installed, signedIn, isMet } = agent;
   const isReady = installed && signedIn !== false && state !== 'broken';
-  // One that lacks something has its button beside what is to do, one that is not met yet has "Try".
-  const lookAgain = isReady && isMet !== false && <Button label={t('box.lookAgain')} busy={agent.isAsked && t('settings.habits.checkupRuns')} onPress={() => post('/api/agents/look-again', { id })} />;
+  /** Nothing stands between the person and a chat with it; else the head says what does. */
+  const isIn = isReady && isMet !== false && state !== 'looking';
   return (
-    <Leaf name={label} lead={<Logo of={id} />} aside={lookAgain} note={stateOf(agent)}>
+    <Leaf name={label} lead={<Logo of={id} size={28} />} note={!isIn && stateOf(agent)}>
       {state === 'slow' && <Notice level="info">{t('settings.agent.slow')}</Notice>}
       {state !== 'looking' && !isReady && <ToDo agent={agent} />}
       {isReady && isMet === false && <Meet agent={agent} />}
+      {isIn && <Begins agent={agent} />}
       {state !== 'looking' && <Notices agent={agent} />}
-      {isReady && isMet !== false && state !== 'looking' && <Begins agent={agent} />}
-      {isReady && agent.models.length > 0 && <ModelsPart key={`models-${id}`} agent={agent} />}
-      {installed && <HabitsPart key={`habits-${id}`} agent={agent} />}
-      {installed && <OwnRulesPart key={`rules-${id}`} agent={agent} />}
-      {isReady && <CloudPart key={`cloud-${id}`} agent={agent} />}
-      {isReady && <LimitsPart key={`limits-${id}`} agent={id} label={label} />}
+      {isIn && <AccountPart key={`account-${id}`} agent={agent} stands={stateOf(agent)} />}
       {isReady && <CreditsPart key={`credits-${id}`} agent={id} />}
-      {installed && <>{!guest && <VersionPart id={id} />}<EnvironmentPart key={id} of={{ agent: id }} /></>}
+      {isReady && agent.models.length > 0 && <ModelsPart key={`models-${id}`} agent={agent} />}
+      {installed && !guest && <VersionPart id={id} />}
       <LastingRules agent={id} label={label} />
+      {installed && (
+        <Advanced about={[habits && t('settings.habits.name', { agent: label }), t('settings.env.name'), t('settings.env.args')]} holds={rare} agent={label}>
+          {/* One chosen on another page is in force here too: Checkup runs in its folder, and only its own rules are shown, also where it has none. */}
+          <ScopeWords says="settings.partlyHere" />
+          <HabitsPart key={`habits-${id}`} agent={agent} />
+          <OwnRulesPart key={`rules-${id}`} agent={agent} />
+          {isReady && <CloudPart key={`cloud-${id}`} agent={agent} />}
+          <EnvironmentPart key={id} of={{ agent: id }} />
+        </Advanced>
+      )}
       {own && (
         <Part name={t('settings.agent.command')}>
           <Code text={own.command} />
-          <div className="leaf-acts"><Button label={t('settings.agent.forget')} onPress={async () => { if (await attempt(() => post(`/api/agents/${own.isCard ? 'cards' : 'own'}/${encodeURIComponent(own.name)}`, undefined, 'DELETE'))) go({ view: 'settings', page: 'add-agent' }, { replace: true }); }} /></div>
+          <div className="leaf-acts"><Button label={t('settings.agent.forget')} onPress={() => setGoing(true)} /></div>
           {trouble}
+          <Dialog
+            name={t('settings.lose.agent', { agent: label })} open={isGoing} onClose={() => setGoing(false)}
+            answers={<><Button label={t('panel.no')} onPress={() => setGoing(false)} /><Button label={t('settings.env.removeIt')} onPress={async () => { setGoing(false); if (await attempt(() => post(`/api/agents/${own.isCard ? 'cards' : 'own'}/${encodeURIComponent(own.name)}`, undefined, 'DELETE'))) go({ view: 'settings', page: 'add-agent' }, { replace: true }); }} /></>}
+          >
+            <p>{t('settings.lose.agentWhat')}</p>
+          </Dialog>
         </Part>
       )}
     </Leaf>
@@ -199,7 +225,7 @@ export const shortName = (label: string): string =>
 /** By what a person adds one: its command line, if it speaks ACP, or a card that says how it speaks. */
 type By = 'command' | 'card';
 
-function ByCommand({ by }: { by: ReactNode }) {
+function ByCommand({ by, onLeave }: { by: ReactNode; onLeave: () => void }) {
   const [label, setLabel] = useState('');
   const [command, setCommand] = useState('');
   const [isTrying, setTrying] = useState(false);
@@ -221,19 +247,11 @@ function ByCommand({ by }: { by: ReactNode }) {
     }
   }
   return (
-    <Part name={t('settings.agent.own')}>
-      <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); void add(); }}>
-        {by}
-        <p>{t('settings.agent.ownNote')}</p>
-        <Field label={t('settings.agent.label')} value={label} onChange={setLabel} wrong={isWrong ? t('settings.agent.labelWrong') : undefined} />
-        <Field label={t('settings.agent.command')} value={command} onChange={setCommand} />
-        <small>{t('settings.agent.commandHint')}</small>
-        {trouble && <Notice level="trouble">{t('settings.agent.notAdded', { why: trouble })}</Notice>}
-        <Button label={t('settings.agent.tryAndKeep')} busy={isTrying && t('settings.agent.trying')} off={!isWhole} onPress={add} />
-        {/* Enter in a field sends only a form that has a button to send with. */}
-        <input type="submit" hidden />
-      </form>
-    </Part>
+    <Form act={t('settings.agent.tryAndKeep')} busy={isTrying && t('settings.agent.trying')} off={!isWhole} onDo={add} onLeave={onLeave} trouble={trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{t('settings.agent.notAdded', { why: trouble })}</Notice>}>
+      {by}
+      <Field look="row" label={t('settings.agent.label')} value={label} onChange={setLabel} wrong={isWrong ? t('settings.agent.labelWrong') : undefined} />
+      <Field look="row" label={t('settings.agent.command')} note={t('settings.agent.commandHint')} value={command} onChange={setCommand} />
+    </Form>
   );
 }
 
@@ -247,8 +265,7 @@ function cardIn(text: string): Record<string, unknown> | null {
   }
 }
 
-function ByCard({ by }: { by: ReactNode }) {
-  const id = useId();
+function ByCard({ by, onLeave }: { by: ReactNode; onLeave: () => void }) {
   const [text, setText] = useState('');
   const [isTrying, setTrying] = useState(false);
   const [trouble, setTrouble] = useState<string[]>([]);
@@ -269,33 +286,33 @@ function ByCard({ by }: { by: ReactNode }) {
     }
     setTrying(false);
   }
-  const isWrong = text.trim() !== '' && !card;
   return (
-    <Part name={t('settings.agent.own')}>
-      <form className="leaf-text" onSubmit={(event) => { event.preventDefault(); void add(); }}>
-        {by}
-        <p>{t('settings.agent.cardNote')}</p>
-        <div className="leaf-area">
-          <label htmlFor={id}>{t('settings.agent.card')}</label>
-          <textarea id={id} value={text} rows={12} spellCheck={false} autoComplete="off" dir="ltr" aria-invalid={isWrong || undefined} aria-describedby={`${id}-hint`} onChange={(event) => setText(event.target.value)} />
-          <small id={`${id}-hint`}>{t(isWrong ? 'settings.agent.cardWrong' : 'settings.agent.cardHint')}</small>
-        </div>
-        {trouble.length > 0 && <Notice level="trouble" name={t('settings.agent.cardNot')}>{trouble.map((line, index) => <span className="leaf-said" key={index}><bdi>{line}</bdi></span>)}</Notice>}
-        <Button label={t('settings.agent.tryAndKeep')} busy={isTrying && t('settings.agent.trying')} off={!card} onPress={add} />
-      </form>
-    </Part>
+    <Form
+      act={t('settings.agent.tryAndKeep')} busy={isTrying && t('settings.agent.trying')} off={!card} onDo={add} onLeave={onLeave}
+      trouble={trouble.length > 0 && <Notice level="trouble" name={t('settings.agent.cardNot')} onClose={() => setTrouble([])}>{trouble.map((line, index) => <span className="leaf-said" key={index}><bdi>{line}</bdi></span>)}</Notice>}
+    >
+      {by}
+      <Lines label={t('settings.agent.card')} hint={t('settings.agent.cardHint')} rows={12} value={text} onChange={setText} wrong={text.trim() !== '' && !card ? t('settings.agent.cardWrong') : undefined} />
+      <p className="leaf-sum">{t('settings.agent.cardNote')}</p>
+    </Form>
   );
 }
 
 function OwnAgent() {
+  const [isOpen, setOpen] = useState(false);
   const [way, setWay] = useState<By>('command');
-  const by = <Choice name={t('settings.agent.by')} value={way} onChange={setWay} options={[{ value: 'command', label: t('settings.agent.byCommand') }, { value: 'card', label: t('settings.agent.byCard') }]} />;
-  return way === 'command' ? <ByCommand by={by} /> : <ByCard by={by} />;
+  const by = (
+    <Line name={t('settings.agent.by')}>
+      <Choice name={t('settings.agent.by')} value={way} onChange={setWay} options={[{ value: 'command', label: t('settings.agent.byCommand') }, { value: 'card', label: t('settings.agent.byCard') }]} />
+    </Line>
+  );
+  const By = way === 'command' ? ByCommand : ByCard;
+  return <Part name={t('settings.agent.own')} onAdd={() => setOpen(true)} none={t('settings.agent.ownNote')} form={isOpen && <By by={by} onLeave={() => setOpen(false)} />} />;
 }
 
 const Known = ({ agent: { id, label, state } }: { agent: Agent }) => (
   <Line lead={<Logo of={id} />} name={label} note={t(state === 'looking' ? 'settings.agent.looking' : 'settings.agent.notInstalled')}>
-    <a className="leaf-link" href={addressOf({ view: 'settings', page: `agent-${id}` })}>{t('settings.agent.openPage')}</a>
+    <a className="leaf-link" href={addressOf({ view: 'settings', page: `agent-${id}` })}>{t('settings.agent.toInstall')}</a>
   </Line>
 );
 
@@ -315,7 +332,7 @@ export function AddAgent() {
       )}
       {untried.length > 0 && (
         <Fold name={t('settings.agent.untried')} sum={untried.length} open={isOpen} onOpen={setOpen}>
-          {untried.map((agent) => <Known key={agent.id} agent={agent} />)}
+          <Part>{untried.map((agent) => <Known key={agent.id} agent={agent} />)}</Part>
         </Fold>
       )}
       <OwnAgent />

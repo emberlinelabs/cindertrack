@@ -8,7 +8,7 @@ import { Logo } from '../../parts/logo.tsx';
 import { Menu } from '../../parts/menu.tsx';
 import { t } from '../../words/words.ts';
 import { shortName } from '../agents.tsx';
-import { Line } from '../pieces.tsx';
+import { Form, Line } from '../pieces.tsx';
 import { sideName, useProjectHere, type OneAgent } from './ask.ts';
 import { Lines, pageOf, useDeskAct } from './shared.tsx';
 
@@ -24,7 +24,7 @@ export function SideChoice({ side, onChange }: { side: SideName; onChange: (side
 }
 
 /** A new skill, or a new helper: its name, when it is good for something, and for whom. The rest is written on its own page. */
-export function MakeForm({ kind, agents }: { kind: 'skill' | 'helper'; agents: OneAgent[] }) {
+export function MakeForm({ kind, agents, onLeave }: { kind: 'skill' | 'helper'; agents: OneAgent[]; onLeave: () => void }) {
   const project = useProjectHere();
   const [name, setName] = useState('');
   const [about, setAbout] = useState('');
@@ -37,14 +37,15 @@ export function MakeForm({ kind, agents }: { kind: 'skill' | 'helper'; agents: O
   const isWhole = short !== '' && about.trim() !== '' && agent !== undefined;
 
   async function make(): Promise<void> {
-    if (!isWhole) return;
-    const made = await act(MadeSchema, 'make', { kind, to: { agent: agent.id, side }, name: short, about: about.trim(), words: '' });
+    const made = await act(MadeSchema, 'make', { kind, to: { agent: agent!.id, side }, name: short, about: about.trim(), words: '' });
     if (made) go({ view: 'settings', page: pageOf(kind === 'skill' ? 'skills' : 'helpers', made.path) }, { replace: true });
   }
   return (
-    <form className="desk-form" onSubmit={(event) => { event.preventDefault(); void make(); }}>
-      <Field label={t('desk.field.name')} value={name} onChange={setName} wrong={name.trim() !== '' && short === '' ? t('desk.why.bad-name') : undefined} />
-      {short !== '' && short !== name.trim() && <small>{t('desk.field.becomes', { name: short })}</small>}
+    <Form trouble={trouble} act={t('desk.makeDo')} off={!isWhole} onDo={make} onLeave={onLeave}>
+      <Field
+        look="row" label={t('desk.field.name')} note={short !== '' && short !== name.trim() && t('desk.field.becomes', { name: short })} value={name} onChange={setName}
+        wrong={name.trim() !== '' && short === '' ? t('desk.why.bad-name') : undefined}
+      />
       <Lines label={t(`desk.${kind}s.when`)} hint={t(`desk.${kind}s.whenNote`)} value={about} onChange={setAbout} code={false} />
       <SideChoice side={side} onChange={setSide} />
       {agent && (
@@ -52,9 +53,6 @@ export function MakeForm({ kind, agents }: { kind: 'skill' | 'helper'; agents: O
           <Menu button={<Button opens icon={<Logo of={agent.id} />} label={agent.label} />} items={able.map(({ id, label }) => ({ label, icon: <Logo of={id} />, on: id === agent.id, onPress: () => choose(id) }))} />
         </Line>
       )}
-      {trouble}
-      <div className="leaf-acts"><Button kind="main" label={t('desk.makeDo')} off={!isWhole} onPress={make} /></div>
-      <input type="submit" hidden />
-    </form>
+    </Form>
   );
 }

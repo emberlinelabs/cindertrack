@@ -17,7 +17,7 @@ export function IdentityPart({ project }: { project: string }) {
   const { trouble, attempt } = useAttempt();
   if (!value) return null;
   const { accounts, account, own, gh } = value;
-  const set = (wish: Partial<Record<'name' | 'email', string> & Pick<Identity, 'account'>>) => void attempt(async () => putAnswer(where, await ask(IdentitySchema, where, { method: 'POST', body: wish })));
+  const set = (wish: Partial<Record<'name' | 'email', string> & Pick<Identity, 'account'>>) => attempt(async () => putAnswer(where, await ask(IdentitySchema, where, { method: 'POST', body: wish })));
   const active = accounts.find((one) => one.active);
   const asGh = active ? t('settings.git.active', { account: loginOf(active.id) }) : t('settings.git.asGh');
   const source = (isOwn: boolean) => t(isOwn ? 'settings.source.own' : 'settings.git.yours');

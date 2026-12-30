@@ -20,14 +20,14 @@ If it starts at login, what it says stands in `~/.cindertrack/at-login.log`.
 
 Open **Settings** and the page of that agent. It says whether the program was found and is signed in, and which command signs it in. After you have run it, press **Look again**.
 
-If a chat hangs, press **Stop** and write again: the agent still knows the chat. **Restart** under **Version and space** starts the app anew, and agents at work go on.
+If a chat hangs, press **Stop** and write again: the agent still knows the chat. **Restart** under **System** starts the app anew, and agents at work go on.
 
 ## The phone does not get in
 
 - Is the computer on, and Tailscale connected on both? **Settings**, **Devices and people** says what is missing.
 - The page asks for a code: make a new one with **Show a code for another device**. A code works once.
 - The phone shows two words and waits: it came from outside. Say yes on a device that is signed in.
-- An iPhone does not ring: open the app from the Home Screen, not from Safari.
+- An iPhone shows no notifications: open the app from the Home Screen, not from Safari.
 
 ## Something was deleted or overwritten
 
@@ -40,6 +40,6 @@ Look into [Undo](git.md#undo) first. A chat that is gone from the list is often 
   <img src="../pictures/report-day.webp" alt="The page Report a bug: a field for what happened, one with the versions and the log, and the button Open on GitHub.">
 </picture>
 
-Open **Settings**, **Version and space**, and press **Report a bug…**. The app prepares an issue with the versions and the last errors, without folders, names and keys. Read it, change it, and open it on GitHub. Until then nothing is sent.
+Open **Settings**, **System**, and press **Report a bug…**. The app prepares an issue with the versions and the last errors, without folders, names and keys. Read it, change it, and open it on GitHub. Until then nothing is sent.
 
 A security hole does not belong into an issue: [SECURITY.md](../../SECURITY.md#report-a-problem) says where to.

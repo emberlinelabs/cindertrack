@@ -129,6 +129,8 @@ function Show() {
         <Field label="Name of this computer" value={text} onChange={setText} />
         <Field label="Stop to ask at" kind="number" unit="% of the week" value={text} onChange={setText} />
         <Field label="Code" kind="password" value="wrong" onChange={() => {}} wrong="This code has expired, get a new one on the computer" />
+        <Field look="row" label="Command after a merge" note="Runs where the code has landed" value={text} onChange={setText} isKept />
+        <Field look="row" label="Spend at most" unit="$" value="lots" onChange={() => {}} wrong="Enter an amount above 0" />
       </div></Part>
       <Part name="Notice"><div className="stack">
         <Notice level="info" onClose={() => {}}>There is a new version of this page</Notice>

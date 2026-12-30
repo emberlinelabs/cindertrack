@@ -107,7 +107,11 @@ export function createApiChats({ store, clock, keys, goals, language, act, say, 
   function heard(chatId: string, event: AgentEvent): void {
     if ((event.type !== 'used' && event.type !== 'limits') || isClosed) return;
     const key = keys.get(mine.get(parentOf(chatId))?.keyId ?? '');
-    if (!key || key.budget === null) return;
+    if (key) holdToBudget(key);
+  }
+
+  function holdToBudget(key: ApiKey): void {
+    if (key.budget === null) return;
     goals.shareOut(key);
     if (goals.used(key) >= key.budget) for (const one of ofKey(key).filter(isAtWork)) void end(one, key.name, (say) => say('key.chatSpent', { key: key.name }));
   }
@@ -214,8 +218,10 @@ export function createApiChats({ store, clock, keys, goals, language, act, say, 
     atWork: (key: ApiKey): number => ofKey(key).filter(isAtWork).length,
     /** One more message: it begins the next turn, or waits for the end of this one. Twice with the same `repeatKey` it is one. */
     async send(key: ApiKey, chatId: string, text: string, repeatKey: string | null): Promise<void> {
-      own(key, chatId);
+      const { repository } = ChatWishSchema.parse(own(key, chatId).sent);
       goals.checkRoom(key, isAtWork(chatId));
+      const bar = goals.barTo(key, repository === undefined ? { projectId: store.chats.get(chatId)!.projectId } : { repository }, chatId);
+      if (bar) throw bar;
       const id = repeatKey === null ? newId() : createHash('sha256').update(JSON.stringify([key.id, chatId, repeatKey])).digest('hex').slice(0, 24);
       await act({ type: 'send', chatId, message: { id, text: asWords(text), files: [] } }, key.name);
     },
@@ -259,6 +265,15 @@ export function createApiChats({ store, clock, keys, goals, language, act, say, 
         } finally {
           done();
         }
+      }
+    },
+    /** What waits for an answer has the new time of its key, and what is at work its new budget. */
+    keyChanged(key: ApiKey): void {
+      holdToBudget(key);
+      for (const chatId of ofKey(key)) {
+        late.get(chatId)?.callOff();
+        late.delete(chatId);
+        watchTime(chatId);
       }
     },
     /** After a key was taken back. */

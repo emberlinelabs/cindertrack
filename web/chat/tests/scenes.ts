@@ -10,7 +10,7 @@ const minute = 60_000;
 
 const abilities: Agent['abilities'] = {
   steer: true, now: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: true,
-  permissions: ['ask', 'edits', 'auto', 'free', 'fenced', 'read', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp',
+  permissions: ['ask', 'edits', 'auto', 'free', 'fenced', 'read', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', signOut: false,
 };
 const efforts = ['low', 'medium', 'high', 'xhigh', 'max'];
 const agent = (id: string, label: string, models: [string, string, number, string?][], more: Partial<Agent> = {}): Agent => ({

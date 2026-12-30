@@ -33,9 +33,8 @@
     }
     .switch[data-off] > input:checked { background: color-mix(in oklab, var(--ink), var(--ground) 45%); }
 
+    .field:not([data-look="row"]) { gap: var(--space-8); > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; } }
     .field {
-      gap: var(--space-8);
-      > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
       > span { background: var(--wash); &:not(:focus-within, :has([aria-invalid])) { border-color: transparent; } &:focus-within { outline: 3px solid var(--halo); } }
     }
 
@@ -50,7 +49,7 @@
     .tip { padding: var(--space-6) var(--space-12); }
     .notice:not([data-named]) { padding: var(--space-10) var(--space-16); border: 1px solid var(--line); background: var(--over); }
     .notice[data-named] { border-color: var(--line); background: var(--over); }
-    .code { background: var(--raised); box-shadow: var(--hair); .button { box-shadow: var(--space-4) 0 var(--raised), calc(-1 * var(--space-8)) 0 var(--space-8) calc(-1 * var(--space-4)) var(--raised); &:not(:hover) { background: var(--raised); } } }
+    .code { --pit: var(--raised); box-shadow: var(--hair); }
 
     kbd:not(.button > kbd) { min-width: 1.25rem; padding: 0 var(--space-4); border-radius: var(--corner-small); background: var(--wash); color: var(--soft); font: 500 var(--size-small) / 1.6 var(--face-app); text-align: center; }
   }
@@ -116,7 +115,7 @@
     .head-words h2, .said-words { --corner-small: 22px; --corner-box: 22px; }
 
     /* a card has no edge between its head and what is in it; its lines light up as those of a menu do */
-    :is(.turn-files, .goal-body > .goal-files, .background, .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
+    :is(.turn-files, .goal-body > .goal-files, .background, .leaf-rows, .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
       --surface-ground: var(--over);
       border-color: transparent; border-radius: var(--corner-sheet); background: var(--over); box-shadow: var(--hair), 0 1px 3px var(--shade); > :is(header, h3) { background: none; }
     }
@@ -158,9 +157,9 @@
     /* the fields that screens draw themselves, as the part is; a key in the settings stays quiet until one comes near */
     :where(
       .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field:not(.key-choice > :not(:hover, :focus, [aria-pressed="true"])), .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
       :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.leaf-area, .env-args, .lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid transparent; background-color: var(--wash);
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 3px solid var(--halo); outline-offset: 0; }
@@ -170,7 +169,7 @@
     .find-field:active { background-color: var(--lift); }
     .ask-more textarea { border-radius: var(--corner); }
     :is(.list-seek, .finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.6 var(--face-app); }
-    :is(.leaf-area, .schedule-prompt, .lines, .sign-in > form) > label, .env-args > span { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+    :is(.schedule-prompt, .lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre { background: var(--raised); box-shadow: var(--hair); }
 
     /* one soft track, as the choice has */

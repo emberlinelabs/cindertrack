@@ -1,3 +1,5 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import type { Agent, Agents, SettingsAnswer, SettingsWish, SettingValues } from '../../../protocol/services.ts';
 
@@ -15,7 +17,7 @@ export const settings = (more: Partial<SettingsAnswer> = {}): SettingsAnswer => 
 });
 export const agent = (id: string, label: string, more: Partial<Agent> = {}): Agent => ({
   id, label, own: null, state: 'known', trouble: null, at: 1, installed: true, version: '1.0', signedIn: true, account: null, toDo: null,
-  abilities: { steer: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false, permissions: ['ask', 'edits', 'free'], asks: ['permission'], ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp' },
+  abilities: { steer: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false, permissions: ['ask', 'edits', 'free'], asks: ['permission'], ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', signOut: `${id} logout` },
   models: [
     { id: `${id}-small`, label: `${label} Small`, efforts: ['low'], defaultEffort: 'low', fast: false, context: null, rank: 1 },
     { id: `${id}-big`, label: `${label} Big`, efforts: ['low', 'high'], defaultEffort: 'high', fast: false, context: null, rank: 2 },
@@ -47,5 +49,10 @@ export function keepsSettings(start = settings(), moved: string | null = null) {
       return { ...now, moved };
     },
   };
+}
+/** Opens what stands folded at the end of a page. It may be open from the page before. */
+export async function unfold(): Promise<void> {
+  const fold = await screen.findByRole('button', { name: /^Advanced/ });
+  if (fold.getAttribute('aria-expanded') !== 'true') await userEvent.click(fold);
 }
 export const agentsOf = (...agents: Agent[]): Agents => ({ agents, first: agents[0]?.id ?? null, presets: [] });

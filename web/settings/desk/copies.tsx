@@ -29,16 +29,15 @@ function AllCopies({ copies }: { copies: CopyLine[] }) {
   const [typed, setTyped] = useState('');
   const short = useShort();
   const shown = copies.filter(({ path }) => plain(path).includes(plain(typed.trim())));
-  if (copies.length === 0) return <p className="desk-empty">{t('desk.copies.none')}</p>;
   return (
-    <section className="leaf-part">
+    <Part name={t('desk.copies.name')} none={copies.length === 0 && t('desk.copies.none')}>
       {copies.length > 10 && <FindField label={t('desk.copies.find')} value={typed} onChange={setTyped} />}
-      {shown.length === 0 && <p className="desk-empty">{t('desk.nothingFound', { words: typed.trim() })}</p>}
+      {copies.length > 0 && shown.length === 0 && <p className="desk-empty">{t('desk.nothingFound', { words: typed.trim() })}</p>}
       {shown.slice(0, most).map((copy) => (
         <Row key={copy.id} name={nameOf(copy.path)} under={<><span>{whatOf(copy)}</span><code>{short(copy.path)}</code></>} end={<time dateTime={new Date(copy.at).toISOString()}>{moment(copy.at)}</time>} onPress={() => open('copies', copy.id)} />
       ))}
       {shown.length > most && <p className="leaf-sum">{t('desk.copies.more', { count: shown.length - most })}</p>}
-    </section>
+    </Part>
   );
 }
 
@@ -59,13 +58,13 @@ function OneCopy({ copy }: { copy: CopyLine }) {
   }
   return (
     <Inner page="copies" back={t('desk.copies.name')} name={nameOf(path)} note={<><span>{whatOf(copy)}, {moment(at)}</span><code>{short(path)}</code></>}>
-      {trouble}
       {why !== null && <Notice level="trouble">{t('desk.edit.notRead', { why })}</Notice>}
       <Part name={t('desk.copies.would')} aside={<Button kind="main" label={t('desk.copies.bring')} onPress={bring} />}>
         {!differs && why === null && <p className="desk-empty" role="status">{t('settings.loading')}</p>}
         {differs && <Differs path={path} differs={differs} />}
         <p className="leaf-sum">{t('desk.copies.safe')}</p>
       </Part>
+      {trouble}
     </Inner>
   );
 }

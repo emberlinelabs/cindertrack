@@ -1089,7 +1089,7 @@ test('an effort can be given back to the model where nobody knows which one it t
   expect(of('change').at(-1)!.options).toEqual({ effort: 'none' });
   await slideTo(0);
   expect(of('change').at(-1)!.options).toEqual({ effort: null });
-  await user.click(screen.getByRole('button', { name: 'Back to the default', hidden: true }));
+  await user.click(screen.getByRole('button', { name: 'Reset to default', hidden: true }));
   expect(of('change').at(-1)!.options).toEqual({ effort: null });
 });
 

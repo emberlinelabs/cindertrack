@@ -2,10 +2,15 @@
   .key-field { min-block-size: 32px; min-inline-size: 120px; padding-inline: var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); color: var(--soft); text-align: center; &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); } }
   .key-choice {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-4) var(--space-8);
-    /* a list of keys to read first of all: that each can be pressed shows when one comes near */
-    > .key-field { min-inline-size: 44px; margin-inline-end: calc(-1 * var(--space-10)); text-align: end; &:not(:hover, :focus, [aria-pressed="true"]) { border-color: transparent; } }
+    > .key-field { min-inline-size: 44px; }
     @media (hover: hover) { &:not(:hover, :focus-within) > .near { opacity: 0; } }
     > small[role="alert"] { flex-basis: 100%; max-inline-size: 36ch; color: var(--minus); font-size: var(--size-small); text-align: end; }
+  }
+  /* on their page the groups of keys stand as those of every other page do */
+  .leaf > .keys-table {
+    gap: var(--space-32);
+    h3 { padding-block-end: var(--space-8); color: var(--ink); font-size: inherit; line-height: inherit; font-weight: 500; }
+    dl > div { min-block-size: 2.5rem; }
   }
 
   @media (width < 760px), (pointer: coarse) { .key-field { min-block-size: 44px; } }

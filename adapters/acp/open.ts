@@ -374,7 +374,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
         abilities.asks = [...abilities.asks, 'plan'];
       }
       if (!isSame) {
-        if (own.leftOut.length) say('servers', 'warning', `Without these tool servers, which do not start: ${own.leftOut.join(', ')}`);
+        if (own.leftOut.length) say('servers', 'warning', `Without these MCP servers, which do not start: ${own.leftOut.join(', ')}`);
         if (isBare) say('bare', 'info', leftOut(profile.label, brought.map(({ file }) => file)));
         if (isFree) say('edits', 'warning', `In this chat ${profile.label} edits files without asking, also outside the project.`);
         if (servers === null) say('tools', 'warning', `${profile.label} cannot reach the tools of CinderTrack.`);

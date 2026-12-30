@@ -26,7 +26,7 @@
     "thereIsNoFolder": "Složka {folder} neexistuje",
     "cannotGoBackToAnEarlier": "{label} se neumí vrátit k dřívějšímu místu chatu.",
     "worksInItsModeUntilThe": "{label} pracuje do další zprávy v režimu „{mode}“.",
-    "withoutTheseToolServersWhichDo": "Bez těchto serverů nástrojů, které se nespustily: {names}",
+    "withoutTheseToolServersWhichDo": "Bez těchto serverů MCP, které se nespustily: {names}",
     "cannotReachTheToolsOfCindertrack": "{label} se nedostane k nástrojům CinderTracku.",
     "madeThereWhereEditsNeverAsk": "Tento chat vznikl přímo v programu {label}, kde se úpravy nikdy neptají. Vyberte „Upravovat soubory“, nebo začněte nový chat.",
     "editsWithoutAskingHere": "V tomto chatu {label} upravuje soubory bez ptaní, i mimo projekt.",
@@ -250,7 +250,7 @@
     "wantsSignIn": "Vyžaduje přihlášení. Agent se přihlásí sám.",
     "sendsOn": "Přesměrovává na jinou adresu.",
     "answeredWith": "Odpověď: {status}.",
-    "noToolServer": "Takto server nástrojů neodpovídá.",
+    "noToolServer": "Takto server MCP neodpovídá.",
     "lineCannotBeRead": "Řádek {line} se nedá přečíst.",
     "fileCannotBeRead": "Soubor se nedá přečíst.",
     "cannotSpeakTo": "Tento agent neumí komunikovat s adresou přes „{kind}“.",
@@ -371,7 +371,8 @@
     "nameTooLong": "Název má nejvýš 200 znaků.",
     "onlyAProjectCanSayWhich": "Které úkoly se převezmou bez stisknutí, může určit jen projekt, ne všechny projekty najednou.",
     "theLevelOfThisProjectAsks": "Úroveň tohoto projektu nežádá žádný důkaz, takže se nic nemůže převzít bez stisknutí. Nejdřív zvolte úroveň, která žádá testy.",
-    "thatAnotherAgentHasReadIt": "Aby to přečetl jiný agent, je potřeba předávání práce. Nejdřív ho zapněte, nebo tento řádek vynechte."
+    "thatAnotherAgentHasReadIt": "Aby to přečetl jiný agent, je potřeba předávání práce. Nejdřív ho zapněte, nebo tento řádek vynechte.",
+    "noSignOutCommand": "Pro odhlášení tohoto agenta není žádný příkaz."
   },
   "browser": {
     "thereIsNoSuchWindowIt": "Takové okno neexistuje. Možná už je zavřené.",

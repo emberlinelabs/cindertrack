@@ -103,7 +103,8 @@ test('what stands small on a phone has the room of a finger, and a note the widt
   const goal = world.goals().find(({ title }) => title === 'The board reads fewer rows')!;
   await page.locator('.app').waitFor();
   for (const [at, name] of [
-    [`/goal/${goal.id}`, 'More about this goal'], [chatOf('odd-days'), 'subagent of'], [`${chatOf('Seeds that get too old')}/changes`, 'Mark as seen'], ['/schedules/new', 'div.field > input'],
+    [`/goal/${goal.id}`, 'More about this goal'], [chatOf('odd-days'), 'subagent of'], [`${chatOf('Seeds that get too old')}/changes`, 'Mark as seen'],
+    [`/settings/projects:${goal.projectId}`, 'For all projects'], ['/schedules/new', 'div.field > input'],
   ] as const) {
     await page.goto(world.address + at);
     const it = name.startsWith('div') ? page.locator('.field input') : page.locator(`:is(a, button):visible`).filter({ hasText: name }).or(page.getByRole('button', { name })).or(page.getByRole('checkbox', { name }));
@@ -119,6 +120,28 @@ test('what stands small on a phone has the room of a finger, and a note the widt
   } finally {
     await world.ask('/api/settings', { set: { language: 'en' } });
   }
+}));
+
+test('each word the search of the settings has for a page leads to a row of its own there (desk)', limit, async () => open('desk', await world.linkTo('/settings'), async (page) => {
+  const texts = JSON.parse(readFileSync(new URL('../../web/words/en.json', import.meta.url), 'utf8'));
+  const text = (key: string): string => key.split('.').reduce((all, name) => all[name], texts);
+  const [, ...entries] = readFileSync(new URL('../../web/settings/pages.tsx', import.meta.url), 'utf8').split(/\bid: (?=')/);
+  const field = page.getByRole('searchbox', { name: 'Find a setting' });
+  const [none, group]: string[][] = [[], []];
+  for (const entry of entries) for (const [, keys] of entry.matchAll(/\b(?:holds|ofAll): \[([^\]]*)\]/g)) for (const [, key] of keys!.matchAll(/'([\w.-]+)'/g)) {
+    // Those stand there only at times: with a newer version, a key, a call, a project whose folder is gone, or where something else is switched on.
+    if (/^settings\.(work\.layers|rings\.test|agent\.rules|projects\.goneOnes|tools\.wide|api\.example|webhooks\.last|newer\.(update|goBack))$|^early\.from$|^browser\.looks$/.test(key!)) continue;
+    const [id, word] = [entry.split("'")[1]!, text(key!)];
+    await field.fill(word);
+    const hit = page.locator(`a.found[href="/settings/${id}"]`).getByText(word, { exact: true });
+    if (!(await hit.count())) continue;
+    await hit.first().click();
+    const found = page.locator('.talk-body [data-found]');
+    if (!(await found.first().waitFor({ timeout: 700 }).then(() => true, () => false))) none!.push(`${id}: ${word}`);
+    // The whole group is right only for its own name.
+    else if (!(await found.first().evaluate((it, word) => !it.matches('.leaf-part, .fold') || (it.querySelector('h2, .fold > button')?.textContent ?? '').includes(word), word))) group!.push(`${id}: ${word}`);
+  }
+  assert.deepEqual({ none, group }, { none: [], group: [] });
 }));
 
 for (const device of devices)
@@ -419,4 +442,131 @@ onBoth('updates of agents that wait until nothing is at work wait on after the c
   await part.getByRole('button', { name: 'Not any more' }).click();
   await part.getByRole('button', { name: 'Update all' }).waitFor();
   assert.deepEqual((await versions()).filter(({ waits }) => waits), []);
+});
+
+onBoth('an agent is signed out by its own command, in a terminal one sees and only after a yes', async (page) => {
+  await page.locator('.app').waitFor();
+  await page.goto(`${world.address}/settings/agent-claude`);
+  const part = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Account' }) });
+  const shells = async () => (await world.ask<{ name: string }[]>('/api/shells')).filter(({ name }) => name === 'Claude').length;
+  await part.getByRole('button', { name: 'Sign out…' }).click();
+  const question = page.getByRole('dialog', { name: 'Sign out of Claude?' });
+  await question.getByText('It holds for Claude in your own terminal too').waitFor();
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(await shells(), 0);
+  await part.getByRole('button', { name: 'Sign out…' }).click();
+  // Two quick presses are one.
+  await question.getByRole('button', { name: 'Sign out' }).dblclick();
+  await part.getByText('Claude signs out here, by its own command').waitFor();
+  assert.equal(await shells(), 1);
+  // The page asks by itself whether it is done, and offers the way back in; the terminal is gone with the account.
+  await page.getByText('Installed, but not signed in').waitFor();
+  while (await shells() > 0) await page.waitForTimeout(50);
+  assert.equal(await part.count(), 0);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await part.getByRole('button', { name: 'Sign out…' }).waitFor();
+  while (await shells() > 0) await page.waitForTimeout(50);
+});
+
+test('signing an agent out leaves its chat at work alone, and one that is told so can be signed in again (desk)', limit, async () => open('desk', await world.linkTo('/settings/agent-codex'), async (page) => {
+  const atWork = () => world.chats().find(({ title }) => title === 'Captions for the kites')!.state;
+  assert.equal(atWork(), 'working');
+  await page.getByRole('button', { name: 'Sign out…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await page.getByText('Installed, but not signed in').waitFor();
+  assert.equal(atWork(), 'working');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign out…' }).waitFor();
+}));
+
+test('⌘K leads to a setting by the keyboard alone, and a guest is led to nothing that is the owner’s (desk)', limit, async () => {
+  const field = (page: Page) => page.getByRole('combobox', { name: /^Find chats/ });
+  /** Types it and waits until this stands among what is found. */
+  const finds = async (page: Page, word: string, name: string) => {
+    await field(page).fill(word);
+    await page.locator('[role="option"]', { hasText: name }).first().waitFor();
+  };
+  const begin = async (page: Page) => {
+    await page.getByRole('heading', { name: 'Workflow' }).waitFor();
+    await page.keyboard.press('ControlOrMeta+k');
+  };
+  await open('desk', await world.linkTo('/settings/work'), async (page) => {
+    await begin(page);
+    await finds(page, 'data folder', 'Space');
+    await finds(page, 'switch account', 'Claude');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/\/settings\/agent-/);
+  });
+  const { link } = await world.ask<{ link: string }>('/api/people', { name: 'Kim', terminal: true, asks: false });
+  await open('desk', link, async (page) => {
+    await page.getByRole('heading', { name: 'Welcome to CinderTrack' }).waitFor();
+    await page.goto(`${world.address}/settings/work`);
+    await begin(page);
+    for (const word of ['data folder', 'invite']) {
+      // By then the pages of the settings are there to be found.
+      await finds(page, 'theme', 'Appearance');
+      await field(page).fill(word);
+      await page.locator('[role="option"]', { hasText: 'Appearance' }).first().waitFor({ state: 'detached' });
+      assert.deepEqual((await page.locator('[role="option"]').allTextContents()).filter((one) => /Space|People/.test(one)), [], word);
+    }
+  });
+});
+
+onBoth('a page loaded anew in the middle of a save, and while an undo is offered, shows what the core has kept', async (page, device) => {
+  await page.locator('.app').waitFor();
+  const kept = async () => (await world.ask<{ values: { level: string } }>('/api/settings')).values.level;
+  await page.goto(`${world.address}/settings/work`);
+  await page.getByRole('switch', { name: /^Lean code/ }).click();
+  await page.getByRole('radio', { name: /^Custom/, checked: true }).waitFor();
+  await page.getByText('Thorough', { exact: true }).click();
+  await page.getByText('Your custom set was replaced').waitFor();
+  await page.reload();
+  await page.getByRole('radio', { name: /^Thorough/, checked: true }).waitFor();
+  assert.equal(await kept(), 'thorough');
+  assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 0);
+
+  const project = await world.project('paper-kites');
+  await page.goto(`${world.address}/settings/projects:${project}`);
+  const field = page.getByLabel('Name', { exact: true });
+  await field.fill(`kites-${device}`);
+  await field.press('Enter');
+  await page.reload();
+  const name = (await world.ask<{ projects: { id: string; name: string }[] }>('/api/projects')).projects.find(({ id }) => id === project)!.name;
+  assert.match(name, /^(paper-kites|kites-\w+)$/);
+  await page.waitForFunction((name) => [...document.querySelectorAll('input')].some(({ value }) => value === name), name);
+  await world.ask(`/api/projects/${project}`, { name: 'paper-kites' });
+  await world.ask('/api/settings', { set: { level: 'balanced' } });
+});
+
+onBoth('an API key keeps its change, also when the core is killed right after it', async (page, device) => {
+  await page.locator('.app').waitFor();
+  await world.ask('/api/keys', { name: `Night shift ${device}`, projects: [await world.project('harbour-board')], repositories: [], budget: null, waitMinutes: 60, push: false, endsAt: null });
+  await page.goto(`${world.address}/settings/api`);
+  await page.getByRole('button', { name: `More for Night shift ${device}` }).click();
+  await page.getByRole('menuitem', { name: 'Change' }).click();
+  await page.getByLabel('Name, to know who uses it').fill(`Day shift ${device}`);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByText(`Day shift ${device}`).waitFor();
+  await world.kill('SIGKILL');
+  await world.begin();
+  await page.reload();
+  await page.getByText(`Day shift ${device}`).waitFor();
+});
+
+onBoth('a place taken out of an API key while its goal is at work: the goal goes on, and the key carries it on no more', async (page, device) => {
+  await page.locator('.app').waitFor();
+  const name = `Bot ${device}`;
+  const { secret } = await world.ask<{ secret: string }>('/api/keys', { name, projects: [await world.project('harbour-board'), await world.project('seed-ledger')], repositories: [], budget: null, waitMinutes: 60, push: false, endsAt: null });
+  const { goalId } = await world.ask<{ goalId: string }>('/api/v1/goals', { project: 'harbour-board', wish: 'Wait here', provider: 'codex' }, secret);
+  await page.goto(`${world.address}/settings/api`);
+  await page.getByRole('button', { name: `More for ${name}` }).click();
+  await page.getByRole('menuitem', { name: 'Change' }).click();
+  await page.locator('.leaf-form .leaf-line').filter({ hasText: 'harbour-board' }).getByRole('button', { name: 'Leave out' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  const line = page.locator('.leaf-line').filter({ hasText: name });
+  await line.waitFor();
+  assert.doesNotMatch((await line.textContent())!, /harbour-board/);
+  assert.equal((await world.ask(`/api/v1/goals/${goalId}`, undefined, secret)).goalId ?? goalId, goalId);
+  await assert.rejects(world.ask(`/api/v1/goals/${goalId}/send-back`, { text: 'Once more' }, secret), /place-closed|goal-state/);
+  await assert.rejects(world.ask(`/api/v1/goals/${goalId}/land`, {}, secret), /place-closed/);
 });

@@ -3,8 +3,9 @@ import { CreditsSchema, type Credits, type CreditsWish } from '../../protocol/cr
 import { ask } from '../live/ask.ts';
 import { putAnswer, useAnswer } from '../live/answers.ts';
 import { Button } from '../parts/button.tsx';
-import { Choice } from '../parts/choice.tsx';
+import { Dialog } from '../parts/dialog.tsx';
 import { Field } from '../parts/field.tsx';
+import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { creditsAt, moneyOf } from '../stats/numbers.ts';
 import { facts, t } from '../words/words.ts';
@@ -25,6 +26,8 @@ export function CreditsPart({ agent }: { agent: string }) {
   const { trouble, attempt } = useAttempt();
   /** They want it to go on by itself, and have not said yet how much it may spend. */
   const [wantsBound, setWantsBound] = useState(false);
+  /** Whether the key is to go is asked: here only its last letters are known. */
+  const [isTaking, setTaking] = useState(false);
   /** A browser tells each digit of a year, 0002 first: what is typed counts once the field is left. */
   const [day, setDay] = useState<string | null>(null);
   if (!value) return null;
@@ -37,12 +40,14 @@ export function CreditsPart({ agent }: { agent: string }) {
     setWantsBound(lacks);
     if (!lacks) void set({ how: next });
   }
-  function keepAmount(name: 'bound' | 'given', text: string): void {
-    const amount = amountIn(text);
-    // A bound there always is; the size of what one was given may be left open.
-    if (amount === null && (name === 'bound' || text !== '')) return void attempt(async () => { throw new Error(t('settings.credits.notMoney')); });
+  const shown = wantsBound ? 'self' : how;
+  // A bound there always is; the size of what one was given may be left open.
+  const faultOf = (name: 'bound' | 'given') => (text: string) => (amountIn(text) === null && (name === 'bound' || text !== '') ? t('settings.credits.notMoney') : undefined);
+  async function keepAmount(name: 'bound' | 'given', text: string): Promise<boolean> {
     const isWhole = name === 'bound' && wantsBound;
-    void set({ [name]: amount, ...(isWhole && { how: 'self' as const }) }).then((isKept) => { if (isKept && isWhole) setWantsBound(false); });
+    const isKept = await set({ [name]: amountIn(text), ...(isWhole && { how: 'self' as const }) });
+    if (isKept && isWhole) setWantsBound(false);
+    return isKept;
   }
   function keepDay({ target }: FocusEvent<HTMLInputElement>): void {
     // Half a day is none, and must not take away the one that stands.
@@ -52,32 +57,34 @@ export function CreditsPart({ agent }: { agent: string }) {
   const again = <Button label={t('state.tryAgain')} onPress={async () => void (await set({ again: true }))} />;
 
   return (
-    <Part name={t('settings.credits.name')}>
-      <p className="leaf-words">{t('settings.credits.about')}</p>
-      <a className="leaf-link" href={pages.about} target="_blank" rel="noreferrer">{t('settings.credits.covers')}</a>
+    <Part name={t('settings.credits.name')} note={<>{t('settings.credits.about')} <a className="leaf-link" href={pages.about} target="_blank" rel="noreferrer">{t('settings.credits.covers')}</a></>}>
       {key === null ? <NewKey agent={agent} page={pages.keys} onKeep={(typed) => take(ask(CreditsSchema, '/api/credits/key', { method: 'POST', body: { agent, key: typed } }))} /> : (
-        <div className="credits">
+        <>
           {refused && <Notice level="trouble">{t(`settings.credits.${refused}`)} {again}</Notice>}
           {isOver && <Notice level="trouble">{t('settings.credits.over')}</Notice>}
           <Line name={<bdi dir="ltr">{t('settings.credits.key', { last: key })}</bdi>} note={t('settings.credits.keyNote')}>
-            <Button label={t('settings.credits.take')} onPress={async () => void (await take(ask(CreditsSchema, `/api/credits/key?${new URLSearchParams({ agent })}`, { method: 'DELETE' })))} />
+            <Button label={t('settings.api.take')} onPress={() => setTaking(true)} />
           </Line>
-          <Choice
-            name={t('settings.credits.how')} value={wantsBound ? 'self' : how} onChange={choose}
-            options={(['never', 'ask', 'self'] as const).map((one) => ({ value: one, label: t(`settings.credits.${one}`), hint: t(`settings.credits.${one}Note`) }))}
-          />
+          <Dialog
+            name={t('settings.lose.key', { last: key })} open={isTaking} onClose={() => setTaking(false)}
+            answers={<><Button label={t('settings.api.takeNo')} onPress={() => setTaking(false)} /><Button label={t('settings.api.takeYes')} onPress={async () => { setTaking(false); await take(ask(CreditsSchema, `/api/credits/key?${new URLSearchParams({ agent })}`, { method: 'DELETE' })); }} /></>}
+          >
+            <p>{t('settings.lose.keyWhat')}</p>
+          </Dialog>
+          <Line name={t('settings.credits.how')} note={t(`settings.credits.${shown}Note`)}>
+            <Menu button={<Button opens label={t(`settings.credits.${shown}`)} />} items={(['never', 'ask', 'self'] as const).map((one) => ({ label: t(`settings.credits.${one}`), about: t(`settings.credits.${one}Note`), on: one === shown, onPress: () => choose(one) }))} />
+          </Line>
           {wantsBound && <Notice level="info">{t('settings.credits.boundFirst')}</Notice>}
           <TextLine
-            label={t('settings.credits.bound')} kind="number" unit="$" value={wantsBound ? '' : written(bound.most)} onKeep={(text) => keepAmount('bound', text)}
+            label={t('settings.credits.bound')} kind="number" unit="$" value={wantsBound ? '' : written(bound.most)} faultOf={faultOf('bound')} onKeep={(text) => keepAmount('bound', text)}
             note={facts(t('settings.credits.spent', { spent: moneyOf(spent), most: moneyOf(bound.most) }), held > 0 && t('settings.credits.held', { held: moneyOf(held) }))}
           />
-          <TextLine label={t('settings.credits.given')} kind="number" unit="$" value={written(given)} onKeep={(text) => keepAmount('given', text)} />
+          <TextLine label={t('settings.credits.given')} kind="number" unit="$" value={written(given)} faultOf={faultOf('given')} onKeep={(text) => keepAmount('given', text)} />
           <Line name={t('settings.credits.ends')} note={t('settings.credits.endsNote')}>
-            <input type="date" aria-label={t('settings.credits.ends')} value={day ?? endsOn ?? ''} onChange={(event) => setDay(event.target.value)} onBlur={keepDay} />
+            <span className="credits"><input type="date" aria-label={t('settings.credits.ends')} value={day ?? endsOn ?? ''} onChange={(event) => setDay(event.target.value)} onBlur={keepDay} /></span>
           </Line>
-          <p className="leaf-words">{t('settings.credits.truth')}</p>
-          <a className="leaf-link" href={pages.bill} target="_blank" rel="noreferrer">{t('settings.credits.bill')}</a>
-        </div>
+          <p className="leaf-sum"><span>{t('settings.credits.truth')} <a className="leaf-link" href={pages.bill} target="_blank" rel="noreferrer">{t('settings.credits.bill')}</a></span></p>
+        </>
       )}
       {trouble}
     </Part>
@@ -95,12 +102,9 @@ function NewKey({ agent, page, onKeep }: { agent: string; page: string; onKeep: 
     setTrying(false);
   }
   return (
-    <form className="leaf-text" key={agent} onSubmit={(event) => { event.preventDefault(); void keep(); }}>
-      <Field label={t('settings.credits.field')} kind="password" value={typed} onChange={setTyped} />
-      <div className="leaf-acts">
-        <Button label={t('settings.credits.try')} busy={isTrying && t('settings.credits.trying')} off={!typed.trim()} onPress={keep} />
-        <a className="leaf-link" href={page} target="_blank" rel="noreferrer">{t('settings.credits.make')}</a>
-      </div>
+    <form className="leaf-form" key={agent} onSubmit={(event) => { event.preventDefault(); void keep(); }}>
+      <Field look="row" label={t('settings.credits.field')} note={<a className="leaf-link" href={page} target="_blank" rel="noreferrer">{t('settings.credits.make')}</a>} kind="password" value={typed} onChange={setTyped} />
+      <div className="leaf-acts"><Button label={t('settings.credits.try')} busy={isTrying && t('settings.credits.trying')} off={!typed.trim()} onPress={keep} /></div>
       <input type="submit" hidden />
     </form>
   );

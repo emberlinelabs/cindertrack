@@ -11,7 +11,7 @@ import type { agUiOver } from './ag-ui.ts';
 import type { ApiChats } from './chats.ts';
 import { chatLines, eventLines, type Streams } from './events.ts';
 import type { ApiGoals } from './goals.ts';
-import type { Keys } from './keys.ts';
+import { versionOf, type Keys } from './keys.ts';
 
 /** A wish of 20,000 letters, whatever they are. */
 const mostWish = 128 * 1024;
@@ -101,7 +101,7 @@ export function outsideRoutes({ goals, chats, streams, agUi }: RoutesPorts): Rou
 
 /** For the page of the settings: the keys themselves, of which nobody sees one a second time. */
 export function keyRoutes({ keys, goals, chats }: Pick<RoutesPorts, 'keys' | 'goals' | 'chats'>): Route[] {
-  const line = ({ keyHash, ...key }: ApiKey) => ({ ...key, over: keys.isOver(key as ApiKey) });
+  const line = ({ keyHash, ...key }: ApiKey) => ({ ...key, over: keys.isOver(key as ApiKey), version: versionOf(key as ApiKey) });
   return [
     { method: 'GET', path: '/api/keys', for: 'device', run: () => ({ body: keys.list().map(line) }) },
     { method: 'GET', path: '/api/keys/guide', for: 'device', run: async () => ({ body: { text: await readFile(path.join(root, 'docs/api.md'), 'utf8') } }) },
@@ -113,6 +113,19 @@ export function keyRoutes({ keys, goals, chats }: Pick<RoutesPorts, 'keys' | 'go
       run({ body }) {
         const { key, secret } = keys.make(body);
         return { body: { key: line(key), secret } };
+      },
+    },
+    {
+      method: 'POST',
+      path: '/api/keys/:id',
+      for: 'device',
+      // It tells nothing, but it may open more to whoever has the key.
+      secret: true,
+      run({ params, body }) {
+        const key = keys.change(params.id!, body);
+        goals.keyChanged(key);
+        chats.keyChanged(key);
+        return { body: line(key) };
       },
     },
     {

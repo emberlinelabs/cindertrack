@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, FlaskConical, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, FileText, FlaskConical, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { MadeSchema, SkillLineSchema, type SideName, type SkillLine } from '../../../protocol/agent-files.ts';
@@ -25,18 +25,19 @@ export function seenBy(skill: SkillLine): Map<string, 'on' | 'off'> {
 export function Skills({ at }: { at?: string }) {
   const skills = useDesk('skills', z.array(SkillLineSchema));
   const agents = useOneAgents();
-  if (at === 'new') return <Inner page="skills" back={t('desk.skills.name')} name={t('desk.skills.make')} note={t('desk.skills.makeNote')}><MakeForm kind="skill" agents={agents ?? []} /></Inner>;
-  if (at) return <Loaded answer={skills}>{(all) => <OneSkill path={at} skill={all.find((one) => one.at.some(({ path }) => path === at))} agents={agents ?? []} />}</Loaded>;
+  if (at && at !== 'new') return <Loaded answer={skills}>{(all) => <OneSkill path={at} skill={all.find((one) => one.at.some(({ path }) => path === at))} agents={agents ?? []} />}</Loaded>;
   return (
-    <Outer name={t('desk.skills.name')} note={t('desk.skills.note')} make={<Button icon={Plus} label={t('desk.make')} onPress={() => open('skills', 'new')} />}>
-      <Loaded answer={skills}>{(all) => (agents ? <AllSkills skills={all} agents={agents} /> : <p className="desk-empty" role="status">{t('desk.looking')}</p>)}</Loaded>
+    <Outer name={t('desk.skills.name')} note={t('desk.skills.note')}>
+      <Loaded answer={skills}>{(all) => (agents ? <AllSkills skills={all} agents={agents} isNew={at === 'new'} /> : <p className="desk-empty" role="status">{t('desk.looking')}</p>)}</Loaded>
     </Outer>
   );
 }
 
-function AllSkills({ skills, agents }: { skills: SkillLine[]; agents: OneAgent[] }) {
+function AllSkills({ skills, agents, isNew }: { skills: SkillLine[]; agents: OneAgent[]; isNew: boolean }) {
   const [of, choose] = useKept<string | null>('skills of', null);
+  const [isMaking, setMaking] = useState(isNew);
   const agent = agents.find(({ id }) => id === of);
+  const adding = { onAdd: () => setMaking(true), form: isMaking && <MakeForm kind="skill" agents={agents} onLeave={() => setMaking(false)} /> };
   return (
     <>
       <Part name={t('desk.gets')} note={t('desk.perChat')}>
@@ -54,9 +55,9 @@ function AllSkills({ skills, agents }: { skills: SkillLine[]; agents: OneAgent[]
         }}</EachAgent>
         <StillLooking />
       </Part>
-      {agent ? <OfAgent key={agent.id} agent={agent} skills={skills} onAll={() => choose(null)} /> : (
-        <Part name={skills.length === 0 ? t('desk.skills.name') : t('desk.skills.all', { count: skills.length })}>
-          {skills.length === 0 ? <p className="desk-empty">{t('desk.skills.none')}</p> : (
+      {agent ? <OfAgent key={agent.id} agent={agent} skills={skills} onAll={() => choose(null)} adding={adding} /> : (
+        <Part name={skills.length === 0 ? t('desk.skills.name') : t('desk.skills.all', { count: skills.length })} none={skills.length === 0 && t('desk.skills.none')} {...adding}>
+          {skills.length > 0 && (
             <SeenTable
               name={t('desk.skills.one')} agents={agents} tokensNote={t('desk.tokens')} find={t('desk.skills.find')}
               rows={skills.map((skill) => ({
@@ -75,18 +76,18 @@ function AllSkills({ skills, agents }: { skills: SkillLine[]; agents: OneAgent[]
 }
 
 /** What one agent gets, each with its switch. */
-function OfAgent({ agent, skills, onAll }: { agent: OneAgent; skills: SkillLine[]; onAll: () => void }) {
+function OfAgent({ agent, skills, onAll, adding }: { agent: OneAgent; skills: SkillLine[]; onAll: () => void; adding: { onAdd: () => void; form: ReactNode } }) {
   const [typed, setTyped] = useState('');
   const { act, trouble } = useDeskAct();
   const mine = skills.flatMap((skill) => skill.agents.filter(({ id }) => id === agent.id).map((seen) => ({ skill, seen })));
   const shown = mine.filter(({ skill }) => plain(`${skill.name} ${skill.about}`).includes(plain(typed.trim())));
   const project = useProjectHere();
   return (
-    <Part name={t('desk.skills.of', { agent: agent.label })} aside={<Button kind="bare" label={t('desk.seeAll')} onPress={onAll} />}>
-      {!agent.person.skillSwitch && mine.length > 0 && <p className="desk-empty">{t('desk.skills.noSwitch', { agent: agent.label })}</p>}
+    <Part
+      name={t('desk.skills.of', { agent: agent.label })} note={!agent.person.skillSwitch && mine.length > 0 && t('desk.skills.noSwitch', { agent: agent.label })}
+      aside={<Button kind="bare" label={t('desk.seeAll')} onPress={onAll} />} none={mine.length === 0 && t('desk.skills.noneOf', { agent: agent.label })} {...adding}
+    >
       {mine.length > 10 && <FindField label={t('desk.skills.find')} value={typed} onChange={setTyped} />}
-      {trouble}
-      {mine.length === 0 && <p className="desk-empty">{t('desk.skills.noneOf', { agent: agent.label })}</p>}
       {shown.map(({ skill, seen: { side, on, canSwitch } }) => {
         const { path } = skill.at.find((one) => one.side === side) ?? skill.at[0]!;
         return (
@@ -100,6 +101,7 @@ function OfAgent({ agent, skills, onAll }: { agent: OneAgent; skills: SkillLine[
           </div>
         );
       })}
+      {trouble}
     </Part>
   );
 }
@@ -129,7 +131,6 @@ function OneSkill({ path, skill, agents }: { path: string; skill: SkillLine | un
   return (
     <Inner page="skills" back={t('desk.skills.name')} name={skill.name} note={facts}>
       {skill.about && <p className="wrote about"><bdi>{skill.about}</bdi></p>}
-      {trouble}
       {left.length > 0 && <Part name={t('desk.leftBehind')}><p className="leaf-words">{left.join(', ')}</p></Part>}
       <Part name={t('desk.whoHas')} aside={<ToAgent label={t('desk.copyTo')} agents={without} takes={(agent, side) => agent[side] !== null} onChoose={copy} />}>
         {skill.agents.flatMap((seen) => agents.filter(({ id }) => id === seen.id).map((agent) => (
@@ -151,7 +152,7 @@ function OneSkill({ path, skill, agents }: { path: string; skill: SkillLine | un
           </Line>
         ))}
       </Part>
-      {skill.version === null ? <p>{t('desk.skills.closedLong')}</p> : (
+      {skill.version === null ? <Part name={t('desk.words')}><p className="leaf-words">{t('desk.skills.closedLong')}</p></Part> : (
         <Part name={t('desk.words')}>
           {skill.files.length > 0 && (
             <div className="files" role="group" aria-label={t('desk.files')}>
@@ -161,6 +162,7 @@ function OneSkill({ path, skill, agents }: { path: string; skill: SkillLine | un
           <TextEdit key={file} path={`${folder}/${file}`} />
         </Part>
       )}
+      {trouble}
     </Inner>
   );
 }

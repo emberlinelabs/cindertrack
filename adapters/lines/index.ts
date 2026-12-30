@@ -14,6 +14,7 @@ export function abilitiesOf(card: Card): Abilities {
     changeInChat: true, fold: false, nativeGoal: false,
     permissions: Object.keys(card.permissions) as Abilities['permissions'], asks: [], ownHelpers: card.helpers,
     skills: doesPut(card, 'skills-folder') ? 'per-chat' : 'as-text', tools: doesPut(card, 'servers-file') ? 'mcp' : 'command',
+    signOut: card.signIn?.out ?? false,
     ...(card.speaks === 'text' && { seen: 'words' as const }), ...(card.speaks === 'terminal' && { seen: 'terminal' as const }),
   };
 }
