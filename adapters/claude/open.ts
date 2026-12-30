@@ -79,6 +79,16 @@ function printedIn(file: string): string | undefined {
 /** Those of its own tools that touch no file and no program (`StartInput.handsOff`). */
 const withoutHands = ['AskUserQuestion', 'ExitPlanMode', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'WebFetch', 'WebSearch'];
 
+const day = '86400000';
+/**
+ * Outside of a terminal Claude stops what it left running after half an hour, a server too. The default alone goes no further than the most it may
+ * ask for, two hours; that most holds in front as well, so there a command moves behind the turn after ten minutes, as it always did, unless the
+ * person has set how long one may take. A subagent's never moves: where it asks for more than ten minutes, it now waits that long.
+ */
+const longCommands = ({ BASH_MAX_TIMEOUT_MS: most, BASH_DEFAULT_TIMEOUT_MS: usual }: NodeJS.ProcessEnv) => ({
+  BASH_DEFAULT_BACKGROUND_TIMEOUT_MS: day, BASH_MAX_TIMEOUT_MS: day, ...(!most && !usual && { CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS: '600000' }),
+});
+
 export async function openClaude(start: StartInput, tell: (event: AgentEvent) => void): Promise<LiveAgent> {
   if (!fs.statSync(start.folder, { throwIfNoEntry: false })?.isDirectory()) throw trouble('no-folder', `There is no folder ${start.folder}`);
   if (!library.isThere()) tell({ type: 'said', itemId: newId(), level: 'info', text: `Fetching the library of Anthropic that Claude needs, ${(library.bytes / 1e6).toFixed(1)} MB` });
@@ -88,7 +98,7 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
   const given = credits ? withoutSignIn(start.environment) : start.environment;
   const layers = start.layers !== undefined && { CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: String(start.layers) };
   const environment = {
-    ...environmentFor(given), CLAUDE_CODE_TMPDIR: folder, ...layers,
+    ...longCommands(given), ...environmentFor(given), CLAUDE_CODE_TMPDIR: folder, ...layers,
     // Else a long input comes at once when it is whole, and there is nothing to see of it before.
     ...(start.tools?.names.some((name) => seenInPieces.includes(name)) && { CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING: '1' }),
   };

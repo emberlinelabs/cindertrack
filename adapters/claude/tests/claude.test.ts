@@ -181,6 +181,21 @@ test('words of the person for the command line and names of the environment reac
   });
 });
 
+test('what goes on behind the turn is not stopped after half an hour, unless the person set a time of their own', async () => {
+  const most = async (more: Record<string, string>) => {
+    let said = '';
+    await chat({ environment: { ...world.environment, ...more } }, async (one) => {
+      await one.say('hello');
+      await one.turns(1);
+      said = JSON.stringify(world.standIn.asked.at(-1)!.body.tools);
+    });
+    return /default (\d+) ms, max (\d+) ms/.exec(said)?.slice(1);
+  };
+  assert.deepEqual(await most({}), ['86400000', '86400000']);
+  assert.deepEqual(await most({ BASH_DEFAULT_BACKGROUND_TIMEOUT_MS: '3600000' }), ['3600000', '86400000']);
+  assert.deepEqual(await most({ BASH_MAX_TIMEOUT_MS: '1800000' }), ['7200000', '7200000']);
+});
+
 test('a key pays only when the person chose it, wherever it stands', async () => {
   const withKey = { ...world.environment, ANTHROPIC_API_KEY: 'key-of-the-shell' };
   const paid = async (word: string, environment: Record<string, string>) => {
