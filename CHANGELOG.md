@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.4 (2026-12-30)
 
 - The levels under **Workflow** and in a new chat no longer say which share of the week a goal costs. The number was too rough to choose by.
 - **Check for updates** in the settings, under **System**: a press asks at once whether a new version is out, says when that was last done, and the button that brings it stands right there.

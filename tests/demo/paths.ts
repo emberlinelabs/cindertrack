@@ -129,8 +129,8 @@ test('each word the search of the settings has for a page leads to a row of its 
   const field = page.getByRole('searchbox', { name: 'Find a setting' });
   const [none, group]: string[][] = [[], []];
   for (const entry of entries) for (const [, keys] of entry.matchAll(/\b(?:holds|ofAll): \[([^\]]*)\]/g)) for (const [, key] of keys!.matchAll(/'([\w.-]+)'/g)) {
-    // Those stand there only at times: with a newer version, a key, a call, a project whose folder is gone, or where something else is switched on.
-    if (/^settings\.(work\.layers|rings\.test|agent\.rules|projects\.goneOnes|tools\.wide|api\.example|webhooks\.last|newer\.(update|goBack))$|^early\.from$|^browser\.looks$/.test(key!)) continue;
+    // Those stand there only at times: with a newer version, in an installed app and not in a checkout, a key, a call, a project whose folder is gone, or where something else is switched on.
+    if (/^settings\.(work\.layers|rings\.test|agent\.rules|projects\.goneOnes|tools\.wide|api\.example|webhooks\.last|newer\.(check|checkNow|update|goBack))$|^early\.from$|^browser\.looks$/.test(key!)) continue;
     const [id, word] = [entry.split("'")[1]!, text(key!)];
     await field.fill(word);
     const hit = page.locator(`a.found[href="/settings/${id}"]`).getByText(word, { exact: true });
