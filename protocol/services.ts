@@ -529,6 +529,8 @@ export const SettingsSchema = z.object({
     tokens: z.number().int(),
     /** The repository's own skill that takes its place, from the top of the project; only when a project was named. */
     replacedBy: z.string().nullable(),
+    /** The person's own words stand in place of ours, also where a repository's skill goes before both. Left out: a core from before they could be changed in the app. */
+    edited: z.boolean().optional(),
   })),
   /** What a goal cost in the middle at each level, as a share of the week; a level is there from its third goal on. */
   costs: z.partialRecord(LevelSchema, z.number()),
@@ -548,6 +550,21 @@ export const SettingsWishSchema = z.object({
 });
 export type SettingsWish = z.input<typeof SettingsWishSchema>;
 export const SettingsChangedSchema = SettingsSchema.extend({ moved: z.enum(['delegation', 'level', 'wants']).nullable() });
+
+/**
+ * `GET /api/settings/skills/:id?project=`: what a skill of ours tells an agent, without the name and the description by which an agent finds it. It holds for all
+ * projects: `project` says only on which computer.
+ */
+export const SkillWordsSchema = z.object({
+  text: z.string(),
+  version: z.string(),
+  /** They are the person's own. */
+  edited: z.boolean(),
+});
+export type SkillWords = z.infer<typeof SkillWordsSchema>;
+/** `POST` to the same address. Answers like `GET`. `version`: of the words the person had before them. `text` null: the original again. */
+export const SkillWordsWishSchema = z.object({ project: z.string().optional(), version: z.string(), text: z.string().nullable() });
+export type SkillWordsWish = z.infer<typeof SkillWordsWishSchema>;
 
 /* Finding */
 

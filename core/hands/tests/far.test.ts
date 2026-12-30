@@ -164,6 +164,8 @@ test('what this way does not have yet is refused by name, and so is an agent tha
   assert.deepEqual([barred('aider'), barred('hermes'), barred('claude'), barred('codex'), barred(first)], [true, true, undefined, undefined, undefined]);
   assert.deepEqual(agents.filter(({ abilities }: { abilities: { permissions: string[]; sharesTerminal?: unknown } }) => abilities.permissions.includes('fenced') || abilities.sharesTerminal), []);
   assert.equal((await said('/api/agents')).agents.some((agent: object) => 'barred' in agent), false);
+  // Its agents work from here, with the skills that lie here.
+  assert.equal((await said(`/api/settings/skills/lean?project=${encodeURIComponent(project)}`)).edited, false);
 });
 
 test('the person is asked with the command as it is run over there, and a stop ends it there', { skip }, async () => {

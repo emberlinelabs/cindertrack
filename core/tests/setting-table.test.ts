@@ -164,7 +164,10 @@ test("skills say what they cost and whose they are; an older version's nonsense 
   const tryIt = (skills: typeof ours) => skills.find(({ id }) => id === 'try-it')!;
   assert.equal(ours.length, 5);
   assert.ok(ours.every(({ tokens, replacedBy }) => tokens > 100 && tokens < 3000 && replacedBy === null));
-  assert.deepEqual(tryIt(theirs), { id: 'try-it', tokens: 1000, replacedBy: '.agents/skills/verify' });
+  assert.deepEqual(tryIt(theirs), { id: 'try-it', tokens: 1000, replacedBy: '.agents/skills/verify', edited: false });
+  const words = '/api/settings/skills/try-it';
+  await house.ask(words, { method: 'POST', token, body: { version: (await house.ask(words, { token })).body.version, text: 'Mine.' } });
+  assert.deepEqual([tryIt((await get('p')).skills).edited, tryIt((await get('p')).skills).replacedBy], [true, '.agents/skills/verify'], 'the own words can be given back there too');
   house.store.settings.set('all', 'colours', 'purple');
   assert.equal((await get()).values.colours, table.colours.first);
 });

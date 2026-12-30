@@ -12,7 +12,7 @@ export const ourSkills = path.join(root, 'skills');
 export interface Shelf {
   /** Ours, where runners find them although the app itself is being replaced. */
   ours: string;
-  /** What the person wrote instead. Only read here, never written. */
+  /** What the person wrote instead (`words.ts`). No update touches it. */
   own: string;
 }
 

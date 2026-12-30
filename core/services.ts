@@ -17,6 +17,7 @@ import { createProjects } from './projects/projects.ts';
 import { projectRoutes } from './projects/routes.ts';
 import type { Settings } from './settings.ts';
 import { settingTable } from './setting-table.ts';
+import { skillRoutes } from './skills/routes.ts';
 import type { Shelf } from './skills/shelf.ts';
 import type { Store } from './store/open.ts';
 import { version } from './version.ts';
@@ -69,7 +70,7 @@ export function createServices({ store, settings, shelf, home, grounds = grounds
       return { body };
     },
   };
-  const routes: Route[] = [house, ...projectRoutes({ projects, clones }), ...agents.routes, ...table.routes, ...plan.routes, ...findRoutes({ store, now, readSoFar }), ...findInRoutes(store)];
+  const routes: Route[] = [house, ...projectRoutes({ projects, clones }), ...agents.routes, ...table.routes, ...skillRoutes({ shelf, news }), ...plan.routes, ...findRoutes({ store, now, readSoFar }), ...findInRoutes(store)];
 
   return {
     routes,

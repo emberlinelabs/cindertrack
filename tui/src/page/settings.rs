@@ -271,7 +271,9 @@ impl App {
             let about = settings.skills.iter().find(|skill| skill.id == id);
             let note = about.and_then(|skill| skill.replaced_by.clone()).map_or_else(|| t!(&format!("settings.work.skill.{id}.does")), |path| t!("settings.work.replacedBy", path = clean::line(&path)));
             let tokens = about.map(|skill| format!("  {} {}", words::number(skill.tokens), t!("stats.token"))).unwrap_or_default();
-            work.push(one("skills", t!(&format!("settings.work.skill.{id}.name")), yes(is_on) + &tokens, note, move |app| {
+            let name = t!(&format!("settings.work.skill.{id}.name"));
+            let name = if about.is_some_and(|skill| skill.edited == Some(true) && skill.replaced_by.is_none()) { t!("settings.work.skillEdited", name = name) } else { name };
+            work.push(one("skills", name, yes(is_on) + &tokens, note, move |app| {
                 let mut skills = skills.clone();
                 skills[id] = json!(!is_on);
                 app.set(json!({ "skills": skills }));

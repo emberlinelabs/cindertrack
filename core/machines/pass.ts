@@ -74,6 +74,8 @@ const mayPass = new Map<string, Mark | null>([
   ['POST /api/agents/:id/start', null],
   ['GET /api/settings', null],
   ['POST /api/settings', null],
+  ['GET /api/settings/skills/:id', null],
+  ['POST /api/settings/skills/:id', null],
   ['GET /api/settings/servers', null],
   ['POST /api/settings/servers', null],
   ['GET /api/plan', (machine, { agents }) => ({ agents: agents.map((agent: any) => ({ ...agent, held: agent.held.map((one: unknown) => ofChat(machine, one)) })) })],

@@ -27,7 +27,7 @@ import { onWay } from './goals/proofs.ts';
 import { check, type Route } from './http.ts';
 import { Refusal } from './refusal.ts';
 import { changeWay, costs, helpersLeftOn, noWorkflow, standard, type Settings } from './settings.ts';
-import { skillsFor } from './skills/choose.ts';
+import { inApp, skillsFor } from './skills/choose.ts';
 import type { Shelf } from './skills/shelf.ts';
 import type { Store } from './store/open.ts';
 import { hearLanguage } from './words/words.ts';
@@ -173,6 +173,7 @@ export function settingTable(parts: { store: Store; settings: Settings; shelf: S
       // shortcut: four letters a token, right to about a fifth for our English; count them when somebody pays by it.
       tokens: Math.round(statSync(path.join(folder, 'SKILL.md')).size / 40) * 10,
       replacedBy: from === 'repository' ? path.relative(project!.path, folder).split(path.sep).join('/') : null,
+      edited: inApp(shelf, SkillIdSchema.options[index]!).from === 'own',
     }));
   }
 

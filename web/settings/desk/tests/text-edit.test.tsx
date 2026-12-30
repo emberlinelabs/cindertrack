@@ -95,6 +95,24 @@ test('without words of one\'s own the new text just stands there; a file that is
   await waitFor(() => expect(now.text).toBe('first'));
 });
 
+test('what is typed while the file is looked at again is not written over', async () => {
+  const { put } = disk('old');
+  render(<TextEdit path="/typing.md" />);
+  await editor();
+  const real = fetch;
+  const gate = Promise.withResolvers<void>();
+  vi.stubGlobal('fetch', async (where: string, how: RequestInit = {}) => {
+    await gate.promise;
+    return real(where, how);
+  });
+  put('theirs');
+  inReact(() => void dispatchEvent(new Event('focus')));
+  await type('mine ');
+  await inReact(async () => gate.resolve());
+  expect(await screen.findByRole('region', { name: 'This file was just changed elsewhere' })).toBeTruthy();
+  expect(await shown()).toBe('mine old');
+});
+
 test('what was saved while one left is saved, and nobody else has changed it', async () => {
   disk('old');
   const real = fetch;

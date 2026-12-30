@@ -150,6 +150,7 @@ export const screens: Record<string, Screen> = {
   'settings-machines': { ...settings('machines'), then: (page) => showMachines(page) },
   'settings-machine-sign-in': { ...settings('machines'), then: (page) => showMachines(page, true) },
   'settings-projects-all': settings('projects:all'),
+  'settings-work-skill': { ...settings('work:lean'), waits: '.cm-editor' },
   'settings-project': { ...settings(''), at: ({ project }) => `/settings/projects:${project('harbour-board')}` },
   'settings-list': { at: () => '/settings', waits: '.settings-pages a', isTall: true, only: 'phone' },
   // What stands there only after a press: the rare rest of a page, a form for a new one, the question before signing out. In that order of a page's buttons.

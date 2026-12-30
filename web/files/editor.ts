@@ -1,4 +1,4 @@
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
 import { bracketMatching, codeFolding, foldGutter, foldKeymap, indentOnInput, LanguageDescription, syntaxHighlighting } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
@@ -98,8 +98,8 @@ export function createEditor(parts: { path: string; text: string; readOnly?: boo
       const text = view.state.doc.toString();
       return ends === '\r\n' ? text.replaceAll('\n', '\r\n') : text;
     },
-    /** What stands on the disk now. The place being read stays, and it is no step to be undone. */
-    take(text: string): void {
+    /** What stands on the disk now. The place being read stays, and it is no step to be undone. `isStep`: the person took it, and can undo that. */
+    take(text: string, isStep = false): void {
       ends = endsOf(text);
       const next = ends === '\r\n' ? text.replaceAll('\r\n', '\n') : text;
       const now = view.state.doc.toString();
@@ -111,7 +111,7 @@ export function createEditor(parts: { path: string; text: string; readOnly?: boo
       view.dispatch({ effects: separator.reconfigure(separatorFor(ends)) });
       view.dispatch({
         changes: { from, to: now.length - same, insert: view.state.toText(next.slice(from, next.length - same)) },
-        annotations: [fromDisk.of(true), Transaction.addToHistory.of(false)],
+        annotations: isStep ? isolateHistory.of('full') : [fromDisk.of(true), Transaction.addToHistory.of(false)],
       });
     },
     /** Beyond the end: the last one. */

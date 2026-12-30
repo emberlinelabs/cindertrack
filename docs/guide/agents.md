@@ -23,6 +23,10 @@ Two agents in one folder write into the same files. Give each chat **A folder of
 
 Ask for it: "Have two subagents look for mistakes in this, one of them Codex." The subagents stand under their chat, in the list and at the end of the talk, where you can stop each of them or open it beside the chat. To call a preset, write "@" and its name: "@review-safe look at this change." Who may call whom is set under **Settings**, **Workflow**, **Give work to other agents**.
 
+## Change what a skill tells them
+
+In the settings, under **Workflow**, **Built-in skills**, press the pencil beside a skill to change its text. What you save holds for all projects, and updates leave it alone. **Restore original** brings ours back.
+
 ## Keep an eye on the plan
 
 At the foot of the list stands how much of your plan is used. Open it for all agents, or **Usage** in the settings for the days before. Under **Workflow** you can set a share of the week at which a goal or a chat stops and asks you.

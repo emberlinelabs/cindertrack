@@ -361,7 +361,7 @@ shape! {
     CloneLine { id: Id, address: String, state: String, share: Option<f64>, text: String, project_id: Option<Id> }
     Aside { id: Id, text: String, files: Vec<Attachment>, at: f64 }
     Asides { asides: Vec<Aside> }
-    SkillLine { id: String, tokens: f64, replaced_by: Option<String> }
+    SkillLine { id: String, tokens: f64, replaced_by: Option<String>, #[serde(skip_serializing_if = "Option::is_none")] edited: Option<bool> }
     Settings { values: Any, own: Vec<String>, per_project: Vec<String>, skills: Vec<SkillLine>, costs: BTreeMap<String, f64>, helpers_left_on: Vec<String>, moved: Option<String> }
     CommandLine { name: String, note: Option<String>, hint: Option<String>, sent: Option<String> }
     Commands { commands: Vec<CommandLine> }

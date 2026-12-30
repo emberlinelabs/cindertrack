@@ -59,6 +59,21 @@ const kept = (start = settings()): Answers => {
 };
 const both = ['desk', 'phone'] as const;
 
+test.each(both)('on a %s a press on the pencil of a skill opens its text and leaves the switch beside it alone', { timeout: 60_000 }, async (on) => {
+  const sent: unknown[] = [];
+  const page = await open('/settings/work', on, {
+    ...kept(settings({ skills: settings().skills.map((skill) => ({ ...skill, edited: false })) })), 'POST /api/settings': (body) => { sent.push(body); return settings(); },
+    'GET /api/settings/skills/lean': () => ({ text: 'Keep it small.', version: 'v0', edited: false }),
+  });
+  const pencil = page.getByRole('button', { name: 'Change Lean code' });
+  await pencil.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await pencil.boundingBox())!;
+  await page.mouse.click(x + width / 2, y + height / 2);
+  await page.getByText('Keep it small.').waitFor();
+  expect(sent).toEqual([]);
+  await page.context().close();
+});
+
 test.each(both)('on a %s the reason of a refusal is in view beside what was pressed, and pushes nothing', { timeout: 60_000 }, async (on) => {
   const page = await open('/settings/work', on, { ...kept(settings({ values: { ...values, caps: { goal: 0.5, chat: 0.5 } } })), 'POST /api/settings': () => ({ status: 400, error: { code: 'cannot-together', text: 'A goal cannot be given more than the whole chat it belongs to.' } }) });
   const cap = page.locator('.leaf-line', { hasText: 'Each chat' }).getByRole('button');

@@ -15,6 +15,7 @@ import { Switch } from '../parts/switch.tsx';
 import { least } from '../stats/numbers.ts';
 import { duration, facts, number, share, short, t, upperFirst } from '../words/words.ts';
 import { useAgents, useSettings, type Moved, type SettingsHere } from './ask.ts';
+import { BuiltInSkill } from './built-in-skill.tsx';
 import { CapMenu } from './caps.tsx';
 import { open } from './desk/shared.tsx';
 import { Advanced, AsAll, GiveBack, Leaf, Line, Part, Troubles, useScope } from './pieces.tsx';
@@ -121,16 +122,20 @@ function Skills({ settings }: { settings: Here }) {
   return (
     <Part name={t('settings.work.skills')} note={<span title={t('settings.work.skillsOff')}>{upperFirst(facts(t('settings.work.skillsNote'), t('settings.work.skillsOn', { tokens: sum })))}</span>}>
       {inOrder.map((id) => {
-        const { tokens = 0, replacedBy = null } = skills.find((skill) => skill.id === id) ?? {};
+        const { tokens = 0, replacedBy = null, edited } = skills.find((skill) => skill.id === id) ?? {};
+        const name = t(`settings.work.skill.${id}.name`);
         return (
           <div key={id} className="skill">
             <Switch
-              label={t(`settings.work.skill.${id}.name`)}
+              label={edited && !replacedBy ? t('settings.work.skillEdited', { name }) : name}
               hint={replacedBy ? t('settings.work.replacedBy', { path: replacedBy }) : t(`settings.work.skill.${id}.does`)}
               on={values.skills[id] ?? false}
               onChange={(on) => change((now) => ({ set: { skills: { ...now.skills, [id]: on } } }))}
             />
-            <output>{number(tokens)}</output>
+            <span className="skill-end">
+              <output>{number(tokens)}</output>
+              {edited !== undefined && !replacedBy && <Button kind="bare" icon={Pencil} hint={t('desk.commands.change', { name })} onPress={() => open('work', id)} />}
+            </span>
           </div>
         );
       })}
@@ -306,7 +311,8 @@ function Effort({ settings }: { settings: Here }) {
 }
 
 export function HowItWorks({ at }: { at?: string }) {
-  return at ? <WorkflowPage key={at} id={at} /> : <AllOfIt />;
+  const skill = inOrder.find((id) => id === at);
+  return skill ? <BuiltInSkill id={skill} /> : at ? <WorkflowPage key={at} id={at} /> : <AllOfIt />;
 }
 
 function AllOfIt() {

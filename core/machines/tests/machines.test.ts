@@ -144,6 +144,12 @@ test('skills, servers and commands of a project over there are read and written 
   const { body } = await ours.ask(`/api/agent-files/text?${new URLSearchParams({ project, path: file })}`);
   assert.equal((await ours.ask('/api/agent-files/text', 'POST', { project, path: file, version: body.version, text: `${body.text}, you there` })).status, 200);
   assert.match(readFileSync(skill, 'utf8'), /Hello, you there$/);
+
+  const words = '/api/settings/skills/lean';
+  const { version } = (await ours.ask(`${words}?project=${project}`)).body;
+  assert.equal((await ours.ask(words, 'POST', { project, version, text: 'Over there.' })).body.edited, true);
+  assert.equal((await ours.ask(`${words}?project=${project}`)).body.text, 'Over there.');
+  assert.equal((await ours.ask(words)).body.edited, false);
 });
 
 test('the line is cut in the middle of an answer and our core is killed: not a line missing, not one twice, and the agent never stopped', { skip }, async () => {

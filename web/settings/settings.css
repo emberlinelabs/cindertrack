@@ -152,7 +152,8 @@
   .leaf-switch:has(> .leaf-back) > .switch > :not(input), .leaf-line > :has(> .leaf-back) { padding-inline-end: calc(var(--tool) + var(--space-4)); }
   /* the row a person looked for, until they do something else */
   .talk-body [data-found] { border-radius: var(--corner); background: var(--raised); box-shadow: 0 0 0 var(--space-8) var(--raised); }
-  .skill { position: relative; > .switch { flex: 1; align-self: stretch; padding-block: 0; column-gap: 80px; } > output { position: absolute; inset-inline-end: 46px; color: var(--faint); font-size: var(--size-small); pointer-events: none; } }
+  .skill { position: relative; > .switch { flex: 1; align-self: stretch; padding-block: 0; column-gap: calc(80px + var(--tool)); } }
+  .skill-end { position: absolute; inset-inline-end: 42px; display: flex; align-items: center; gap: var(--space-4); pointer-events: none; > output { color: var(--faint); font-size: var(--size-small); } > :not(output) { pointer-events: auto; } }
   .provider {
     > .switch { order: 3; flex: 1; align-self: stretch; padding-block: 0; }
     position: relative;

@@ -140,7 +140,7 @@ const answers: Record<string, Answer> = {
 const alsoHere = new Set([
   'POST /api/projects/order', 'POST /api/projects/:id', 'DELETE /api/projects/:id', 'POST /api/projects/:id/back', 'GET /api/projects/:id/surfaces', 'GET /api/projects/:id/trust',
   'GET /api/projects/:id/commands', 'POST /api/shells', 'GET /api/projects/:id/servers', 'GET /api/asides', 'POST /api/asides', 'POST /api/asides/:id/take', 'GET /api/agents', 'POST /api/agents/look-again', 'POST /api/agents/glance',
-  'POST /api/agents/:id/start', 'GET /api/plan', 'GET /api/credits', 'GET /api/settings', 'POST /api/settings', 'GET /api/agent-files/habits', 'POST /api/agent-files/habits',
+  'POST /api/agents/:id/start', 'GET /api/plan', 'GET /api/credits', 'GET /api/settings', 'POST /api/settings', 'GET /api/settings/skills/:id', 'POST /api/settings/skills/:id', 'GET /api/agent-files/habits', 'POST /api/agent-files/habits',
 ]);
 const isHere = ({ path }: Route, name: string) => alsoHere.has(name) || path.startsWith('/api/chats/:id/') || path.startsWith('/api/agents/presets');
 
