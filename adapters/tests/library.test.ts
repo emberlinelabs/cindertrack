@@ -98,3 +98,14 @@ test('the SDK that is fetched is the one these sources are written and tested wi
   const lock = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../package-lock.json'), 'utf8')).packages[`node_modules/${wantedSdk.name}`];
   assert.deepEqual([wantedSdk.version, wantedSdk.integrity], [lock.version, lock.integrity]);
 });
+
+/** Calls we make that the SDK may change or drop without a word: the first says so in its name, the others are missing from its types. */
+const unsure = ['usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET', 'sendQueuedNow', 'cancelAsyncMessage', 'getSettings'];
+/** The version with which somebody last did what the test below asks for. */
+const lookedAt = '0.3.358';
+
+test('what the SDK may drop without a word is there, and somebody has looked at it with this version', () => {
+  const code = fs.readFileSync(path.join(import.meta.dirname, '../../node_modules', wantedSdk.name, 'sdk.mjs'), 'utf8');
+  assert.deepEqual(unsure.filter((name) => !code.includes(`async ${name}(`)), [], 'these are gone from the SDK');
+  assert.equal(wantedSdk.version, lookedAt, `This SDK is a new one. Search its changelog for ${unsure.join(', ')}. With a Claude plan signed in, see that Usage shows its limits. Then raise "lookedAt" here.`);
+});
