@@ -30,7 +30,15 @@ Two more, each at its time: [docs/PRODUCT.md](docs/PRODUCT.md) says what the app
 - No "!", no full stop after a label. [test] A button names its act.
 - The guides in `docs/guide/` are written after what somebody wants to do, 450 words at most, with a picture; bold is only what stands on the screen. [test] They and the README teach `cindertrack`; `ct` is its short name and no second thing. Where a screen in `docs/pictures/` looks different after your change, take it again: `npm run build:web`, then `node tests/demo/pictures.ts <name>`.
 - README.md is for somebody who has never seen the app: what is different here comes first, each point in a few sentences and most with a picture, then how to start and what to know first. 900 words at most. [test] What is longer goes into `docs/details.md`, what somebody wants to do into a guide. It claims only what was tried, and never that no other app has it. Its pictures are laid together from real screens (`sheets` in `tests/demo/pictures.ts`), in our own colours, by day and by night; only the cover of the film, which plays by itself and leads to the film on cindertrack.com, is not.
-- A change that a person notices gets a line in CHANGELOG.md; one that makes README.md, SECURITY.md or docs/ wrong mends them too.
+
+## Documents
+
+**Whatever you change, look at the documents again before you call it done**: a feature, a fix, a number, the name of a button, something taken away. A document that says what the code no longer does is a fault of your change, and is mended in it.
+
+- Search README.md, SECURITY.md, CONTRIBUTING.md, `adapters/README.md` and all of `docs/` for what you touched, by its name on the screen, its command, its number and its file: `git grep -n "<words>" -- '*.md'`. Hold what you find against the code, not against another document: the guide and the app both said 14 days for what the code keeps for 30.
+- A change that a person notices gets a line in CHANGELOG.md. One of README.md goes into its translations, `docs/README.*.md`, too. [test]
+- https://cindertrack.com/docs/ shows `docs/guide/`, `docs/details.md`, `docs/terminal.md`, `docs/api.md` and SECURITY.md. Beside them it has pages written by hand in the repository of the site: what CinderTrack is, installing, how it works, questions and answers, the agents, the browser, schedules, projects, skills and MCP, notifications, the command line, appearance, keyboard shortcuts. You cannot mend those here, so name each that your change makes wrong or leaves a gap in. A new guide or a new part of `docs/details.md` needs a place there: say so.
+- Your report has a line "Documents": what you searched for, and what you mended or that nothing was wrong.
 
 ## Tests
 

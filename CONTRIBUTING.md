@@ -84,7 +84,7 @@ Before you add a package, ask in an issue. Its licence has to be on the list in 
 Text that a person reads never stands in the code of a screen. It goes into `web/words/`, with one file for each language, and into the `words.ts` beside the code for what the server says.
 
 - Add a text to every language in the same change. `npx vitest run web/words` fails if one is missing or has other placeholders.
-- A change of README.md goes into its eight translations, `docs/README.*.md`, too. `tests/documents.test.ts` compares their headings, commands, links and pictures.
+- A change of README.md goes into its nine translations, `docs/README.*.md`, too. `tests/documents.test.ts` compares their headings, commands, links and pictures.
 - [DESIGN.md](DESIGN.md) has the rules for wording and looks. `tests/rules.test.ts` checks some of them, for example that a label has no full stop and that a colour comes from a name.
 - Look at a changed screen by day and by night, in all three layouts, and at 375 pixels width.
 
