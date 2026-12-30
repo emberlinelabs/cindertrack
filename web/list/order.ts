@@ -220,7 +220,7 @@ export function layOut(all: Family[], projects: ProjectLine[], view: View): Entr
     const projectOf = new Map([...outside].flatMap(([projectId, its]) => its.map((line) => [line, projectId] as const)));
     const resting = byTime(awake.filter((family) => family.heat === 'older' && !isPinned(family)), [...projectOf.keys()], hasOlder(null));
     const older: Entry[] = resting.length === 0 ? troubles : [{ kind: 'head', key: 'older', name: 'older', count: resting.length, ...(hasOlder(null) && { isPartial: true }) }, ...troubles, ...lines(resting, projectOf)];
-    return [...of('needs'), ...group('pinned', awake.filter(isPinned).sort((a, b) => b.chat.createdAt - a.chat.createdAt || (a.chat.id < b.chat.id ? -1 : 1))), ...heats.slice(1, -1).flatMap(of), ...older, ...(hasOlder(null) ? [{ kind: 'older', key: 'older', projectId: null, isLookedAt: true } as const] : []), ...fold('asleep', asleep)];
+    return [...of('needs'), ...group('pinned', awake.filter(isPinned).sort((a, b) => b.chat.createdAt - a.chat.createdAt || (a.chat.id < b.chat.id ? -1 : 1))), ...heats.slice(1, -1).flatMap(of), ...older, ...(hasOlder(null) ? [{ kind: 'older', key: 'older:all', projectId: null, isLookedAt: true } as const] : []), ...fold('asleep', asleep)];
   }
 
   const byProject = Map.groupBy(awake, ({ chat }) => chat.projectId);

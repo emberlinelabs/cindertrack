@@ -17,8 +17,12 @@ const project = (id: string, more: Partial<ProjectLine> = {}): ProjectLine => ({
 const command = (since: number) => ({ id: 'b', kind: 'command' as const, title: 'npm run dev', since, canStop: true });
 
 const heat: View = { by: 'heat', opened: {}, onScreen: null, now };
-const lay = (chats: ChatLine[], view: Partial<View> = {}, goals: GoalLine[] = [], projects = [project('p')]) =>
-  layOut(familiesOf({ chats, goals }, now, view.onScreen ?? null), projects, { ...heat, ...view });
+const lay = (chats: ChatLine[], view: Partial<View> = {}, goals: GoalLine[] = [], projects = [project('p')]) => {
+  const entries = layOut(familiesOf({ chats, goals }, now, view.onScreen ?? null), projects, { ...heat, ...view });
+  // Of two lines with one key React leaves one behind on the screen when the list changes.
+  expect(entries.map(({ key }) => key)).toEqual([...new Set(entries.map(({ key }) => key))]);
+  return entries;
+};
 /** `needs(2)`, `a`, `a›` where its helpers are folded and `a⌄` where they stand under it, `.b` for a helper, `over 2` for those that are through. */
 const read = (entries: Entry[]) =>
   entries.map((entry) => {

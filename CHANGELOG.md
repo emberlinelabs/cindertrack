@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- The heading **Recent** in the list of chats no longer stands there twice, one over the other.
+
 ## 0.2.2 (2026-12-30)
 
 - When you land a goal, its agent commits the work now, in its own words and parts, before CinderTrack merges, pushes or opens the pull request. That takes a turn. Where you want one commit by CinderTrack as before, choose it at the arrow of the button or in the settings of the project; what you have chosen already stays.

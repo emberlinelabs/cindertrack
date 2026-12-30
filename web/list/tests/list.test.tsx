@@ -524,6 +524,14 @@ test('the line one has gone to stays the one that Enter opens, whatever the core
   expect(placeNow()).toEqual({ view: 'goal', goalId: 'zebra' });
 });
 
+test('the heading Recent stands there once when a chat comes above it and older ones load', () => {
+  render(<ChatList />);
+  inReact(() => FakeSocket.last.opens());
+  says({ type: 'lists', whole: true, projects, chats: [chatLine('a', { changedAt: 9 })], goals: [], gone: [], next: { at: 3, id: 'z' } });
+  says({ type: 'lists', whole: false, projects: [], chats: [chatLine('b', { state: 'working', since: 1 }), chatLine('c', { changedAt: 3 })], goals: [], gone: [], older: { of: 'chats', projectId: null, next: { at: 3, id: 'z' } } });
+  expect(screen.getAllByRole('heading', { name: /^Recent/ }).map((one) => one.textContent)).toEqual(['Recent2+']);
+});
+
 test('all goals: who waits first, the done ones folded', async () => {
   render(<AllGoals />);
   inReact(() => FakeSocket.last.opens());
