@@ -8,6 +8,7 @@ What a person can do with each release. The newest stands first.
 - A new version is told within an hour, no longer only after a day. When GitHub did not answer, it is asked again an hour later.
 - Begin a task of Codex Cloud on Codex's page again: Codex took its old commands for this away with version 0.175. For listing tasks, reading and taking over their changes it has no new ones, so those buttons are gone.
 - What Claude leaves running in the background, such as a server, is no longer stopped after half an hour. It may run for a day.
+- A Claude chat on API credits no longer has Claude read through your old chats before it begins. That could take up to ten seconds, and then the most it may have cost was counted.
 - OpenCode reads web pages again in a chat that may only read, after your yes. Its version 2.7.0 had moved that into a tool which such a chat did not have.
 - Scripts of an OpenCode agent, new in 2.7.0, cannot call OpenCode's own server. Through it they could read your other chats and answer their permission requests.
 - When one of your Claude hooks runs for more than 30 seconds, the chat says which.

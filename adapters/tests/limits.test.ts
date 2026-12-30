@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 
 import { antigravityLimits, keyOfGo, readAntigravity, readOpenCodeGo } from '../acp/limits.ts';
-import { limitsIn, planIn } from '../claude/limits.ts';
+import { costOf, limitsIn, planIn } from '../claude/limits.ts';
 import { limitsOf } from '../codex/limits.ts';
 
 const at = Date.parse('2027-01-02T03:04:05Z');
@@ -26,6 +26,15 @@ test('Claude: windows and models by the ids a turn has, exact where it says so; 
   ]);
   assert.deepEqual([{ subscription_type: 'max' }, { subscription_type: null }, { subscription_type: 'later' }, null].map(planIn), ['Claude Max', undefined, undefined, undefined]);
   for (const other of [undefined, null, 7, {}, { rate_limits: null }, { rate_limits: { five_hour: 'soon' } }]) assert.deepEqual(limitsIn(other), []);
+});
+
+test('Claude: what a session has cost is asked without a look through old transcripts, and an SDK that cannot say it is no failure', async () => {
+  const asked: unknown[] = [];
+  const query = (answer: unknown) => ({ async usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET(how: unknown) { asked.push(how); return answer; } }) as never;
+  assert.equal(await costOf(query({ session: { total_cost_usd: 1.25 } })), 1.25);
+  assert.deepEqual(asked, [{ skipBehaviors: true }]);
+  for (const other of [undefined, null, {}, { session: { total_cost_usd: '1' } }]) assert.equal(await costOf(query(other)), null);
+  assert.equal(await costOf({} as never), null, 'the call is gone from the SDK');
 });
 
 test('Codex: by the names its turns use, one set for each limit it has', async () => {

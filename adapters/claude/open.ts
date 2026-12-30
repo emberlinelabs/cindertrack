@@ -27,6 +27,7 @@ import { programOf } from './find.ts';
 import { bringsCommand, endLeftovers, folderOf, house, pluginOf } from './folder.ts';
 import { contentOf, createInbox, type Inbox } from './message.ts';
 import { claudePlaces } from './places.ts';
+import { costOf } from './limits.ts';
 import { helperTools } from './reading.ts';
 import { library, sdk } from './sdk.ts';
 import { effortOf, fenceOf, gateOf, modes, permissionIn, settingsFor } from './settings.ts';
@@ -37,7 +38,6 @@ type FullQuery = Query & {
   sendQueuedNow(): Promise<string | undefined>;
   cancelAsyncMessage(uuid: string): Promise<boolean>;
   getSettings(): Promise<{ applied?: Standing; effective?: Settings }>;
-  usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET(how: { skip_behaviors: boolean }): Promise<{ session: { total_cost_usd: number } }>;
 };
 /** What Claude goes by at this moment, whatever it was asked for. */
 type Standing = { model: string; effort: string | null };
@@ -286,9 +286,8 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
 
   /** Not told: then nobody says what this run cost, and the core counts the most it can have been. Another process of the same run goes on with its sum. */
   async function sumOf({ query }: Live) {
-    const usage = await within(query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skip_behaviors: true }), 10_000).catch(() => null);
-    const sum = usage?.session?.total_cost_usd;
-    return typeof sum === 'number' ? { paid: course.cost?.paid ?? 0, sum } : null;
+    const sum = await within(costOf(query), 10_000).catch(() => null);
+    return sum === null ? null : { paid: course.cost?.paid ?? 0, sum };
   }
 
   /** Hears everything until the process ends. Null: it ended without saying why. */

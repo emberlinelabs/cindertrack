@@ -1,14 +1,26 @@
+import type { Query } from '@anthropic-ai/claude-agent-sdk';
+
 import type { Limit, PlanSaid } from '../contract.ts';
 import { limitOf, whenOf } from '../limits.ts';
 import { isFields } from './acts.ts';
 import { ask } from './models.ts';
 
-/** Asks Claude's own program, as its `/usage` does. The SDK calls this an experiment: when it is gone, or answers otherwise, what the last turn said stays. */
+/** Asks Claude's own program, as its `/usage` does. The SDK calls this an experiment: undefined when it is gone. Else it would look through all old transcripts too. */
+async function usageOf(query: Query): Promise<unknown> {
+  const usage = query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET as Query['usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET'] | undefined;
+  return usage?.call(query, { skipBehaviors: true });
+}
+
+/** US dollars this session has cost so far. Null: Claude does not say. */
+export async function costOf(query: Query): Promise<number | null> {
+  const usage = await usageOf(query);
+  const cost = isFields(usage) && isFields(usage.session) ? usage.session.total_cost_usd : null;
+  return typeof cost === 'number' ? cost : null;
+}
+
+/** When Claude says nothing of them, or answers otherwise, what the last turn said stays. */
 export async function readLimits(given: NodeJS.ProcessEnv): Promise<PlanSaid> {
-  const answer: unknown = await ask(given, undefined, async (asked) => {
-    const usage = asked.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET as typeof asked.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET | undefined;
-    return usage?.call(asked, { skipBehaviors: true });
-  });
+  const answer = await ask(given, undefined, usageOf);
   return { limits: limitsIn(answer), plan: planIn(answer) };
 }
 
