@@ -6,6 +6,7 @@ import { test } from 'node:test';
 
 import type { Permission } from '../../../protocol/commands.ts';
 import type { Act, AgentEvent, Answer } from '../../../protocol/events.ts';
+import { wantsClosed } from '../../closed.ts';
 import { openAsking } from '../asking.ts';
 import { permissionOf, questionOf } from '../asks.ts';
 import { openHands } from '../hands.ts';
@@ -22,6 +23,27 @@ test('the card of an edit says nothing twice: no path, no text that stands in it
   assert.deepEqual(named({ path: 'a.txt', oldString: 'two', newString: 'three' }), []);
   assert.deepEqual(named({ TargetFile: '/w/a.txt', chunks: [{ TargetContent: 'two', ReplacementContent: 'three' }], Description: 'Counts on' }), ['Description']);
   assert.deepEqual(named({ path: 'a.txt', content: 'one\nthree\nand what stays below', replaceAll: true }), ['replaceAll']);
+});
+
+test('a file that is moved is looked at where it comes from too: guarded, closed or outside, it is asked about', async (t) => {
+  const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'cindertrack-moves-')));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const moving = async (from: string) => {
+    const act: Act = { kind: 'change', files: [{ path: 'safe.txt', how: 'move', from }] };
+    let wasAsked = false;
+    const asking = openAsking(dsh, [folder], [], [], () => false, {
+      hear() {}, note() {}, changed() {}, isStopped: () => false, isOurTurn: () => true, permission: () => 'edits', granted: () => [],
+      course: () => ({ calls: new Map([['c', { itemId: 'i', act, call: { id: 'c', name: 'apply_patch', title: null, kind: 'edit', input: { input: 'x' }, places: [], diffs: [], text: '', terminals: [], output: undefined } }]]), children: new Map() }) as never,
+      tell(event) { if (event.type === 'ask') { wasAsked = true; asking.answer(event.askId, { kind: 'choice', choiceId: 'no' }); } },
+    });
+    await asking.permission({ sessionId: 's', toolCall: { toolCallId: 'c' }, options });
+    return wasAsked;
+  };
+  assert.deepEqual([await moving('a.txt'), await moving('.git/config'), await moving('/etc/hosts')], [false, true, true]);
+  const act: Act = { kind: 'change', files: [{ path: 'safe.txt', how: 'move', from: '/etc/hosts' }] };
+  const { ask } = permissionOf(request(), { act, input: {} }, { folders: [folder] }, dsh);
+  assert.ok(ask.kind === 'permission' && ask.fields.some(({ value }) => String(value).includes('/etc/hosts')), 'the card names what lies outside');
+  assert.equal(wantsClosed([{ folder: '/keys', open: [], secrets: [] }], { kind: 'change', files: [{ path: 'safe.txt', how: 'move', from: '/keys/door.json' }] }, { folder, home: '/h', permission: 'free' }), true);
 });
 
 const options = [

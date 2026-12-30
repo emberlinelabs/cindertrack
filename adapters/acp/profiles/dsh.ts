@@ -160,7 +160,7 @@ export const dsh: Profile = {
   files: dshFiles,
   past: dshPast,
   tools: {
-    bash: 'execute', pwsh: 'execute', read: 'read', read_image: 'read', write: 'edit', edit: 'edit', grep: 'search', glob: 'search',
+    bash: 'execute', pwsh: 'execute', read: 'read', read_image: 'read', write: 'edit', edit: 'edit', apply_patch: 'edit', grep: 'search', glob: 'search',
     subagent: 'think', subagent_fork: 'think', web_fetch: 'fetch', todo_write: 'todo',
   },
   widens: ['sandbox_permissions'],

@@ -5,6 +5,7 @@ import { RequestError, type CreateElicitationRequest, type RequestPermissionRequ
 import type { Permission } from '../../protocol/commands.ts';
 import type { Act, AgentEvent, Answer } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
+import { placesIn } from '../closed.ts';
 import { isGuarded, realPlace } from '../guarded.ts';
 import { isWithin, permissionOf, questionOf, type Question } from './asks.ts';
 import type { Course, Happening } from './events.ts';
@@ -88,8 +89,8 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
   const roots = folders.map((folder) => realPlace(folder) ?? folder);
   /** Only files of the chat's folders, and none that starts programs. */
   const isPlainEdit = (act: Act, input: Fields) =>
-    act.kind === 'change' && act.files.length > 0 && !profile.widens.some((name) => input[name]) && act.files.every((file) => {
-      const place = realPlace(path.resolve(folders[0]!, file.path));
+    act.kind === 'change' && act.files.length > 0 && !profile.widens.some((name) => input[name]) && act.files.flatMap(placesIn).every((one) => {
+      const place = realPlace(path.resolve(folders[0]!, one));
       return place !== null && roots.some((root) => isWithin(root, place) && !isGuarded(path.relative(root, place)));
     });
   const isOfSkills = (act: Act) => {

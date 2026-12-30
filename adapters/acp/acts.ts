@@ -76,6 +76,9 @@ function filesOf(call: Call, path: string | undefined, kind: 'edit' | 'delete', 
   if (call.diffs.length) {
     return call.diffs.map((diff) => ({ path: diff.path, how: typeof diff.oldText === 'string' ? 'edit' : 'new', ...diffOf(diff.oldText ?? '', diff.newText) }));
   }
+  const patch = call.input.input ?? call.input.patchText;
+  const patched = typeof patch === 'string' ? filesInPatch(patch) : [];
+  if (patched.length > 0) return patched;
   if (path === undefined) return [];
   if (kind === 'delete') return [{ path, how: 'delete' }];
   const old = field(call, 'old');
@@ -85,6 +88,47 @@ function filesOf(call: Call, path: string | undefined, kind: 'edit' | 'delete', 
   const content = field(call, 'content');
   // Most say nothing of whether the file was there: only what it holds afterwards is known.
   return [{ path, how: isNew ? 'new' : 'edit', ...(content !== undefined && diffOf('', content)) }];
+}
+
+/**
+ * The files of a patch as the tool `apply_patch` takes it. None, unless every line of it is understood: whoever is asked for a yes has to see each file,
+ * and an agent also takes the name of one where it is easily overlooked, such as behind a space. What it would refuse or read more kindly is not read here.
+ */
+function filesInPatch(patch: string): FileChange[] {
+  interface Hunk { before: string[]; after: string[] }
+  const files: { path: string; how: 'new' | 'edit' | 'delete'; to?: string; hunks: Hunk[] }[] = [];
+  const hows = { Add: 'new', Update: 'edit', Delete: 'delete' } as const;
+  const lines = patch.trimEnd().split(/\r?\n/);
+  if (lines[0] !== '*** Begin Patch' || lines.length < 2 || lines.at(-1) !== '*** End Patch') return [];
+  for (const line of lines.slice(1, -1)) {
+    const [, how, path] = /^\*\*\* (Add|Update|Delete) File: ([^]+)$/.exec(line) ?? [];
+    const to = /^\*\*\* Move to: ([^]+)$/.exec(line)?.[1];
+    const at = files.at(-1);
+    const name = path ?? to;
+    // For the agent the room at the end is none of the name, and what counts as room is not the same everywhere.
+    if (name !== undefined && /^\p{White_Space}|\p{White_Space}$/u.test(name)) return [];
+    if (path !== undefined) files.push({ path, how: hows[how as keyof typeof hows], hunks: [] });
+    else if (at?.how === 'new' && line.startsWith('+')) (at.hunks[0] ??= { before: [], after: [] }).after.push(line.slice(1));
+    else if (at?.how !== 'edit') return [];
+    else if (to !== undefined && at.to === undefined && at.hunks.length === 0) at.to = to;
+    else if (line === '@@' || line.startsWith('@@ ')) at.hunks.push({ before: [], after: [] });
+    else if (line === '' || /^[ +-]/.test(line)) {
+      if (at.hunks.length === 0) at.hunks.push({ before: [], after: [] });
+      const hunk = at.hunks.at(-1)!;
+      if (line[0] !== '+') hunk.before.push(line.slice(1));
+      if (line[0] !== '-') hunk.after.push(line.slice(1));
+    } else if (line !== '*** End of File') return [];
+  }
+  const text = (some: string[]) => some.map((line) => `${line}\n`).join('');
+  return files.map(({ path, how, to, hunks }) => {
+    const parts = hunks.map(({ before, after }) => diffOf(text(before), text(after)));
+    const sum = (of: 'added' | 'removed') => parts.reduce((all, part) => all + (part[of] ?? 0), 0);
+    const diff = parts.map((part) => part.diff).filter(Boolean).join('\n');
+    return {
+      ...(to === undefined ? { path, how } : { path: to, how: 'move' as const, from: path }),
+      ...(parts.length > 0 && { diff: diff.length > most ? diff.slice(0, diff.lastIndexOf('\n', most)) : diff, added: sum('added'), removed: sum('removed') }),
+    };
+  });
 }
 
 const isLow = (text: string, at: number) => (text.charCodeAt(at) & 0xfc00) === 0xdc00;

@@ -205,12 +205,39 @@ test('acts of each agent by its own field names', () => {
   assert.deepEqual(as('subagent', { description: 'look', prompt: 'look around' }), { kind: 'helper', title: 'look', wish: 'look around' });
   assert.deepEqual(as('todo_write', { todos: [{ content: 'one', status: 'pending' }] }), { kind: 'plan', steps: [{ text: 'one', state: 'open' }] });
   assert.deepEqual(as('edit', { file_path: '/a', old_string: 'x', new_string: 'y' }), { kind: 'change', files: [{ path: '/a', how: 'edit', diff: '@@ -1,1 +1,1 @@\n-x\n+y', added: 1, removed: 1 }] });
+  const patch = (...lines: string[]) => as('apply_patch', { input: ['*** Begin Patch', ...lines, '*** End Patch'].join('\n'), sandbox_permissions: 'workspace-write' });
+  assert.deepEqual(patch('*** Update File: src/a.js', '@@ here', ' one', '-two', '+three', '*** End of File', '*** Add File: /p/b.js', '+new', '*** Delete File: c.js', '*** Update File: d.js', '*** Move to: e.js'), { kind: 'change', files: [
+    { path: 'src/a.js', how: 'edit', diff: '@@ -1,2 +1,2 @@\n one\n-two\n+three', added: 1, removed: 1 }, { path: '/p/b.js', how: 'new', diff: '@@ -0,0 +1,1 @@\n+new', added: 1, removed: 0 },
+    { path: 'c.js', how: 'delete' }, { path: 'e.js', how: 'move', from: 'd.js' },
+  ] });
   assert.deepEqual(as('teleport', { to: 'x' }), { kind: 'other', name: 'teleport', input: { to: 'x' } });
   const agy = (name: string, args: object) => actFor(antigravity, { name, args, rawInput: undefined, kind: 'other' }).act;
   assert.deepEqual(agy('run_command', { CommandLine: 'ls', Cwd: '/x' }), { kind: 'run', command: 'ls', folder: '/x' });
   assert.equal(agy('write_file', { Path: '/a', Content: 'x' }).kind, 'change');
   const diff = actFor(opencode, { kind: 'edit', rawInput: { path: '/a' }, content: [{ type: 'diff', path: '/a', oldText: null, newText: 'x\n' }] });
   assert.deepEqual(diff.act, { kind: 'change', files: [{ path: '/a', how: 'new', diff: '@@ -0,0 +1,1 @@\n+x', added: 1, removed: 0 }] });
+});
+
+test('a patch counts as changed files only where each of its lines is understood, for DSH reads names of files where they are easily overlooked', () => {
+  const act = (text: string) => actFor(dsh, { title: 'apply_patch', kind: 'other', rawInput: { input: text } }).act;
+  const patch = (...lines: string[]) => act(['*** Begin Patch', ...lines, '*** End Patch'].join('\n'));
+  const hidden = [' *** Delete File: /etc/victim', '\t*** Add File: .git/config', '\u0085*** Update File: .env', '\ufeff*** Add File: b', '*** Link File: /etc/passwd', 'words'];
+  for (const line of hidden) for (const first of [['*** Add File: src/a', '+x'], ['*** Delete File: src/a'], []]) assert.equal(patch(...first, line, '+y').kind, 'other', JSON.stringify([first, line]));
+  assert.equal(patch('*** Update File: .git\u0085', '@@', '-a', '+b').kind, 'other', 'a name with room at its end is another one for DSH');
+  assert.equal(patch('*** Add File: a', '+x', '*** Move to: b').kind, 'other');
+  assert.equal(patch('*** Update File: a', '@@', '-x', '+y', '*** Move to: b').kind, 'other', 'too late: DSH refuses it');
+  assert.deepEqual([act('*** Add File: a\n+x').kind, act('').kind, patch().kind], ['other', 'other', 'other']);
+  // Within an update a line with a space before it is a line of the file.
+  assert.deepEqual(patch('*** Update File: a.md', '@@', ' *** Add File: b', '-x', '+y'), { kind: 'change', files: [{ path: 'a.md', how: 'edit', diff: '@@ -1,2 +1,2 @@\n *** Add File: b\n-x\n+y', added: 1, removed: 1 }] });
+  const two = patch('*** Update File: a', '@@', ' one', '-two', '+three', '@@', ' four', '', '-five', '+six');
+  assert.deepEqual(two.kind === 'change' && two.files.map(({ added, removed, diff }) => [added, removed, diff!.split('\n').filter((line) => /^[+-]/.test(line))]), [[2, 2, ['-two', '+three', '-five', '+six']]]);
+  const windows = act('*** Begin Patch\r\n*** Add File: a\r\n+x\r\n*** End Patch\r\n');
+  assert.deepEqual(windows.kind === 'change' && windows.files.map(({ path, diff }) => [path, diff]), [['a', '@@ -0,0 +1,1 @@\n+x']]);
+});
+
+test('a patch of OpenCode over several files names them all', () => {
+  const { act } = actFor(opencode, { name: 'apply_patch', title: 'apply_patch', kind: 'edit', locations: [{ path: '/p/a' }, { path: '/p/b' }], rawInput: { patchText: '*** Begin Patch\n*** Add File: a\n+x\n*** Delete File: b\n*** End Patch' } });
+  assert.deepEqual(act.kind === 'change' && act.files.map(({ path, how }) => [path, how]), [['a', 'new'], ['b', 'delete']]);
 });
 
 test('OpenCode writes a file unasked: that it was not there before stands only in its result', () => {

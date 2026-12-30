@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { CreateElicitationRequest, CreateElicitationResponse, RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk';
 
 import type { Act, Answer, Ask } from '../../protocol/events.ts';
+import { placesIn } from '../closed.ts';
 import { keptFor } from '../kept.ts';
 import { withoutShown } from '../planned.ts';
 import { textNames } from './acts.ts';
@@ -63,7 +64,7 @@ export function permissionOf(
 
 function placesOf(act: Act): string[] {
   if (act.kind === 'read') return [act.path];
-  if (act.kind === 'change') return act.files.map((file) => file.path);
+  if (act.kind === 'change') return act.files.flatMap(placesIn);
   return act.kind === 'run' && act.folder ? [act.folder] : [];
 }
 
