@@ -89,7 +89,6 @@ Agent 不能只说一句做完了。它要给出一条命令，比如你的测�
 - 关掉应用，Agent 也会做完这一轮
 - 聊天旁边就有更改、提交和拉取请求
 - Agent 可以把工作交给别家的 Agent
-- 后台命令运行时输出的内容
 - 定时任务、通过 SSH 连接的其他电脑、API
 - 命令行，以及需要[自己构建](terminal.md)的终端应用
 - 15 种颜色主题、8 种风格、3 种布局、日间和夜间，16 种语言
@@ -111,6 +110,17 @@ npm 会问一次是否可以下载 CinderTrack。然后浏览器会打开，直�
 也可以[下载桌面应用](https://github.com/emberlinelabs/cindertrack/releases/latest)，支持 macOS、Windows 和 Linux。
 
 第一次使用？[Get started](guide/start.md)（英文）会带你走过第一天。
+
+### 从源码运行
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+最后一条命令会构建并打开应用。以后[如何更新](details.md#update)（英文）。
 
 ## 使用前要知道的
 

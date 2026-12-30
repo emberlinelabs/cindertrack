@@ -89,7 +89,6 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 - 앱을 닫아도 에이전트는 자기 차례를 끝내요
 - 채팅 옆에 변경 사항, 커밋, 풀 리퀘스트
 - 다른 회사의 에이전트에게 일을 넘기는 에이전트
-- 백그라운드 명령이 실행 중에 출력하는 내용
 - 일정, SSH로 연결한 다른 컴퓨터, API
 - 명령줄, 그리고 [직접 빌드하는](terminal.md) 터미널용 앱
 - 색상 테마 15개, 스타일 8개, 레이아웃 3개, 낮과 밤, 16개 언어
@@ -111,6 +110,17 @@ npm이 CinderTrack을 받아도 되는지 한 번 물어봐요. 그다음 이미
 아니면 macOS, Windows, Linux용 [데스크톱 앱을 내려받으세요](https://github.com/emberlinelabs/cindertrack/releases/latest).
 
 처음이라면 [Get started](guide/start.md)(영어)가 첫날을 안내해 줘요.
+
+### 소스에서 실행하기
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+마지막 명령이 앱을 빌드해서 열어요. 나중에 [업데이트하는 방법](details.md#update)(영어)도 있어요.
 
 ## 먼저 알아 둘 점
 

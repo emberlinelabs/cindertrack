@@ -40,7 +40,7 @@ An agent cannot just say that it is done. It names a command, such as your tests
 
 ### An evening of work lands with one press
 
-Let several agents work at once, each in a folder of its own. When they are ready, one press brings them all into `main`, one after the other, each tested on top of the last. One that fails stops only itself. It costs no tokens unless there is a conflict or a failed test.
+Let several agents work at once, each in a folder of its own. When they are ready, one press brings them all into `main`, one after the other, each tested on top of the last. One that fails stops only itself. It costs no tokens unless something conflicts or fails.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/land-night.webp">
@@ -89,7 +89,6 @@ Give a goal a share of your week, such as 5%. When it is used up, the agent stop
 - Close the app, and the agents finish their turn
 - Changes, commits and pull requests beside the chat
 - Agents that hand work to agents of another maker
-- What a command in the background prints, while it runs
 - Schedules, your other computers over SSH, an API
 - A command line, and an app for the terminal that you [build yourself](docs/terminal.md)
 - 15 colour themes, 8 styles, 3 layouts, day and night, in 16 languages
@@ -104,13 +103,24 @@ You need [Node](https://nodejs.org) 24 or newer, Git 2.40 or newer, and one codi
 npx cindertrack start --open
 ```
 
-npm asks once whether it may fetch CinderTrack. Then your browser opens, already signed in. Choose the folder of a project, write what you want, and press Enter. For a goal, press the plus in the message box first and choose **Make it a goal**.
+Once npm may fetch CinderTrack, your browser opens, already signed in. Choose the folder of a project, write what you want, and press Enter. For a goal, press the plus in the message box first and choose **Make it a goal**.
 
 The app runs until you press Ctrl+C. To use it from your phone, open **Settings**, **Devices and people**, and press **Open it for the phone**.
 
 Or [download the desktop app](https://github.com/emberlinelabs/cindertrack/releases/latest) for macOS, Windows or Linux.
 
 [Get started](docs/guide/start.md) takes you through the first day.
+
+### From source
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+The last command builds the app and opens it. [Update it](docs/details.md#update) later.
 
 ## What to know first
 
@@ -126,8 +136,8 @@ Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, G
 
 ## Where to read on
 
-- [The guides](docs/guide/README.md): how something is done, one short page for each
-- [In detail](docs/details.md): how it works, how fast it is, how to update or remove it
+- [The guides](docs/guide/README.md): one short page for each task
+- [In detail](docs/details.md): how it works, how to update or remove it
 - [In a terminal](docs/terminal.md), and [the API](docs/api.md)
 - [When something is wrong](docs/guide/troubles.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md)

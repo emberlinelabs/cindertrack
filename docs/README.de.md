@@ -89,7 +89,6 @@ Gib einer Aufgabe einen Anteil deines Wochenlimits, etwa 5 %. Ist er verbraucht,
 - Schließ die App, und die Agenten bringen ihren Zug zu Ende
 - Änderungen, Commits und Pull Requests neben dem Chat
 - Agenten, die Arbeit an Agenten anderer Hersteller weitergeben
-- Was ein Befehl im Hintergrund ausgibt, während er läuft
 - Zeitpläne, deine anderen Computer über SSH, eine API
 - Eine Befehlszeile und eine App fürs Terminal, die du [selbst baust](terminal.md)
 - 15 Farbthemen, 8 Stile, 3 Layouts, Tag und Nacht, in 16 Sprachen
@@ -111,6 +110,17 @@ Die App läuft, bis du Ctrl+C drückst. Für das Handy öffne **Einstellungen**,
 Oder [lade die Desktop-App herunter](https://github.com/emberlinelabs/cindertrack/releases/latest), für macOS, Windows oder Linux.
 
 Neu hier? [Get started](guide/start.md) (auf Englisch) führt dich durch den ersten Tag.
+
+### Aus dem Quellcode
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+Der letzte Befehl baut die App und öffnet sie. So [aktualisierst du sie](details.md#update) später (auf Englisch).
 
 ## Was du vorher wissen solltest
 

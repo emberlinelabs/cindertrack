@@ -89,7 +89,6 @@ App 內建瀏覽器，手機上也能用。為 Agent 開啟後，它們會打開
 - 關掉 App，Agent 也會做完這一輪
 - 聊天旁邊就有變更、提交和拉取請求
 - Agent 可以把工作交給別家的 Agent
-- 背景指令執行時輸出的內容
 - 排程、透過 SSH 連線的其他電腦、API
 - 命令列，以及需要[自己建置](terminal.md)的終端機 App
 - 15 種顏色主題、8 種風格、3 種版面、日間和夜間，16 種語言
@@ -111,6 +110,17 @@ npm 會問一次是否可以下載 CinderTrack。然後瀏覽器會開啟，而�
 也可以[下載桌面 App](https://github.com/emberlinelabs/cindertrack/releases/latest)，支援 macOS、Windows 和 Linux。
 
 第一次使用？[Get started](guide/start.md)（英文）會帶你走過第一天。
+
+### 從原始碼執行
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+最後一個指令會建置並開啟 App。之後[如何更新](details.md#update)（英文）。
 
 ## 先知道這些
 

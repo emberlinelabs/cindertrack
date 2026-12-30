@@ -89,7 +89,6 @@ Bir göreve haftalık kotanızdan bir pay verin, örneğin %5. Pay bitince ajan 
 - Uygulamayı kapatın, ajanlar sıralarını bitirir
 - Sohbetin yanında değişiklikler, commit'ler ve pull request'ler
 - Başka üreticilerin ajanlarına iş veren ajanlar
-- Arka plandaki bir komutun çalışırken yazdıkları
 - Zamanlamalar, SSH üzerinden diğer bilgisayarlarınız, bir API
 - Bir komut satırı ve [kendinizin derlediği](terminal.md) bir terminal uygulaması
 - 15 renk teması, 8 stil, 3 düzen, gündüz ve gece, 16 dilde
@@ -111,6 +110,17 @@ Uygulama siz Ctrl+C'ye basana kadar çalışır. Telefondan kullanmak için **Ay
 Ya da macOS, Windows veya Linux için [masaüstü uygulamasını indirin](https://github.com/emberlinelabs/cindertrack/releases/latest).
 
 Yeni misiniz? [Get started](guide/start.md) (İngilizce) ilk gün boyunca size yol gösterir.
+
+### Kaynak koddan
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+Son komut uygulamayı derler ve açar. Daha sonra [nasıl güncelleneceği](details.md#update) (İngilizce) burada.
 
 ## Önce bilmeniz gerekenler
 

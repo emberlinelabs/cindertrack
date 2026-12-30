@@ -89,7 +89,6 @@ Beri sebuah tugas jatah dari kuota mingguan, misalnya 5%. Begitu habis, agen ber
 - Tutup aplikasinya, dan agen menyelesaikan gilirannya
 - Perubahan, commit, dan pull request di samping chat
 - Agen yang menyerahkan pekerjaan ke agen dari pembuat lain
-- Apa yang dicetak perintah di latar belakang selagi berjalan
 - Jadwal, komputer Anda yang lain lewat SSH, sebuah API
 - Baris perintah, dan aplikasi untuk terminal yang [Anda build sendiri](terminal.md)
 - 15 tema warna, 8 gaya, 3 tata letak, terang dan gelap, dalam 16 bahasa
@@ -111,6 +110,17 @@ Aplikasi berjalan sampai Anda menekan Ctrl+C. Untuk memakainya dari ponsel, buka
 Atau [unduh aplikasi desktopnya](https://github.com/emberlinelabs/cindertrack/releases/latest) untuk macOS, Windows, atau Linux.
 
 Baru di sini? [Get started](guide/start.md) (dalam bahasa Inggris) memandu Anda di hari pertama.
+
+### Dari kode sumber
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+Perintah terakhir membangun aplikasi dan membukanya. Cara [memperbaruinya](details.md#update) nanti (dalam bahasa Inggris).
 
 ## Yang perlu diketahui dulu
 

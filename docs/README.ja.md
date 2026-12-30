@@ -89,7 +89,6 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 - アプリを閉じても、エージェントは自分の番を終える
 - チャットの横に、変更、コミット、プルリクエスト
 - 別のメーカーのエージェントに仕事を渡すエージェント
-- バックグラウンドのコマンドの出力を、実行中に
 - スケジュール、SSH経由のほかのコンピューター、API
 - コマンドラインと、[自分でビルドする](terminal.md)ターミナル用アプリ
 - 15のカラーテーマ、8つのスタイル、3つのレイアウト、昼と夜、16の言語
@@ -111,6 +110,17 @@ npmがCinderTrackを取得してよいか一度だけ尋ねます。そのあと
 [デスクトップアプリをダウンロード](https://github.com/emberlinelabs/cindertrack/releases/latest)することもできます（macOS、Windows、Linux）。
 
 はじめての方は[Get started](guide/start.md)（英語）をどうぞ。最初の1日を案内します。
+
+### ソースから動かす
+
+```sh
+git clone https://github.com/emberlinelabs/cindertrack.git
+cd cindertrack
+npm ci
+npm run try
+```
+
+最後のコマンドがアプリをビルドして開きます。[更新のしかた](details.md#update)（英語）もご覧ください。
 
 ## 最初に知っておいてほしいこと
 
