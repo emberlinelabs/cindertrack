@@ -10,6 +10,7 @@ import { personsFiles } from '../../fence.ts';
 import { lookFor } from '../programs.ts';
 import { dshPlaces } from '../places/dsh.ts';
 import { fieldsOf, type Call, type Profile, type StartContext } from '../profile.ts';
+import { closedGuard } from './dsh-closed.ts';
 import { dshFiles, dshPast, heldBy } from './dsh-past.ts';
 
 /** DeepSeek Harness. Its sandbox and the model that decides about pictures are fixed when it starts. */
@@ -33,7 +34,7 @@ const withoutHands = (write: StartContext['write']) => [
   { insert: [{ id: 'cindertrack-hands-off', name: write('hands-off.mjs', guard) }] },
 ];
 
-function patchFor({ start, options, write }: StartContext): string {
+function patchFor({ start, options, environment, write }: StartContext): string {
   const [mode, policy] = start.handsOff ? sandboxes.read! : sandboxes[options.permission]!;
   // A link is refused there, the real folder is not.
   const roots = start.moreFolders.filter((folder) => existsSync(folder)).map((folder) => realpathSync(folder));
@@ -44,6 +45,8 @@ function patchFor({ start, options, write }: StartContext): string {
     { id: 'sandbox-policy', config: { mode, ...(mode === 'workspace-write' && { additionalWritableRoots: roots }) } },
     { id: 'approval', config: { policy } },
     ...(start.handsOff ? withoutHands(write) : []),
+    // A fence hides it by itself.
+    ...(start.closed?.length && options.permission !== 'fenced' ? [{ insert: [{ id: 'cindertrack-closed', name: write('closed.mjs', closedGuard(start.closed, { folder: start.folder, home: environment.HOME || os.homedir(), runsAll: options.permission === 'free' })) }] }] : []),
     ...(model ? [{ id: 'acp', config: { provider, model } }] : []),
   ]);
 }

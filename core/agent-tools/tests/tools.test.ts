@@ -80,7 +80,9 @@ test('an agent hears that the person was asked about a failure only where they w
   store.chats.change('maker', { options: { model: null, effort: null, permission: 'ask', fast: false } });
   const red = async () => (await call('goal_prove', { kind: 'tests', command: 'exit 3' })).text;
   await call('goal_ask', { question: 'Blue or green?' });
-  assert.doesNotMatch(await red(), /as often as/, 'they were asked something else');
+  const first = await red();
+  assert.doesNotMatch(first, /as often as/, 'they were asked something else');
+  assert.match(first, /fails once more, the person is asked/);
   store.goals.change(store.goals.list()[0]!.id, { state: 'working', question: null });
   assert.match(await red(), /as often as the person allows/);
 });
@@ -308,6 +310,16 @@ test('a goal the person dropped is not opened again by a late call', async (t) =
   assert.equal(late.ok, false);
   assert.match(late.text, /Faster list.*dropped/);
   assert.doesNotMatch(late.text, /goal_open/);
+});
+
+test('one that checks for another hears how often it may still fail, and hands that on', async (t) => {
+  const { call, openGoal, goals, addChat, settings } = deskWorld(t);
+  settings.fix('maker', 'p', undefined, { id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'check', id: 'a', who: null, does: 'read', uses: [], fails: 'back', times: 2 }, { kind: 'land', id: 'b', how: null }] });
+  await openGoal();
+  addChat('reader');
+  goals.join(goals.lines()[0]!.id, 'reader', 'reader');
+  const { ok, text } = await call('goal_prove', { kind: 'read', text: 'Two faults', found: 2, fixed: 1 }, 'reader');
+  assert.deepEqual([ok, /2 more times, the person is asked.*last message/.test(text), /goal_ask/.test(text)], [false, true, false], text);
 });
 
 test('another chat cannot touch the goal, whether it is a stranger or its reader', async (t) => {

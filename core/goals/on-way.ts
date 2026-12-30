@@ -67,11 +67,14 @@ const isOpenToAll = (check: Check) => check.kind === 'check' && check.who === nu
 /** Whether this proof was one failure too many for its check, so that the person is asked. `since`: when they last said how to go on. */
 export function isTooMuch(proof: Shown, checks: Standing[], workflow: Pick<Workflow, 'steps'>, seen: Omit<Seen, 'agreed'>, since: number): Standing | null {
   if (proof.ok || proof.old) return null;
-  return checks.find((check) => {
-    if (check.kind === 'ask' || check.fails === 'on') return false;
-    const failed = proofsFor(check, workflow, seen).filter(({ ok, at }) => !ok && at > since);
-    return failed.some(({ at }) => at === proof.at) && failed.length > (check.fails === 'ask' ? 0 : check.times);
-  }) ?? null;
+  return checks.find((check) => triesLeft(proof, check, workflow, seen, since) === 0) ?? null;
+}
+
+/** So many more failures of its check until the person is asked; null: it does not speak of this one, or that asks nobody. */
+export function triesLeft(proof: Shown, check: Check, workflow: Pick<Workflow, 'steps'>, seen: Omit<Seen, 'agreed'>, since: number): number | null {
+  if (check.kind === 'ask' || check.fails === 'on') return null;
+  const failed = proofsFor(check, workflow, seen).filter(({ ok, at }) => !ok && at > since);
+  return failed.some(({ at }) => at === proof.at) ? Math.max(0, (check.fails === 'ask' ? 0 : check.times) + 1 - failed.length) : null;
 }
 
 export const kindsOf = (checks: Check[]): ProofKind[] =>

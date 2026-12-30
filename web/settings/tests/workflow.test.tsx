@@ -266,3 +266,24 @@ test('what makes no sense is not kept and says why; a deleted one comes back', a
   await inReact(() => takeBack(lastNote()!, String));
   await waitFor(() => expect(core['/api/settings']().values.workflows.map(({ name }) => name)).toEqual(['By risk']));
 });
+
+test('two that are deleted one after the other come back one after the other', async () => {
+  const user = userEvent.setup();
+  const core = keepsSettings(settings({ values: { ...values, workflows: [risk, { ...copyOf(risk, 'Other'), id: 'o' }] } }));
+  coreOf({ ...core, ...desk });
+  const names = () => core['/api/settings']().values.workflows.map(({ name }) => name);
+  const { rerender } = render(<HowItWorks at="w" />);
+  const remove = async (name: string) => {
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    await user.click(await screen.findByRole('menuitem', { name: `Delete ${name} Where it is used, Frugal takes its place` }));
+  };
+  await remove('By risk');
+  await waitFor(() => expect(names()).toEqual(['Other']));
+  rerender(<HowItWorks at="o" />);
+  await remove('Other');
+  await waitFor(() => expect(names()).toEqual([]));
+  await inReact(() => takeBack(lastNote()!, String));
+  await waitFor(() => expect(names()).toEqual(['Other']));
+  await inReact(() => takeBack(lastNote()!, String));
+  await waitFor(() => expect(names()).toEqual(['Other', 'By risk']));
+});

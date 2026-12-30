@@ -44,7 +44,7 @@ const workflow = (then?: (page: Page) => Promise<unknown>): Screen => ({
       await press('.leaf-acts .button:has(> .lucide-plus)')(page);
       await press('[role="menuitem"]')(page);
     }
-    await page.locator('.workflow-cases').waitFor();
+    await page.locator('.workflow-cases').first().waitFor();
     await then?.(page);
   },
 });
@@ -147,6 +147,16 @@ export const screens: Record<string, Screen> = {
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
   'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),
   'settings-workflow-branch': workflow(press('.workflow > .workflow-steps > li:has(> .workflow-cases) .workflow-card')),
+  // A branch in the second way of the branch, with a question in its first way.
+  'settings-workflow-nested': workflow(async (page) => {
+    if ((await page.locator('.workflow-cases .workflow-cases').count()) > 0) return;
+    const second = page.locator('.workflow-cases > section').nth(1);
+    const add = async (place: ReturnType<Page['locator']>, kind: string) => { await place.hover(); await place.locator('.button').click(); await page.locator(`[role="menuitem"]:has(.lucide-${kind})`).filter({ visible: true }).click(); };
+    await add(second.locator('.workflow-out > .workflow-place').first(), 'split');
+    await page.locator('.workflow-cases .workflow-cases').waitFor();
+    await add(second.locator('.workflow-cases .workflow-out > .workflow-place').first(), 'message-circle-question-mark');
+    await page.mouse.move(0, 0);
+  }),
   'settings-machines': { ...settings('machines'), then: (page) => showMachines(page) },
   'settings-machine-sign-in': { ...settings('machines'), then: (page) => showMachines(page, true) },
   'settings-projects-all': settings('projects:all'),

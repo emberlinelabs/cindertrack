@@ -164,7 +164,7 @@ export function createCrew(ports: CrewPorts) {
     if (wanted && !agents.includes(wanted)) throw new Refused('helper-choice', notReckoned(wanted.label));
     const named = provider === undefined ? parent.adapter : wanted?.id;
     const wider = named !== undefined && (provider !== undefined || now.how === 'off') ? widened(now, parent.adapter, named) : null;
-    const order = { delegation: wider ?? now, parent: { adapter: parent.adapter, permission: parent.options.permission }, agents, isCheck };
+    const order = { delegation: wider ?? now, parent: { adapter: parent.adapter, ...parent.options }, agents, isCheck };
     const chosen = choose(preset ? orderOf(preset, order) : { ...order, wish: given });
     const its = agents.find(({ id }) => id === chosen.adapter)!;
     const { model, effort } = chosen.options;

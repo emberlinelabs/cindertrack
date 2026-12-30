@@ -28,7 +28,7 @@
     container: way / inline-size; display: flex; flex-direction: column; min-inline-size: 0; margin: 0; padding: 0; list-style: none;
     > li { display: flex; flex-direction: column; align-items: center; min-inline-size: 0; }
     /* what goes on behind the last step reaches down to where the ways come together */
-    > .workflow-out { flex: 1; > .workflow-place { flex: 1; } }
+    > .workflow-out { flex: 1; > .workflow-place { flex: 1; &::before { display: var(--leads-out, block); } } }
   }
   /* The line between two steps. The way a change takes is drawn in ink, the others as quiet as a line. */
   .workflow-place {
@@ -60,15 +60,28 @@
   }
 
   .workflow-cases {
-    position: relative; display: grid; gap: var(--space-8); align-self: stretch; padding-block-start: var(--space-12);
-    > section { display: flex; flex-direction: column; min-inline-size: 0; padding-inline-start: var(--space-12); border-inline-start: 2px solid var(--line-strong); &[data-on] { border-color: var(--ink); > h3 { color: var(--ink); } } > .workflow-steps { flex: 1; } }
+    position: relative; display: grid; align-self: stretch;
+    > section { display: flex; flex-direction: column; min-inline-size: 0; padding-inline: var(--space-12) calc(var(--space-12) + 2px); border-inline-start: 2px solid var(--line-strong); &[data-on] { border-color: var(--ink); > h3 { color: var(--ink); } } > .workflow-steps { flex: 1; } }
     h3 { padding-block: var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); font-weight: 500; text-wrap: balance; overflow-wrap: anywhere; > small { display: inline; font-weight: 400; } }
-    > .workflow-bar { display: none; }
+    > .workflow-bar { position: absolute; display: block; block-size: 2px; background: var(--line-strong); &[data-look~="in"] { inset-block-end: 0; } &[data-look~="on"] { background: var(--ink); } }
+    /* No room beside each other: the ways hang on one line, which begins at the edge of the branch and leads back to the middle. */
+    @container way (inline-size < 480px) {
+      /* as wide as the card it hangs on */
+      align-self: center; inline-size: min(340px, 100%); margin-block-start: calc(-1 * var(--corner-tray));
+      > section:first-of-type { padding-block-start: calc(var(--corner-tray) + var(--space-4)); }
+      /* handed down, for a place asks the list it stands in how wide it is, and not this one */
+      > section { --leads-out: none; --edge-from: calc(-2px - var(--space-12)); --edge-wide: calc(4px + var(--space-12)); &:last-of-type { padding-block-end: var(--space-12); } }
+      /* the line goes on past a way that ends, and is not its own */
+      > section[data-on]:not(:has(> .workflow-steps > .workflow-out)) { border-color: var(--line-strong); }
+      > .workflow-bar { &[data-look~="out"] { display: none; } &[data-look~="in"] { inset-inline-start: 0; inline-size: 50%; } }
+      /* nothing follows it in the way it lies in: straight to the line of that one */
+      li:has(+ .workflow-out) > & > .workflow-bar[data-look~="in"] { inset-inline-start: var(--edge-from, 0); inline-size: var(--edge-wide, 50%); }
+    }
     @container way (inline-size >= 480px) {
-      grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding-block: 0;
-      > section { position: relative; padding: var(--space-12) var(--space-6) 0; border: 0; &::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(50% - 1px); inline-size: 2px; block-size: 12px; background: var(--line-strong); } &[data-on]::before { background: var(--ink); } }
+      grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+      > section { --leads-out: block; position: relative; padding: var(--space-12) var(--space-6) 0; border: 0; &::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(50% - 1px); inline-size: 2px; block-size: 12px; background: var(--line-strong); } &[data-on]::before { background: var(--ink); } }
       h3 { display: grid; place-content: center; min-block-size: 3.25rem; text-align: center; }
-      > .workflow-bar { position: absolute; display: block; block-size: 2px; background: var(--line-strong); &[data-look~="out"] { inset-block-start: 0; } &[data-look~="in"] { inset-block-end: 0; } &[data-look~="on"] { background: var(--ink); } }
+      > .workflow-bar { inset-inline-start: var(--from); inline-size: var(--wide); &[data-look~="out"] { inset-block-start: 0; } }
     }
   }
 

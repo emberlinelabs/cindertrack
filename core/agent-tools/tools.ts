@@ -133,8 +133,9 @@ async function prove({ goals, store, chat, input }: Call<z.infer<typeof proveSha
   const next = !isMaker ? 'Put what you found into your last message.' : isDone ? 'Nothing more is wanted: call goal_ready.' : says;
   const { ok, text } = seen(proof);
   if (isMaker && !proof.ok && goals.wasTooOften(goal.id)) return no(`${text} This has failed as often as the person allows, so they were asked how to go on. End your turn: the answer comes as a message.`);
+  const until = proof.ok || !proof.left ? '' : ` If this fails ${proof.left === 1 ? 'once more' : `${proof.left} more times`}, the person is asked how to go on.${isMaker ? ' If it cannot pass, do not look for a way around it: tell them why with goal_ask.' : ` ${next} Say this there, too.`}`;
   const kept = proof.pictures ? ` Kept: ${proof.pictures.map(({ path }) => path).join(', ')}.` : '';
-  return { ok, text: `${ok ? `${text} ${next}` : `${text}${isMaker && goals.climbsNow(goal.id) ? ` ${climbs}` : ''}`}${kept}` };
+  return { ok, text: `${ok ? `${text} ${next}` : `${text}${isMaker && goals.climbsNow(goal.id) ? ` ${climbs}` : ''}${until}`}${kept}` };
 }
 
 const goalTools: Tool[] = [

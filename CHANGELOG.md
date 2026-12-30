@@ -8,6 +8,10 @@ What a person can do with each release. The newest stands first.
 - **New workflow** has one more to begin with: **Screens**. Changes to what one sees are reviewed, tried with pictures and asked about; of all else only large or risky ones are reviewed.
 - Subagents that use the browser of the app can open a page in the size of a phone.
 - What DSH changes with its tool `apply_patch` counts as changed files. Without that a goal in the folder of the project found no file of its own, so it could not land, and the chat showed no changes.
+- DSH no longer reads CinderTrack's own data, such as your other chats, without a question to you: its own tools and those of its servers are kept out, and so is a command that names a place there, except under **Never ask**.
+- A subagent of the same agent and model takes over the effort you chose for the chat that starts it, unless another one is named.
+- In a workflow the number of tries reads **Give it back at most**: after one more failure you are asked. The agent is told how many are left, also one that checks for another, and to say why where a check cannot pass.
+- The lines of a workflow meet where a branch lies in a branch, and on a phone.
 
 ## 0.2.4 (2026-12-30)
 

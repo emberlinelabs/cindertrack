@@ -17,7 +17,7 @@ import type { Book, GoalNow, Ports } from './book.ts';
 import type { Climb } from './climb.ts';
 import { inTurn, measure, minutesFor, readTarget, runCheck, type Ran } from './check-run.ts';
 import { stillMissing, stillWanted, wants } from './levels.ts';
-import { commandsOf, isTooMuch, kindsOf, shownOf, standing, type Standing, wantedOf } from './on-way.ts';
+import { commandsOf, isTooMuch, kindsOf, shownOf, standing, type Standing, triesLeft, wantedOf } from './on-way.ts';
 import { Refused } from './states.ts';
 import { asProven, changedSince, changedSinceTree, type Sight, sightOf, workSince } from './sight.ts';
 import { onlyTests, plainTests, stillRed } from './test-commands.ts';
@@ -216,8 +216,8 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
   }
 
   return {
-    /** Its `text` is for the agent, so English; the one in the row is for the person. `tooMuch`: the check of a workflow that has failed more often than the person allows. */
-    async prove(goalId: string, claim: Claim, fromChat: string, pictures: ProofPicture[] = []): Promise<{ proof: Proof; tooMuch: Standing | null }> {
+    /** Its `text` is for the agent, so English; the one in the row is for the person. `tooMuch`: the check of a workflow that has failed more often than the person allows. `left`: so many more failures until then; null: nobody would be asked. */
+    async prove(goalId: string, claim: Claim, fromChat: string, pictures: ProofPicture[] = []): Promise<{ proof: Proof; tooMuch: Standing | null; left: number | null }> {
       const goal = book.get(goalId);
       if (goal.endedAt !== null) throw new Refused('goal-state', `This goal is over: it is "${goal.state}".`);
       const roles = store.goalChats.ofGoal(goalId).filter(({ chatId }) => chatId === fromChat);
@@ -247,8 +247,10 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
       });
       const workflow = workflowOf(goal);
       const its = workflow && onItsWay(book.get(goalId), sight);
-      const tooMuch = its && isTooMuch(proof, its.checks, workflow, { proofs: ofRound(goal), tests: settings.of(goal.projectId).tests, isBy }, saidTo(goal).since);
-      return { proof: { ...proof, text: said ?? proof.text }, tooMuch };
+      const [shownNow, since] = [{ proofs: ofRound(goal), tests: settings.of(goal.projectId).tests, isBy }, saidTo(goal).since];
+      const tooMuch = its && isTooMuch(proof, its.checks, workflow, shownNow, since);
+      const left = its && !proof.ok && !proof.old ? its.checks.flatMap((check) => triesLeft(proof, check, workflow, shownNow, since) ?? []) : [];
+      return { proof: { ...proof, text: said ?? proof.text }, tooMuch, left: left.length > 0 ? Math.min(...left) : null };
     },
     see,
     wantsPictures: async (goalId: string, chatId: string): Promise<boolean> => { const sight = await see(goalId); return wantsPictures(book.get(goalId), sight, chatId); },

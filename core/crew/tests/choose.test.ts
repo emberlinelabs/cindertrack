@@ -91,6 +91,16 @@ test('a list of models that cannot be read holds up nothing but what a cap canno
   assert.throws(() => pick({ delegation: gone, wish: { provider: 'dog' } }), /"dog-old".*not there any more/);
 });
 
+test('a helper of the same model takes the effort of the chat it works for, unless one is named or it is another model', () => {
+  const its = (part: Partial<Order> = {}, effort: string | null = 'high') => pick({ parent: { ...parent, model: 'cat-m', effort }, agents: [agent('cat', { start: { model: 'cat-m', effort: 'low', permission: 'ask', fast: false } }), agent('dog')], ...part }).options.effort;
+  assert.deepEqual([its(), its({}, null), its({ wish: { effort: 'low' } }), its({ wish: { model: 'cat-s' } }), its({ delegation: chosen, wish: { provider: 'dog' } })], ['high', 'low', 'low', null, null]);
+  assert.equal(its({}, 'gone'), 'low', 'one it does not have any more');
+  const climbing = agent('cat', { start: { model: 'cat-m', effort: 'low', climbs: ['low', 'high'], permission: 'ask', fast: false } });
+  assert.equal(pick({ parent: { ...parent, model: 'cat-m', effort: 'low', climbs: ['low', 'high'] }, agents: [climbing] }).options.effort, 'high', 'where a goal stands on its way up is no choice of the person');
+  const byItself = agent('cat', { start: { model: null, effort: null, permission: 'ask', fast: false } });
+  assert.equal(pick({ parent: { ...parent, model: null, effort: 'high' }, agents: [byItself] }).options.effort, 'high', 'the model an agent takes by itself');
+});
+
 test('an effort the model lacks is refused, with those it has', () => {
   assert.equal(pick({ wish: { model: 'cat-s', effort: 'high' } }).options.effort, 'high');
   assert.throws(() => pick({ wish: { model: 'cat-s', effort: 'max' } }), /no effort "max".*low, high/);

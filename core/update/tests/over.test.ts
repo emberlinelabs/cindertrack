@@ -293,7 +293,8 @@ test('a build of one\'s own takes the same way: a good one goes over with the re
     const { secret } = note();
     await promisify(execFile)(process.execPath, [path.join(sources, 'build.mjs')]);
     await post('/api/restart', { when: 'now' }, token);
-    await until(() => fs.existsSync(at('door.json')) && note().secret !== secret);
+    // The one that ends takes its note away, maybe between a look and the reading.
+    await until(() => { try { return note().secret !== secret; } catch { return false; } });
   };
   const first = program();
   assert.equal(first, core.pid);

@@ -14,7 +14,7 @@ export function hasPlace({ how, providers, atOnce }: Way['delegation'], adapter:
 export interface Order {
   /** Off is read as `same`: then a person asked for it, and no agent. */
   delegation: Way['delegation'];
-  parent: { adapter: string; permission: Permission };
+  parent: { adapter: string; permission: Permission; model?: string | null; effort?: string | null; climbs?: string[] };
   agents: Agent[];
   wish: { provider?: string; model?: string; effort?: string };
   /** A reader or breaker: better one of another provider, which does not share the maker's blind spots. */
@@ -77,12 +77,17 @@ export function choose({ delegation, parent, agents, wish, isCheck }: Order): { 
   }
   const permission = modeFor(parent.permission, agent.abilities.permissions);
   if (!permission) return refuse(`This chat only plans or reads, and ${agent.label} has no such mode.`);
-  return { adapter: agent.id, options: { ...modelOf(agent, taken.upTo, wish), permission, fast: false } };
+  const its = modelOf(agent, taken.upTo, wish);
+  // What the person chose for the chat holds for whoever works for it in the same way. Where a goal climbs, its step is no choice of theirs.
+  const { effort, climbs } = parent;
+  const isAlike = agent.id === parent.adapter && wish.model === undefined && wish.effort === undefined && its.model === parent.model;
+  if (isAlike && effort && !climbs && effortsOf(agent.models, its.model).includes(effort)) its.effort = effort;
+  return { adapter: agent.id, options: { ...its, permission, fast: false } };
 }
 
 /** One agent of a preset begins as it says, and goes no further than the parent may. */
 export const orderOf = ({ adapter, model, effort, permission }: PresetAgent, order: Omit<Order, 'wish'>): Order => ({
-  ...order, parent: { ...order.parent, permission: narrower(order.parent.permission, permission) }, wish: { provider: adapter, ...(model !== null && { model }), ...(effort !== null && { effort }) },
+  ...order, parent: { adapter: order.parent.adapter, permission: narrower(order.parent.permission, permission) }, wish: { provider: adapter, ...(model !== null && { model }), ...(effort !== null && { effort }) },
 });
 
 /** Whether all its agents would begin now, without a question to the person. */
@@ -106,7 +111,10 @@ function modelsUpTo(models: Agent['models'], cap: string | null): Agent['models'
   return dearest ? models.filter(({ rank }) => rank <= dearest.rank) : models;
 }
 
-function modelOf({ label, models, start }: Agent, cap: string | null, wish: Order['wish']): Pick<AgentOptions, 'model' | 'effort'> {
+/** Of a model that is not in the list, such as the one an agent takes by itself: all there are. */
+const effortsOf = (models: Agent['models'], model: string | null): string[] => models.find(({ id }) => id === model)?.efforts ?? [...new Set(models.flatMap((one) => one.efforts))];
+
+function modelOf({ label, models, start }: Agent,cap: string | null, wish: Order['wish']): Pick<AgentOptions, 'model' | 'effort'> {
   const allowed = modelsUpTo(models, cap);
   if (!allowed) return refuse(`The dearest model allowed of ${label}, "${cap}", is not there any more. The person has to choose another in the settings.`);
   const names = `Allowed: ${allowed.map(({ id }) => id).join(', ') || cap}.`;
@@ -122,7 +130,7 @@ function modelOf({ label, models, start }: Agent, cap: string | null, wish: Orde
     model = its?.id ?? named;
   } else if (cap !== null && !allowed.some(({ id }) => id === start.model)) model = cap;
 
-  const efforts = models.find(({ id }) => id === model)?.efforts ?? [...new Set(models.flatMap((one) => one.efforts))];
+  const efforts = effortsOf(models, model);
   if (wish.effort !== undefined && models.length > 0 && !efforts.includes(wish.effort)) return refuse(`${model ?? label} has no effort "${wish.effort}". There are: ${efforts.join(', ') || 'none'}.`);
   return { model, effort: wish.effort ?? (model === start.model ? (start.climbs?.at(-1) ?? start.effort) : null) };
 }

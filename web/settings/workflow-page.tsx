@@ -1,5 +1,5 @@
 import { Bot, Ellipsis, GitMerge, Gauge, MessageCircleQuestion, Plug, Plus, Sparkles, Split, Terminal, Undo2, Users, X, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { ServersSchema, SkillLineSchema } from '../../protocol/agent-files.ts';
 import { mostProofPictures, SkillIdSchema } from '../../protocol/goals.ts';
@@ -424,7 +424,7 @@ function Cases({ hand, cases }: { hand: Hand; cases: Case[] }) {
   const bar = (which: number[], look: string) => {
     if (which.length === 0) return null;
     const [from, to] = [Math.min(50, ...which.map(middle)), Math.max(50, ...which.map(middle))];
-    return <i className="workflow-bar" data-look={look} style={{ insetInlineStart: `${from}%`, inlineSize: `${to - from}%` }} />;
+    return <i className="workflow-bar" data-look={look} style={{ '--from': `${from}%`, '--wide': `${to - from}%` } as CSSProperties} />;
   };
   const on = cases.findIndex(({ id }) => taken.cases.includes(id));
   const back = cases.flatMap((one, at) => (ends(one.steps) ? [] : [at]));

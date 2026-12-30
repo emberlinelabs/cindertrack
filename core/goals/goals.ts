@@ -489,10 +489,10 @@ export function createGoals(ports: Ports) {
     },
 
     async prove(goalId: string, claim: Claim, fromChat: string, pictures?: ProofPicture[]) {
-      const { proof, tooMuch } = await proofs.prove(goalId, claim, fromChat, pictures);
+      const { proof, tooMuch, left } = await proofs.prove(goalId, claim, fromChat, pictures);
       refusals.delete(goalId);
       if (tooMuch) await failedTooOften(goalId, tooMuch);
-      return proof;
+      return { ...proof, left };
     },
     wantsPictures: proofs.wantsPictures,
     /** How an agent is told what is still open, for files as they are now. */

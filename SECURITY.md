@@ -97,6 +97,7 @@ CinderTrack's own data folder, `~/.cindertrack`, holds the way into the whole ap
 
 - **Codex** cannot read, list or write there with anything, a command included, in every mode but **Never ask**. The sandbox of your system sees to it. A Codex too old to know such rules still can.
 - **Claude, OpenCode and Pi** cannot open or change its files with their own tools, in any mode. Where Claude or OpenCode may only read or plan, a command that names a place in it is refused too.
+- **DSH** cannot open or change its files with its own tools or those of its servers, in any mode. A command that names a place in it is refused too, in every mode but **Never ask**, for DSH runs commands in its sandbox without asking anybody. Not seen is what a script reads, a search from a folder above finds, or a pattern (`~/.cinder*`) or a variable stands for: only **Behind a fence** keeps those out.
 - **Other agents** that ask before they open a file are refused it without a question to you. What they open without asking, CinderTrack does not see.
 
 A command can still get there in other ways: a script that reads the file, a search through a folder above, such as your home folder, or any command where you allow all of them.
