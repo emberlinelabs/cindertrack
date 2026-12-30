@@ -73,7 +73,7 @@ test('the panel offers no browser and no simulator: both would show this compute
   render(<TabRow place={{ view: 'changes', chatId }} chatId={chatId} tab="changes" />);
   shows();
   await userEvent.click(await screen.findByRole('button', { name: 'Open more' }));
-  expect((await screen.findAllByRole('menuitem')).map((item) => item.querySelector('bdi')!.textContent)).toEqual(['New terminal', 'Stats', 'Reopen closed tab']);
+  expect((await screen.findAllByRole('menuitem')).map((item) => item.querySelector('bdi')!.textContent)).toEqual(['New terminal', 'Usage', 'Reopen closed tab']);
 });
 
 test('a question says on which computer it would be done', async () => {
