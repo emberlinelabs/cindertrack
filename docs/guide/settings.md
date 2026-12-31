@@ -26,7 +26,7 @@ What few people change is under **Advanced**.
 
 ## Change the account of an agent
 
-On the page of the agent press **Sign out…**, then **Sign in** with the other account. Both hold for the agent in your own terminal too.
+On the page of the agent press **Sign out…**, then **Sign in** with the other account. Both hold in your terminal too. Antigravity can have [several](../details.md#several-accounts-with-antigravity).
 
 ## For one project only
 

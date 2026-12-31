@@ -480,6 +480,22 @@ fn the_foot_of_the_list_shows_the_plans_one_wants_there() {
 }
 
 #[test]
+fn a_chat_of_another_account_shows_the_plan_of_that_one() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let meter = |share: f64| vec![Meter { id: "w".into(), span: Some("week".into()), share, ..Meter::default() }];
+    let its = PlanOf { adapter: "claude".into(), label: "Claude".into(), meters: meter(0.6), accounts: vec![AccountPlan { id: "w".into(), name: "Work".into(), meters: meter(0.1), held: vec![HeldChat { chat_id: "rest".into(), until: None }] }], ..PlanOf::default() };
+    let shown = |options: Json| {
+        let mut app = with_line(json!({ "options": options }));
+        app.known.plan = Some(super::super::by_account(Plan { agents: vec![its.clone()] }));
+        let line = app.store.chats["rest"].clone();
+        (app.meters()[0].spans[0].text.trim().to_string(), app.held(&line))
+    };
+    let options = |more: Json| { let mut all = json!({ "model": "opus", "effort": null, "permission": "ask", "fast": false }); all.as_object_mut().unwrap().extend(more.as_object().unwrap().clone()); all };
+    assert_eq!(shown(options(json!({}))), ("Claude, Main".into(), Some(None)));
+    assert_eq!(shown(options(json!({ "account": "w" }))).0, "Claude, Work");
+}
+
+#[test]
 fn a_chat_that_the_plan_stopped_goes_on_then_only_once_somebody_says_so() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let stopped = |more: Json, until: Option<f64>, held: bool| {

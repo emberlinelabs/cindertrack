@@ -20,6 +20,7 @@ import {
 } from '../protocol/services.ts';
 import { forAgent, stepsFor } from '../protocol/efforts.ts';
 import type { Topic } from '../protocol/wire.ts';
+import type { Accounts } from './accounts.ts';
 import type { OwnCards } from './cards/cards.ts';
 import { check, type Route } from './http.ts';
 import { ownModelsOn } from './own-models.ts';
@@ -54,7 +55,9 @@ export interface AgentsPorts {
   /** Those the person has added by a card. */
   cards: OwnCards;
   /** The person's shell environment, with what was set for this agent. */
-  environment(of: { agent: string; project?: string }): NodeJS.ProcessEnv;
+  environment(of: { agent: string; project?: string; account?: string }): NodeJS.ProcessEnv;
+  /** Several accounts with one agent. Left out: there are none. */
+  accounts?: Pick<Accounts, 'told' | 'look' | 'isUnheard' | 'settled'>;
   /** Looks again where the person's shell finds programs. An installer tells that to the shell, and not to us, who have run since before. */
   newPlaces?(): Promise<void>;
   /** Whether the person agreed to what the project brings along for this agent. Without that it is not even asked there for its commands. */
@@ -73,10 +76,13 @@ export interface AgentsPorts {
   tryMs?: number;
 }
 
+/** The setting with what new chats of an agent begin with, for a project or for all. */
+export const startName = (id: string) => `start:${id}`;
 /** The chat a person last began in a project, and with which model and effort each agent was begun there last. */
 const LastSchema = z.object({ chatId: z.string(), adapter: z.string(), of: z.record(z.string(), AgentOptionsSchema.pick({ model: true, effort: true, climbs: true })) });
 const lastName = 'last-begun';
 
+const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
 const asksFirst = new Set<Permission>(['ask', 'read', 'plan']);
 /** The same agent without the modes in which it does something unasked. */
 function askingFirst(adapter: Adapter): Adapter {
@@ -96,7 +102,7 @@ function overThere(adapter: Adapter): Adapter {
 }
 
 /** What agents there are, asked side by side: none waits for another. */
-export function createAgents({ store, cards, environment, newPlaces, letsLoad = () => false, onlyAsk = false, now, news, adapters = { ids: adapterIds, of: adapterOf }, limitMs = 15_000, tryMs, build = path.basename(import.meta.dirname) }: AgentsPorts) {
+export function createAgents({ store, cards, environment, accounts, newPlaces, letsLoad = () => false, onlyAsk = false, now, news, adapters = { ids: adapterIds, of: adapterOf }, limitMs = 15_000, tryMs, build = path.basename(import.meta.dirname) }: AgentsPorts) {
   const { settings } = store;
   const presets = presetsOn(store, () => news('agents'));
   const ownModels = ownModelsOn(store, () => news('agents'));
@@ -195,6 +201,10 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       });
   }
 
+  /** Nobody waits for it: whether one of them answers says nothing about the agent. */
+  const lookAtAccounts = (adapter: Adapter): void =>
+    void accounts?.look(adapter, environment({ agent: adapter.id })).catch((error) => console.error(`Another account of the agent ${adapter.id} could not be asked how it stands:`, error));
+
   async function look(id: string, counts: () => boolean, anew: boolean): Promise<void> {
     const adapter = await adapterFor(id);
     if (anew) adapter.forgetModels?.();
@@ -206,6 +216,7 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     if (!installed || isBrief || isLacking) return set(id, { ...found, state: 'known', models: [] });
     // Said at once: its models may take a while.
     set(id, found);
+    lookAtAccounts(adapter);
     let models: AgentModel[];
     try {
       models = (await adapter.models(environment({ agent: id }))).map((model) => ({ ...model, efforts: [...model.efforts] }));
@@ -249,7 +260,6 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
 
   // ---- What a new chat begins with
 
-  const startName = (id: string) => `start:${id}`;
   function chosen(id: string, scope: string): Partial<AgentOptions> {
     const read = AgentOptionsSchema.partial().safeParse(settings.get(scope, startName(id)));
     return read.success ? read.data : {};
@@ -272,7 +282,13 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
     return { model, effort, ...(climbs && { climbs }) };
   }
   /** `last`: what it falls back to where the settings name no model. */
-  function startOf({ id, abilities }: Adapter, models: AgentModel[], projectId: string | null, last?: Partial<AgentOptions>): AgentOptions {
+  function startOf(adapter: Adapter, models: AgentModel[], projectId: string | null, last?: Partial<AgentOptions>): AgentOptions {
+    const start = beginningOf(adapter, models, projectId, last);
+    // One that was removed is not chosen any more.
+    const { account: _, ...others } = start;
+    return accounts?.settled(adapter.id, projectId ?? 'all', others) ?? others;
+  }
+  function beginningOf({ id, abilities }: Adapter, models: AgentModel[], projectId: string | null, last?: Partial<AgentOptions>): AgentOptions {
     const permission = abilities.permissions.includes('ask') ? 'ask' : abilities.permissions[0]!;
     const set = { ...chosen(id, 'all'), ...(projectId !== null && chosen(id, projectId)) };
     const start: AgentOptions = { model: null, effort: null, permission, fast: false, ...(set.model === undefined && last), ...set };
@@ -306,10 +322,11 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       const known = { ...told, models: ownModels.withOwn(id, told.models) };
       const { permissions, asks, ...abilities } = adapter.abilities;
       const { mark, meters, install, signIn, untried } = adapter;
+      if (told.installed && accounts?.isUnheard(id)) lookAtAccounts(adapter);
       const own = environment({ agent: id });
       const files = adapter.places?.person({ home: own.HOME ?? homedir(), environment: own, project: null });
       return [{
-        id, label: adapter.label, own: ownLine(id), ...known, ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
+        id, label: adapter.label, own: ownLine(id), ...known, accounts: accounts?.told(id, told), ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
         ...(untried && { untried, isMet: isKnownHere(adapter) }), ...(adapter.answerOnce && { canName: true }), notices: noticesOf(adapter, adapter.abilities),
         ...(isThere(projectId) && !abilities.handsOff && { barred: true as const }),
         abilities: { ...abilities, permissions: [...permissions], asks: [...asks] },
@@ -576,9 +593,18 @@ export function createAgents({ store, cards, environment, newPlaces, letsLoad = 
       return all.flatMap((one) => (one.status === 'fulfilled' ? [{ id: one.value.id, label: one.value.label, meters: one.value.meters }] : []));
     },
     /** The command that signs it in, as its adapter says it; none where something else is missing, or a part is left to the person. `isAway`: whoever asks sits at another computer. */
-    async signInOf(id: string, isAway = false): Promise<{ label: string; command: string }> {
+    async signInOf(id: string, isAway = false, account?: string): Promise<{ label: string; command: string }> {
       checkAgent(id);
       const { label, signIn, signInAway } = await adapterFor(id);
+      if (account !== undefined) {
+        const its = signIn && accounts?.told(id, unknown)?.find((one) => one.id === account);
+        if (!its) throw new Refusal(404, 'not-found', 'There is no such account.');
+        // It stands in the line itself, for the person to see. What only gives commands of the agent their home back is of no use to the one that signs in.
+        const own = environment({ agent: id, account });
+        const all = environment({ agent: id });
+        const set = Object.entries(own).filter(([name, value]) => value !== undefined && value !== all[name] && name !== 'ZDOTDIR' && name !== 'BASH_ENV').map(([name, value]) => `${name}=${quoted(value!)}`);
+        return { label: its.name ?? label, command: ['env', ...set, (isAway && signInAway) || signIn].join(' ') };
+      }
       const command = signInCommand({ ...(facts.get(id) ?? unknown), signIn });
       if (command === null) throw new Refusal(409, 'cannot', 'There is no command that signs this agent in.');
       return { label, command: (isAway && signInAway) || command };

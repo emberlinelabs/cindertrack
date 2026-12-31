@@ -310,7 +310,8 @@ test('a deleted chat of ours does not come back as one begun outside, until some
   const file = talk(world, 'a');
   talk(world, 'b');
   await outside.look();
-  await outside.takeOver(order('a'));
+  await outside.takeOver({ ...order('a'), options: { ...options, account: 'w' } });
+  assert.equal(store.chats.get('new')!.options.account, undefined, 'its session lies with the sign-in of the person');
   store.chats.change('new', { agentSession: 'b' });
   assert.deepEqual(store.outside.sessionsOf('new'), ['a', 'b'], 'all that have to be remembered');
   for (const id of store.outside.sessionsOf('new')) deleted.set(`claude/${id}`, Date.parse('2026-12-01T09:00:00Z'));

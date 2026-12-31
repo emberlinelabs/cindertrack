@@ -26,8 +26,8 @@ export interface Screen {
   then?(page: Page, known: Known): Promise<unknown>;
   /** The window grows to all that can be scrolled to. */
   isTall?: true;
-  /** `out`: nobody is signed in. `bare`: in a world with nothing in it. `away`: the core goes down while one looks. `ssh`: in the world of `over-ssh.ts`. */
-  how?: 'out' | 'bare' | 'away' | 'ssh';
+  /** `out`: nobody is signed in. `bare`: in a world with nothing in it. `away`: the core goes down while one looks. `ssh`: in the world of `over-ssh.ts`. `accounts`: in that of `accounts.ts`. */
+  how?: 'out' | 'bare' | 'away' | 'ssh' | 'accounts';
   /** Made anew in each language, because the core writes its words down. */
   isMade?: string;
   only?: 'desk' | 'phone';
@@ -150,6 +150,16 @@ export const screens: Record<string, Screen> = {
   'ssh-done': { at: ({ chat }) => `/chat/${chat('The cart counts')}`, waits: '.transcript', how: 'ssh' },
   'ssh-changes': { ...beside('The cart counts', 'changes', '.over-ssh'), how: 'ssh' },
   'ssh-files': { ...beside('The cart counts', 'files', '.panel-body *', 'src/cart.py'), how: 'ssh' },
+  'accounts-model': {
+    at: ({ project }) => `/new?in=${project('')}`, waits: '.model-pick', how: 'accounts',
+    async then(page) { await press('.model-pick')(page); await press('.model-sheet .head .button')(page); },
+  },
+  'accounts-chat': { at: ({ chat }) => `/chat/${chat('A sign for the new pier')}`, waits: '.model-pick', then: press('.model-pick'), how: 'accounts' },
+  'accounts-plans': { at: ({ chat }) => `/chat/${chat('A sign for the new pier')}`, waits: '.usage-gauge', then: press('.usage-gauge'), how: 'accounts', only: 'desk' },
+  'settings-accounts': { ...settings('agent-antigravity'), how: 'accounts' },
+  'settings-accounts-new': { ...settings('agent-antigravity'), then: press('.leaf-part > header .button:has(> .lucide-plus)'), how: 'accounts' },
+  'settings-accounts-project': { ...settings(''), at: ({ project }) => `/settings/projects:${project('')}`, how: 'accounts' },
+  'settings-accounts-stats': { ...settings('stats:antigravity'), waits: '.stats', how: 'accounts' },
   ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
   'settings-workflow': workflow(),
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),

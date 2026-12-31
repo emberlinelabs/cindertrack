@@ -96,6 +96,8 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Aider | 3, `cards/aider.json` | | no | sees only answers; it remembers nothing; pictures |
 | Continue | 3, `cards/continue.json` | 2 (`--format json`: one answer, no events) | no | sees only answers; it remembers nothing; pictures; long messages (a command line holds 120 KB) |
 
+**Several accounts** of one person (`accounts.ts`, `Abilities.accounts`): Antigravity alone, run with 1.6.7 on 2026-12-31. It has no word for them, but keeps its sign-in below `HOME` and, with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE`, out of the keychain. Of all others nobody has looked yet, neither at how they keep a sign-in nor at whether their makers allow several; so they say no.
+
 **Signing out**, from the `--help` of each program that was here (Claude, Codex, Pi, OMP, OpenCode, Antigravity, DSH), the source of Hermes and Crush, and the documents of the others, read on 2026-12-29. A command: Claude, Codex, OpenCode, Antigravity, Cursor, Grok, Hermes, Crush, Kilo, Amp, Continue; Pi too, but it has to be told of which provider.
 Only within its own program: OMP, Gemini CLI, GitHub Copilot, Kimi Code and Droid by `/logout`, Qwen Code by `/auth`, Goose by `goose configure`, DSH on the page of `dsh web`. Cline tells of nothing, and Aider knows only keys.
 

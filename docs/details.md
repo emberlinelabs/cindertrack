@@ -52,6 +52,19 @@ When the plan is used up, the message box says until when. A chat that was stopp
 
 A Claude chat can also go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
 
+### Several accounts with Antigravity
+
+On Antigravity's page in the settings, **Add…** beside **Account** makes another account and signs it in with Antigravity's own command, in a terminal you see. As long as there is one, nothing else changes. From two on you choose: for all new chats on that page, for one project on the page of the project, and for one chat beside the models in the message box.
+
+- A chat keeps its account to the end, for its conversation lies there. For another account begin another chat.
+- Each account has its own plan under **Usage**. They are never added up. When one is used up, the message box says until when; no chat changes to another account by itself, and nothing offers it. Google asks people not to use the limits of several accounts together, and may suspend Antigravity for sharing or pooling them.
+- Agents do not hear of your accounts and cannot choose one. A subagent with Antigravity has the account of the chat it works for if that is one with Antigravity, and else that of the project.
+- Each account has a home folder of its own in your data folder. In it lie its sign-in and its conversations; all else leads to your own files, so rules, skills and MCP servers are the same. Commands an agent runs get your real home folder, in zsh and bash. In another shell they see that of the account, where a new file directly in `~` stays.
+- **Remove…** deletes the sign-in and the conversations of the account from this computer. What was said stands in the chats, but they cannot go on.
+- Antigravity's own program, and all you start outside CinderTrack, stay with your first account.
+
+Not on Windows, and for no other agent yet.
+
 ## Agents go on without the app
 
 Each chat has a process of its own. Close the window, stop CinderTrack or update it, and the agent finishes its turn; the next start picks up everything it wrote in the meantime. When your browser or phone loses its connection, what you send waits there and goes out once the connection is back.

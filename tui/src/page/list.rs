@@ -558,7 +558,7 @@ impl App {
             Some(ids) => ids.iter().filter_map(|id| of(id.as_str()?)).collect(),
             None => {
                 let full = |agent: &PlanOf| agent.meters.iter().filter(|meter| meter.only.is_none()).map(|meter| if meter.blocked { 2.0 } else { meter.share }).fold(0.0, f64::max);
-                let open = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).and_then(|line| of(&line.adapter));
+                let open = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).and_then(|line| of(&super::payer(&line.adapter, &line.options)));
                 // Where the open chat says nothing of it, the plan nearest to its end; of two alike the first.
                 open.or_else(|| says.iter().copied().rev().max_by(|a, b| full(a).total_cmp(&full(b)))).into_iter().collect()
             }

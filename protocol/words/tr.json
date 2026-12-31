@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Bu hesap artık yok. Başka birini seçin.",
+    "accountOnlyOne": "Bu ajanın yalnızca bir hesabı var.",
+    "accountNoSuch": "Böyle bir hesap yok.",
+    "accountExists": "Zaten “{name}” adlı bir hesap var.",
+    "accountIsYours": "Bu, bu bilgisayardaki kendi oturumunuz. Bunun yerine ajanın oturumunu kapatın.",
+    "accountAtWork": "Bu hesabı kullanan bir sohbet çalışıyor. Önce onu durdurun ya da bitmesini bekleyin.",
+    "accountsTooMany": "Zaten {count} hesap var. Önce birini kaldırın.",
+    "accountOfChatRemoved": "Bu sohbetin hesabı kaldırıldı, bu yüzden ajanı burada devam edemez. Yeni bir sohbet başlatın.",
     "noFence": "Ajanın çevresine çit çekilemedi, bu yüzden başlatılmadı.",
     "fenceNeedsBwrap": "Çit için bubblewrap (bwrap) gerekir; burada kurulu değil ya da çalışmasına izin yok. Ajan başlatılmadı.",
     "fenceHoldsNothing": "{folder} çevresindeki bir çit hiçbir şeyi tutmaz, çünkü {held} onun içinde. Başka bir izin seçin ya da bir alt klasörde çalışın.",

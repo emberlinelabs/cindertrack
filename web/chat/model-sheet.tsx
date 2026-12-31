@@ -1,20 +1,25 @@
 import { Check, History, Plus, Search } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
+import { payerOf } from '../../protocol/accounts.ts';
 import { stepsFor } from '../../protocol/efforts.ts';
-import { agentsIn, SettingsSchema, type Agent } from '../../protocol/services.ts';
+import { agentsIn, PlanSchema, SettingsSchema, type Agent } from '../../protocol/services.ts';
 import { addressOf, go } from '../frame/place.ts';
 import { isUnderThumb } from '../frame/width.ts';
+import { payerIn, plansIn } from '../list/plans.ts';
 import { useAnswer } from '../live/answers.ts';
 import { here } from '../live/here.ts';
+import { wayBeside } from '../live/machines.ts';
+import { Button } from '../parts/button.tsx';
 import { Logo } from '../parts/logo.tsx';
+import { Menu } from '../parts/menu.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { facts, share, t } from '../words/words.ts';
 import { glance, useMeters } from './asked.ts';
 import { EffortSlider } from './effort-slider.tsx';
 import { ForNew } from './for-new.tsx';
 import type { ModelChoice } from './model-menu.tsx';
-import { effortsOf, effortWord, isDear, isSame, modelOf, nameOf, partsOf, saysOf, stopsOf, type Chosen, type Model } from './models.ts';
+import { accountOf, accountsIn, accountWord, effortsOf, effortWord, isDear, isSame, modelOf, nameOf, partsOf, saysOf, stopsOf, type Chosen, type Model } from './models.ts';
 import { OutputStyle } from './output-style.tsx';
 import { KeepPreset, wishOf } from './presets.tsx';
 
@@ -51,6 +56,23 @@ const latelyPage = 'lately';
 function WeekUsed({ agent, beside }: { agent: Agent; beside: string }): ReactNode {
   const week = useMeters(agent.id, beside).find(({ span, only }) => span === 'week' && only === null);
   return week && <span className="fact">{t('box.weekUsed', { share: share(week.share) })}</span>;
+}
+
+/** With which of several accounts the chat works. One that has begun keeps its own (no `onChange`). */
+function OfAccount({ agent, options, beside, onChange }: { agent: Agent; options: ModelChoice['options']; beside: string; onChange?: ((account: string) => unknown) | undefined }): ReactNode {
+  const now = accountOf(agent, options)!;
+  const plans = plansIn(useAnswer(PlanSchema, wayBeside(beside, '/api/plan')).value);
+  if (!onChange) return <span className="fact"><bdi>{accountWord(now)}</bdi></span>;
+  const factOf = (id: string) => {
+    const used = plans.find((one) => payerIn(one) === payerOf(agent.id, id))?.meters.filter(({ span }) => span === 'week').map((meter) => meter.share) ?? [];
+    return used.length > 0 ? t('box.weekUsed', { share: share(Math.max(...used)) }) : undefined;
+  };
+  return (
+    <Menu
+      button={<Button kind="bare" opens label={accountWord(now)} hint={t('settings.agent.account')} />}
+      items={accountsIn(agent).map((one) => ({ label: accountWord(one), fact: factOf(one.id), on: one.id === now.id, off: one.signedIn === false && t('box.notSignedIn'), onPress: () => onChange(one.id) }))}
+    />
+  );
 }
 
 /** The last models that chats ran with, each with its effort, but for the one that is chosen. */
@@ -111,7 +133,7 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
     };
   };
   function groupsOf(one: Agent): Group[] {
-    const top = { id: one.id, head: one.label, aside: <WeekUsed agent={one} beside={beside} /> };
+    const top = { id: one.id, head: one.label, aside: inBox && one.id === agent?.id && accountOf(one, options) ? <OfAccount agent={one} options={options} beside={beside} onChange={isNew ? (account) => change({ account }) : undefined} /> : <WeekUsed agent={one} beside={beside} /> };
     if (!mayGoOn(one)) return [{ ...top, rows: [], empty: t('box.otherAgents') }];
     if (!isReady(one)) return [{ ...top, rows: [], empty: one.barred ? t('hands.agent', { agent: one.label }) : t(one.installed ? 'box.notSignedIn' : 'box.notHere') }];
     const standard = one.models.find(({ isStandard }) => isStandard);
@@ -202,7 +224,8 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
   /** Arrows go through the field and the lines under it; a letter goes on into the field. */
   function onListKey(event: KeyboardEvent<HTMLElement>): void {
     const target = event.target as HTMLElement;
-    if (!target.matches('input[type=search], [role^=menuitem]')) return;
+    // The menu of the accounts goes by its own keys.
+    if (!target.matches('input[type=search], [role^=menuitem]') || !event.currentTarget.isSameNode(target.closest('[role=tabpanel], [popover]'))) return;
     const all = [...event.currentTarget.querySelectorAll<HTMLElement>('input[type=search], [role^=menuitem]')];
     const at = all.indexOf(target);
     if (at > 0 && event.key.length === 1 && event.key !== ' ' && !event.metaKey && !event.ctrlKey) return all[0]!.focus();
@@ -286,7 +309,7 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
         </>}
         {several && <Switch label={t('compare.several')} hint={t('compare.severalNote')} on={marked !== null} {...(several.cannot && { off: several.cannot })} onChange={(on) => several.onMark(on ? (agent ? [now] : []) : null)} />}
       </div>
-      {inBox && isChanged && isLone && <ForNew agent={agent} options={options} parts={['model', 'effort', 'fast']} beside={beside} />}
+      {inBox && isChanged && isLone && <ForNew agent={agent} options={options} parts={isNew ? ['model', 'effort', 'fast', 'account'] : ['model', 'effort', 'fast']} beside={beside} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Ten things a person does, in real browsers on the made-up world: `node --test tests/demo/paths.ts` (`npm run build:web` before it). Not among the
+// Things a person does, in real browsers on the made-up world: `node --test tests/demo/paths.ts` (`npm run build:web` before it). Not among the
 // everyday tests. Each path looks at what the person sees and at what is on the disk. A case marked `todo` shows a fault of the app that is known.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -10,6 +10,7 @@ import { chromium, devices as known, webkit, type Browser, type Page } from 'pla
 
 import { until } from '../../core/chats/tests/world.ts';
 import type { Page as Rows } from '../../protocol/wire.ts';
+import { agy, openAgy } from './accounts.ts';
 import { asked, greetings, laid } from './told.ts';
 import { faultsIn, isNoFault } from './faults.ts';
 import { openWorld, type World } from './world.ts';
@@ -612,4 +613,60 @@ onBoth('a place taken out of an API key while its goal is at work: the goal goes
   assert.equal((await world.ask(`/api/v1/goals/${goalId}`, undefined, secret)).goalId ?? goalId, goalId);
   await assert.rejects(world.ask(`/api/v1/goals/${goalId}/send-back`, { text: 'Once more' }, secret), /place-closed|goal-state/);
   await assert.rejects(world.ask(`/api/v1/goals/${goalId}/land`, {}, secret), /place-closed/);
+});
+
+for (const device of devices) test(`a second account: signed in here, chosen for one chat, kept when the core is killed, and gone with its folder (${device})`, limit, async () => {
+  const { world: its, project } = await openAgy(folders[folders.push(newFolder()) - 1]!);
+  try {
+    await open(device, await its.linkTo(), async (page) => {
+      await page.locator('.app').waitFor();
+      const sheetOf = async () => { await page.goto(`${its.address}/new?in=${project}`); await page.locator('.model-pick').click(); await page.getByRole('tab', { name: 'Antigravity' }).click(); await page.getByRole('menuitemradio', { name: 'Gemini' }).click(); };
+      await sheetOf();
+      assert.equal(await page.locator('.model-sheet .head .button').count(), 0, 'with one there is nothing to choose');
+
+      await page.goto(`${its.address}/settings/agent-${agy}`);
+      const part = page.locator('.leaf-part').filter({ has: page.getByRole('heading', { name: 'Account' }) });
+      await part.getByRole('button', { name: 'Add…' }).click();
+      await page.getByLabel('Name', { exact: true }).fill('Work');
+      await page.getByRole('button', { name: 'Sign in…' }).click();
+      await part.getByText('mai@harbour.example').waitFor();
+      await page.locator('.agent-sign-in').waitFor({ state: 'detached' });
+      await part.getByText('robin@quay.example').waitFor();
+
+      await sheetOf();
+      await page.locator('.model-sheet .head .button').click();
+      await page.getByRole('menuitemradio', { name: /^Work/ }).click();
+      await page.keyboard.press('Escape');
+      await page.getByPlaceholder('Message Antigravity, Work…').waitFor();
+      await send(page, 'Which tide is it?');
+      await says(page, 'Which tide is it?');
+      const chat = await until('the chat', () => its.chats().find(({ options }) => options.account !== undefined));
+      const { id: work } = (await its.ask('/api/agents')).agents.find(({ id }: { id: string }) => id === agy).accounts[1];
+      assert.equal(chat.options.account, work);
+      await its.atRest(chat.id);
+
+      await its.kill('SIGKILL');
+      await its.begin();
+      await page.goto(`${its.address}/chat/${chat.id}`);
+      await send(page, 'And now?');
+      await until('the second answer', () => its.chat(chat.id)?.queue.length === 0 && its.chat(chat.id)?.state === 'resting');
+      assert.equal(its.chat(chat.id)!.options.account, work);
+      await page.locator('.model-pick').click();
+      assert.equal(await page.locator('.model-sheet .head').first().innerText().then((text) => text.replace(/\s+/g, ' ')), 'Antigravity Work');
+      assert.equal(await page.locator('.model-sheet .head .button').count(), 0, 'it keeps its own');
+
+      await page.goto(`${its.address}/settings/agent-${agy}`);
+      await page.getByRole('button', { name: 'More for Work' }).click();
+      await page.getByRole('menuitem', { name: 'Remove…' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click();
+      await page.getByText('Signed in: robin@quay.example').waitFor();
+      // Its processes end first, so that none writes its sign-in there once more.
+      await until('its folder to go', () => !existsSync(path.join(its.data, 'accounts', agy, work)));
+      await page.goto(`${its.address}/chat/${chat.id}`);
+      await send(page, 'Still there?');
+      await says(page, /account of this chat was removed/);
+    });
+  } finally {
+    await its.stop();
+  }
 });

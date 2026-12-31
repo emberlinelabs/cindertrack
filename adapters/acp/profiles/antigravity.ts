@@ -41,11 +41,11 @@ export const antigravity: Profile = {
   abilities: {
     steer: true, resume: true, branch: true, cutBack: false, images: true, changeInChat: true, fold: true, nativeGoal: false, handsOff: true,
     permissions: ['ask', 'edits', 'auto', 'free', 'plan'], asks: ['permission', 'question', 'plan', 'form'], ownHelpers: 'always-on', skills: 'as-text', tools: 'mcp', fence: 'ours', signOut: 'agy logout',
-    ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
+    ...(process.platform !== 'win32' && { sharesTerminal: true as const, accounts: true as const }),
   },
   signIn: 'agy login',
   signInAway: 'agy login --no-browser',
-  signedIn: { words: ['login', '--status'], read: (code) => (code === 0 ? true : code === 1 ? false : null) },
+  signedIn: { words: ['login', '--status'], read: (code) => (code === 0 ? true : code === 1 ? false : null), who: (said) => /^Signed in as (\S+@\S+)/m.exec(said)?.[1] ?? null },
   limits: { read: readAntigravity },
   mayProbe: false,
   modelWords: ['models'],

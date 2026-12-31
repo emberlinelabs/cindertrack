@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Ce compte n’existe plus. Choisissez-en un autre.",
+    "accountOnlyOne": "Cet agent n’a qu’un seul compte.",
+    "accountNoSuch": "Ce compte n’existe pas.",
+    "accountExists": "Il existe déjà un compte « {name} ».",
+    "accountIsYours": "C’est votre propre connexion sur cet ordinateur. Déconnectez plutôt l’agent.",
+    "accountAtWork": "Un chat avec ce compte est en cours. Arrêtez-le d’abord ou attendez qu’il se termine.",
+    "accountsTooMany": "Il y a déjà {count} comptes. Retirez-en un d’abord.",
+    "accountOfChatRemoved": "Le compte de ce chat a été retiré, son agent ne peut donc pas continuer ici. Commencez un nouveau chat.",
     "noFence": "Impossible de mettre l’agent dans un enclos : il n’a pas été démarré.",
     "fenceNeedsBwrap": "L’enclos nécessite bubblewrap (bwrap), qui n’est pas installé ou ne peut pas s’exécuter ici. L’agent n’a pas été démarré.",
     "fenceHoldsNothing": "Un enclos autour de {folder} ne retiendrait rien, car {held} s’y trouve. Choisissez une autre autorisation, ou travaillez dans un sous-dossier.",

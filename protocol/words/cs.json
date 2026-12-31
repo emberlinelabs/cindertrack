@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Tento účet už neexistuje. Vyberte jiný.",
+    "accountOnlyOne": "Tento agent má jen jeden účet.",
+    "accountNoSuch": "Takový účet neexistuje.",
+    "accountExists": "Účet „{name}“ už existuje.",
+    "accountIsYours": "Toto je vaše vlastní přihlášení na tomto počítači. Místo toho agenta odhlaste.",
+    "accountAtWork": "Chat s tímto účtem právě pracuje. Nejdřív ho zastavte, nebo počkejte, až skončí.",
+    "accountsTooMany": "Účtů už je {count}. Nejdřív jeden odeberte.",
+    "accountOfChatRemoved": "Účet tohoto chatu byl odebrán, takže jeho agent tu nemůže pokračovat. Začněte nový chat.",
     "noFence": "Kolem agenta se nepodařilo postavit ohradu, proto nebyl spuštěn.",
     "fenceNeedsBwrap": "Ohrada potřebuje bubblewrap (bwrap), který tu není nainstalovaný nebo se nesmí spustit. Agent nebyl spuštěn.",
     "fenceHoldsNothing": "Ohrada kolem {folder} by nic nezadržela, protože v ní leží {held}. Zvolte jiné oprávnění, nebo pracujte v některé podsložce.",

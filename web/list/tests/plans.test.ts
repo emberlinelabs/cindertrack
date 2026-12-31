@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { chosenOf, fillOf, groupsOf, heardOf, isNearEnd, type AgentPlan, type Fill, type Meter } from '../plans.ts';
+import { chosenOf, fillOf, groupsOf, heardOf, isNearEnd, plansIn, type AgentPlan, type Fill, type Meter } from '../plans.ts';
 
 const hour = 3_600_000;
 const now = 1_000 * 24 * hour;
@@ -39,8 +39,17 @@ test('near its end from the 80 % a person reads', () => {
 });
 
 test('at the foot: the agent of the chat, else the plan nearest to its end; or those that were chosen, in their order, as far as they say something', () => {
-  const fills = [['claude', 0.1], ['codex', 0.6], ['opencode', 0.3]].map(([adapter, share]) => ({ ...fillOf(plan(meter('week', share as number)), now), adapter }) as Fill);
+  const fills = [['claude', 0.1], ['codex', 0.6], ['opencode', 0.3]].map(([adapter, share]) => ({ ...fillOf(plan(meter('week', share as number)), now), adapter, payer: adapter }) as Fill);
   const ids = (...asked: [Parameters<typeof chosenOf>[1], string | null]) => chosenOf(fills, ...asked).map(({ adapter }) => adapter);
   expect([ids('chat', 'claude'), ids('chat', null), ids('chat', 'pi')]).toEqual([['claude'], ['codex'], ['codex']]);
   expect([ids(['opencode', 'gone', 'claude'], 'codex'), ids([], 'codex')]).toEqual([['opencode', 'claude'], []]);
+});
+
+test('each of several accounts has a plan by itself, the first by its name; the chat of one shows that one at the foot', () => {
+  const its = { adapter: 'agy', label: 'Agy', held: [], meters: [meter('week', 0.6)], accountName: 'Home', accounts: [{ id: 'w', name: 'Work', held: [], meters: [meter('week', 0.1)] }] };
+  const all = plansIn({ agents: [its, plan(meter('week', 0.2))] });
+  expect(all.map(({ payer, who, meters }) => [payer, who, meters[0]!.share])).toEqual([['agy', 'Home', 0.6], ['agy@w', 'Work', 0.1], [undefined, undefined, 0.2]]);
+  const fills = all.map((one) => fillOf(one, now)!);
+  expect(chosenOf(fills, 'chat', 'agy@w').map(({ label }) => label)).toEqual(['Agy, Work']);
+  expect(chosenOf(fills, ['agy'], null).map(({ label }) => label)).toEqual(['Agy, Home']);
 });

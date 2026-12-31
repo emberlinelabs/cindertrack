@@ -23,6 +23,18 @@ test('an agent that is not signed in or not there is refused before anybody is a
   assert.match((await call(chatId, 'helper_start', { task: 'quick', to: 'scripted' })).text, /no helper "scripted"\. To begin one leave "to" out; "provider" is its agent/);
 });
 
+test('a subagent has the account of the chat it works for, and no agent names one', { skip: process.platform === 'win32' }, async (t) => {
+  const { lead, call, w } = await crewWorld(t);
+  const chatId = await lead();
+  // One that is not there, for whose it is counts and not that it runs.
+  w.store.settings.set('all', 'accounts:scripted', { own: 'Home', more: [{ id: 'w', name: 'Workplace' }] });
+  w.store.chats.change(chatId, { options: { ...w.chat(chatId).options, account: 'w' } });
+  const { text } = await call(chatId, 'helper_start', { task: 'quick', account: 'own' });
+  assert.equal(w.chat(helperIn(text)!).options.account, 'w');
+  const told = await call(chatId, 'helper_look', { agents: 'all' });
+  assert.doesNotMatch(text + told.text, /Workplace|account/i);
+});
+
 test('a model dearer than the cap is refused', async (t) => {
   const { lead, call, start, w } = await crewWorld(t, { delegation: { how: 'chosen', providers: [{ adapter: 'scripted', upTo: 'small' }] } });
   const chatId = await lead();

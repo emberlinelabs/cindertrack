@@ -74,6 +74,7 @@ export async function findAcp(profile: Profile, abilities: Abilities, given: Nod
     const { code, said } = await hearFrom(program, profile.signedIn.words, environment);
     const how = code === null ? null : profile.signedIn.read(code, said);
     found.signedIn = how === 'free' || how;
+    if (found.signedIn === true && profile.signedIn.who) found.account = profile.signedIn.who(said);
     if (how === 'free') found.isFree = true;
     if ((how === false || how === 'free') && profile.signIn) found.toDo = { command: profile.signIn };
   }

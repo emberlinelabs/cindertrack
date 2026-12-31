@@ -12,9 +12,9 @@ export type Later = NonNullable<Outgoing['later']>;
 const minute = 60_000;
 
 /** Moments one often means: the turns of the day, and when the plan begins anew. `warmUntil`: of the cache, where going on before its end matters. */
-export function useMoments(adapter: string, beside: string, warmUntil: number | null = null): { label: string; later: Later }[] {
+export function useMoments(payer: string, beside: string, warmUntil: number | null = null): { label: string; later: Later }[] {
   const now = useClock((at) => Math.floor(at / minute)) * minute;
-  const meters = useMeters(adapter, beside);
+  const meters = useMeters(payer, beside);
   const anew = meters.flatMap(({ span, only, resetsAt }) =>
     only === null && resetsAt !== null && resetsAt > now && (span === '5h' || span === 'week')
       ? [{ label: t(span === '5h' ? 'box.whenPlan.five' : 'box.whenPlan.week'), later: { at: resetsAt + minute, plan: true } }] : []);
@@ -27,10 +27,10 @@ export const whenGoes = ({ at }: Later, now: number): string => (at <= now ? t('
 export const Moments = lazy(() => late(() => import('./moments.tsx')));
 
 /** `button` opens them. `onPick(null)`: not later any more. */
-export function LaterMenu({ button, adapter, beside, isSet, onPick }: { button: ReactElement; adapter: string; beside: string; isSet: boolean; onPick(later: Later | null): void }): ReactNode {
+export function LaterMenu({ button, payer, beside, isSet, onPick }: { button: ReactElement; payer: string; beside: string; isSet: boolean; onPick(later: Later | null): void }): ReactNode {
   return (
     <Over kind="dialog" name={t('box.later')} focus="by-key" button={button}>
-      {(close) => <Suspense><Moments adapter={adapter} beside={beside} isSet={isSet} onPick={(later) => { close(); onPick(later); }} /></Suspense>}
+      {(close) => <Suspense><Moments payer={payer} beside={beside} isSet={isSet} onPick={(later) => { close(); onPick(later); }} /></Suspense>}
     </Over>
   );
 }

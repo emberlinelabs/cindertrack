@@ -11,7 +11,7 @@ import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
 
 /** What was chosen here is of this chat. Where the settings say otherwise, this puts it there, for the chats that begin from now on. */
-export function ForNew({ agent, options, parts, beside }: { agent: Agent | undefined; options: AgentOptions; parts: ('model' | 'effort' | 'permission' | 'fast')[]; beside: string }): ReactNode {
+export function ForNew({ agent, options, parts, beside }: { agent: Agent | undefined; options: AgentOptions; parts: ('model' | 'effort' | 'permission' | 'fast' | 'account')[]; beside: string }): ReactNode {
   const [isKept, setKept] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   if (!agent || beside === '') return null;

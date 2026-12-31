@@ -27,7 +27,9 @@ export interface StartPorts {
   files: Files;
   grounds: Grounds;
   /** The person's shell environment, with what was set for the agent and the project. */
-  environment(of: { agent: string; project?: string; folder?: string }): NodeJS.ProcessEnv;
+  environment(of: { agent: string; project?: string; folder?: string; account?: string | undefined }): NodeJS.ProcessEnv;
+  /** The folder of one of several accounts with an agent, and what in it its own chats may read (`accounts.ts`). */
+  accountPlace?(agent: string, account: string | undefined): { folder: string; open: string[] } | null;
   /** What the person adds to the command line of the agent. */
   argsOf?(adapter: string): string[];
   /** The command line of an agent the person has named. */
@@ -65,7 +67,7 @@ const idsOf = (skills: StartInput['skills']) => skills.map(({ id }) => id);
 export const lookedAtAnew = (start: Chat['start']): Chat['start'] => start && { ...start, program: '', toolNames: [] };
 
 /** What the next runner of this chat is begun with. */
-export function startFor({ store, now: time, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed, fence: fenceFor, machineName = (machine) => machine }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
+export function startFor({ store, now: time, files, grounds, environment, startsWith, ownAgent, ownCard, argsOf, roleOf, agreed, commands, closed: closedToAll, accountPlace, fence: fenceFor, machineName = (machine) => machine }: StartPorts, chat: Chat, abilities: Abilities, credits?: StartInput['credits']): StartInput {
   const { id, adapter, folder, options } = chat;
   // Whatever begins an agent, a person, a schedule or another agent, comes by here.
   for (const place of [folder, store.projects.list().find((project) => project.id === chat.projectId)!.path]) insist(grounds, place);
@@ -118,13 +120,16 @@ export function startFor({ store, now: time, files, grounds, environment, starts
   if (fence) store.settings.set(id, 'fence-told', resume?.agentSession ?? 'new');
   const told = [toldOf(store, id, resume), isNew && fenceWords(fence)].filter(Boolean).join('\n\n');
   // A service that works for every project would keep the variables of the first for all others.
-  const given = environment({ agent: adapter, ...(!abilities.goesOnAlone && { project: chat.projectId, folder }) });
+  const given = environment({ agent: adapter, account: options.account, ...(!abilities.goesOnAlone && { project: chat.projectId, folder }) });
+  // Its home lies in our own data then, which is closed: it may see there what its agent works with, and no key.
+  const place = accountPlace?.(adapter, options.account);
+  const closed = place ? closedToAll?.map((one, at) => (at === 0 ? { ...one, open: [...one.open, ...place.open] } : one)) : closedToAll;
   const withCommand = abilities.tools === 'command' && { PATH: [commands, given.PATH].filter(Boolean).join(path.delimiter) };
   const known = Object.entries({ ...given, ...withCommand }).filter((entry): entry is [string, string] => entry[1] !== undefined);
   return {
     chatId: id, adapter, folder, options: { ...forAgent(options), model: options.model ?? model ?? null }, resume, ...fixed,
     ...(abilities.suggests && store.settings.get('all', suggestNext) === true && { suggests: true }),
-    moreFolders, fence,
+    moreFolders, fence: fence && place ? { ...fence, shown: [...fence.shown, place.folder] } : fence,
     tools: null,
     // Without one the agent is given no server at all.
     ...(offers.length > 0 && { offers }),

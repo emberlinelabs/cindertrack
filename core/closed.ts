@@ -10,7 +10,7 @@ const ofChats = [...ownFolders, 'files'];
 export const farFolders = 'far';
 /** What in a data folder agents work with: the folders of chats, skills, and what the runner has written for them. */
 const open = [...ofChats, farFolders, 'skills', 'commands', 'libraries', 'repositories', 'run/*/agent'];
-const secrets = ['*.json', '*.key', '*.log', 'cindertrack*', 'credits/**', 'machines/**', 'agents/**', 'agent-files/**', 'shells/**', 'browser/**', 'run/*/*.json', 'run/*/*.jsonl', 'run/*/*.txt'];
+const secrets = ['*.json', '*.key', '*.log', 'cindertrack*', 'credits/**', 'machines/**', 'agents/**', 'accounts/**', 'agent-files/**', 'shells/**', 'browser/**', 'run/*/*.json', 'run/*/*.jsonl', 'run/*/*.txt'];
 
 /**
  * All else in it is closed to agents where their program lets us say so: `door.json` alone opens the whole app. An invited person's data lies in that

@@ -1,6 +1,7 @@
 import { hostname, homedir } from 'node:os';
 
 import type { AgentEvent } from '../protocol/events.ts';
+import type { Accounts } from './accounts.ts';
 import type { House } from '../protocol/services.ts';
 import type { Topic } from '../protocol/wire.ts';
 import { createAgents, type AgentsPorts } from './agents.ts';
@@ -32,6 +33,8 @@ export interface ServicesPorts extends Pick<AgentsPorts, 'environment' | 'newPla
   home: string;
   /** The folders this core may open; left out, those of an owner. */
   grounds?: Grounds;
+  /** Several accounts of the person with one agent. */
+  accounts?: Accounts;
   /** Of an invited person. */
   guest?: House['guest'];
   /** Who sits here (`HouseSchema`). */
@@ -44,7 +47,7 @@ export interface ServicesPorts extends Pick<AgentsPorts, 'environment' | 'newPla
 export type Services = ReturnType<typeof createServices>;
 
 /** What the screens ask for besides chats and goals (`protocol/services.ts`), with its routes. */
-export function createServices({ store, settings, shelf, home, grounds = groundsOfOwner(home), guest = null, person = '', now, environment, newPlaces, letsLoad, onlyAsk, adapters, limitMs, tryMs, readSoFar }: ServicesPorts) {
+export function createServices({ store, settings, shelf, home, grounds = groundsOfOwner(home), guest = null, person = '', now, environment, accounts, newPlaces, letsLoad, onlyAsk, adapters, limitMs, tryMs, readSoFar }: ServicesPorts) {
   const listeners = new Set<(topics: Topic[]) => void>();
   const news = (...topics: Topic[]) => {
     for (const listener of listeners) listener(topics);
@@ -52,9 +55,9 @@ export function createServices({ store, settings, shelf, home, grounds = grounds
 
   const projects = createProjects({ store, home, grounds, now, news });
   const clones = createClones({ home, grounds, add: projects.add, news: () => news('projects') });
-  const agents = createAgents({ store, cards: ownCardsIn(home), environment, newPlaces, letsLoad, onlyAsk, now, news, adapters, limitMs, tryMs });
+  const agents = createAgents({ store, cards: ownCardsIn(home), environment, accounts, newPlaces, letsLoad, onlyAsk, now, news, adapters, limitMs, tryMs });
   const table = settingTable({ store, settings, shelf, agents: agents.there, news });
-  const plan = createPlan({ store, agents, environment, now, news });
+  const plan = createPlan({ store, agents, accounts, environment, now, news });
   const house: Route = {
     method: 'GET',
     path: '/api/house',
@@ -70,7 +73,7 @@ export function createServices({ store, settings, shelf, home, grounds = grounds
       return { body };
     },
   };
-  const routes: Route[] = [house, ...projectRoutes({ projects, clones }), ...agents.routes, ...table.routes, ...skillRoutes({ shelf, news }), ...plan.routes, ...findRoutes({ store, now, readSoFar }), ...findInRoutes(store)];
+  const routes: Route[] = [house, ...projectRoutes({ projects, clones }), ...agents.routes, ...(accounts?.routes ?? []), ...table.routes, ...skillRoutes({ shelf, news }), ...plan.routes, ...findRoutes({ store, now, readSoFar }), ...findInRoutes(store)];
 
   return {
     routes,

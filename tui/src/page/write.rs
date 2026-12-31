@@ -342,7 +342,8 @@ impl App {
         if !self.store.is_on {
             return Some(Block { text: t!("box.away"), waits: true, press: None });
         }
-        let over: Vec<&Meter> = self.known.plan.iter().flat_map(|plan| &plan.agents).filter(|one| one.adapter == agent.id).flat_map(|one| &one.meters).filter(|meter| meter.blocked && meter.only.is_none() && meter.resets_at.is_none_or(|at| at > self.now as f64)).collect();
+        let payer = super::payer(&agent.id, &self.options());
+        let over: Vec<&Meter> = self.known.plan.iter().flat_map(|plan| &plan.agents).filter(|one| one.adapter == payer).flat_map(|one| &one.meters).filter(|meter| meter.blocked && meter.only.is_none() && meter.resets_at.is_none_or(|at| at > self.now as f64)).collect();
         let asks = |line: &ChatLine, is_on: bool| {
             let chat = line.id.clone();
             // What takes it back comes in the place of the other one, and the second of two presses in a row is not for it.
@@ -953,8 +954,8 @@ impl App {
     /// At another time: a message in the queue, or the one in the box.
     pub fn open_later(&mut self, of: Option<(Id, Id)>) {
         let mut moments: Vec<(String, Later)> = self.wakings(self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).and_then(|line| line.warm_until).map(|until| until as i64)).into_iter().map(|(name, at)| (name, Later { at: at as f64, plan: None })).collect();
-        let adapter = self.agent().map(|agent| agent.id.clone()).unwrap_or_default();
-        for meter in self.known.plan.iter().flat_map(|plan| &plan.agents).filter(|one| one.adapter == adapter).flat_map(|one| &one.meters).filter(|meter| meter.only.is_none()) {
+        let payer = self.agent().map(|agent| super::payer(&agent.id, &self.options())).unwrap_or_default();
+        for meter in self.known.plan.iter().flat_map(|plan| &plan.agents).filter(|one| one.adapter == payer).flat_map(|one| &one.meters).filter(|meter| meter.only.is_none()) {
             let key = match meter.span.as_deref() { Some("5h") => "box.whenPlan.five", Some("week") => "box.whenPlan.week", _ => continue };
             if let Some(at) = meter.resets_at.filter(|at| *at > self.now as f64) {
                 moments.push((t!(key), Later { at: at + 60_000.0, plan: Some(true) }));

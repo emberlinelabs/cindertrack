@@ -5,6 +5,7 @@ import { Code } from '../parts/code.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { lookAgain, useTerminalHere } from '../start/agent-sign-in.tsx';
 import { t } from '../words/words.ts';
+import { AccountsPart } from './accounts.tsx';
 import { LimitsLine } from './limits.tsx';
 import { Line, Part, useAttempt } from './pieces.tsx';
 
@@ -19,12 +20,14 @@ export function AccountPart({ agent, stands }: { agent: Agent; /** In words. */ 
     setAsking(false);
     await open(`/api/agents/${encodeURIComponent(id)}/sign-out`);
   };
-  return (
-    <Part name={t('settings.agent.account')}>
-      <Line name={stands} note={signOut === false && !isFree && t('settings.agent.signOutThere', { agent: label })}>
-        <Button kind="bare" label={t('box.lookAgain')} busy={isAsked && t('settings.habits.checkupRuns')} onPress={async () => void (await attempt(() => lookAgain(id)))} />
-        {isOpen ? <Button label={t('keys.close')} onPress={leave} /> : signOut !== false && !isFree && <Button label={t('settings.agent.signOut')} onPress={() => setAsking(true)} />}
-      </Line>
+  const its = (
+    <Line name={stands} note={signOut === false && !isFree && t('settings.agent.signOutThere', { agent: label })}>
+      <Button kind="bare" label={t('box.lookAgain')} busy={isAsked && t('settings.habits.checkupRuns')} onPress={async () => void (await attempt(() => lookAgain(id)))} />
+      {isOpen ? <Button label={t('keys.close')} onPress={leave} /> : signOut !== false && !isFree && <Button label={t('settings.agent.signOut')} onPress={() => setAsking(true)} />}
+    </Line>
+  );
+  const rest = (
+    <>
       {terminal}
       <LimitsLine agent={id} label={label} />
       {trouble}
@@ -38,6 +41,8 @@ export function AccountPart({ agent, stands }: { agent: Agent; /** In words. */ 
           {!signsOutHere(agent) && <><p>{t('settings.agent.toDo')}</p><Code text={signOut} /></>}
         </Dialog>
       )}
-    </Part>
+    </>
   );
+  if (agent.accounts) return <AccountsPart agent={agent} onSignOut={signOut === false || isFree || isOpen ? undefined : () => setAsking(true)} foot={rest}>{its}</AccountsPart>;
+  return <Part name={t('settings.agent.account')}>{its}{rest}</Part>;
 }

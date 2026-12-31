@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AccountSchema } from './accounts.ts';
 import { AgentOptionsSchema, PermissionSchema } from './commands.ts';
 import { AttachmentSchema } from './events.ts';
 import { LevelSchema, SkillIdSchema, WaySchema } from './goals.ts';
@@ -185,6 +186,8 @@ export const AgentSchema = z.object({
   signedIn: z.boolean().nullable(),
   /** As whom, such as an address; null when the agent does not say. Never a key. */
   account: z.string().nullable(),
+  /** All its accounts, the person's own first, for an agent that can have several; that is one as long as they have added none. There is something to choose from two on. */
+  accounts: z.array(AccountSchema).optional(),
   /** It works without an account, with models that cost nothing; `toDo` says how to have others. */
   isFree: z.literal(true).optional(),
   /** What the person has to do in a terminal, or a page to open. We run none of it but the sign-in, when they press for it (`signsInHere`). */
@@ -210,6 +213,7 @@ export const AgentSchema = z.object({
     skills: z.enum(['per-chat', 'as-text']),
     tools: z.enum(['mcp', 'command']),
     beginsAs: z.literal(true).optional(),
+    accounts: z.literal(true).optional(),
     suggests: z.literal(true).optional(),
     layers: z.literal(true).optional(),
     copyInTerminal: z.string().optional(),
@@ -305,6 +309,8 @@ export const AgentStartWishSchema = z.object({
   fast: z.boolean().nullable().optional(),
   /** The profile, or the agent of one's own, as which new chats begin. */
   as: z.string().min(1).max(200).nullable().optional(),
+  /** One of `Agent.accounts`. */
+  account: z.string().min(1).max(60).nullable().optional(),
 });
 /** `POST /api/agents/own`: tried once, kept only when it answered. Answers `{ agent }`. `DELETE /api/agents/own/:name` forgets it. */
 export const OwnAgentWishSchema = z.object({
@@ -616,6 +622,20 @@ export type FoundWords = z.infer<typeof FoundSchema>;
 
 /* The plan */
 
+const MeterSchema = z.object({
+  /** The provider's own name, such as `five_hour`. */
+  id: z.string(),
+  /** The time it reckons over; null for one we do not know. */
+  span: z.enum(['5h', 'day', 'week', 'month']).nullable(),
+  /** The one kind of models it counts, such as `opus`; null: all. */
+  only: z.string().nullable(),
+  /** From 0 to 1. After `resetsAt` it is 0 until the provider says more. */
+  share: z.number(),
+  resetsAt: z.number().nullable(),
+  blocked: z.boolean(),
+  /** When the provider said so: show its age, never pass it off as now. */
+  at: z.number(),
+});
 /** `GET /api/plan`: what each provider last said of its own limits. One that never said anything is not there. */
 export const PlanSchema = z.object({
   agents: z.array(z.object({
@@ -623,22 +643,13 @@ export const PlanSchema = z.object({
     label: z.string(),
     /** What the provider sells it as, such as "Claude Max". Not there: it did not say. */
     plan: z.string().optional(),
-    meters: z.array(z.object({
-      /** The provider's own name, such as `five_hour`. */
-      id: z.string(),
-      /** The time it reckons over; null for one we do not know. */
-      span: z.enum(['5h', 'day', 'week', 'month']).nullable(),
-      /** The one kind of models it counts, such as `opus`; null: all. */
-      only: z.string().nullable(),
-      /** From 0 to 1. After `resetsAt` it is 0 until the provider says more. */
-      share: z.number(),
-      resetsAt: z.number().nullable(),
-      blocked: z.boolean(),
-      /** When the provider said so: show its age, never pass it off as now. */
-      at: z.number(),
-    })),
+    meters: z.array(MeterSchema),
     /** Chats that wait for a limit to end, and until when; null when nobody knows. */
     held: z.array(z.object({ chatId: z.string(), until: z.number().nullable() })),
+    /** Only where the person has several accounts: what stands above is of the first one, and here is each of the others by itself. They are never added up. */
+    accounts: z.array(z.object({ id: z.string(), name: z.string(), plan: z.string().optional(), meters: z.array(MeterSchema), held: z.array(z.object({ chatId: z.string(), until: z.number().nullable() })) })).optional(),
+    /** How the person calls the first one, where there are others; null: not at all yet. */
+    accountName: z.string().nullable().optional(),
   })),
   /**
    * Agents whose provider can be asked without a turn. That is done when somebody asks for this answer and the last reading is older than five minutes; the

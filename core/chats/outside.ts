@@ -337,7 +337,8 @@ export function createOutside(parts: {
       const { folder, createdAt, changedAt, agentSession } = row;
       // shortcut: all rows are written in one go, which held the core for 0.2 s with a chat of 400 MB. In parts if they get much longer.
       store.inOne(() => {
-        store.outside.takeIn({ id: chatId, projectId, title, adapter: row.adapter, options, folder, createdAt, changedAt, agentSession }, course);
+        // Its session lies with the person's own sign-in, whichever account new chats take.
+        store.outside.takeIn({ id: chatId, projectId, title, adapter: row.adapter, options: { ...options, account: undefined }, folder, createdAt, changedAt, agentSession }, course);
         brought(chatId);
       });
       // It stands among ours now.

@@ -73,7 +73,9 @@ word!(BackgroundKind { Command = "command", Helper = "helper", Other = "other" }
 
 shape! {
     Cursor { epoch: u64, seq: u64 }
-    Options { model: Option<String>, effort: Option<String>, permission: Permission, fast: bool, #[serde(skip_serializing_if = "Option::is_none")] climbs: Option<Vec<String>> }
+    Options { model: Option<String>, effort: Option<String>, permission: Permission, fast: bool, #[serde(skip_serializing_if = "Option::is_none")] climbs: Option<Vec<String>>,
+        /// One of several accounts with the agent. Only the web app chooses it.
+        #[serde(skip_serializing_if = "Option::is_none")] account: Option<String> }
     Attachment { name: String, mime: String, path: String, bytes: f64, #[serde(skip_serializing_if = "Option::is_none")] caption: Option<String> }
     Later { at: f64, #[serde(skip_serializing_if = "Option::is_none")] plan: Option<bool> }
     Outgoing {
@@ -351,7 +353,9 @@ shape! {
     Agents { agents: Vec<Agent>, first: Option<Id>, presets: Vec<Preset> }
     Meter { id: String, span: Option<String>, only: Option<String>, share: f64, resets_at: Option<f64>, blocked: bool, at: f64 }
     HeldChat { chat_id: Id, until: Option<f64> }
-    PlanOf { adapter: String, label: String, meters: Vec<Meter>, held: Vec<HeldChat> }
+    /// `accounts`: the others of an agent with several, whose first one is called `account_name`.
+    PlanOf { adapter: String, label: String, meters: Vec<Meter>, held: Vec<HeldChat>, accounts: Vec<AccountPlan>, account_name: Option<String> }
+    AccountPlan { id: Id, name: String, meters: Vec<Meter>, held: Vec<HeldChat> }
     Plan { agents: Vec<PlanOf> }
     Computer { name: String, system: String, home: String }
     House { version: String, first: bool, language: Option<String>, colours: String, layout: String, computer: Computer }

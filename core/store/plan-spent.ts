@@ -1,3 +1,4 @@
+import { ownAccount } from '../../protocol/accounts.ts';
 import type { Used } from '../goals/budget.ts';
 import type { Base } from './open.ts';
 import { waits } from './outside-words.ts';
@@ -25,6 +26,8 @@ export interface SpentDay extends UsedByChat {
   time: number;
 }
 
+/** As `payerOf` says it. An agent that was in the chat before had no part in the account of the one that is there now. */
+const payer = `coalesce(body ->> '$.adapter', chats.adapter) || iif(coalesce(body ->> '$.adapter', chats.adapter) = chats.adapter, coalesce('@' || nullif(chats.options ->> '$.account', '${ownAccount}'), ''), '')`;
 /** Of one that was taken back the last row counts, for it was paid too. */
 const ended = `
   SELECT items.chat_id, max(items.epoch), items.at, project_id, parent_chat_id, json_extract(body, '$.endedAt') AS ended, coalesce(body ->> '$.model', chats.model, chats.options ->> '$.model', '') AS model,
@@ -32,10 +35,10 @@ const ended = `
     coalesce(body ->> '$.used.input', 0) AS input, coalesce(body ->> '$.used.cacheRead', 0) AS cache_read, coalesce(body ->> '$.used.cacheWritten', 0) AS cache_written, coalesce(body ->> '$.used.output', 0) AS output
   FROM items JOIN chats ON chats.id = items.chat_id
   WHERE kind = 'turn' AND json_extract(body, '$.endedAt') >= :from AND json_extract(body, '$.endedAt') < :to AND items.at >= chats.created_at
-    AND coalesce(body ->> '$.adapter', chats.adapter) = :adapter
+    AND ${payer} = :adapter
   GROUP BY items.chat_id, item_id`;
 
-/** What one agent used in a time that begins and ends at any minute: `used_days` knows whole days only. */
+/** `adapter`: an agent, or a payer where the person has several accounts with it (`payerOf`). What one used in a time that begins and ends at any minute: `used_days` knows whole days only. */
 export function planSpentOf({ sql }: Base) {
   return {
     /** What was taken from its plan by turns that ended from then until then, without what a key paid for. `day`: how many times 24 hours after the beginning. */

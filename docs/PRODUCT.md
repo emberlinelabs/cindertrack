@@ -30,6 +30,7 @@ Where two of these pull apart, the upper one wins.
 | Pictures of a goal come from the agent that tried it, only where a workflow of the person asks for them, and not from its maker | A maker would vouch for itself, and pictures cost tokens: so nobody pays for them who has not switched them on. Pictures of how it was before would cost a second start of the old version, and are left out |
 | Where several agents check a step of a workflow, each of them has to show it | Whoever calls three wants to hear three. What one of them finds is not outvoted by the others |
 | A workflow takes no tool or permission away, and nothing the agent does by itself is a step of it | It says what has to be shown, not how an agent works |
+| Where an agent can have several accounts, the person alone chooses, for all, for a project or for a new chat. A chat keeps its own, none changes when a plan is used up, no other one is offered then, and no agent hears of them | People have one for work and one of their own. To use the limits of several as one is what the makers forbid |
 | At first nothing stops an agent at a share of the plan | A bound that nobody set stops work nobody expects to stop |
 | A chat that the plan stopped goes on by itself only where the person said so: for this one with a press, for all in the settings | Else it would spend the new hours of the plan before they could choose what for |
 | The app asks before it compacts a chat, except where somebody types `/compact` or has switched it on for long chats | What was left out is gone for the agent |

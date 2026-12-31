@@ -55,6 +55,11 @@ test('a chat comes back with its rows and its pictures; what was going on has en
   assert.equal(said.length, 1);
 });
 
+test('the account of a file from elsewhere is none of ours', async () => {
+  await takeIn({ ...file, options: { ...file.options, account: 'theirs' } }, 'aaaaaaaaaaa9');
+  assert.equal(house.store.chats.get('aaaaaaaaaaa9')!.options.account, undefined);
+});
+
 test('a file does not bring leave to work without asking', async () => {
   const taken = async (chat: string, permission: string) => {
     await takeIn({ ...file, options: { ...file.options, permission } }, chat);

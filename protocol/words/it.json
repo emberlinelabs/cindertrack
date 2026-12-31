@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Questo account non c’è più. Scegline un altro.",
+    "accountOnlyOne": "Questo agente ha un solo account.",
+    "accountNoSuch": "Questo account non esiste.",
+    "accountExists": "C’è già un account “{name}”.",
+    "accountIsYours": "Questo è il tuo accesso su questo computer. Disconnetti invece l’agente.",
+    "accountAtWork": "Una chat con questo account è al lavoro. Fermala prima, o aspetta che finisca.",
+    "accountsTooMany": "Ci sono già {count} account. Rimuovine prima uno.",
+    "accountOfChatRemoved": "L’account di questa chat è stato rimosso, quindi il suo agente non può proseguire qui. Inizia una nuova chat.",
     "noFence": "Non è stato possibile creare un recinto attorno all’agente, quindi non è stato avviato.",
     "fenceNeedsBwrap": "Il recinto richiede bubblewrap (bwrap), che qui non è installato o non può essere eseguito. L’agente non è stato avviato.",
     "fenceHoldsNothing": "Un recinto attorno a {folder} non tratterrebbe nulla, perché {held} si trova al suo interno. Scegli un altro permesso o lavora in una sottocartella.",

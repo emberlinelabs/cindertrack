@@ -70,6 +70,8 @@ export interface ActPorts {
   grounds: Grounds;
   now(): number;
   abilitiesOf(adapter: string): Promise<Abilities>;
+  /** The options of a chat that begins, with the account it takes where there are several (`accounts.ts`). */
+  settled?(adapter: string, projectId: string, options: AgentOptions): AgentOptions;
   labelOf(adapter: string): Promise<string>;
   terminals: Terminals;
   shared: BesideChats;
@@ -117,7 +119,7 @@ const isSurface = (action: Action): action is SurfaceAction => action.type.start
  * Everything a person can do. It comes back once it is on disk, and never waits for an agent, but where only the agent can say if it could be
  * done. The same action a second time, after a line broke, does nothing more and is no error.
  */
-export function actOn({ store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten, onGoals, undoRule, answerOwn, onSurface, makeFolder, findFolder, newFolders, turnFiles, takeOver, bring, remove, news }: ActPorts) {
+export function actOn({ store, settings, chats, files, home, grounds, now, abilitiesOf, settled = (_, __, options) => options, labelOf, terminals, shared, onGoal, onWritten, onGoals, undoRule, answerOwn, onSurface, makeFolder, findFolder, newFolders, turnFiles, takeOver, bring, remove, news }: ActPorts) {
   const { queue, questions } = chats;
   const move = movingOn({ store, chats });
   const wayAgain = wayAgainOn({ store, chats, turnFiles, now });
@@ -143,7 +145,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
   async function asIts({ adapter, model, effort }: StepAgent, { adapter: before, options }: { adapter: string; options: AgentOptions }): Promise<{ adapter: string; options: AgentOptions }> {
     const { permissions } = await abilitiesFor(adapter);
     const permission = modeFor(options.permission, permissions) ?? refuse('cannot', 'This agent has nothing for the chosen permission.');
-    return { adapter, options: { ...forAgent(options), model, effort, permission, ...(adapter !== before && { fast: false }) } };
+    return { adapter, options: { ...forAgent(options), model, effort, permission, ...(adapter !== before && { fast: false, account: undefined }) } };
   }
 
   /** `ready` runs when the chat is there and its agent knows nothing yet: a goal opened then is told in the first words, and starts from an untouched folder. */
@@ -154,7 +156,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     const its = there || workflow === undefined ? undefined : (settings.workflows().find(({ id }) => id === workflow) ?? refuse('cannot', noWorkflow));
     // Models that are compared were each chosen for that.
     const agent = goal && !there && !compared ? (its ?? (level === undefined ? settings.of(projectId).workflow : null))?.agent : undefined;
-    const { adapter, options } = there ?? (agent ? await asIts(agent, chosen) : chosen);
+    const { adapter, options: wished } = there ?? (agent ? await asIts(agent, chosen) : chosen);
+    const options = there ? wished : settled(adapter, projectId, wished);
     const { seen } = await abilitiesFor(adapter, options);
     const say = async () => {
       if (goal && seen !== 'terminal') return sendGoal(chatId, first, ready!);
@@ -202,8 +205,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     store.chats.change(chatId, { runStale: !runOver });
   }
 
-  /** `as` is what it was begun as, and stays. */
-  async function change({ id, adapter }: Chat, { as: _, ...part }: Partial<AgentOptions>): Promise<void> {
+  /** `as` is what it was begun as, and stays. So does the account: its session lies there. */
+  async function change({ id, adapter }: Chat, { as: _, account: __, ...part }: Partial<AgentOptions>): Promise<void> {
     const abilities = await abilitiesFor(adapter, part);
     changeOptions(store, id, part, abilities, now());
   }
@@ -222,7 +225,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
       await endRunner();
       store.inOne(() => {
         const since = newId();
-        const isBack = putInPlace(store, store.chats.get(chatId)!, { adapter, options }, since);
+        const chat = store.chats.get(chatId)!;
+        const isBack = putInPlace(store, chat, { adapter, options: settled(adapter, chat.projectId, options) }, since);
         chats.say(chatId, 'info', (say) => say('chat.agentCame', { agent: its, before: other }), {
           itemId: since, more: (say) => [say(isBack ? 'chat.agentBack' : 'chat.agentTold', { agent: its, before: other }), say('chat.agentLacks', { before: other })].join('\n'),
         });

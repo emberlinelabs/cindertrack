@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { hasAccounts } from '../../adapters/accounts.ts';
 import { acpAdapter as realAcp } from '../../adapters/acp/index.ts';
 import { aboutOf, type Profile } from '../../adapters/acp/profile.ts';
 import { about as aboutClaude } from '../../adapters/claude/about.ts';
@@ -105,9 +106,24 @@ export const claude: Adapter = {
 export const codex = agent(aboutCodex, '1.8.0', [model('gpt-mini', 'GPT mini', 1), model('gpt', 'GPT', 2)], signsOut(aboutCodex));
 export const pi = agent(aboutPi, '0.9.0', [model('local', 'Local', 1)], 'pi auth logout <provider>');
 
+/** One that can have several accounts: who is signed in stands in a file of the home it is started with, and so does how much of the plan is used. */
+const whoFile = '.gemini/who';
+const whoIn = ({ HOME }: NodeJS.ProcessEnv): string[] => { const file = path.join(HOME!, whoFile); return existsSync(file) ? readFileSync(file, 'utf8').trim().split(' ') : []; };
+export const signsInAs = (who: string, used: number): string => `mkdir -p .gemini; echo ${who} ${used} > ${whoFile}`;
+const byHome: Pick<Adapter, 'signIn' | 'find' | 'readLimits'> = {
+  signIn: `sh -c 'cd; ${signsInAs('mai@harbour.example', 0.12)}; echo Signed in'`,
+  async find(given) { const [account = null] = whoIn(given); return { installed: true, version: '1.6.7', path: '/usr/local/bin/agy', signedIn: account !== null, account, toDo: null }; },
+  async readLimits(given) {
+    const used = Number(whoIn(given)[1] ?? 0);
+    return { limits: [['Gemini Models', used], ['Claude and GPT models', used / 2]].flatMap(([pool, share]) => [['5h', 2], ['7d', 80]].map(([span, hours]) => ({ id: `${pool}:${span}`, share: span === '5h' ? Number(share) / 2 : Number(share), resetsAt: Date.now() + Number(hours) * 3_600_000, blocked: false }))) };
+  },
+};
+
 /** Only where the world is opened with `more`: two that speak ACP. The others stay as they are, and not installed. */
 const more: Record<string, [version: string, model: ModelChoice]> = { opencode: ['2.1.0', model('glm', 'GLM', 1)], antigravity: ['1.3.0', model('gemini', 'Gemini', 1)] };
 export function acpAdapter(profile: Profile): Adapter {
   const its = more[profile.id];
-  return its ? agent(aboutOf(profile), its[0], [its[1]], false) : realAcp(profile);
+  if (!its) return realAcp(profile);
+  const adapter = agent(aboutOf(profile), its[0], [its[1]], false);
+  return hasAccounts(profile.id) ? { ...adapter, ...byHome } : adapter;
 }

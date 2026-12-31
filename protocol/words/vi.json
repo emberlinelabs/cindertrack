@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Tài khoản này không còn nữa. Hãy chọn tài khoản khác.",
+    "accountOnlyOne": "Agent này chỉ có một tài khoản.",
+    "accountNoSuch": "Không có tài khoản này.",
+    "accountExists": "Đã có tài khoản \"{name}\".",
+    "accountIsYours": "Đây là đăng nhập của chính bạn trên máy này. Hãy đăng xuất agent thay vì bỏ nó.",
+    "accountAtWork": "Một chat dùng tài khoản này đang chạy. Hãy dừng nó trước, hoặc đợi nó xong.",
+    "accountsTooMany": "Đã có {count} tài khoản. Hãy bỏ bớt một cái trước.",
+    "accountOfChatRemoved": "Tài khoản của chat này đã bị bỏ, nên agent không tiếp tục ở đây được. Hãy bắt đầu chat mới.",
     "noFence": "Không dựng được hàng rào quanh agent, nên nó không được khởi động.",
     "fenceNeedsBwrap": "Hàng rào cần bubblewrap (bwrap), mà ở đây chưa cài hoặc không được phép chạy. Agent không được khởi động.",
     "fenceHoldsNothing": "Hàng rào quanh {folder} sẽ không giữ được gì, vì {held} nằm trong đó. Hãy chọn quyền khác, hoặc làm trong một thư mục con.",

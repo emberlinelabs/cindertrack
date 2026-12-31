@@ -54,7 +54,7 @@ export interface Profile extends Omit<About, 'install'> {
   /** The command its maker gives for that. */
   installBy?: string;
   /** `free`: with no account, and it works without one. */
-  signedIn?: { words: string[]; read(exitCode: number, said: string): boolean | 'free' | null };
+  signedIn?: { words: string[]; read(exitCode: number, said: string): boolean | 'free' | null; /** As whom, where it says so. */ who?(said: string): string | null };
   /** `Adapter.readLimits` and `limitsAt`. */
   limits?: { read(environment: NodeJS.ProcessEnv): Promise<PlanSaid>; at?: string };
   /** Older ones cannot be used. */

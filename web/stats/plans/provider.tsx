@@ -4,7 +4,7 @@ import { StatsSchema } from '../../../protocol/stats.ts';
 import { useKept } from '../../frame/kept.ts';
 import { useNames } from '../../goals/names.ts';
 import { useClock } from '../../list/clock.ts';
-import type { AgentPlan } from '../../list/plans.ts';
+import { payerIn, type AgentPlan } from '../../list/plans.ts';
 import { useAsked } from '../../live/use-asked.ts';
 import { Button } from '../../parts/button.tsx';
 import { Choice } from '../../parts/choice.tsx';
@@ -33,6 +33,7 @@ function poolsOf({ meters }: AgentPlan): string[] {
 /** How long the plan of one provider lasts: what it says now, how it went, and what used the period that is looked at. */
 export function OfProvider({ agent, asked }: { agent: AgentPlan; asked: Parameters<typeof Meters>[0]['asked'] }) {
   const { adapter, label } = agent;
+  const payer = payerIn(agent);
   const now = useClock((time) => Math.floor(time / minute)) * minute;
   const nameOfModel = useNames();
   const [view, setView] = useKept<View>(`plan view ${adapter}`, 'week');
@@ -43,7 +44,7 @@ export function OfProvider({ agent, asked }: { agent: AgentPlan; asked: Paramete
   const [ofPeriod, setPeriod] = useState<number | null>(null);
   // Another number, or another day: the rest of it does not change with each minute.
   const stamp = Math.max(...agent.meters.map(({ at }) => at));
-  const { value: history, error, again } = useAsked(PlanHistorySchema, `/api/stats/plan?${new URLSearchParams({ adapter })}`, stamp);
+  const { value: history, error, again } = useAsked(PlanHistorySchema, `/api/stats/plan?${new URLSearchParams({ adapter: payer })}`, stamp);
 
   const its = history?.meters.filter(({ only, periods }) => only === pool && periods.length > 0) ?? [];
   const main = its.find(({ span }) => span === view) ?? its.find(({ span }) => span === 'week') ?? its[0];
@@ -52,7 +53,7 @@ export function OfProvider({ agent, asked }: { agent: AgentPlan; asked: Paramete
   const lastDays = periodOf({ unit: 'month', back: 0 }, now, null);
   const period = main?.periods[which];
   const isRunning = !period || period.to > now;
-  const query: Query = main && period ? { adapter, meter: main.id, begins: String(period.from) } : { adapter, ...lastDays };
+  const query: Query = main && period ? { adapter: payer, meter: main.id, begins: String(period.from) } : { adapter, ...lastDays };
   const when = !period ? nameOf({ unit: 'month', back: 0 }, lastDays)
     : facts(t(which === 0 && isRunning ? (main!.span === 'week' ? 'stats.thisWeek' : 'stats.plan.month') : main!.span === 'week' ? 'stats.week' : 'stats.plan.monthOne'), spanOf(period));
   return (
@@ -64,7 +65,8 @@ export function OfProvider({ agent, asked }: { agent: AgentPlan; asked: Paramete
           : error ? <Notice level="trouble" answers={<Button label={t('state.tryAgain')} onPress={again} />}>{t('stats.failed', { why: error.message })}</Notice>
           : <div className="plan-card"><p className="stats-note">{t('stats.loading')}</p></div>}
       </div>
-      {history && <UsedIn key={pool} label={label} query={query} stamp={isRunning ? now : 0} when={when} hasOthers={(main?.periods.length ?? 0) > 1} />}
+      {/* The days are not told apart by account: without a period of its plan it would show what all of them used. */}
+      {history && (agent.who === undefined || period) && <UsedIn key={pool} label={label} query={query} stamp={isRunning ? now : 0} when={when} hasOthers={(main?.periods.length ?? 0) > 1} />}
       {history && <How measure={measure} isHours={view === 'hour'} />}
     </div>
   );

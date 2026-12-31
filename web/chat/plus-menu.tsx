@@ -1,6 +1,7 @@
 import { Archive, ArchiveRestore, CalendarSync, Clock, CornerDownLeft, Eraser, FolderPlus, Gauge, ListEnd, Paperclip, Plug, Plus, Slash, Sunrise, Target } from 'lucide-react';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 
+import { payerOf } from '../../protocol/accounts.ts';
 import type { AgentOptions } from '../../protocol/commands.ts';
 import { machineOf } from '../../protocol/machines.ts';
 import { wordsOf } from '../../protocol/reply.ts';
@@ -125,7 +126,7 @@ export function PlusMenu({ name, chatId, projectId, chat, adapter, agent, option
     <span className="over-of" onPointerDown={() => setWanted(true)} onClick={() => setWanted(true)}>
       <FileField name={name} chatId={chatId}>{(choose) => <Menu button={<Button kind="bare" icon={Plus} hint={t('box.add')} />} items={items(choose)} />}</FileField>
       {page === 'folders' && <Beside name={t('further.head')} onClose={close}><Suspense><FurtherFolders chat={chat!} /></Suspense></Beside>}
-      {page === 'later' && <Beside name={t('box.later')} onClose={close}><Suspense><Moments adapter={adapter} beside={projectId} isSet={false} onPick={(later) => { close(); if (later) onSend(later); }} /></Suspense></Beside>}
+      {page === 'later' && <Beside name={t('box.later')} onClose={close}><Suspense><Moments payer={payerOf(adapter, options.account)} beside={projectId} isSet={false} onPick={(later) => { close(); if (later) onSend(later); }} /></Suspense></Beside>}
       {page === 'context' && chat && <Beside name={t('box.contextIs')} onClose={close}><ContextFacts chat={chat} canFold={agent?.abilities.fold ?? false} onFold={() => setPage('fold')} onTrouble={onTrouble} onClose={close} /></Beside>}
       {page === 'fold' && <Suspense><FoldQuestion chat={chat!} onTrouble={onTrouble} onClose={close} /></Suspense>}
       {page === 'clear' && <Suspense><ClearQuestion chat={chat!} hasGoal={hasGoal} onTrouble={onTrouble} onClose={close} /></Suspense>}

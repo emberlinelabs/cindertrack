@@ -25,6 +25,8 @@ export interface RoundsPorts extends RunsPorts {
   isOnline?(): boolean;
   /** The disk has hardly room left. */
   isTight?(): boolean;
+  /** Whose plan a new chat with this agent uses up there, where there are several accounts (`accounts.ts`). */
+  payer?(adapter: string, projectId: string): string;
 }
 
 type Wish = z.output<typeof ScheduleWishSchema>;
@@ -174,7 +176,7 @@ export function createRounds(ports: RoundsPorts) {
     if (isOnline()) offlineSince = null;
     else offlineSince ??= at;
     if (offlineSince !== null && at - offlineSince < forNetwork) return false;
-    const ends = store.planReadings.newest(it.adapter).filter(({ id, blocked, resetsAt }) => blocked && (resetsAt ?? 0) > at && readMeter(id).only === null).map(({ resetsAt }) => resetsAt!);
+    const ends = store.planReadings.newest(ports.payer?.(it.adapter, it.projectId) ?? it.adapter).filter(({ id, blocked, resetsAt }) => blocked && (resetsAt ?? 0) > at && readMeter(id).only === null).map(({ resetsAt }) => resetsAt!);
     if (ends.length === 0) return true;
     const until = Math.max(...ends);
     if (until - run.dueAt > lateness(it)) runs.pass(run, 'limit', say('round.limitUntil', { time: new Date(until).toLocaleString(tagOf(language()), { timeZone: it.zone, dateStyle: 'short', timeStyle: 'short' }) }));

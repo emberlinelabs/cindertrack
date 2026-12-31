@@ -8,6 +8,7 @@ import type { Agent } from '../../protocol/services.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import { TrustSchema } from '../../protocol/trust.ts';
 import { visible } from '../../protocol/visible.ts';
+import { accountsIn } from '../chat/models.ts';
 import { BrowserSwitches } from '../browser/switches.tsx';
 import { addressOf, go, usePlace } from '../frame/place.ts';
 import { answersChanged, useAnswer } from '../live/answers.ts';
@@ -26,6 +27,7 @@ import { Row } from '../parts/row.tsx';
 import { Switch } from '../parts/switch.tsx';
 import { FolderPicker } from '../start/folder-picker.tsx';
 import { facts, number, t, type WordKey } from '../words/words.ts';
+import { AccountLine } from './accounts.tsx';
 import { useAgents, useSettings, type SettingsHere } from './ask.ts';
 import { AlonePart } from './alone.tsx';
 import { FindField, hrefOf, Inner, Missing, open, pageOf, plain } from './desk/shared.tsx';
@@ -108,6 +110,7 @@ function OneProject({ id }: { id: string }) {
   const leaving = useAttempt();
   const back = t('settings.projects.name');
   if (!project) return <Missing page="projects" back={back} name={id} />;
+  const several = agents?.agents.filter((agent) => accountsIn(agent).length > 0) ?? [];
   const isOurs = isLoose(id);
   const leave = async () => { if (await leaving.attempt(() => putAway([project]))) go({ view: 'settings', page: 'projects' }, { replace: true }); };
   return (
@@ -120,6 +123,7 @@ function OneProject({ id }: { id: string }) {
       <Part name={t('settings.projects.may')} note={t('settings.projects.mayNote')}>
         {agents?.agents.filter(({ installed, signedIn, isMet }) => installed && signedIn !== false && isMet !== false).map((agent) => <May key={agent.id} agent={agent} project={id} />)}
       </Part>
+      {several.length > 0 && <Part name={t('settings.agent.account')} note={t('settings.projects.mayNote')}>{several.map((agent) => <AccountLine key={agent.id} agent={agent} project={id} />)}</Part>}
       {settings.answer && <><LandingPart settings={settings} /><AlonePart project={id} settings={settings} /><ChecksPart settings={settings} /></>}
       <ServersPart project={id} />
       <Advanced about={[t('settings.projects.trees'), !project.missing && t('settings.git.name'), t('settings.env.name')]} holds={rare}>

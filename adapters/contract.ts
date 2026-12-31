@@ -44,6 +44,8 @@ export interface Abilities {
   tools: 'mcp' | 'command';
   /** A chat can begin as one of the person's own agents, or with a profile of theirs (`StartInput.as`). */
   beginsAs?: true;
+  /** The person can be signed in with several accounts at once, each chat with one of them (`accounts.ts`). */
+  accounts?: true;
   /** It says after a turn what the person may want to write next, when it is asked to (`StartInput.suggests`). */
   suggests?: true;
   /** Its own helpers can be held to a number of layers (`StartInput.layers`). */

@@ -8,7 +8,7 @@ import { sinceFresh } from './afresh.ts';
 import { whereItWas } from './move.ts';
 
 /** What an agent takes up when it comes back into a chat in which another one was meanwhile. */
-const LeftSchema = z.object({ folder: z.string(), agentSession: z.string().nullable(), resumeFrom: z.any(), start: z.any(), model: z.string().nullable(), context: z.any(), warmUntil: z.number().nullable(), nativeGoal: z.any(), last: z.string().nullable() });
+const LeftSchema = z.object({ folder: z.string(), account: z.string().optional(), agentSession: z.string().nullable(), resumeFrom: z.any(), start: z.any(), model: z.string().nullable(), context: z.any(), warmUntil: z.number().nullable(), nativeGoal: z.any(), last: z.string().nullable() });
 /** `since`: the row that says that the agent of now came. `heard`: the last row it knew then, null when it was new here. */
 const PlaceSchema = z.object({ since: z.string(), heard: z.string().nullable(), left: z.record(z.string(), LeftSchema) });
 type Place = z.infer<typeof PlaceSchema>;
@@ -57,7 +57,7 @@ export function putInPlace(store: Store, chat: Chat, next: Pick<Chat, 'adapter' 
   const isBehind = came !== undefined && !hasAnswered(store.rowsAfter(id, came.firstSeq, 10_000));
   const last = (isBehind ? place!.heard : null) ?? store.olderRows(id, null, 1).items.at(-1)?.itemId ?? null;
   const its = isBehind && place!.heard === null ? null : agentSession;
-  const left = { ...place?.left, [adapter]: { folder, agentSession: its, resumeFrom, start, model, context, warmUntil, nativeGoal, last } };
+  const left = { ...place?.left, [adapter]: { folder, agentSession: its, resumeFrom, start, model, context, warmUntil, nativeGoal, last, account: chat.options.account } };
   const { [next.adapter]: before, ...others } = left;
   // Its session is of the folder it worked in, and holds nothing that was taken back since.
   const lastHeard = before && rowOf(store, id, before.last);
@@ -65,7 +65,8 @@ export function putInPlace(store: Store, chat: Chat, next: Pick<Chat, 'adapter' 
   store.stats.leaveTo(id, adapter);
   store.credits.off(id);
   store.chats.change(id, {
-    ...next, agentSession: back?.agentSession ?? null, resumeFrom: back?.resumeFrom ?? null, start: back?.start ? startAgain(store, chat, back.start, lastHeard!) : null, model: back?.model ?? null,
+    // Its session lies with the account it was begun with.
+    ...next, ...(back && { options: { ...next.options, account: back.account } }), agentSession: back?.agentSession ?? null, resumeFrom: back?.resumeFrom ?? null, start: back?.start ? startAgain(store, chat, back.start, lastHeard!) : null, model: back?.model ?? null,
     context: back?.context ?? null, warmUntil: back?.warmUntil ?? null, limits: null, nativeGoal: back?.nativeGoal ?? null, goesOnAt: null, goesOnTries: 0,
   });
   store.settings.set(id, name, { since, heard: back?.last ?? null, left: others } satisfies Place);

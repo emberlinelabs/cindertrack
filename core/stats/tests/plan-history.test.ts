@@ -108,3 +108,17 @@ test('pools with a model each, months from one end to the next, one reading alon
   assert.deepEqual(windows.map(({ last }) => last.map(({ share }) => share)), [[0.9, 0.2]]);
   assert.deepEqual(await history('nobody'), { meters: [], windows: [] });
 });
+
+test('of several accounts with one agent each has the turns of its own chats', async (t) => {
+  const { store, read, turn, history } = world(t, from + 2 * day);
+  for (const [payer, share] of [['antigravity', 0.6], ['antigravity@w', 0.1]] as const) read(payer, '7d', from + day, share, to);
+  const options = { model: null, effort: null, permission: 'ask', fast: false } as const;
+  addChat(store, 'mine', { adapter: 'antigravity' });
+  addChat(store, 'own', { adapter: 'antigravity', options: { ...options, account: 'own' } });
+  addChat(store, 'work', { adapter: 'antigravity', options: { ...options, account: 'w' } });
+  turn('mine', from + hour, 10, 'gemini');
+  turn('own', from + hour, 200, 'gemini');
+  turn('work', from + hour, 3000, 'gemini');
+  const tokensOf = async (payer: string) => (await history(payer)).meters.map(({ periods }) => periods[0]!.spent.map(({ tokens }) => tokens));
+  assert.deepEqual([await tokensOf('antigravity'), await tokensOf('antigravity@w')], [[[210]], [[3000]]]);
+});

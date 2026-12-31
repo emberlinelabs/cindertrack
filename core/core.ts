@@ -47,6 +47,8 @@ import { groundsOfOwner, insist, type Grounds } from './files/grounds.ts';
 import { pointAt } from './files/find.ts';
 import { createPlaces, within } from './files/places.ts';
 import { createCredits, isAboutCredits } from './credits/credits.ts';
+import { payerOf } from '../protocol/accounts.ts';
+import { accountsOn } from './accounts.ts';
 import { closedIn } from './closed.ts';
 import { furtherOf } from './chats/move.ts';
 import { fenceOf } from './fence.ts';
@@ -179,10 +181,15 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   });
   const retry = retryOn({ clock, isOver: () => closing !== null });
   if (guest) withoutAccounts();
-  const environments = environmentsOn(store, options.environment, (folder) => portFor(store.settings, folder), accountEnvNow);
+  const accounts = accountsOn({
+    store, home, news: (...topics) => services.news(...topics),
+    endRunner: (chatId) => chats.alone(chatId, (end) => end()),
+    lookAgain: (agent) => void services.agents.lookAgain(agent),
+  });
+  const environments = environmentsOn(store, options.environment, (folder) => portFor(store.settings, folder), accountEnvNow, accounts.environmentOf);
   const trees = treesOn(store, home);
   const environment = environments.of;
-  const services = createServices({ store, settings, shelf, home, grounds, guest: guest && { of: guest.of, terminal: guest.terminal }, person, onlyAsk: guest?.asks, now, environment, newPlaces: options.newPlaces, letsLoad: (projectId, agent) => trust.letsLoad(projectId, agent), readSoFar: () => outsideWords.soFar() });
+  const services = createServices({ store, settings, shelf, home, grounds, guest: guest && { of: guest.of, terminal: guest.terminal }, person, onlyAsk: guest?.asks, now, environment, accounts, newPlaces: options.newPlaces, letsLoad: (projectId, agent) => trust.letsLoad(projectId, agent), readSoFar: () => outsideWords.soFar() });
   const far = createFar({ store, home, news: services.news });
   const closed = closedIn(home, guest !== null);
   const fence: NonNullable<StartPorts['fence']> = (at) => fenceOf({ ...at, home: homedir(), closed, dataFolder: realpathSync(home), starts: (folder) => trust.startsIn(at.projectId, folder) });
@@ -249,7 +256,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const room = roomOn({ store, home, now, news: services.news });
   const outsideWords = outsideWordsOn({ store, isTight: room.isTight, adapters: outsideOf, environment: environment(), now, zone: () => stats.zone(), onChange: outside.onChange });
   const stats = createStats({ store, now, older: () => outsideWords.soFar(true) });
-  const names = namesOn({ store, agents: services.agents, environment });
+  const names = namesOn({ store, agents: services.agents, environment, accountFor: accounts.forNew });
   // With those for helpers the tools of a chat fill their 1000 tokens already.
   const mayPropose = ({ id, projectId, parentChatId }: Chat) => {
     const { goals, delegation } = settings.ofChat(id, projectId);
@@ -317,7 +324,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     // Of one that the program brings along only the name is known: it has the words itself.
     return own ?? (services.agents.bringsOf(adapter).some((one) => one.name === name) ? { name, words: '', model: null } : undefined);
   };
-  const starts = { machineName: far.nameOf, store, files, grounds, environment, closed, roleOf, ownAgent: services.agents.ownOf, ownCard: services.agents.cardOf, argsOf: environments.argsOf, agreed: trust.forAgent, startsWith: startsWith({ store, settings, desk, shelf, far, wantsLook: (folder) => launchesIn(folder).looks }), commands: commandsIn(home), fence };
+  const starts = { machineName: far.nameOf, store, files, grounds, environment, closed, accountPlace: accounts.placeOf, roleOf, ownAgent: services.agents.ownOf, ownCard: services.agents.cardOf, argsOf: environments.argsOf, agreed: trust.forAgent, startsWith: startsWith({ store, settings, desk, shelf, far, wantsLook: (folder) => launchesIn(folder).looks }), commands: commandsIn(home), fence };
   const callTool: ChatsPorts['callTool'] = async (chatId, name, input, gone, isAgain) => {
     if (shared.isFor(name)) return shared.call(chatId, name, input, gone, isAgain);
     const answer = await desk.call(chatId, name, input, gone, isAgain);
@@ -497,12 +504,13 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     return its !== undefined;
   };
   const act = actOn({
-    store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten: goals.written, onGoals: ({ goals: all }) => landings.pressAll(all), undoRule: rules.undo, answerOwn, onSurface: surfaces.act, makeFolder: worktreeFor, findFolder: worktreeAt, newFolders, turnFiles, takeOver: outside.takeOver, bring, remove: deleting.delete, news: services.news,
+    store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten: goals.written, onGoals: ({ goals: all }) => landings.pressAll(all), undoRule: rules.undo, answerOwn, onSurface: surfaces.act, settled: accounts.settled, makeFolder: worktreeFor, findFolder: worktreeAt, newFolders, turnFiles, takeOver: outside.takeOver, bring, remove: deleting.delete, news: services.news,
   });
   const rounds = createRounds({
     store, settings, goals, chats, clock, moment, environment, language, mayOpen: grounds.has, isTight: room.isTight, ...roundPorts,
     news: services.news,
     startFor: services.agents.startFor,
+    payer: (adapter, projectId) => payerOf(adapter, accounts.forNew(adapter, projectId)),
     address: address.replace(/\/mcp$/, ''),
     async makeFolder(project, title) {
       const { base, trouble } = await newestCode(project.path);
@@ -606,7 +614,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     return found;
   });
   const crew = createCrew({
-    store, settings, goals, chats, files, home, clock, language, abilitiesOf, recovered,
+    store, settings, goals, chats, files, home, clock, language, abilitiesOf, settled: accounts.settled, recovered,
     agents: async (projectId, only) => (await services.agents.list(projectId, only)).agents,
     presets: services.agents.presets,
     mayHelp: programs.mayHelp,
@@ -616,7 +624,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   recovered.catch((error) => console.error('What the last core left could not be taken up:', error)).finally(() => closing ?? (void goals.begin().catch((error) => console.error('What the tests of goals hold could not be looked at:', error)), landings.begin(), surfaces.begin(), rounds.begin(), pulls.begin(), left.begin(), earlyFold.begin(), void tidy.look(), programs.start(), outsideWords.begin(), renewSearch(store, () => closing !== null).catch((error) => console.error('The search could not be renewed:', error))));
 
   return {
-    store, settings, goals, files, far, rules, trust, asides, desk, askOnce, surfaces, shows, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
+    store, settings, accounts, goals, files, far, rules, trust, asides, desk, askOnce, surfaces, shows, services, environments, rounds, stats, crew, terminals, shared, outside, bring, turnFiles, issues, names, programs, recovered,
     /** What the core itself says in a chat. */
     say: chats.say,
     /** What else the door has to answer. */

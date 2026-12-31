@@ -6,6 +6,8 @@ What a person can do with each release. The newest stands first.
 
 - The colours a new install begins with are calmer: a deep ember by day with light words on it, a paler amber by night, and by night more distance between the grounds. Text in quotes is told apart from added lines in a change.
 - In the list of chats only what asks you something is orange. "1 to review" and the time a chat is still cached are not, in the terminal (`cindertrack`) as well, and under a chat at work runs one light without a line.
+- Antigravity can have several accounts, such as one of your own and one for work: **Add…** beside **Account** on its page in the settings. You choose one for all new chats, for a project or for one chat, and each has its own plan under **Usage**. A chat keeps its account; none changes by itself when a plan is used up. With one account all is as before.
+- Antigravity's page says as whom you are signed in.
 - The line over the message box of a new chat is gone: it said nothing.
 - The buttons under a goal are as wide as each other where they have no room side by side, such as on a phone.
 - A workflow of your own is laid from left to right. The plus on each line adds a step just there, the ways of a branch hang under each other, and what can be set at a step stands under the flow, so nothing of it is covered. **Fit** shows all of it. On a phone the steps stand under each other as before.

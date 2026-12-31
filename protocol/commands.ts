@@ -19,6 +19,8 @@ export const AgentOptionsSchema = z.object({
   fast: z.boolean(),
   /** One of the person's own agents or profiles, by its name, as which the chat begins (`GET /api/agent-files/as`). It never changes afterwards. */
   as: z.string().max(200).optional(),
+  /** With which of the person's accounts it works (`protocol/accounts.ts`), where they have several. It never changes afterwards. Left out by whoever begins a chat: as the settings say. No agent is told. */
+  account: z.string().max(60).optional(),
   /** "As much as it takes": the steps its effort may take, from little to much, and `effort` is the one it stands at. The core climbs them (`core/goals/climb.ts`); no agent is told. */
   climbs: z.array(z.string().max(60)).max(12).optional(),
 });

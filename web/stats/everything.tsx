@@ -79,9 +79,9 @@ function Fills({ agents, now }: { agents: AgentPlan[]; now: number }) {
   if (fills.length === 0) return null;
   return (
     <ul className="stats-fills">
-      {fills.map(({ adapter, label, meter, isUsedUp }) => (
-        <li key={adapter} data-near-end={isNearEnd(meter) || undefined}>
-          <a href={addressOf({ view: 'settings', page: `stats:${adapter}` })}>
+      {fills.map(({ adapter, payer, label, meter, isUsedUp }) => (
+        <li key={payer} data-near-end={isNearEnd(meter) || undefined}>
+          <a href={addressOf({ view: 'settings', page: `stats:${payer}` })}>
             <Logo of={adapter} />{label} <b>{share(Math.round(meter.share * 100) / 100)}</b> <small>{isUsedUp ? t('list.plan.full') : facts(meter.only, meter.span && t(`list.plan.spans.${meter.span}`))}</small>
           </a>
         </li>

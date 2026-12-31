@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "这个账号已经不在了。请选择另一个。",
+    "accountOnlyOne": "这个代理只有一个账号。",
+    "accountNoSuch": "没有这个账号。",
+    "accountExists": "已经有账号“{name}”。",
+    "accountIsYours": "这是你自己在这台电脑上的登录。请改为退出代理的登录。",
+    "accountAtWork": "使用这个账号的聊天正在工作。请先停止它，或等它结束。",
+    "accountsTooMany": "已经有 {count} 个账号。请先移除一个。",
+    "accountOfChatRemoved": "这个聊天的账号已被移除，所以它的代理无法在这里继续。请开始新的聊天。",
     "noFence": "无法为 Agent 围上围栏，因此没有启动它。",
     "fenceNeedsBwrap": "围栏需要 bubblewrap（bwrap），这里没有安装或不允许运行。没有启动 Agent。",
     "fenceHoldsNothing": "{held} 就在 {folder} 里面，在它外面围上围栏什么也拦不住。请选择其他权限，或在它的子文件夹里工作。",

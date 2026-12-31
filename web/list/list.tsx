@@ -21,6 +21,7 @@ import { Mark } from '../parts/mark.tsx';
 import { ProjectMark } from '../parts/project-mark.tsx';
 import { Tip } from '../parts/tip.tsx';
 import { facts, t } from '../words/words.ts';
+import { plansIn } from './plans.ts';
 import { ChatRow, HelperTip, Words, type LineFacts } from './chat-line.tsx';
 import { useClock } from './clock.ts';
 import { useHold } from './hold.ts';
@@ -205,7 +206,7 @@ export function Chats() {
   useEffect(() => showsChats(entries.flatMap((entry) => (entry.kind === 'chat' ? [entry.chatId] : []))));
   const due = entries.find((entry) => entry.kind === 'chat' && asking.has(entry.chatId));
   const { value: plan } = useAnswer(PlanSchema, '/api/plan');
-  const heldUntil = new Map(plan?.agents.flatMap(({ held: waiting }) => waiting.map(({ chatId, until }) => [chatId, until] as const)));
+  const heldUntil = new Map(plansIn(plan).flatMap(({ held: waiting }) => waiting.map(({ chatId, until }) => [chatId, until] as const)));
   const toggle = (key: string, isOpen: boolean) => setOpened((old) => ({ ...old, [key]: !isOpen }));
 
   if (inProjects.size + elsewhere.length === 0 && lists.chats.every((chat) => chat.archivedAt !== null) && (by === 'heat' || lists.projects.length === 0)) {

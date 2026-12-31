@@ -13,7 +13,7 @@ export const runSeenIn = (shells: Pick<Shells, 'open' | 'openAgent'>, mayOpen = 
     // For one who may open no terminal: this one ends with the command, and no shell is left behind.
     : shells.openAgent({ projectId, folder, name, run: { program: process.env.SHELL || '/bin/sh', words: ['-lc', command], environment: process.env as Record<string, string> } });
 
-type Known = (id: string, isAway?: boolean) => Promise<{ label: string; command: string }>;
+type Known = (id: string, isAway?: boolean, account?: string) => Promise<{ label: string; command: string }>;
 
 /** Signs an agent in or out, or puts it on this computer, by its own command. What runs is what the core knows of it. */
 export function agentCommandRoutes(agents: { signInOf: Known; signOutOf: Known; installOf: Known }, shells: Pick<Shells, 'open' | 'openAgent' | 'close'>, mayOpen = true): Route[] {
@@ -25,7 +25,8 @@ export function agentCommandRoutes(agents: { signInOf: Known; signOutOf: Known; 
     for: 'device',
     async run({ params, body }) {
       const id = params.id!;
-      const { label, command } = await of(id, what === 'sign-in' && check(SignInWishSchema, body ?? {}).away);
+      const { away, account } = what === 'sign-in' ? check(SignInWishSchema, body ?? {}) : { away: false };
+      const { label, command } = await of(id, away, account);
       // An installer comes from far away, so it is the one the person had before their eyes.
       if (what === 'install' && check(InstallWishSchema, body).command !== command) throw new Refusal(409, 'changed', 'This agent is installed by another command by now. Look at it again.');
       // Its page went away without a word, and nobody sees that terminal any more.
@@ -39,5 +40,5 @@ export function agentCommandRoutes(agents: { signInOf: Known; signOutOf: Known; 
   return [route('sign-in', agents.signInOf), route('sign-out', agents.signOutOf), route('install', agents.installOf)];
 }
 const InstallWishSchema = z.object({ command: z.string() });
-/** `away`: the person sits at another computer, and a browser on this one is of no use to them. */
-const SignInWishSchema = z.object({ away: z.boolean().default(false) });
+/** `away`: the person sits at another computer, and a browser on this one is of no use to them. `account`: one of several with this agent, beside the person's own. */
+const SignInWishSchema = z.object({ away: z.boolean().default(false), account: z.string().optional() });

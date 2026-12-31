@@ -5,6 +5,9 @@
     /* the name gives way first, and its level only when nothing is left of it */
     > span { flex: 0 1e6 auto; }
     > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: inherit; font-weight: 400; }
+    /* there the field says it, and the name of the model needs the room */
+    @media (width < 760px) { > .of-account { display: none; } }
+    @container talk-foot (width < 480px) { > .of-account { display: none; } }
   }
   .model-sheet {
     display: flex; flex-direction: column; flex: 1; min-height: 0; width: 384px; max-width: 100%;
@@ -27,7 +30,7 @@
     .head {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-8); min-height: 1.75rem; padding-inline: var(--space-8); color: var(--faint); font-size: var(--size-small);
       > h4 { display: flex; align-items: center; gap: var(--space-6); min-width: 0; color: var(--soft); font-size: inherit; font-weight: 500; }
-      > .button { height: 1.75rem; padding-inline: 0; font-size: inherit; @media (pointer: coarse) { height: var(--tall); } }
+      > .button, > .over-of > .button { height: 1.75rem; padding-inline: 0; font-size: inherit; @media (pointer: coarse) { height: var(--tall); } }
       > p { flex-basis: 100%; padding: 0; }
     }
     [role^="menuitem"] {

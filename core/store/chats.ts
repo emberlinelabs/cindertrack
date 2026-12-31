@@ -194,6 +194,9 @@ export function chatsOf(base: Base) {
   }
 
   return {
+    /** All that were begun with this account of an agent (`accounts.ts`). */
+    withAccount: (adapter: string, account: string): { id: string; isBusy: boolean }[] =>
+      sql(`SELECT id, turn_id IS NOT NULL OR background <> '[]' AS busy FROM chats WHERE adapter = ? AND options ->> '$.account' = ?`).all(adapter, account).map(({ id, busy }) => ({ id: id as string, isBusy: busy === 1 })),
     add(chat: NewChat): void {
       inOne(() => {
         table.add({ changedAt: chat.createdAt, ...chat });

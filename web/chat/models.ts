@@ -1,9 +1,15 @@
+import { ownAccount, type Account } from '../../protocol/accounts.ts';
 import type { AgentOptions } from '../../protocol/commands.ts';
 import { stepsFor } from '../../protocol/efforts.ts';
 import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import { facts, t, type WordKey } from '../words/words.ts';
 
 export type Model = Agent['models'][number];
+/** The accounts one can choose among: none as long as there is only one. */
+export const accountsIn = (agent: Agent | undefined): Account[] => (agent?.accounts && agent.accounts.length > 1 ? agent.accounts : []);
+export const accountWord = ({ name }: Account): string => name ?? t('settings.agent.accounts.own');
+/** The one a chat works with; undefined also for one that is not there any more. */
+export const accountOf = (agent: Agent | undefined, { account = ownAccount }: Pick<AgentOptions, 'account'>): Account | undefined => accountsIn(agent).find(({ id }) => id === account);
 /** What is chosen for a chat. `options`: with all else a preset says. */
 export type Chosen = { adapter: string; model: string | null; options?: Pick<AgentOptions, 'effort' | 'permission' | 'fast'> };
 export const isSame = (a: Chosen, b: Chosen) => a.adapter === b.adapter && a.model === b.model;

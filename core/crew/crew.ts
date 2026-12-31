@@ -43,6 +43,8 @@ export interface CrewPorts {
   clock: Clock;
   language(): string;
   abilitiesOf(adapter: string): Promise<Abilities>;
+  /** The options of a chat that begins, with the account it takes where there are several (`accounts.ts`). */
+  settled?(adapter: string, projectId: string, options: AgentOptions): AgentOptions;
   /** What is known of these agents for a new chat in this project. */
   agents(projectId: string, only?: string[]): Promise<Agent[]>;
   /** Those of the person: a helper of the same name begins as it says. */
@@ -85,7 +87,7 @@ const roles: Record<'read' | 'tried', Role> = { read: 'reader', tried: 'breaker'
  * written down, so that a core may end at any moment; what is only in memory here is who waits and what is being done.
  */
 export function createCrew(ports: CrewPorts) {
-  const { store, settings, goals, chats, files, home, clock, abilitiesOf, mayHelp = () => true } = ports;
+  const { store, settings, goals, chats, files, home, clock, abilitiesOf, settled = (_, __, options) => options, mayHelp = () => true } = ports;
   const { helpers: rows, outbox } = store;
   const { now } = clock;
   const launching = new Set<string>();
@@ -201,8 +203,12 @@ export function createCrew(ports: CrewPorts) {
   }
 
   /** The chat is there at once, also while it waits. Within a transaction. */
-  function add(parent: Chat, { adapter, options }: { adapter: string; options: AgentOptions }, its: Pick<HelperRow, 'name' | 'role' | 'goalId' | 'ownFolder' | 'task' | 'asked' | 'askedIn'>, id = idBeside(parent.id, newId())): HelperRow {
+  function add(parent: Chat, { adapter, options: wished }: { adapter: string; options: AgentOptions }, its: Pick<HelperRow, 'name' | 'role' | 'goalId' | 'ownFolder' | 'task' | 'asked' | 'askedIn'>, id = idBeside(parent.id, newId())): HelperRow {
     const { projectId, folder, branch, cutFrom } = parent;
+    // No agent chooses an account: a subagent has that of the chat it works for, one of another kind that of the project.
+    const { account: _, ...others } = wished;
+    const { account } = parent.options;
+    const options = adapter !== parent.adapter ? settled(adapter, projectId, others) : { ...others, ...(account !== undefined && { account }) };
     store.chats.add({ id, projectId, parentChatId: parent.id, title: its.name, adapter, options, folder, branch, cutFrom, createdAt: now() });
     for (const name of ['way', 'moreTools']) store.settings.set(id, name, store.settings.get(parent.id, name));
     rows.add({ id, parentChatId: parent.id, ...its, run: 1, state: 'waiting', askedAt: now() });

@@ -296,6 +296,23 @@ struct Marks {
     is_on: bool,
 }
 
+/// Whose plan a chat uses up, as `payerOf` of `protocol/accounts.ts` has it.
+pub fn payer(adapter: &str, options: &Options) -> String {
+    match options.account.as_deref() { None | Some("own") => adapter.into(), Some(account) => format!("{adapter}@{account}") }
+}
+/// Each account of an agent has a plan by itself: they stand beside each other like those of two agents, and are never added up.
+pub fn by_account(plan: Plan) -> Plan {
+    let agents = plan.agents.into_iter().flat_map(|mut own| {
+        let (label, adapter, others) = (own.label.clone(), own.adapter.clone(), std::mem::take(&mut own.accounts));
+        if !others.is_empty() {
+            own.label = format!("{label}, {}", own.account_name.clone().unwrap_or_else(|| t!("settings.agent.accounts.own")));
+        }
+        let others = others.into_iter().map(move |one| PlanOf { adapter: format!("{adapter}@{}", one.id), label: format!("{label}, {}", one.name), meters: one.meters, held: one.held, ..PlanOf::default() });
+        std::iter::once(own).chain(others)
+    }).collect();
+    Plan { agents }
+}
+
 impl App {
     pub fn new(door: Door, tell: Sender<Event>, look: Look, now: i64) -> Self {
         Self {
@@ -431,7 +448,7 @@ impl App {
             app.known.home = house.computer.home.clone();
             app.known.house = house;
         });
-        self.know("/api/plan".into(), |app, plan: Plan| app.known.plan = Some(plan));
+        self.know("/api/plan".into(), |app, plan: Plan| app.known.plan = Some(by_account(plan)));
         self.know("/api/settings".into(), |app, settings: Settings| {
             app.known.settings.insert(String::new(), settings);
             app.dress();

@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Dieses Konto gibt es nicht mehr. Wähle ein anderes.",
+    "accountOnlyOne": "Dieser Agent hat nur ein Konto.",
+    "accountNoSuch": "Dieses Konto gibt es nicht.",
+    "accountExists": "Ein Konto „{name}“ gibt es schon.",
+    "accountIsYours": "Das ist deine eigene Anmeldung auf diesem Computer. Melde stattdessen den Agenten ab.",
+    "accountAtWork": "Ein Chat mit diesem Konto arbeitet gerade. Stoppe ihn zuerst oder warte, bis er fertig ist.",
+    "accountsTooMany": "Es gibt schon {count} Konten. Entferne zuerst eines.",
+    "accountOfChatRemoved": "Das Konto dieses Chats wurde entfernt, deshalb kann sein Agent hier nicht weitermachen. Beginne einen neuen Chat.",
     "noFence": "Um den Agenten ließ sich kein Zaun ziehen, deshalb wurde er nicht gestartet.",
     "fenceNeedsBwrap": "Ein Zaun braucht bubblewrap (bwrap), das hier nicht installiert ist oder nicht laufen darf. Der Agent wurde nicht gestartet.",
     "fenceHoldsNothing": "Ein Zaun um {folder} hielte nichts zurück, denn {held} liegt darin. Wähle eine andere Berechtigung oder arbeite in einem Unterordner.",

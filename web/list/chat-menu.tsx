@@ -1,6 +1,7 @@
 import { keyOf, keyWords } from '../frame/keys.ts';
 import { Archive, ArchiveRestore, Bell, BellOff, BellRing, CircleDot, Columns2, Ellipsis, ExternalLink, Eye, EyeOff, Fingerprint, FolderGit2, FolderOutput, Folders, FolderX, FoldVertical, GitMerge, Link, ListChecks, Moon, Pencil, Pin, PinOff, Play, Split, Square, SquareTerminal, Sun, Sunrise, Tag, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { payerOf } from '../../protocol/accounts.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { visible } from '../../protocol/visible.ts';
 import { AwayQuestion } from '../crew/away-question.tsx';
@@ -81,7 +82,7 @@ const [soonest, latest] = [60_000, 366 * 86_400_000];
 
 function SleepPage({ chat, onClose }: { chat: ChatLine; onClose: () => void }) {
   const [now] = useState(Date.now);
-  const moments = useMoments(chat.adapter, chat.id, chat.warmUntil);
+  const moments = useMoments(payerOf(chat.adapter, chat.options.account), chat.id, chat.warmUntil);
   const [own, setOwn] = useState('');
   const until = new Date(own).getTime();
   const isRight = until - now >= soonest && until - now <= latest;

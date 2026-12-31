@@ -12,8 +12,8 @@ const year = 365 * 24 * 60 * minute;
 /** As the field of the browser writes a moment: in the time of this place, without its zone. */
 const local = (at: number) => new Date(at - new Date(at).getTimezoneOffset() * minute).toISOString().slice(0, 16);
 
-export default function Moments({ adapter, beside, isSet, onPick }: { adapter: string; beside: string; isSet: boolean; onPick(later: Later | null): void }): ReactNode {
-  const moments = useMoments(adapter, beside);
+export default function Moments({ payer, beside, isSet, onPick }: { payer: string; beside: string; isSet: boolean; onPick(later: Later | null): void }): ReactNode {
+  const moments = useMoments(payer, beside);
   const now = useClock((at) => Math.floor(at / minute)) * minute;
   const [own, setOwn] = useState('');
   const at = own ? new Date(own).getTime() : NaN;

@@ -29,8 +29,8 @@ export const mostNames = 500;
 
 export type Environments = ReturnType<typeof environmentsOn>;
 
-/** `inFolder`: what programs get by the folder they are started in. `ofAccount`: the account of `gh` that was chosen for it, unless the person has set another key by hand; only for agents and terminals, and not for a check or a hook. */
-export function environmentsOn(store: Pick<Store, 'settings' | 'seal' | 'environments'>, own: () => NodeJS.ProcessEnv, inFolder: (folder: string | undefined) => Record<string, string> = () => ({}), ofAccount: typeof inFolder = () => ({})) {
+/** `inFolder`: what programs get by the folder they are started in. `ofAccount`: the account of `gh` that was chosen for it, unless the person has set another key by hand; only for agents and terminals, and not for a check or a hook. `signedInAs`: one of several accounts with the agent itself. */
+export function environmentsOn(store: Pick<Store, 'settings' | 'seal' | 'environments'>, own: () => NodeJS.ProcessEnv, inFolder: (folder: string | undefined) => Record<string, string> = () => ({}), ofAccount: typeof inFolder = () => ({}), signedInAs: (agent: string, account: string | undefined, given: NodeJS.ProcessEnv) => Record<string, string> = () => ({})) {
   const row = ({ agent, project }: Scope): [scope: string, name: string] => (project === undefined ? ['all', `start-with:${agent}`] : [project, 'environment']);
   const stored = (scope: Scope) => KeptSchema.safeParse(store.settings.get(...row(scope)) ?? {}).data ?? { env: {}, args: [] };
   function kept(scope: Scope): Kept {
@@ -53,14 +53,17 @@ export function environmentsOn(store: Pick<Store, 'settings' | 'seal' | 'environ
       const sealed = { ...Object.fromEntries(lost.map((name) => [name, before[name]!])), ...Object.fromEntries(Object.entries(env).map(([name, value]) => [name, store.seal.close(value)])) };
       store.settings.set(...row(scope), Object.keys(sealed).length + args.length > 0 ? { env: sealed, args } : null);
     },
-    /** The person's own shell, over it what was set for the agent, and over that what was set for the project. */
-    of: ({ agent, project, folder }: Scope & { folder?: string } = {}): NodeJS.ProcessEnv => ({
-      ...own(),
-      ...(agent !== undefined && ofAccount(folder)),
-      ...(agent !== undefined && kept({ agent }).env),
-      ...(project !== undefined && kept({ project }).env),
-      ...inFolder(folder),
-    }),
+    /** The person's own shell, over it what was set for the agent, and over that what was set for the project. `account`: the one of a chat; left out, the person's own. */
+    of({ agent, project, folder, account }: Scope & { folder?: string; account?: string | undefined } = {}): NodeJS.ProcessEnv {
+      const given = {
+        ...own(),
+        ...(agent !== undefined && ofAccount(folder)),
+        ...(agent !== undefined && kept({ agent }).env),
+        ...(project !== undefined && kept({ project }).env),
+        ...inFolder(folder),
+      };
+      return agent === undefined ? given : { ...given, ...signedInAs(agent, account, given) };
+    },
     /** For a shell of the project, which has the person's own from its start files. */
     ofProject: (project: string | null, folder?: string): Record<string, string> => ({ ...ofAccount(folder), ...(project !== null && kept({ project }).env), ...inFolder(folder) }),
     argsOf: (agent: string): string[] => stored({ agent }).args,

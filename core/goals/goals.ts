@@ -1,3 +1,4 @@
+import { payerOf } from '../../protocol/accounts.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import type { Goal, GoalLine, Landing, Level, ProofKind, ProofPicture } from '../../protocol/goals.ts';
 import type { LandingStep } from '../../protocol/landing.ts';
@@ -732,7 +733,10 @@ export function createGoals(ports: Ports) {
 
     /** To be called with every event of a chat, after it is in the rows. What an agent says is not looked at. */
     async heard(chatId: string, event: AgentEvent): Promise<void> {
-      if (event.type === 'limits') store.planReadings.add(store.chats.get(chatId)!.adapter, event.limits, now());
+      if (event.type === 'limits') {
+        const { adapter, options } = store.chats.get(chatId)!;
+        store.planReadings.add(payerOf(adapter, options.account), event.limits, now());
+      }
       if (event.type === 'limits' || event.type === 'used' || event.type === 'turn-over') caps.look(chatId);
       if (event.type === 'turn-began') for (const { id, leadChatId } of store.goals.openOf([chatId])) if (leadChatId === chatId) { book.wake(id); climb.takeDue(id); }
       if (event.type !== 'turn-over') return;

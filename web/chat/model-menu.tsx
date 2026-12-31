@@ -7,7 +7,7 @@ import { isUnderThumb } from '../frame/width.ts';
 import { Logo } from '../parts/logo.tsx';
 import { Over } from '../parts/over.tsx';
 import { facts, t } from '../words/words.ts';
-import { effortsOf, effortWord, modelOf, nameOf, partsOf, type Chosen } from './models.ts';
+import { accountOf, accountWord, effortsOf, effortWord, modelOf, nameOf, partsOf, type Chosen } from './models.ts';
 import './model-menu.css';
 
 const fetchSheet = () => late(() => import('./model-sheet.tsx'));
@@ -46,7 +46,8 @@ export function ModelMenu(choice: ModelChoice): ReactNode {
   const effort = options.effort ?? model?.defaultEffort ?? null;
   const isAt = effortsOf(agent, options.model).length > 0 && effort !== null && (options.climbs ? facts(t('box.asNeeded'), effortWord(effort)) : effortWord(effort));
   const whole = (model && nameOf(model)) ?? options.model ?? agent?.label ?? t('box.ownModel');
-  const name = count ? t('box.modelNow', { model: count }) : facts(t('box.modelNow', { model: whole }), isAt && t('box.effortNow', { effort: isAt }));
+  const account = accountOf(agent, options);
+  const name = count ? t('box.modelNow', { model: count }) : facts(t('box.modelNow', { model: whole }), isAt && t('box.effortNow', { effort: isAt }), account && `${t('settings.agent.account')}: ${accountWord(account)}`);
   // On its way before the press is over.
   const ahead = () => void fetchSheet().catch(() => {});
   return (
@@ -57,6 +58,7 @@ export function ModelMenu(choice: ModelChoice): ReactNode {
           {agent && !(several?.marked && several.marked.length > 1) && <Logo of={agent.id} />}
           <span dir="auto">{count ?? (agent && model ? partsOf(agent, model)[0] : whole)}</span>
           {isAt && !count && <small>{isAt}</small>}
+          {account && !count && <small className="of-account"><bdi>{accountWord(account)}</bdi></small>}
         </button>
       )}
     >

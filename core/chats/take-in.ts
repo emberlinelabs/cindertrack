@@ -4,6 +4,7 @@ import { TakenOutSchema } from '../../protocol/talk.ts';
 import { Refused } from '../goals/states.ts';
 import { check, type Route } from '../http.ts';
 import { Refusal } from '../refusal.ts';
+import type { Accounts } from '../accounts.ts';
 import type { Store } from '../store/open.ts';
 import type { Chats } from './chats.ts';
 import { checkId, privateFolder, type Files } from './files.ts';
@@ -23,8 +24,8 @@ function settled(item: Item, at: number): Item {
 }
 
 /** Reads a chat in that was taken out as a file, here or on another computer. It becomes a new chat of the project. */
-export function takeInRoutes(parts: { store: Store; files: Files; say: Chats['say']; now(): number }): Route[] {
-  const { store, files, say, now } = parts;
+export function takeInRoutes(parts: { store: Store; files: Files; say: Chats['say']; now(): number; /** With which account a new chat begins, where there are several. */ accounts?: Pick<Accounts, 'settled'> }): Route[] {
+  const { store, files, say, now, accounts } = parts;
   return [
     {
       method: 'POST',
@@ -48,7 +49,8 @@ export function takeInRoutes(parts: { store: Store; files: Files; say: Chats['sa
           for (const [from, to] of [...here].sort(([a], [b]) => b.length - a.length)) rows = rows.replaceAll(JSON.stringify(from).slice(1, -1), JSON.stringify(to).slice(1, -1));
           const folder = project.id === looseProject ? privateFolder(project.path, chatId) : project.path;
           // A file from elsewhere does not say what may be done here without asking.
-          const options = { ...taken.options, ...(!['read', 'plan'].includes(taken.options.permission) && { permission: 'ask' as const }) };
+          const wished = { ...taken.options, account: undefined, ...(!['read', 'plan'].includes(taken.options.permission) && { permission: 'ask' as const }) };
+          const options = accounts?.settled(taken.adapter, project.id, wished) ?? wished;
           store.inOne(() => {
             store.chats.add({ id: chatId, projectId: project.id, title: taken.title.trim().slice(0, 200) || 'Chat', adapter: taken.adapter, options, folder, createdAt: now() });
             store.putRows(chatId, JSON.parse(rows) as Item[]);

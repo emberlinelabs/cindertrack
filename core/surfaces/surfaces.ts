@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 
+import { payerOf } from '../../protocol/accounts.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { Binding, SurfaceLine } from '../../protocol/surfaces.ts';
 import type { Answer } from '../agent-tools/tools.ts';
@@ -161,8 +162,12 @@ export function createSurfaces(ports: Ports) {
     }
     const lines = store.chats.lines();
     if (of === 'plan') {
+      const chatId = rows.get(surfaceId)!.chatId;
+      const mine = chatId === null ? undefined : lines.find(({ id }) => id === chatId);
       const adapters = new Set(lines.filter((chat) => chat.projectId === projectId).map(({ adapter }) => adapter));
-      return [...adapters].flatMap((adapter) => store.planReadings.newest(adapter).map(({ id, share, resetsAt }) => ({ adapter, meter: id, share, resetsAt })));
+      // Of an agent with several accounts only the one of this chat, without a word of others.
+      const payer = (adapter: string) => (mine?.adapter === adapter ? payerOf(adapter, mine.options.account) : adapter);
+      return [...adapters].flatMap((adapter) => store.planReadings.newest(payer(adapter)).map(({ id, share, resetsAt }) => ({ adapter, meter: id, share, resetsAt })));
     }
     const family = new Set([rows.get(surfaceId)!.chatId]);
     for (const one of family) for (const { id, parentChatId } of lines) if (one !== null && parentChatId === one) family.add(id);

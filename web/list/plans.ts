@@ -1,8 +1,17 @@
+import { ownAccount, payerOf } from '../../protocol/accounts.ts';
 import type { Plan, SettingValues } from '../../protocol/services.ts';
-import { share } from '../words/words.ts';
+import { facts, share, t } from '../words/words.ts';
 
-export type AgentPlan = Plan['agents'][number];
+/** `payer` and `who`: only of an agent with several accounts, each of which has a plan of its own. */
+export type AgentPlan = Omit<Plan['agents'][number], 'accounts' | 'accountName'> & { payer?: string; who?: string };
 export type Meter = AgentPlan['meters'][number];
+
+/** All plans there are: of an agent with several accounts one for each, the person's own first. */
+export const plansIn = (plan: Plan | null | undefined): AgentPlan[] => (plan?.agents ?? []).flatMap(({ accounts = [], accountName, ...own }): AgentPlan[] => (accounts.length === 0 ? [own] : [
+  { ...own, payer: payerOf(own.adapter, ownAccount), who: accountName ?? t('settings.agent.accounts.own') },
+  ...accounts.map(({ id, name, ...its }) => ({ adapter: own.adapter, label: own.label, ...its, payer: payerOf(own.adapter, id), who: name })),
+]));
+export const payerIn = ({ adapter, payer = adapter }: Pick<AgentPlan, 'adapter' | 'payer'>): string => payer;
 
 const day = 86_400_000;
 const spans = ['5h', 'day', 'week', 'month', null];
@@ -32,6 +41,8 @@ export function groupsOf(meters: Meter[]): Group[] {
 /** What the gauge says of a plan. */
 export interface Fill {
   adapter: string;
+  /** Whose plan it is (`payerOf`). */
+  payer: string;
   label: string;
   meter: Meter;
   /** Nothing works any more; until when, if that is known. */
@@ -54,16 +65,16 @@ export function fillOf(agent: AgentPlan, now: number): Fill | null {
   const ends = pools.map((pool) => Math.max(0, ...pool.filter(({ blocked }) => blocked).map(({ resetsAt }) => resetsAt ?? Infinity)));
   const until = Math.min(...ends);
   return {
-    adapter: agent.adapter, label: agent.label, isUsedUp: until > 0, until: until > 0 && until < Infinity ? until : null,
+    adapter: agent.adapter, payer: payerIn(agent), label: facts(agent.label, agent.who), isUsedUp: until > 0, until: until > 0 && until < Infinity ? until : null,
     meter: pools.flat().reduce((most, one) => (weight(one) > weight(most) ? one : most)),
   };
 }
 
 export const fullest = (fills: Fill[]): Fill | undefined => fills.toSorted((a, b) => weight(b.meter) - weight(a.meter))[0];
 
-/** Which of them stand at the foot. `ofChat`: the agent of the open chat; without one, or where its plan says nothing, the plan nearest to its end. */
+/** Which of them stand at the foot. `ofChat`: whose plan the open chat uses; without one, or where its plan says nothing, the plan nearest to its end. */
 export function chosenOf(fills: Fill[], setting: SettingValues['usageAtFoot'], ofChat: string | null): Fill[] {
   if (setting !== 'chat') return setting.flatMap((id) => fills.find(({ adapter }) => adapter === id) ?? []);
-  const one = fills.find(({ adapter }) => adapter === ofChat) ?? fullest(fills);
+  const one = fills.find(({ payer }) => payer === ofChat) ?? fullest(fills);
   return one ? [one] : [];
 }

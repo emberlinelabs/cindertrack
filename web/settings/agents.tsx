@@ -23,6 +23,7 @@ import { Switch } from '../parts/switch.tsx';
 import { useInstall, useSignIn } from '../start/agent-sign-in.tsx';
 import { said, t, type WordKey } from '../words/words.ts';
 import { AccountPart } from './account.tsx';
+import { AccountLine } from './accounts.tsx';
 import { useAgents } from './ask.ts';
 import { CloudPart } from './cloud.tsx';
 import { CreditsPart } from './credits.tsx';
@@ -128,6 +129,7 @@ function Begins({ agent }: { agent: Agent }) {
   const itsOwn = t('box.ownModel');
   return (
     <Part name={t('settings.agent.start')}>
+      <AccountLine agent={agent} />
       {models.length > 0 && (
         <Line name={t('settings.agent.model')}>
           <Menu

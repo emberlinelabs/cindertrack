@@ -1,5 +1,6 @@
 import { Archive, ArchiveRestore, Ellipsis, Eye, EyeOff, FolderOutput, Moon, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { payerOf } from '../../protocol/accounts.ts';
 import { machineOf } from '../../protocol/machines.ts';
 import { useMoments } from '../chat/later.tsx';
 import { isLoose } from '../live/loose.ts';
@@ -22,7 +23,7 @@ export function MarkedBar({ isAway }: { isAway: boolean }) {
   // While somebody points at the list it stands still, with lines that are elsewhere by now.
   const all = chats.filter(({ id, archivedAt }) => marked.has(id) && (archivedAt !== null) === isAway);
   const ids = all.map(({ id }) => id);
-  const moments = useMoments(all[0]?.adapter ?? '', ids[0] ?? '');
+  const moments = useMoments(all[0] ? payerOf(all[0].adapter, all[0].options.account) : '', ids[0] ?? '');
   useEffect(() => {
     const hear = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog:modal, [popover]:popover-open')) return;

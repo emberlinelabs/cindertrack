@@ -5,7 +5,7 @@ import { useAsked } from '../live/use-asked.ts';
 import { Logo } from '../parts/logo.tsx';
 import { ageOf, useFreshPlan } from '../stats/fresh-plan.ts';
 import { duration, facts, t, until, upperFirst } from '../words/words.ts';
-import { fillOf, groupsOf, heardOf, isNearEnd, isUnused, partOf, type AgentPlan, type Meter } from './plans.ts';
+import { fillOf, groupsOf, heardOf, isNearEnd, isUnused, partOf, payerIn, type AgentPlan, type Meter } from './plans.ts';
 import { clockOf } from './times.ts';
 import './usage-panel.css';
 
@@ -17,8 +17,8 @@ export function UsagePanel({ agents, now }: { agents: AgentPlan[]; now: number }
   return (
     <div className="usage-panel" data-first="" tabIndex={-1}>
       <h3>{t('stats.name')}</h3>
-      {agents.map((agent) => <OfAgent key={agent.adapter} agent={agent} now={now} week={course?.meters.find(({ adapter }) => adapter === agent.adapter)} />)}
-      <a className="usage-all" href={addressOf({ view: 'settings', page: `stats:${agents[0]!.adapter}` })}>{t('list.plan.details')}</a>
+      {agents.map((agent) => <OfAgent key={payerIn(agent)} agent={agent} now={now} week={course?.meters.find(({ adapter }) => adapter === payerIn(agent))} />)}
+      <a className="usage-all" href={addressOf({ view: 'settings', page: `stats:${payerIn(agents[0]!)}` })}>{t('list.plan.details')}</a>
     </div>
   );
 }
@@ -34,7 +34,7 @@ function OfAgent({ agent, now, week }: { agent: AgentPlan; now: number; week: Co
   const isOld = heard.length > 0 && ageOf([{ at: readAt }], now) !== null;
   return (
     <section>
-      <a href={addressOf({ view: 'settings', page: `stats:${adapter}` })}><Logo of={adapter} /><bdi>{label}</bdi>{agent.plan && <small><bdi>{agent.plan}</bdi></small>}<ChevronRight className="small" /></a>
+      <a href={addressOf({ view: 'settings', page: `stats:${payerIn(agent)}` })}><Logo of={adapter} /><bdi>{label}</bdi>{(agent.who ?? agent.plan) && <small><bdi>{facts(agent.who, agent.plan)}</bdi></small>}<ChevronRight className="small" /></a>
       {heard.length === 0 && <p>{t('list.plan.silent', { agent: label, time: clockOf(Math.max(...meters.map(({ at }) => at)), now) })}</p>}
       {groupsOf(heard).map((group) => (isUnused(group)
         ? <p key={group.name}>{t('list.plan.notUsed', { what: upperFirst(group.name!) })}</p>

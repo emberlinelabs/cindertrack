@@ -2132,6 +2132,50 @@ test('a found model is chosen and the sheet stays at its agent; "for new chats t
   expect(sent.at(-1)).toEqual({ where: '/api/agents/claude/start', body: { model: 'haiku' } });
 });
 
+test('of several accounts a new chat takes the one that is chosen, one that has begun keeps its own, and with one there is nothing to see', async () => {
+  const user = userEvent.setup();
+  const accounts = [{ id: 'own', name: 'Home', signedIn: true, account: null }, { id: 'w', name: 'Work', signedIn: true, account: null }, { id: 'x', name: 'Club', signedIn: false, account: null }];
+  const withAccounts = (some: typeof accounts) => ({ agents: agents.map((one, at) => (at === 0 ? { ...one, accounts: some, start: { ...one.start, ...(some.length > 1 && { account: 'own' }) } } : one)), first: 'claude' });
+  const meters = (share: number) => [{ id: 'w', span: 'week', only: null, share, resetsAt: null, blocked: false, at: Date.now() }];
+  answers['/api/agents'] = withAccounts(accounts);
+  answers['/api/plan'] = { agents: [{ adapter: 'claude', label: 'Claude', held: [], meters: meters(0.61), accountName: 'Home', accounts: [{ id: 'w', name: 'Work', held: [], meters: meters(0.12) }] }] };
+  socket().opens();
+  const { unmount } = render(<NewBox projectId="p" ownFolder={false} />);
+  lists(chat());
+  await user.click(await screen.findByRole('button', { name: /^Model: .*Account: Home$/ }));
+  await user.click(await screen.findByRole('button', { name: 'Home' }));
+  expect(screen.getByRole('menuitemradio', { name: /^Home/ }).textContent).toContain('61% used this week');
+  expect(screen.getByRole('menuitemradio', { name: /^Club/ }).getAttribute('aria-disabled')).toBe('true');
+  // By the keyboard alone, and the sheet it lies in does not take its keys.
+  screen.getByRole('menuitemradio', { name: /^Home/ }).focus();
+  await user.keyboard('{ArrowDown}');
+  expect(document.activeElement!.textContent).toMatch(/^Work/);
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('button', { name: /^Model: .*Account: Work$/ })).toBeTruthy();
+  expect(field().placeholder).toBe('Message Claude, Work…');
+  answers['/api/agents/claude/start'] = {};
+  await user.click(screen.getByRole('button', { name: 'Use for new chats too' }));
+  expect(sent.at(-1)).toEqual({ where: '/api/agents/claude/start', body: { account: 'w' } });
+  await user.type(field(), 'Go{Enter}');
+  await waitFor(() => expect(of('chat-begin').at(-1)!.options.account).toBe('w'));
+  unmount();
+
+  anew();
+  await open({ options: { ...chat().options, account: 'w' } });
+  await user.click(await screen.findByRole('button', { name: /^Model: .*Account: Work$/ }));
+  await screen.findByRole('searchbox');
+  expect(screen.queryByRole('button', { name: 'Work' })).toBeNull();
+  expect(screen.queryByText('Use for new chats too')).toBeNull();
+
+  anew();
+  forgetAnswers();
+  answers['/api/agents'] = withAccounts(accounts.slice(0, 1));
+  await open();
+  await user.click(await screen.findByRole('button', { name: /^Model/ }));
+  expect(screen.getByRole('button', { name: /^Model/ }).getAttribute('aria-label')).not.toContain('Account');
+  expect(screen.queryByText('Home')).toBeNull();
+});
+
 test('the output style says where it stands, whom else it concerns, and that a project goes first', async () => {
   const user = userEvent.setup();
   const style = { now: 'Concise', names: [] as string[] };

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { SkillIdSchema, type SkillId } from '../../protocol/goals.ts';
 import { AgentCommandsSchema, AgentsSchema, HouseSchema, PlanSchema, SettingsSchema, type AgentCommand, type Agents, type Plan } from '../../protocol/services.ts';
+import { payerIn, plansIn } from '../list/plans.ts';
 import { useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { wayBeside } from '../live/machines.ts';
@@ -17,14 +18,14 @@ export const lookAgain = (id: string | undefined, beside: string): Promise<unkno
 export const glance = (beside: string): void => void ask(z.unknown(), wayBeside(beside, '/api/agents/glance'), { method: 'POST' }).catch(() => {});
 export type Meter = Plan['agents'][number]['meters'][number];
 const noMeters: Meter[] = [];
-/** `beside`: a chat or project of the computer whose account pays. */
-export function useMeters(adapter: string, beside: string): Meter[] {
+/** `payer`: the agent, or one of several accounts with it (`payerOf`). `beside`: a chat or project of the computer it is on. */
+export function useMeters(payer: string, beside: string): Meter[] {
   const plan = useAnswer(PlanSchema, wayBeside(beside, '/api/plan')).value;
-  return plan?.agents.find((one) => one.adapter === adapter)?.meters ?? noMeters;
+  return plansIn(plan).find((one) => payerIn(one) === payer)?.meters ?? noMeters;
 }
 /** Until when a limit of the plan holds this chat. Null: nobody knows; undefined: none does. */
 export const useHeldUntil = (chatId: string): number | null | undefined =>
-  useAnswer(PlanSchema, wayBeside(chatId, '/api/plan')).value?.agents.flatMap(({ held }) => held).find((one) => one.chatId === chatId)?.until;
+  plansIn(useAnswer(PlanSchema, wayBeside(chatId, '/api/plan')).value).flatMap(({ held }) => held).find((one) => one.chatId === chatId)?.until;
 export const useHome = (): string | undefined => useAnswer(HouseSchema, '/api/house').value?.computer.home;
 /** Whether what an agent thinks is shown, folded, or not at all. */
 export const useShowsThoughts = (): boolean => useAnswer(SettingsSchema, '/api/settings').value?.values.thoughts ?? true;

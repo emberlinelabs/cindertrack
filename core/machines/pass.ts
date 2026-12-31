@@ -78,7 +78,10 @@ const mayPass = new Map<string, Mark | null>([
   ['POST /api/settings/skills/:id', null],
   ['GET /api/settings/servers', null],
   ['POST /api/settings/servers', null],
-  ['GET /api/plan', (machine, { agents }) => ({ agents: agents.map((agent: any) => ({ ...agent, held: agent.held.map((one: unknown) => ofChat(machine, one)) })) })],
+  ['GET /api/plan', (machine, { agents }) => {
+    const its = (one: any) => ({ ...one, held: one.held.map((chat: unknown) => ofChat(machine, chat)) });
+    return { agents: agents.map((agent: any) => ({ ...its(agent), ...(agent.accounts && { accounts: agent.accounts.map(its) }) })) };
+  }],
 ]);
 /** All below them. The files of its agents show no secret of theirs, and who was let in there may already write them there. */
 const folders = ['/api/projects/:id/files/', '/api/projects/:id/git/', '/api/agent-files/'];

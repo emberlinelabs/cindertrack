@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Clock, CornerDownLeft, Ellipsis, Merge, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 
+import { payerOf } from '../../protocol/accounts.ts';
 import type { Outgoing } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
 import { replyIn, reworded, wordsOf } from '../../protocol/reply.ts';
@@ -53,7 +54,7 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
   const { goals } = useLists();
   /** A command, a goal or a reply is joined with nothing. */
   const isAlone = ({ id, text }: Outgoing) => text.startsWith('/') || replyIn(text) !== null || goals.some((goal) => goal.id === id);
-  const moments = useMoments(chat.adapter, chatId);
+  const moments = useMoments(payerOf(chat.adapter, chat.options.account), chatId);
   const now = useClock((at) => Math.floor(at / minute)) * minute;
   const isWorking = chat.state === 'working' || chat.state === 'asking';
   const going = goingNow(chat);
@@ -195,7 +196,7 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
                 {message.text && message.files.length > 0 && <small>+{message.files.length}</small>}
                 {message.later && (
                   <LaterMenu
-                    adapter={chat.adapter} beside={chatId} isSet onPick={(later) => setLater(message, later)}
+                    payer={payerOf(chat.adapter, chat.options.account)} beside={chatId} isSet onPick={(later) => setLater(message, later)}
                     button={<Button kind="bare" icon={Clock} label={`${message.later.plan ? `${t('box.plan')} ` : ''}${whenGoes(message.later, now)}`} hint={t('box.later')} />}
                   />
                 )}

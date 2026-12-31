@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "This account is not there any more. Choose another one.",
+    "accountOnlyOne": "This agent has one account only.",
+    "accountNoSuch": "There is no such account.",
+    "accountExists": "There is an account \"{name}\" already.",
+    "accountIsYours": "This is your own sign-in on this computer. Sign the agent out instead.",
+    "accountAtWork": "A chat with this account is at work. Stop it first, or wait for its end.",
+    "accountsTooMany": "There are {count} accounts already. Remove one first.",
+    "accountOfChatRemoved": "The account of this chat was removed, so its agent cannot go on here. Begin a new chat.",
     "noFence": "No fence could be put around the agent, so it was not started.",
     "fenceNeedsBwrap": "A fence needs bubblewrap (bwrap), which is not installed or may not run here. The agent was not started.",
     "fenceHoldsNothing": "A fence around {folder} would hold nothing back, for {held} lies in it. Choose another permission, or work in a folder below it.",

@@ -1,5 +1,13 @@
 {
   "agent": {
+    "accountNotThere": "Akun ini sudah tidak ada. Pilih yang lain.",
+    "accountOnlyOne": "Agen ini hanya punya satu akun.",
+    "accountNoSuch": "Tidak ada akun seperti itu.",
+    "accountExists": "Sudah ada akun “{name}”.",
+    "accountIsYours": "Ini login Anda sendiri di komputer ini. Keluarkan saja agennya.",
+    "accountAtWork": "Sebuah chat dengan akun ini sedang bekerja. Hentikan dulu, atau tunggu sampai selesai.",
+    "accountsTooMany": "Sudah ada {count} akun. Hapus satu dulu.",
+    "accountOfChatRemoved": "Akun chat ini sudah dihapus, jadi agennya tidak bisa melanjutkan di sini. Mulai chat baru.",
     "noFence": "Pagar di sekeliling agen tidak dapat dibuat, jadi agen tidak dijalankan.",
     "fenceNeedsBwrap": "Pagar membutuhkan bubblewrap (bwrap), yang belum terpasang atau tidak boleh berjalan di sini. Agen tidak dijalankan.",
     "fenceHoldsNothing": "Pagar di sekeliling {folder} tidak akan menahan apa pun, karena {held} ada di dalamnya. Pilih izin lain, atau bekerja di subfolder.",

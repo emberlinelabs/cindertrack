@@ -1,6 +1,7 @@
 import { ArrowRightToLine, ArrowUp, CircleDot, Target, Undo2 } from 'lucide-react';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 
+import { payerOf } from '../../protocol/accounts.ts';
 import type { AgentOptions, Outgoing } from '../../protocol/commands.ts';
 import { AttachmentSchema } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
@@ -50,7 +51,7 @@ import { useEffortKeys } from './effort-keys.ts';
 import { goesInto, goingNow } from './going.ts';
 import type { Later } from './later.tsx';
 import { ModelMenu, type Several } from './model-menu.tsx';
-import { effortFor, modelOf, nameOf, nameOfChosen, type Chosen } from './models.ts';
+import { accountOf, accountWord, effortFor, modelOf, nameOf, nameOfChosen, type Chosen } from './models.ts';
 import { isLong, withoutUnseen } from './paste.ts';
 import { PermissionMenu } from './permission-menu.tsx';
 import { brief, PlusMenu } from './plus-menu.tsx';
@@ -254,6 +255,8 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
   const agent = agents?.find(({ id }) => id === (shown?.adapter ?? known?.first));
   // An effort that was chosen here is one, and does not climb because the last chat did.
   const options: AgentOptions = { ...(agent?.start ?? { model: null, effort: null, permission: 'ask', fast: false }), ...agent?.last, ...(shown?.options.effort !== undefined && { climbs: undefined }), ...shown?.options };
+  // One that was removed since is not chosen any more.
+  if (!accountOf(agent, options)) options.account = agent?.start.account;
   const change = (part: Partial<AgentOptions>) => agent && setChosen({ adapter: agent.id, options: { ...options, ...part } });
 
   /** Chats of this project that have not begun, also those of before the page was closed. */
@@ -403,7 +406,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   const reopened = useGoal(draft.again?.goalId ?? '');
   const uploads = useUploads(name);
   const line = useLineTo(projectId);
-  const meters = useMeters(adapter, projectId);
+  const meters = useMeters(payerOf(adapter, options.account), projectId);
   const [asksFold, setAsksFold] = useState(false);
   const sendWith = useSendWith();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -422,6 +425,9 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
   const canSteer = agent?.abilities.steer ?? false;
   const canNow = canSteer && agent?.abilities.now === true;
   const label = agent?.label ?? adapter;
+  const account = accountOf(agent, options);
+  /** On a phone the button of the model has no room for the account. */
+  const whom = t('chat.message', { agent: facts(label, account && accountWord(account)) });
   useEffortKeys(agent, options, onChange);
 
   const now = useClock((at) => Math.floor(at / minute)) * minute;
@@ -695,7 +701,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
           <Signs text={draft.text} presets={named} field={field} />
           {taken?.words === draft.text && <p className="may-follow" dir="auto" aria-hidden="true"><span>{taken.words}</span>{taken.hint}</p>}
           <textarea
-            className="wrote" ref={field} rows={1} readOnly={change === 'going'} dir={draft.text ? 'auto' : undefined} value={draft.text} placeholder={isOver ? t('box.drop') : hint ? hint : again ? t('goal.missing') : label ? t('chat.message', { agent: label }) : t('chat.empty')} aria-label={label ? t('chat.message', { agent: label }) : t('chat.empty')}
+            className="wrote" ref={field} rows={1} readOnly={change === 'going'} dir={draft.text ? 'auto' : undefined} value={draft.text} placeholder={isOver ? t('box.drop') : hint ? hint : again ? t('goal.missing') : label ? whom : t('chat.empty')} aria-label={label ? whom : t('chat.empty')}
             enterKeyHint={isUnderThumb() ? 'enter' : 'send'} autoComplete="off"
             aria-keyshortcuts={keyOf('keys.does.write')} role="combobox" aria-expanded={suggesting.isOpen} aria-autocomplete="list" aria-controls={suggesting.isOpen ? listId : undefined} aria-activedescendant={suggesting.activeId}
             onChange={(event) => {

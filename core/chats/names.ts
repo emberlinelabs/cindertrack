@@ -13,7 +13,9 @@ export interface NamesPorts {
   store: Store;
   agents: { adapterFor(id: string): Promise<Adapter>; modelsOf(id: string): Promise<AgentModel[]> };
   /** With what was set for the agent and the project. */
-  environment(of: { agent: string; project: string }): NodeJS.ProcessEnv;
+  environment(of: { agent: string; project: string; account?: string | undefined }): NodeJS.ProcessEnv;
+  /** The account a new chat of this agent would take, where there are several. */
+  accountFor?(agent: string, projectId: string): string | undefined;
 }
 
 /** The settings for all: whether an agent is asked for names (one it gives by itself is taken all the same), and which (null: from their own agent and model). */
@@ -61,7 +63,7 @@ function isOfPreface(name: string, said: string, preface: string | null | undefi
 }
 
 /** A chat is called by its first message until its agent has a name for it, or its first turn is over; then once by a name of a few words, unless a person has named it. */
-export function namesOn({ store, agents, environment }: NamesPorts) {
+export function namesOn({ store, agents, environment, accountFor }: NamesPorts) {
   const stop = new AbortController();
   /** One after the other: each is a process of its own. */
   let line: Promise<unknown> = Promise.resolve();
@@ -95,7 +97,7 @@ export function namesOn({ store, agents, environment }: NamesPorts) {
   async function ownName(chat: Chat): Promise<string | null> {
     const adapter = await agents.adapterFor(chat.adapter);
     if (!adapter.outsideChats || !chat.agentSession) return null;
-    for await (const one of adapter.outsideChats(chat.createdAt, environment({ agent: chat.adapter, project: chat.projectId }))) {
+    for await (const one of adapter.outsideChats(chat.createdAt, environment({ agent: chat.adapter, project: chat.projectId, account: chat.options.account }))) {
       if (one.agentSession === chat.agentSession) return one.named && one.title ? fitting(chat, one.title) : null;
     }
     return null;
@@ -118,8 +120,10 @@ export function namesOn({ store, agents, environment }: NamesPorts) {
     const app = language();
     // Last, for a small model keeps to what it has read last.
     const wish = askedLanguage(data.message, app);
+    // What was said with one account is not shown to another.
+    const account = namer.id === chat.adapter ? chat.options.account : accountFor?.(namer.id, chat.projectId);
     const answerTo = async (text: string) =>
-      nameIn(await namer.answerOnce(environment({ agent: namer.id, project: chat.projectId }), { model: namer.model, order, text }, AbortSignal.any([stop.signal, AbortSignal.timeout(limitMs)])));
+      nameIn(await namer.answerOnce(environment({ agent: namer.id, project: chat.projectId, account }), { model: namer.model, order, text }, AbortSignal.any([stop.signal, AbortSignal.timeout(limitMs)])));
     const name = await answerTo(`${data.text}\n${wish}`);
     const why = name && strangeIn(name, data.message, app);
     if (!why) return name;

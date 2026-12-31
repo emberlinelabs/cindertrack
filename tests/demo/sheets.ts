@@ -9,6 +9,7 @@ import path from 'node:path';
 import { chromium, devices, webkit, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { languages, type Language } from '../../protocol/languages.ts';
 import { PaletteSchema } from '../../protocol/services.ts';
+import { openAccounts } from './accounts.ts';
 import { faultsIn, isNoFault, wordsFor } from './faults.ts';
 import { openOverSsh } from './over-ssh.ts';
 import { makeChat, openFull, scenes, screens, type Known } from './screens.ts';
@@ -73,6 +74,7 @@ const heightOf = (width: string) => (isNarrow(width) ? 844 : width === '1024' ? 
 const known = await openFull(mkdtempSync(path.join(tmpdir(), 'ct-sheets-world-')));
 let bare = null as World | null;
 let shop = null as Awaited<ReturnType<typeof openOverSsh>> | null;
+let agy = null as Known | null;
 let browser = null as Browser | null;
 let context = null as BrowserContext | null;
 let page!: Page;
@@ -131,7 +133,8 @@ async function take(shot: Shot): Promise<void> {
   troubles = [];
   if (screen.how === 'bare') bare ??= await openWorld(mkdtempSync(path.join(tmpdir(), 'ct-sheets-bare-')), { bare: true });
   if (screen.how === 'ssh') shop ??= await openOverSsh(mkdtempSync('/tmp/ct-sheets-ssh-'));
-  const its = screen.how === 'ssh' ? shop! : known;
+  if (screen.how === 'accounts') agy ??= await openAccounts(mkdtempSync(path.join(tmpdir(), 'ct-sheets-accounts-')));
+  const its = screen.how === 'ssh' ? shop! : screen.how === 'accounts' ? agy! : known;
   const world = screen.how === 'bare' ? bare! : its.world;
   await wearIt(shot, world);
   if (screen.isMade && made !== shot.language) {
@@ -164,7 +167,7 @@ async function take(shot: Shot): Promise<void> {
   taken.push({ name, file, width: shot.width });
   let faulty = await page.evaluate(faultsIn, { isPhone: isNarrow(shot.width), ...wordsFor(shot.language as Language) });
   // While it is away it cannot answer, and nobody is let in without a code.
-  if (!screen.how || screen.how === 'ssh') faulty.push(...new Set(troubles));
+  if (!screen.how || screen.how === 'ssh' || screen.how === 'accounts') faulty.push(...new Set(troubles));
   // The list and the panel are dimmed then on purpose: what one sees in them is old.
   if (screen.how === 'away') faulty = faulty.filter((one) => !one.startsWith('contrast'));
   if (faulty.length > 0) faults.push(`${name}\n${faulty.map((one) => `  ${one}`).join('\n')}`);
@@ -193,6 +196,7 @@ async function end(): Promise<void> {
   await browser?.close().catch(() => {});
   await bare?.stop();
   await shop?.stop();
+  await agy?.world.stop();
   await known.world.stop();
 }
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void end().finally(() => process.exit(1)));
