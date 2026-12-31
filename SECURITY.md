@@ -17,7 +17,7 @@ CinderTrack starts programs on your computer and lets a browser steer them. Whoe
 
 ## How signing in works
 
-There is no password. A code signs one device in, works once and ends after five minutes or eight wrong tries. The code that invites another person lasts fifteen minutes. You get one from a signed-in device, from `npx cindertrack pair`, or on the screen when you start the app.
+There is no password. A code signs one device in, works once and ends after five minutes or eight wrong tries. The code that invites another person lasts fifteen minutes. You get one from a signed-in device, from `npx cindertrack pair`, or on the screen when you start the app. When you open an agent's screen from the desktop app in your browser, the app puts such a code behind the `#` of the address, so that your default browser is signed in as a device of its own. The program your system opens web addresses with gets to see it. A browser that is signed in already does not use it up, and then it is good until its five minutes are over. A page of an agent cannot ask for that.
 
 - A browser keeps its sign-in in a cookie that scripts cannot read and that other sites cannot use. The database holds only a hash of it.
 - A device that has been away for 90 days is signed out.

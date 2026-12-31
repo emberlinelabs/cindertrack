@@ -103,7 +103,7 @@
     /* filled in every layout, but where it lies over the talk or in a head other than that of the list; and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .bar .button, .to-end .button, .surface-log .button), .list > .bar .button:not([data-kind="bare"], [data-kind="main"], [data-tool]),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > .file, .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > .file, .act-row .made > button
     ) {
       border-color: transparent; background: var(--lift); box-shadow: none;
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--line-strong); } }
@@ -161,7 +161,7 @@
     .model-sheet .column [role="tab"] { box-shadow: none; }
 
     /* paper: whatever is a thing */
-    .turn-files, .asks-over li, .background, .goal-body > .goal-files, .workflow[data-way="across"], .figures > div, .plan-card, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .workflow[data-way="across"], .figures > div, .plan-card, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--paper);
       border: 1px solid var(--line); background: var(--paper); > :is(header, h3) { background: none; }
     }

@@ -67,7 +67,7 @@
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > .file, .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > .file, .act-row .made > button
     ) {
       border-color: transparent; background: var(--lift); box-shadow: none;
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--line-strong); } }
@@ -158,7 +158,7 @@
     .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); padding-block-end: var(--space-8); &::before { border-end-start-radius: var(--corner-tray); border-end-end-radius: var(--corner-tray); } }
 
     /* a card is white, with one hairline, and its head is no other ground */
-    .turn-files, .asks-over li, .background, .goal-files { background: var(--box); > :is(header, h3) { background: none; } .goal-file:not([open]) > summary:not(:hover, :active) { background: var(--box); } }
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-files { background: var(--box); > :is(header, h3) { background: none; } .goal-file:not([open]) > summary:not(:hover, :active) { background: var(--box); } }
     .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--box); border-color: var(--line); }
     @media (width >= 760px) { .talk-foot > .land-bar { background: var(--box); } }
     [data-kind="head"] > .head-words { border-color: var(--line-strong); }

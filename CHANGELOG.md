@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- A screen an agent made stands in the chat as a card with **Open** on it, no longer as a quiet line. **Open in this computer’s browser** shows it over a whole browser window, from the desktop app too.
 - The field to find something in a long list of the settings, such as the models of an agent, has room over it, and its ring is no longer cut off at the top.
 - A screen an agent made can be closed at its tab in the panel, as any other page that was opened. **Reopen closed tab** under the plus brings it back.
 - Waiting messages make room while you drag one, and it settles where you let go of it. On a phone, rest a finger on it and drag.

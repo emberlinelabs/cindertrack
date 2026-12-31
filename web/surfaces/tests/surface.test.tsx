@@ -274,6 +274,50 @@ test('a line in the talk and a tab lead to it; closed ones wait in the menu', as
   expect(location.pathname).toBe('/surface/t');
 });
 
+test('from its card and from its menu a screen opens in the browser, whole and within the app; under a finger neither offers it', async () => {
+  const user = userEvent.setup();
+  const open = vi.fn();
+  vi.stubGlobal('open', open);
+  const pointer = (hovers: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('hover: hover') && hovers, addEventListener() {}, removeEventListener() {} }));
+  pointer(true);
+  const view = render(<><SurfaceMention surfaceId="s" /><SurfaceView surfaceId="s" in="panel" /></>);
+  await user.click(screen.getByRole('button', { name: 'Open in this computer’s browser' }));
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Open in this computer’s browser' }));
+  expect(open.mock.calls).toEqual(Array(2).fill(['/surface/s/full', '_blank', 'noopener,noreferrer']));
+  view.unmount();
+  pointer(false);
+  const card = render(<SurfaceMention surfaceId="s" />);
+  expect(screen.getByRole('link', { name: /Measure the speed.*Open$/ })).toBeTruthy();
+  expect(screen.queryByRole('button')).toBeNull();
+  card.unmount();
+  render(<SurfaceView surfaceId="s" in="panel" />);
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  expect(screen.getAllByRole('menuitem').map(({ textContent }) => textContent)).not.toContain('Open in this computer’s browser');
+});
+
+test('in the desktop app its window opens the browser, and one from before that cannot do it does not offer it', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const [open, openInBrowser] = [vi.fn(), vi.fn(async () => {})];
+  vi.stubGlobal('open', open);
+  const within = async (bridge: object) => {
+    vi.stubGlobal('cindertrack', bridge);
+    vi.resetModules();
+    return import('../mention.tsx');
+  };
+  const now = await within({ openInBrowser });
+  await now.openInBrowser('abc123def456~s');
+  expect([now.hasBrowser(), openInBrowser.mock.calls, open.mock.calls]).toEqual([true, [['/surface/abc123def456~s/full']], []]);
+  expect((await within({})).hasBrowser()).toBe(false);
+});
+
+test('how a screen stands is said before who made it, so that a phone cuts the rest', () => {
+  act(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [], goals: [], surfaces: [line({ version: 2 }), line({ id: 't', closedAt: 3 })], gone: [] }));
+  render(<><SurfaceMention surfaceId="s" /><SurfaceMention surfaceId="t" /></>);
+  expect(screen.getByText(/^Version 2 · Made by Claude,/)).toBeTruthy();
+  expect(screen.getByText(/^Closed · Made by Claude,/)).toBeTruthy();
+});
+
 test('what "close all" could not close is said', async () => {
   const user = userEvent.setup();
   act(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [], goals: [], surfaces: [line({ id: 't' })], gone: [] }));
@@ -335,7 +379,7 @@ test('one that is written for the first time can be looked at and nothing else; 
   const rest = () => container.querySelector('.to-come');
   expect(rest()).toBeTruthy();
   show(0, 'First part', true);
-  expect(screen.getByRole('link').textContent).toBe('Claude is making this screenbeing made');
+  expect(screen.getByRole('link').textContent).toBe('Claude is making this screenbeing madeOpen');
   const first = screen.getByText('First part');
   expect([Boolean(first.closest('[inert]')), first.closest('[aria-busy]')!.getAttribute('aria-busy'), Boolean(rest())]).toEqual([true, 'true', true]);
   // Nothing is said of each piece: what is inert is not there for a screen reader, and the rest is hidden from it.

@@ -8,7 +8,7 @@ import { newId } from '../../protocol/ids.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import type { AppUpdate } from '../../web/frame/desktop.ts';
 import { showMachines, showSignedOut } from './machines.ts';
-import { asked } from './told.ts';
+import { asked, quay } from './told.ts';
 import { openWorld, type World } from './world.ts';
 import { until } from '../../core/chats/tests/world.ts';
 
@@ -107,6 +107,16 @@ export const screens: Record<string, Screen> = {
   permission: { at: ({ chat }) => `/chat/${chat('The boats of today')}`, waits: '.ask-card' },
   choose: { at: ({ chat }) => `/chat/${chat('A colour for the board')}`, waits: '.ask-card' },
   tests: { at: ({ chat }) => `/chat/${chat('Tests of the board')}`, waits: '.background .share-bar' },
+  'agent-screen': { at: () => '/', async then(page, { world }) {
+    const id = world.chats().find(({ title }) => title === quay.title)?.id ?? await world.beginChat(await world.project('harbour-board'), 'claude', quay.wish);
+    await world.act({ type: 'name', chatId: id, title: quay.title });
+    await page.goto(new URL(`/chat/${id}`, page.url()).href);
+    // Where it opens in the talk, the last one stands open by itself.
+    await page.locator('.surface-mention, .surface-opened .tools').first().waitFor();
+    const fold = page.locator('.surface-opened .tools .lucide-chevron-up');
+    if (await fold.isVisible()) await fold.click();
+    await page.locator('.surface-mention').scrollIntoViewIfNeeded();
+  } },
   pictures: { at: ({ chat }) => `/chat/${chat('A picture for the front page')}`, waits: '.transcript' },
   'goal-working': { at: ({ goal }) => `/goal/${goal('The board reads fewer rows')}` },
   'goal-asks': { at: ({ goal }) => `/goal/${goal('A picture for the front page')}` },

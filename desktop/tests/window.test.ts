@@ -91,7 +91,7 @@ test('it starts the core by itself, is signed in, and closing the window leaves 
   const core = await reachable(home);
   assert.equal(new URL(window.url()).origin, core.standing.address);
   assert.equal(await window.evaluate(() => typeof (globalThis as any).require + typeof (globalThis as any).process), 'undefinedundefined', 'the page has no Node');
-  assert.deepEqual(await window.evaluate(() => Object.keys((globalThis as any).cindertrack).sort()), ['chooseFolder', 'count', 'notify', 'openFolder', 'rings', 'signIn', 'update']);
+  assert.deepEqual(await window.evaluate(() => Object.keys((globalThis as any).cindertrack).sort()), ['chooseFolder', 'count', 'notify', 'openFolder', 'openInBrowser', 'rings', 'signIn', 'update']);
 
   const { goalId } = await wish(core, home.replace(/data$/, 'work'));
   await working(core, 1);
@@ -234,6 +234,14 @@ test('the window holds nothing but the core, and opens neither another page nor 
   assert.equal(window.url(), own);
   assert.equal(app.windows().length, 1);
   assert.equal(await window.evaluate(() => Notification.permission), 'denied');
+
+  // A screen of an agent goes to the browser with a code of its own, and nothing else does.
+  await window.evaluate(() => (globalThis as any).cindertrack.openInBrowser('/surface/abc123/full'));
+  const [, , screen] = await app.evaluate(() => (globalThis as any).out as string[]);
+  assert.match(screen!, /^http:\/\/127\.0\.0\.1:\d+\/surface\/abc123\/full#in=[A-Z0-9-]{8,9}$/);
+  assert.ok(screen!.startsWith(new URL(own).origin));
+  await assert.rejects(window.evaluate(() => (globalThis as any).cindertrack.openInBrowser('/settings')));
+  assert.equal(await app.evaluate(() => (globalThis as any).out.length), 3);
 });
 
 test('the last chats have a key, and a CinderTrack elsewhere opens by its address, with nothing of this app in it', async (t) => {
@@ -277,4 +285,15 @@ test('the last chats have a key, and a CinderTrack elsewhere opens by its addres
   assert.equal(await there.evaluate(() => Notification.permission), 'denied');
   await until('the address is kept in the menu', () => existsSync(path.join(path.dirname(app.its.spawnargs.find((word) => word.startsWith('--user-data-dir='))!.split('=')[1]!), 'window/elsewhere.json')));
   assert.equal(await press(address), '', 'it is there, without a key');
+
+  // It has no bridge, so a screen of an agent leaves by its address alone, without a code of this computer.
+  await app.evaluate(({ shell }) => {
+    const out: string[] = [];
+    Object.assign(globalThis, { out });
+    Object.assign(shell, { openExternal: async (to: string) => void out.push(to) });
+  });
+  await there.evaluate(() => void open('/surface/abc123/full'));
+  await until('the browser is asked', () => app.evaluate(() => (globalThis as any).out.length === 1));
+  assert.deepEqual(await app.evaluate(() => (globalThis as any).out), [`${address}/surface/abc123/full`]);
+  assert.equal(there.url(), `${address}/`);
 });

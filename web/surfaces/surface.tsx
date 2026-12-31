@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronUp, Ellipsis, Fullscreen, Minimize2, PanelRight, Pin, PinOff, Save, X } from 'lucide-react';
+import { ChevronLeft, ChevronUp, Ellipsis, ExternalLink, Fullscreen, Minimize2, PanelRight, Pin, PinOff, Save, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import type { SurfaceLine } from '../../protocol/surfaces.ts';
@@ -22,6 +22,7 @@ import { moment, t } from '../words/words.ts';
 import { askedOf, Asks, Troubles } from './asks.tsx';
 import { Drawing, usePartsOf } from './drawing.tsx';
 import type { Ground } from './ground.ts';
+import { hasBrowser, openInBrowser } from './mention.tsx';
 import { agentOf, useFolderOf } from './names.ts';
 import { PageFrame } from './page.tsx';
 import { isFields } from './values.ts';
@@ -155,6 +156,7 @@ function Tools({ line, where, onLeave, onFold, onSave, onTrouble }: { line: Surf
   const items: (MenuItem | 'line')[] = [
     { label: t('surface.save'), icon: Save, onPress: onSave },
     { label: t(pinned ? 'surface.unpin' : 'surface.pin'), icon: pinned ? PinOff : Pin, onPress: does(() => act({ type: 'surface-pin', surfaceId: id, pinned: !pinned })) },
+    ...(hasBrowser() ? [{ label: t('browser.onComputer'), icon: ExternalLink, onPress: does(() => openInBrowser(id)) }] : []),
     'line',
     ...(closedAt === null ? [{ label: t('surface.close'), icon: X, onPress: does(() => act({ type: 'surface-close', surfaceId: id, closed: true })) }] : []),
   ];

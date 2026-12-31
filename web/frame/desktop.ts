@@ -24,6 +24,8 @@ export interface Desktop {
   update?(wish?: 'fetch' | 'restart' | 'by-itself' | 'by-hand'): Promise<AppUpdate | null>;
   /** Shows a folder or a file in the Finder, the Explorer or what this system has. Nothing is opened or started. */
   openFolder(path: string): Promise<void>;
+  /** Opens a screen of an agent in the person's browser and lets that in. `place`: its address within the app. A window of before does not know it. */
+  openInBrowser?(place: string): Promise<void>;
   /** The system's own dialog. Null: none was chosen. */
   chooseFolder(): Promise<string | null>;
 }

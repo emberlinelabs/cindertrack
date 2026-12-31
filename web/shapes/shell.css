@@ -127,7 +127,7 @@
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > .file, .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > .file, .act-row .made > button
     ) {
       border-color: transparent; background: var(--wash); box-shadow: none;
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--wash-more); } }
@@ -200,7 +200,7 @@
     .workflow-shows { padding-inline-start: var(--space-4); }
     .workflow-when { padding-inline: var(--space-12); box-shadow: var(--hairline); }
     @media (width >= 760px) { .talk-foot > .land-bar { border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); } }
-    .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--card); border-color: transparent; box-shadow: var(--hairline); }
+    .surface-mention, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--card); border-color: transparent; box-shadow: var(--hairline); }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre, .act-row > .inside { background: var(--card); box-shadow: inset var(--hairline); }
     .act-row > .inside .code { box-shadow: none; }
 

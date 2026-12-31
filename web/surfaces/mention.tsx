@@ -1,6 +1,7 @@
-import { ChevronRight, LayoutPanelTop, X } from 'lucide-react';
+import { ExternalLink, LayoutPanelTop, X } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type { SurfaceLine } from '../../protocol/surfaces.ts';
+import { desktop } from '../frame/desktop.ts';
 import { addressOf, go, usePlace } from '../frame/place.ts';
 import { tellFailed } from '../list/way-back.ts';
 import { act } from '../live/act.ts';
@@ -16,19 +17,35 @@ import './mention.css';
 const isPlain = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 const placeOf = (surfaceId: string) => addressOf({ view: 'surface', surfaceId });
 
-/** In the talk, where an agent put up a screen: one line that opens it. */
+/** Not under a finger: a phone shows a screen whole already. A window of the desktop app from before cannot do it. */
+export const hasBrowser = () => matchMedia('(hover: hover)').matches && (!desktop || desktop.openInBrowser !== undefined);
+/** In a window of its own it stands within the app all the same, for nothing else keeps an agent's page in (`core/surfaces/routes.ts`). */
+export async function openInBrowser(surfaceId: string): Promise<void> {
+  const place = addressOf({ view: 'surface', surfaceId, full: true });
+  if (desktop) await desktop.openInBrowser?.(place);
+  else window.open(place, '_blank', 'noopener,noreferrer');
+}
+
+/** In the talk, where an agent put up a screen: a card that opens it. */
 export function SurfaceMention({ surfaceId, onOpen }: { surfaceId: string; /** It opens in its place. The link still leads to the panel. */ onOpen?: () => void }) {
   const line = useSurfaceLine(surfaceId);
   const place = usePlace();
   if (!line) return null;
   const isOpen = place.view === 'surface' && place.surfaceId === surfaceId;
+  // How it stands comes first: on a phone the end of the line is cut.
+  const about = [line.closedAt !== null ? t('surface.closedOnes') : line.version > 1 && t('surface.version', { version: line.version }), t('surface.by', { agent: agentOf(line.madeBy), time: moment(line.changedAt) })];
   return (
-    <a className="surface-mention" href={placeOf(surfaceId)} aria-current={isOpen ? 'page' : undefined} onClick={onOpen && ((event) => { if (isPlain(event)) { event.preventDefault(); onOpen(); } })}>
-      <LayoutPanelTop aria-hidden />
-      <bdi>{titleOf(line)}</bdi>
-      <small>{line.beingMadeIn ? t('surface.beingMade') : line.closedAt !== null ? t('surface.closedOnes') : line.version > 1 ? t('surface.version', { version: line.version }) : ''}</small>
-      <ChevronRight aria-hidden className="small" />
-    </a>
+    <div className="surface-mention">
+      <a href={placeOf(surfaceId)} aria-current={isOpen ? 'page' : undefined} onClick={onOpen && ((event) => { if (isPlain(event)) { event.preventDefault(); onOpen(); } })}>
+        <i><LayoutPanelTop aria-hidden /></i>
+        <span className="what">
+          <bdi>{titleOf(line)}</bdi>
+          <small>{line.beingMadeIn ? t('surface.beingMade') : about.filter(Boolean).join(' · ')}</small>
+        </span>
+        {!isOpen && <span className="go">{t('panel.open')}</span>}
+      </a>
+      {!line.beingMadeIn && hasBrowser() && <Button icon={ExternalLink} hint={t('browser.onComputer')} onPress={() => openInBrowser(surfaceId)} />}
+    </div>
   );
 }
 

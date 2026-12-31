@@ -9,6 +9,7 @@ const bridge: Desktop = {
   rings: (on) => ipcRenderer.invoke('rings', on),
   update: (wish) => ipcRenderer.invoke('update', wish),
   openFolder: (path) => ipcRenderer.invoke('open-folder', path),
+  openInBrowser: (place) => ipcRenderer.invoke('open-in-browser', place),
   chooseFolder: () => ipcRenderer.invoke('choose-folder'),
 };
 contextBridge.exposeInMainWorld('cindertrack', bridge);

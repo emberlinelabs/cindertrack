@@ -116,6 +116,8 @@ A schedule starts an agent at a set time, when a check of a pull request fails, 
 
 An agent can show you a table, a chart, a form or a small page inside the app instead of describing it. With Claude you see it grow while it is still being written. It can refresh itself from a command after the agent has finished; you allow each command once, word for word.
 
+In the chat it is a card: press **Open**. With a mouse, the arrow beside it opens the screen in your computer's browser, over the whole window. The same stands in the menu of the screen.
+
 ## What stays on your computer
 
 CinderTrack has no server and collects no usage data. Everything it keeps is in `~/.cindertrack`: your chats and settings, attached files, and the folders in which goals work. `CINDERTRACK_HOME` names another place, `CINDERTRACK_PORT` another port. In your repositories it adds branches named `feat/…`, `bugfix/…`, `goal/…` and hidden Git references under `refs/cindertrack`, which let you undo a turn. The names of the branches are a setting of the project.

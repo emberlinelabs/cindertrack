@@ -1,11 +1,16 @@
 @layer screens {
   .surface-mention {
-    display: flex; align-items: center; gap: var(--space-8); min-height: max(40px, var(--tall)); padding-inline: var(--space-12); border: 1px solid var(--line); border-radius: var(--corner); transition: background-color var(--quick);
-    > .lucide { color: var(--faint); }
-    > bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-    > small { flex: none; color: var(--faint); font-size: var(--size-small); }
-    &[aria-current] { background: var(--raised); }
-    @media (hover: hover) { &:hover { background: var(--low-hover); transition-duration: 0s; } }
+    display: flex; align-items: center; margin-block: var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--corner-tray); background: var(--raised);
+    > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-12); padding: var(--space-10) var(--space-12); border-radius: inherit; }
+    > .tip-of > .button { margin-inline-end: var(--space-8); }
+    i { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--corner); background: color-mix(in oklab, var(--ink), transparent 92%); transition: background-color var(--quick); }
+    .what { flex: 1; min-width: 0; display: grid; > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } > bdi { font-weight: 500; } > small { color: var(--faint); font-size: var(--size-small); } }
+    .go { flex: none; display: grid; place-items: center; height: var(--tall); padding-inline: var(--space-12); border: 1px solid transparent; border-radius: var(--corner); background: var(--lift); font-weight: 500; transition: background-color var(--quick), scale var(--open) var(--ease-out); }
+    /* the one the panel shows now */
+    > a[aria-current] i { background: var(--ink); color: var(--ground); }
+    /* the whole of it is pressed, so the whole of it answers */
+    @media (hover: hover) { > a:hover { &:not([aria-current]) i { background: var(--lift); } .go { background: var(--line-strong); } i, .go { transition-duration: 0s; } } }
+    > a:active .go { scale: 0.97; @media (prefers-reduced-motion: reduce) { scale: 1; } }
   }
   .surface-opened:not(:has(.made > *)) { min-height: 320px; }
 }

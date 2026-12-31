@@ -88,6 +88,11 @@ const acts: Acts = {
   },
   // Shown, not opened: on a Mac an app is a folder too, and opening it would start it.
   openFolder: (folder) => shell.showItemInFolder(folder),
+  // The browser is another device to the core. One that is in already leaves the code unused, and it runs out.
+  async openInBrowser(place) {
+    const { address } = brought!.core.standing;
+    await shell.openExternal(`${address}${place}#in=${await acts.signIn()}`);
+  },
   async chooseFolder() {
     const how: OpenDialogOptions = { title: words()('chooseFolder'), properties: ['openDirectory', 'createDirectory'] };
     const { filePaths: [folder] } = await (page.here ? dialog.showOpenDialog(page.here, how) : dialog.showOpenDialog(how));

@@ -40,7 +40,7 @@ test('the bridge hears only the page of the core, in the main frame of our windo
   let address: string | null = core;
   answerBridge({ handle: (name, answer) => void answers.set(name, answer) }, {
     core: () => address, isOurs: ({ sender }) => (sender as unknown) === 'ours',
-    acts: { signIn: async () => 'ABCD-EFGH', notify: act('notify'), count: act('count'), rings: (on = true) => on, update: async () => null, openFolder: act('openFolder'), chooseFolder: async () => '/a' },
+    acts: { signIn: async () => 'ABCD-EFGH', notify: act('notify'), count: act('count'), rings: (on = true) => on, update: async () => null, openFolder: act('openFolder'), openInBrowser: async (place) => act('openInBrowser')(place), chooseFolder: async () => '/a' },
   });
   const from = (url: string, parent: unknown = null, sender = 'ours') => ({ senderFrame: { url, parent }, sender }) as unknown as IpcMainInvokeEvent;
   const own = from(`${core}/chat/x`);
@@ -49,15 +49,17 @@ test('the bridge hears only the page of the core, in the main frame of our windo
   await answers.get('notify')!(own, { title: 'A', body: 'b', place: '/chat/x' });
   assert.equal(await answers.get('choose-folder')!(own), '/a');
   assert.equal(await answers.get('sign-in')!(own), 'ABCD-EFGH');
-  assert.deepEqual(done, [['count', 3], ['notify', { title: 'A', body: 'b', place: '/chat/x' }]]);
+  await answers.get('open-in-browser')!(own, '/surface/abc123/full');
+  await answers.get('open-in-browser')!(own, '/surface/abc123def456~ghi789jkl012/full');
+  assert.deepEqual(done, [['count', 3], ['notify', { title: 'A', body: 'b', place: '/chat/x' }], ['openInBrowser', '/surface/abc123/full'], ['openInBrowser', '/surface/abc123def456~ghi789jkl012/full']]);
 
   for (const other of [from('https://a.example/'), from('about:srcdoc', {}), from(`${core}/`, {}), from(`${core}/`, null, 'other'), { senderFrame: null, sender: 'ours' } as unknown as IpcMainInvokeEvent])
     for (const name of answers.keys()) assert.throws(() => answers.get(name)!(other, undefined), /Only CinderTrack/);
-  for (const [name, given] of [['update', 'now'], ['count', -1], ['count', '3'], ['notify', { title: 'A' }], ['notify', { title: 'A', body: 'b', place: '//a.example' }], ['open-folder', 'relative'], ['open-folder', '/a\0b'], ['choose-folder', { path: '/' }]] as const)
+  for (const [name, given] of [['update', 'now'], ['count', -1], ['count', '3'], ['notify', { title: 'A' }], ['notify', { title: 'A', body: 'b', place: '//a.example' }], ['open-folder', 'relative'], ['open-folder', '/a\0b'], ['choose-folder', { path: '/' }], ['open-in-browser', '/settings'], ['open-in-browser', '//a.example/surface/x/full'], ['open-in-browser', '/surface/x/full#in=A']] as const)
     assert.throws(() => answers.get(name)!(own, given), name);
   address = null;
   assert.throws(() => answers.get('count')!(own, 1), /Only CinderTrack/);
-  assert.equal(done.length, 2);
+  assert.equal(done.length, 4);
 });
 
 test('a port that a stranger has is passed over', async () => {

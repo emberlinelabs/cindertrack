@@ -1,5 +1,5 @@
 import { Menu, shell, type Session, type WebContents } from 'electron';
-import { isForBrowser, isOwn } from './links.ts';
+import { isForBrowser, isOwn, isScreen } from './links.ts';
 
 /** What a page may have without asking. Notes, camera, microphone, place and the rest are refused. */
 const granted = new Set(['clipboard-sanitized-write', 'fullscreen']);
@@ -12,7 +12,8 @@ export function mayOnly(its: Session, isIts: (contents: WebContents | null, aski
 /** A window holds the pages of one address and nothing else: what leads away from it opens in the person's browser. */
 export function keepAt(webContents: WebContents, own: () => string): void {
   webContents.setWindowOpenHandler(({ url }) => {
-    if (isOwn(url, own())) void webContents.loadURL(url);
+    // A window on a CinderTrack elsewhere has no bridge to ask, so its screens come this way. The browser signs in there by itself.
+    if (isOwn(url, own()) && !isScreen(URL.parse(url)!.pathname)) void webContents.loadURL(url);
     else if (isForBrowser(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });

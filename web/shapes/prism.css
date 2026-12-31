@@ -124,7 +124,7 @@
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button, .composer .send.stop
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button, .composer .send.stop
     ) {
       border-color: transparent; background: var(--skin); box-shadow: var(--rim);
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
@@ -174,7 +174,7 @@
     @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup { &::backdrop { backdrop-filter: blur(6px); } } }
 
     /* quiet cards: two edges with a gap between them */
-    .turn-files, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: light-dark(var(--over), var(--box));
       border: 0; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); > :is(header, h3) { background: none; }
     }
@@ -187,7 +187,7 @@
     .workflow-shows { order: -1; align-content: center; justify-items: center; min-block-size: 4rem; padding: var(--space-10); border-radius: calc(var(--node-corner) - var(--space-4)); background: var(--pit); text-align: center; .workflow-command { justify-self: center; padding: 0; background: none; text-align: start; } .workflow-team { text-align: start; } .workflow-answers, .workflow-uses { justify-content: center; } }
     .workflow-head { padding: calc(var(--at) - 0.5lh - 1px - var(--space-4)) var(--space-8); }
     /* where the reader brings their own colours a shadow is painted away */
-    @media (forced-colors: active) { .turn-files, .background, .leaf-rows, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
+    @media (forced-colors: active) { .turn-files, .surface-mention, .background, .leaf-rows, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
     .turn-files > header { border-block-end: 1px solid var(--line); }
     .goal-files .goal-file:not([open]) > summary:not(:hover, :active) { background: light-dark(var(--over), var(--box)); }
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: transparent; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); } }

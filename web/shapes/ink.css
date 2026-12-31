@@ -64,7 +64,7 @@
     /* ink round what one presses or writes in, and twice as much of it round what has the focus */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button
     ) {
       border: 1px solid var(--ink); background: var(--ground); box-shadow: none; outline-offset: -1px; font-weight: 400; &[aria-disabled] { border-color: var(--edge); }
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
@@ -168,7 +168,7 @@
     }
 
     /* trays are files too */
-    .turn-files, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .agent-sign-in > div { border-color: var(--line-strong); }
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .agent-sign-in > div { border-color: var(--line-strong); }
     /* the flow of a workflow: ink on paper, no corner in a frame nor in a line, and the condition that holds is printed white on black */
     .workflow { --field: var(--ground); --node: var(--ground); --node-line: var(--ink); --node-line-off: var(--line-strong); --when-line: var(--line-strong); --thick: 1px; --bend: 0px; }
     .workflow-when { section[data-on] > h3 > & { border-color: var(--ink); background: var(--ink); color: var(--ground); } }

@@ -12,6 +12,9 @@ export function isForBrowser(address: string): boolean {
   return ['http:', 'https:', 'mailto:'].includes(URL.parse(address)?.protocol ?? '');
 }
 
+/** A screen an agent made, over the whole window: the one page of a CinderTrack that may go to the browser. One of another machine has that before its id (`protocol/machines.ts`). */
+export const isScreen = (place: string): boolean => /^\/surface\/(?:[a-z0-9]{12}~)?[\w-]{1,64}\/full$/.test(place);
+
 /** The address of a CinderTrack as a person writes it, with or without `https://`; null: none. */
 export function addressOf(said: string): string | null {
   const text = said.trim();

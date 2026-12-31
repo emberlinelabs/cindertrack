@@ -5,9 +5,11 @@
 
 /* Where the reader brings their own colours, a ground and a shadow are painted away. Ours has its lines; what a shape cut without one gets it back here, after its cut. */
 @layer utilities {
+  /* Each sheet draws "Open" as its plain button, over what the card says of it; but all of the card is pressed. */
+  @media (hover: hover) { .surface-mention > a:hover > .go { background: var(--line-strong); } }
   @media (forced-colors: active) {
-    .button:not([data-kind="bare"], [data-tool]), .field > span { border: 1px solid ButtonBorder; }
-    .composer, .ask-card, .asks-over li { border: 1px solid CanvasText; }
+    .button:not([data-kind="bare"], [data-tool]), .field > span, .surface-mention > a > .go { border: 1px solid ButtonBorder; }
+    .composer, .ask-card, .surface-mention, .asks-over li { border: 1px solid CanvasText; }
     .ask-card:focus, .composer[data-over] { outline: 2px solid Highlight; }
     .switch > input { outline: 1px solid CanvasText; &::before { background: CanvasText; } }
   }

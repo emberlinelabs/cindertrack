@@ -90,7 +90,7 @@
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button, .composer .send.stop
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button, .composer .send.stop
     ) {
       border-color: transparent; background: var(--plain); box-shadow: var(--hair), var(--drop);
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
@@ -127,7 +127,7 @@
     .options { border-color: transparent; background: var(--plain); box-shadow: var(--hair); [aria-checked="true"] { background: var(--wash); } }
 
     /* whatever is a thing is a card */
-    .turn-files, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--plain);
       border-color: transparent; background: var(--plain); box-shadow: var(--hair), var(--drop); > :is(header, h3) { background: none; }
     }
