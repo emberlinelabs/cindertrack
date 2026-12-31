@@ -42,6 +42,10 @@ test('files are refused in every mode, a command that names one where the agent 
   }
   for (const command of ['ls src/', 'cat ~/.cindertrack/files/c/given.png', 'echo a/b']) assert.equal(wants(run(command), 'read'), false, command);
   assert.equal(wants(run('cat ../../door.json'), 'read', path.join(data, 'worktrees/w')), true);
+  // With another account the agent itself lives in our data, and its commands with the person.
+  const token = '~/.gemini/token';
+  const there = (act: Act) => wantsClosed(closed, act, { folder: path.join(home, 'shop'), home, ownHome: path.join(data, 'accounts/antigravity/a1'), permission: 'read' });
+  assert.deepEqual([there({ kind: 'read', path: token }), there({ kind: 'read', path: '~/.cindertrack/door.json' }), there(run(`cat ${token}`)), wants({ kind: 'read', path: token })], [true, true, false, false]);
 });
 
 test('of our own data a person is shown what lies in the folder of a chat, and nothing else, whatever comes later into it', () => {

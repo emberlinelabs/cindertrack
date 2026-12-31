@@ -9,8 +9,10 @@ import { chatFolderIn } from '../closed.ts';
 import type { Grounds } from '../files/grounds.ts';
 import { pictureType } from '../files/read.ts';
 import { plain } from '../plain.ts';
+import type { Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import type { Files } from './files.ts';
+import type { StartPorts } from './start.ts';
 
 /** For a question. One that cannot be shown has no bytes: its `path` is an address of the web, or empty, and its name is what the agent wrote. */
 export type Picture = Attachment & { caption?: string };
@@ -86,13 +88,14 @@ const real = (file: string): string | null => {
 const isBelow = (folder: string | null, file: string) => folder !== null && file.startsWith(folder + path.sep);
 
 /** Copies of what a person has to see before they choose, made at the moment they are asked: so that every device can show it, and it does not change or vanish. */
-export function picturesOn({ store, files, home, grounds }: { store: Store; files: Pick<Files, 'folderOf'>; home: string; grounds: Grounds }) {
-  /** Agents write what strangers tell them to. Nothing of these places may come to a screen that way, but for the folders of chats. */
-  function mayShow(file: string): boolean {
+export function picturesOn({ store, files, home, grounds, accountPlace }: { store: Store; files: Pick<Files, 'folderOf'>; home: string; grounds: Grounds } & Pick<StartPorts, 'accountPlace'>) {
+  /** Agents write what strangers tell them to. Nothing of these places may come to a screen that way, but for the folders of chats, and what the agent of this one made in the home of its account. */
+  function mayShow(file: string, { adapter, options }: Chat): boolean {
     if (!grounds.has(file) && !grounds.temporary.some((folder) => isBelow(real(folder), file))) return false;
     const own = [home, path.join(homedir(), '.cindertrack')].map(real);
     const isOfChats = own.some((folder) => folder && chatFolderIn(folder, file));
-    return !isBelow(real(path.join(homedir(), '.ssh')), file) && (isOfChats || !own.some((folder) => isBelow(folder, file)));
+    const isOfAccount = accountPlace?.(adapter, options.account)?.open.some((folder) => isBelow(real(path.join(home, folder)), file));
+    return !isBelow(real(path.join(homedir(), '.ssh')), file) && (isOfChats || isOfAccount || !own.some((folder) => isBelow(folder, file)));
   }
 
   /** Where it really lies, all links followed. */
@@ -126,9 +129,10 @@ export function picturesOn({ store, files, home, grounds }: { store: Store; file
   }
 
   function keep(chatId: string, written: string, caption = ''): Attachment | null {
+    const chat = store.chats.get(chatId)!;
     const inside = dataIn(written);
-    const file = inside ? null : find(written, store.chats.get(chatId)!.folder);
-    const data = inside ?? (file && mayShow(file) && read(file));
+    const file = inside ? null : find(written, chat.folder);
+    const data = inside ?? (file && mayShow(file, chat) && read(file));
     const kind = data && kindOf(data);
     if (!data || !kind) return null;
     // The same picture has the same name each time: asked again, or told again after a restart, there is one copy.

@@ -129,7 +129,7 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
   // ---- What it asks
 
   const gate = gateOf();
-  const isForUs = (act: Parameters<typeof wantsClosed>[1]) => wantsClosed(start.closed ?? [], act, { folder: start.folder, home, permission: options.permission });
+  const isForUs = (act: Parameters<typeof wantsClosed>[1]) => wantsClosed(start.closed ?? [], act, { folder: start.folder, home, ownHome: environment.HOME, permission: options.permission });
   const actIn = (call: Called) => actOf({ ...call, title: null, places: [], diffs: [], text: '', terminals: [], output: undefined }, profile);
   const isOfOurs = ({ input }: Called) => typeof input.Path === 'string' && isWithin(folder, path.resolve(start.folder, input.Path));
   /** The words of the person with the no that is just being given. */

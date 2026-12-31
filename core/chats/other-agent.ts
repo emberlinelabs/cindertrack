@@ -62,7 +62,7 @@ export function putInPlace(store: Store, chat: Chat, next: Pick<Chat, 'adapter' 
   // Its session is of the folder it worked in, and holds nothing that was taken back since.
   const lastHeard = before && rowOf(store, id, before.last);
   const back = before && before.agentSession !== null && before.folder === folder && lastHeard ? before : null;
-  store.stats.leaveTo(id, adapter);
+  store.stats.leaveTo(id, adapter, chat.options.account);
   store.credits.off(id);
   store.chats.change(id, {
     // Its session lies with the account it was begun with.

@@ -26,8 +26,8 @@ export interface SpentDay extends UsedByChat {
   time: number;
 }
 
-/** As `payerOf` says it. An agent that was in the chat before had no part in the account of the one that is there now. */
-const payer = `coalesce(body ->> '$.adapter', chats.adapter) || iif(coalesce(body ->> '$.adapter', chats.adapter) = chats.adapter, coalesce('@' || nullif(chats.options ->> '$.account', '${ownAccount}'), ''), '')`;
+/** As `payerOf` says it. A turn of an agent that has left the chat since says itself which account it was. */
+const payer = `coalesce(body ->> '$.adapter', chats.adapter) || coalesce('@' || nullif(iif(body ->> '$.adapter' IS NULL, chats.options ->> '$.account', body ->> '$.account'), '${ownAccount}'), '')`;
 /** Of one that was taken back the last row counts, for it was paid too. */
 const ended = `
   SELECT items.chat_id, max(items.epoch), items.at, project_id, parent_chat_id, json_extract(body, '$.endedAt') AS ended, coalesce(body ->> '$.model', chats.model, chats.options ->> '$.model', '') AS model,

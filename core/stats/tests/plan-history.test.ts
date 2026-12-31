@@ -121,4 +121,10 @@ test('of several accounts with one agent each has the turns of its own chats', a
   turn('work', from + hour, 3000, 'gemini');
   const tokensOf = async (payer: string) => (await history(payer)).meters.map(({ periods }) => periods[0]!.spent.map(({ tokens }) => tokens));
   assert.deepEqual([await tokensOf('antigravity'), await tokensOf('antigravity@w')], [[[210]], [[3000]]]);
+  // Another agent takes over, and then the same one with the other account: what was used stays with the one that paid.
+  store.stats.leaveTo('work', 'antigravity', 'w');
+  store.chats.change('work', { adapter: 'claude', options: { ...options } });
+  assert.deepEqual([await tokensOf('antigravity'), await tokensOf('antigravity@w')], [[[210]], [[3000]]]);
+  store.chats.change('work', { adapter: 'antigravity', options: { ...options, account: 'own' } });
+  assert.deepEqual([await tokensOf('antigravity'), await tokensOf('antigravity@w')], [[[210]], [[3000]]]);
 });

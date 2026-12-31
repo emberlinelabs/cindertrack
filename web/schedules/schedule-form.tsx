@@ -67,7 +67,8 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
   };
   const { opens, begins, until } = draft;
   const ofProject = goals.filter(({ projectId, state }) => projectId === draft.projectId && state !== 'dropped');
-  const options: AgentOptions = draft.options ?? agent?.start ?? { model: null, effort: null, permission: 'ask', fast: false };
+  // Its account is none of the schedule: each time it is the one that is set for the project then.
+  const options: AgentOptions = { ...(draft.options ?? agent?.start ?? { model: null, effort: null, permission: 'ask', fast: false }), account: agent?.start.account };
   const setOptions = (part: Partial<AgentOptions>) => change({ adapter: agent?.id ?? draft.adapter, options: { ...options, ...part } });
 
   const isSaving = useRef(false);
@@ -87,7 +88,7 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
     // Each button holds only itself.
     if (isSaving.current) return;
     isSaving.current = true;
-    const wish = { ...draft, adapter: draft.adapter || agent!.id, cap: share, checkFirst: draft.checkFirst?.trim() || null };
+    const wish = { ...draft, options: draft.options && { ...draft.options, account: undefined }, adapter: draft.adapter || agent!.id, cap: share, checkFirst: draft.checkFirst?.trim() || null };
     try {
       const made = await send(schedule ? addressOfOne(schedule.id) : '/api/rounds', schedule ? wish : { ...wish, isOn });
       setKept(null);

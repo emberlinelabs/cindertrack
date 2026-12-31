@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { HabitsSchema } from '../../protocol/agent-own.ts';
 import { AgentSchema, CardTriedSchema, installsHere, signsInHere, type Agent } from '../../protocol/services.ts';
 import { glance } from '../chat/asked.ts';
-import { effortWord } from '../chat/models.ts';
+import { accountsIn, effortWord } from '../chat/models.ts';
 import { addressOf, go } from '../frame/place.ts';
 import { BeginsAsSchema } from '../../protocol/begins-as.ts';
 import { answersChanged, useAnswer } from '../live/answers.ts';
@@ -188,7 +188,7 @@ export function AgentPage({ id }: { id: string }) {
       {isReady && isMet === false && <Meet agent={agent} />}
       {isIn && <Begins agent={agent} />}
       {state !== 'looking' && <Notices agent={agent} />}
-      {isIn && <AccountPart key={`account-${id}`} agent={agent} stands={stateOf(agent)} />}
+      {(isIn || (installed && accountsIn(agent).length > 0)) && <AccountPart key={`account-${id}`} agent={agent} stands={stateOf(agent)} />}
       {isReady && <CreditsPart key={`credits-${id}`} agent={id} />}
       {isReady && agent.models.length > 0 && <ModelsPart key={`models-${id}`} agent={agent} />}
       {installed && !guest && <VersionPart id={id} />}

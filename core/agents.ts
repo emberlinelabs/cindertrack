@@ -202,8 +202,8 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
   }
 
   /** Nobody waits for it: whether one of them answers says nothing about the agent. */
-  const lookAtAccounts = (adapter: Adapter): void =>
-    void accounts?.look(adapter, environment({ agent: adapter.id })).catch((error) => console.error(`Another account of the agent ${adapter.id} could not be asked how it stands:`, error));
+  const lookAtAccounts = async (adapter: Adapter): Promise<void> =>
+    accounts?.look(adapter, environment({ agent: adapter.id })).catch((error) => console.error(`Another account of the agent ${adapter.id} could not be asked how it stands:`, error));
 
   async function look(id: string, counts: () => boolean, anew: boolean): Promise<void> {
     const adapter = await adapterFor(id);
@@ -216,10 +216,12 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
     if (!installed || isBrief || isLacking) return set(id, { ...found, state: 'known', models: [] });
     // Said at once: its models may take a while.
     set(id, found);
-    lookAtAccounts(adapter);
+    const others = lookAtAccounts(adapter);
     let models: AgentModel[];
     try {
-      models = (await adapter.models(environment({ agent: id }))).map((model) => ({ ...model, efforts: [...model.efforts] }));
+      // Where the person's own sign-in is missing, any other account knows them too.
+      const account = signedIn === false ? (await others, accounts?.told(id, found)?.find((one) => one.signedIn === true)?.id) : undefined;
+      models = (await adapter.models(environment({ agent: id, account }))).map((model) => ({ ...model, efforts: [...model.efforts] }));
     } catch (error) {
       // Without a sign-in few agents tell their models, and that it is missing is said already.
       if (signedIn !== false) throw error;
@@ -322,11 +324,14 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
       const known = { ...told, models: ownModels.withOwn(id, told.models) };
       const { permissions, asks, ...abilities } = adapter.abilities;
       const { mark, meters, install, signIn, untried } = adapter;
-      if (told.installed && accounts?.isUnheard(id)) lookAtAccounts(adapter);
+      if (told.installed && accounts?.isUnheard(id)) void lookAtAccounts(adapter);
+      const several = accounts?.told(id, told);
+      // It is signed in as long as one of its accounts is. How the person's own stands is told by the first of them.
+      const other = told.signedIn === false && several?.find((one) => one.signedIn === true);
       const own = environment({ agent: id });
       const files = adapter.places?.person({ home: own.HOME ?? homedir(), environment: own, project: null });
       return [{
-        id, label: adapter.label, own: ownLine(id), ...known, accounts: accounts?.told(id, told), ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
+        id, label: adapter.label, own: ownLine(id), ...known, ...(other && { signedIn: true, account: other.account, toDo: null }), accounts: several, ...(awaited.has(id) && { isAsked: true }), library: known.installed ? libraryLine(adapter) : undefined, mark, install, signIn, meters: meters && { week: meters.week, short: meters.short },
         ...(untried && { untried, isMet: isKnownHere(adapter) }), ...(adapter.answerOnce && { canName: true }), notices: noticesOf(adapter, adapter.abilities),
         ...(isThere(projectId) && !abilities.handsOff && { barred: true as const }),
         abilities: { ...abilities, permissions: [...permissions], asks: [...asks] },
@@ -603,7 +608,7 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
         const own = environment({ agent: id, account });
         const all = environment({ agent: id });
         const set = Object.entries(own).filter(([name, value]) => value !== undefined && value !== all[name] && !['ZDOTDIR', 'BASH_ENV', 'CINDERTRACK_PERSONS_HOME'].includes(name)).map(([name, value]) => `${name}=${quoted(value!)}`);
-        return { label: its.name ?? label, command: ['env', ...set, (isAway && signInAway) || signIn].join(' ') };
+        return { label: its.name ?? label, command: [...(set.length > 0 ? ['env', ...set] : []), (isAway && signInAway) || signIn].join(' ') };
       }
       const command = signInCommand({ ...(facts.get(id) ?? unknown), signIn });
       if (command === null) throw new Refusal(409, 'cannot', 'There is no command that signs this agent in.');

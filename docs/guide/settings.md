@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the wheel at the foot of the list. **Find a setting** knows usual words, such as "dark mode" or "password", and Enter opens what it has marked.
+Open them with the wheel at the foot of the list. **Find a setting** knows usual words, such as "dark mode", and Enter opens what it marked.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../pictures/settings-night.webp">
@@ -26,11 +26,13 @@ What few people change is under **Advanced**.
 
 ## Change the account of an agent
 
-On the page of the agent press **Sign out…**, then **Sign in** with the other account. Both hold in your terminal too. Antigravity can have [several](../details.md#several-accounts-with-antigravity).
+On the page of the agent press **Sign out…**, then **Sign in** with the other account. Both hold in your terminal too.
+
+Antigravity can have [several](../details.md#several-accounts-with-antigravity): press **Add…** beside **Account**. Choose there, or beside a chat's models.
 
 ## For one project only
 
-Some pages have **All projects** at the top. Choose one there, and what you change holds for it alone, as a line then says. The arrow beside a setting brings back what holds for all.
+Some pages have **All projects** at the top. Choose one there, and what you change holds for it alone. The arrow beside a setting brings back what holds for all.
 
 Under **Skills and MCP** your own files stand there too, and hold for all projects.
 
@@ -50,7 +52,7 @@ npx cindertrack update --back
 
 The desktop app downloads its newer version. Press **Restart to update** there.
 
-The first page also says, once a week at most, when your agents have newer versions. **Update all** under **System** runs the commands that stand there, one after the other. Chats at work keep the old version until they start again.
+The first page also says, once a week at most, when your agents have newer versions. **Update all** under **System** runs the commands that stand there. Chats at work keep the old version until they start again.
 
 ## Back up your data
 

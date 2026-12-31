@@ -95,11 +95,12 @@ export function runsOn(ports: RunsPorts, onOver: (run: RunRow) => void) {
     const { opens } = it;
     const goal = opens.kind === 'goal' ? store.goals.get(opens.goalId) : null;
     const start = await startFor(it.adapter, it.projectId);
-    const wished = it.options ?? start.options;
+    // With which of several accounts is what the person has set when it begins, not what it was when they made the schedule.
+    const wished = it.options ? { ...it.options, account: start.options.account } : start.options;
     const isThere = start.permissions.includes(wished.permission);
     const options = isThere ? wished : { ...wished, permission: strictest.find((one) => start.permissions.includes(one))! };
 
-    const old = opens.kind === 'same' || (opens.kind === 'goal' && opens.sameChat) ? lastChat(it, goal?.leadChatId ?? null) : null;
+    const old = goesOnIn(it);
     const place = old ? { folder: old.folder, branch: old.branch, cutFrom: old.cutFrom, base: null, note: null } : await placeFor(run, it, project);
     const round = goal && (await goals.again(goal.id, place, it.cap));
     const text = messageFor({
@@ -140,8 +141,11 @@ export function runsOn(ports: RunsPorts, onOver: (run: RunRow) => void) {
   }
 
   /** The chat it goes on in, if there still is one to go on in. */
-  function lastChat(it: ScheduleRow, leadChatId: string | null): Chat | null {
-    const id = leadChatId ?? scheduleRuns.ofSchedule(it.id).find((run) => run.chatId)?.chatId;
+  /** Null: it opens a chat of its own. */
+  function goesOnIn(it: ScheduleRow): Chat | null {
+    const { opens } = it;
+    if (opens.kind === 'new' || (opens.kind === 'goal' && !opens.sameChat)) return null;
+    const id = (opens.kind === 'goal' && store.goals.get(opens.goalId)?.leadChatId) || scheduleRuns.ofSchedule(it.id).find((run) => run.chatId)?.chatId;
     const chat = id ? store.chats.get(id) : null;
     return chat && chat.archivedAt === null && chat.adapter === it.adapter && chat.projectId === it.projectId && existsSync(chat.folder) ? chat : null;
   }
@@ -315,6 +319,7 @@ export function runsOn(ports: RunsPorts, onOver: (run: RunRow) => void) {
       inBackground(carry(run, it));
     },
     pass,
+    goesOnIn,
     /** To be called every so often. An end that could not be written down is tried again. */
     tend(): void {
       running().forEach(watch);

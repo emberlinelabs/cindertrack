@@ -91,6 +91,17 @@ test('of several each says who it is and what it has used, can be renamed, and g
   await waitFor(() => expect(sent.at(-1)).toEqual({ method: 'DELETE', where: '/api/agents/antigravity/accounts/w1', body: undefined }));
 });
 
+test('the first account can be signed in again while another one is in, and has nothing to sign out of', async () => {
+  const sent = coreOf({ 'POST /api/agents/antigravity/sign-in': { id: 's1' }, 'DELETE /api/shells/s1?force=1': {}, 'POST /api/agents/look-again': agentsOf() });
+  render(part(agy([{ ...mine, signedIn: false, account: null }, work])));
+  await press('More for Main');
+  expect(screen.queryByRole('menuitem', { name: 'Sign out…' })).toBeNull();
+  await userEvent.keyboard('{Escape}');
+  await press('Sign in');
+  expect(await screen.findByText('s1')).toBeTruthy();
+  expect(sent[0]).toEqual({ method: 'POST', where: '/api/agents/antigravity/sign-in', body: { account: ownAccount } });
+});
+
 test('new chats begin with the chosen one, for all or for a project, which can go back to what holds for all', async () => {
   const sent = coreOf({ 'POST /api/agents/antigravity/start': agentsOf() });
   const its = agy([mine, work]);

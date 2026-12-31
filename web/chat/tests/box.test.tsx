@@ -2176,6 +2176,27 @@ test('of several accounts a new chat takes the one that is chosen, one that has 
   expect(screen.queryByText('Home')).toBeNull();
 });
 
+test('a chat is held up by the sign-in of its own account alone, and a preset leaves the account as it was chosen', async () => {
+  const user = userEvent.setup();
+  const accounts = [{ id: 'own', name: 'Home', signedIn: false, account: null }, { id: 'w', name: 'Work', signedIn: true, account: null }];
+  const several = agents.map((one, at) => (at === 0 ? { ...one, signIn: 'claude login', accounts, start: { ...one.start, account: 'own' } } : one));
+  answers['/api/agents'] = { agents: several, first: 'claude', presets: [{ ...presets[0]!, adapter: 'claude', model: several[0]!.models[0]!.id, effort: null }] };
+  await openNew();
+  expect(await screen.findByText(/^Claude is not signed in/)).toBeTruthy();
+  answers['/api/agents/claude/sign-in'] = { id: 's1' };
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(sent.at(-1)).toEqual({ where: '/api/agents/claude/sign-in', body: { account: 'own' } });
+  await user.click(screen.getByRole('button', { name: /^Model: / }));
+  await user.click(await screen.findByRole('button', { name: 'Home' }));
+  await user.click(screen.getByRole('menuitemradio', { name: /^Work/ }));
+  await waitFor(() => expect(screen.queryByText(/^Claude is not signed in/)).toBeNull());
+  await pageOf(user, 'Used lately, and presets');
+  await user.click(screen.getByRole('menuitemradio', { name: /Close read/ }));
+  await user.type(field(), 'x{Enter}');
+  await waitFor(() => expect(of('chat-begin').at(-1)!.options).toMatchObject({ permission: 'read', account: 'w' }));
+  go({ view: 'new' });
+});
+
 test('the output style says where it stands, whom else it concerns, and that a project goes first', async () => {
   const user = userEvent.setup();
   const style = { now: 'Concise', names: [] as string[] };

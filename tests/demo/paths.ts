@@ -11,6 +11,7 @@ import { chromium, devices as known, webkit, type Browser, type Page } from 'pla
 import { until } from '../../core/chats/tests/world.ts';
 import type { Page as Rows } from '../../protocol/wire.ts';
 import { agy, openAgy } from './accounts.ts';
+import { signsInAs, whoFile } from './agents.ts';
 import { asked, greetings, laid } from './told.ts';
 import { faultsIn, isNoFault } from './faults.ts';
 import { openWorld, type World } from './world.ts';
@@ -361,13 +362,7 @@ onBoth('a preset named in a message, which two subagents then work by', async (p
   await box(page).pressSequentially('@boa');
   const offered = page.getByRole('option', { name: /Boat check/ });
   await offered.waitFor();
-  const seen = async (name: string) => {
-    if (!process.env.PICTURES) return;
-    for (const colorScheme of ['dark', 'light'] as const) {
-      await page.emulateMedia({ colorScheme });
-      await page.screenshot({ path: path.join(process.env.PICTURES, `${name}-${device}-${colorScheme}.png`) });
-    }
-  };
+  const seen = (name: string) => pictured(page, `${name}-${device}`);
   await seen('offered');
   await offered.click();
   await box(page).pressSequentially('look at the page');
@@ -615,6 +610,15 @@ onBoth('a place taken out of an API key while its goal is at work: the goal goes
   await assert.rejects(world.ask(`/api/v1/goals/${goalId}/land`, {}, secret), /place-closed/);
 });
 
+/** For whoever wants to look at it: into the folder `PICTURES`, by day and by night. */
+async function pictured(page: Page, name: string): Promise<void> {
+  if (!process.env.PICTURES) return;
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({ path: path.join(process.env.PICTURES, `${name}-${colorScheme}.png`) });
+  }
+}
+
 for (const device of devices) test(`a second account: signed in here, chosen for one chat, kept when the core is killed, and gone with its folder (${device})`, limit, async () => {
   const { world: its, project } = await openAgy(folders[folders.push(newFolder()) - 1]!);
   try {
@@ -654,6 +658,27 @@ for (const device of devices) test(`a second account: signed in here, chosen for
       await page.locator('.model-pick').click();
       assert.equal(await page.locator('.model-sheet .head').first().innerText().then((text) => text.replace(/\s+/g, ' ')), 'Antigravity Work');
       assert.equal(await page.locator('.model-sheet .head .button').count(), 0, 'it keeps its own');
+
+      // The first one is signed out, elsewhere: this chat goes on, a new one with that account can sign it in.
+      const personsHome = path.join(its.folder, 'home');
+      const lookedAt = () => its.ask('/api/agents/look-again', { id: agy });
+      rmSync(path.join(personsHome, whoFile));
+      await lookedAt();
+      await page.goto(`${its.address}/chat/${chat.id}`);
+      await send(page, 'Is it high now?');
+      await says(page, 'Is it high now?');
+      await its.atRest(chat.id);
+      await page.goto(`${its.address}/settings/agent-${agy}`);
+      await part.getByText('not signed in').waitFor();
+      await pictured(page, `account-out-settings-${device}`);
+      await page.goto(`${its.address}/new?in=${project}`);
+      await page.getByText('Antigravity is not signed in on this computer.').waitFor();
+      await pictured(page, `account-out-new-${device}`);
+      await page.locator('.blocked').getByRole('button', { name: 'Sign in' }).click();
+      await page.getByText('Antigravity is not signed in on this computer.').waitFor({ state: 'detached' });
+      assert.ok(existsSync(path.join(personsHome, whoFile)), 'it was the first one that was signed in');
+      execFileSync('/bin/sh', ['-c', signsInAs('robin@quay.example', 0.61)], { cwd: personsHome });
+      await lookedAt();
 
       await page.goto(`${its.address}/settings/agent-${agy}`);
       await page.getByRole('button', { name: 'More for Work' }).click();

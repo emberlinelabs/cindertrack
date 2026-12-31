@@ -131,7 +131,7 @@ export function passOn(find: (id: string) => FarMachine | null, byHand: (machine
     const isSignIn = name === 'POST /api/agents/:id/sign-in';
     const isStream = route.takes === 'stream';
     // Whoever signs an agent in there sits here.
-    const json = isSignIn ? { away: true } : there(asked.body);
+    const json = isSignIn ? { ...(there(asked.body) as object | undefined), away: true } : there(asked.body);
     const body = isStream ? asked.sent : json === undefined ? undefined : Buffer.from(JSON.stringify(json));
     const headers = { ...some(sentOn, asked.headers), ...(Buffer.isBuffer(body) && { 'content-type': 'application/json', 'content-length': body.length }) };
     const answer = await machine.send(route.method, `${where}${query.size > 0 ? `?${query}` : ''}`, { headers, body, signal: asked.gone });

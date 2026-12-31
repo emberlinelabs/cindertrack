@@ -22,16 +22,18 @@ export const placesIn = ({ path: place, from }: FileChange): string[] => (from =
 
 /**
  * Whether a call is refused for the place it is about, whatever the mode of the chat and without a question. For a command that is so only where the
- * agent may do nothing but read: elsewhere the person sees it first, or has allowed everything. `home`: what "~" stands for.
+ * agent may do nothing but read: elsewhere the person sees it first, or has allowed everything. `home`: what "~" stands for; `ownHome`: what it is to the
+ * agent itself, where only its commands are at home with the person.
  */
-export function wantsClosed(closed: readonly Closed[], act: Act, { folder, home, permission }: { folder: string; home: string; permission: Permission }): boolean {
-  const isIt = (place: string) => isClosed(closed, path.resolve(folder, place.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, home)));
+export function wantsClosed(closed: readonly Closed[], act: Act, { folder, home, ownHome = home, permission }: { folder: string; home: string; ownHome?: string | undefined; permission: Permission }): boolean {
+  const isAt = (place: string, its: string) => isClosed(closed, path.resolve(folder, place.replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, its)));
+  const isIt = (place: string) => isAt(place, home) || (ownHome !== home && isAt(place, ownHome));
   switch (act.kind) {
     case 'read': return isIt(act.path);
     case 'change': return act.files.flatMap(placesIn).some(isIt);
     case 'search': return act.where !== undefined && isIt(act.where);
     // shortcut: only what stands there as a path. What a script reads, or a variable holds, nobody sees here.
-    case 'run': return (permission === 'read' || permission === 'plan') && [...new Set(act.command.split(/[\s"'`=()<>|;&]+/))].some((word) => word.includes('/') && isIt(word));
+    case 'run': return (permission === 'read' || permission === 'plan') && [...new Set(act.command.split(/[\s"'`=()<>|;&]+/))].some((word) => word.includes('/') && isAt(word, home));
     default: return false;
   }
 }

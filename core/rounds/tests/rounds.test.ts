@@ -311,6 +311,22 @@ test('three at once over all schedules; the others wait and begin in order', asy
   assert.deepEqual(ids.map((id) => world.hows(id)), ids.map(() => ['done']));
 });
 
+test('with several accounts it begins with the one that is set then, goes on with that of its chat, and waits for the plan of just that one', { skip: process.platform === 'win32' }, async (t) => {
+  const world = await roundsWorld(t);
+  const { settings, planReadings, chats } = world.store;
+  settings.set('all', 'accounts:scripted', { own: null, more: [{ id: 'w', name: 'Work' }] });
+  const set = (account: string) => settings.set('all', 'start:scripted', { account });
+  const made = { model: null, effort: null, permission: 'ask', fast: false, account: 'w' } as const;
+  const [anew, same] = [await world.make({ options: made, lateMinutes: 15 }), await world.make({ options: made, opens: { kind: 'same' }, lateMinutes: 15 })];
+  const run = async (id: string, count: number) => { world.core.rounds.runNow(id); await world.over(id, count); return [world.hows(id)[0], chats.get(world.runs(id)[0]!.chatId ?? '')?.options.account]; };
+  set('own');
+  assert.deepEqual([await run(anew, 1), await run(same, 1)], [['done', 'own'], ['done', 'own']]);
+  set('w');
+  planReadings.add('scripted', [{ id: 'five_hour', share: 1, resetsAt: world.clock.now() + 2 * hour, blocked: true }], world.clock.now());
+  assert.deepEqual(await run(anew, 2), ['done', 'w'], 'the plan of the other one is used up');
+  assert.deepEqual(await run(same, 2), ['limit', undefined]);
+});
+
 test('the plan is used up: it waits for the reset when that is soon enough, else it is missed for that reason', async (t) => {
   const world = await roundsWorld(t);
   const block = (resetsAt: number) => world.store.planReadings.add('scripted', [{ id: 'five_hour', share: 1, resetsAt, blocked: true }], world.clock.now());

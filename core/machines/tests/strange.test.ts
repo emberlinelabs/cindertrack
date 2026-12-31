@@ -132,9 +132,9 @@ test('an agent over there is signed in for somebody who sits here, in a terminal
   });
   const pass = passOn(() => machine, async () => null);
   const far = { ...terminal, id: `${id}~${terminal.id}` };
-  assert.deepEqual((await pass(route('/api/agents/:id/sign-in', 'POST'), ask({ params: { id: 'codex' } }), id))!.body, far);
+  assert.deepEqual((await pass(route('/api/agents/:id/sign-in', 'POST'), ask({ params: { id: 'codex' }, body: { account: 'w' } }), id))!.body, far);
   assert.deepEqual((await pass(route('/api/agents/:id/install', 'POST'), ask({ params: { id: 'codex' }, body: { command: 'npm i' } }), id))!.body, far);
-  assert.deepEqual(got, { 'POST /api/agents/codex/sign-in': { away: true }, 'POST /api/agents/codex/install': { command: 'npm i' } });
+  assert.deepEqual(got, { 'POST /api/agents/codex/sign-in': { away: true, account: 'w' }, 'POST /api/agents/codex/install': { command: 'npm i' } });
 
   // What the agent prints comes by here on its way to the page: where it waits for the browser is opened for it.
   const page = Object.assign(new EventEmitter(), { readyState: 1, bufferedAmount: 0, send(_: unknown, __?: unknown, done?: () => void) { done?.(); }, pause() {}, resume() {}, close() {} });

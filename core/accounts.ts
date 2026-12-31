@@ -85,7 +85,8 @@ export function accountsOn({ store, home, news, endRunner, lookAgain }: Accounts
     // First nobody can begin with it any more, then its processes end, for they would write their sign-in there once more.
     keep(agent, { own, more: more.filter(({ id }) => id !== account) });
     said.delete(payerOf(agent, account));
-    for (const { id } of chats) await endRunner(id);
+    // One that does not end keeps no sign-in here.
+    await Promise.allSettled(chats.map(({ id }) => endRunner(id)));
     rmSync(folderOf(agent, account), { recursive: true, force: true, maxRetries: 3 });
   }
 

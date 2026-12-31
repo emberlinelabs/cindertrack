@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -42,6 +42,35 @@ test('an account has all of the home folder but the sign-in, the keychain and ou
 
     rmSync(folder, { recursive: true, force: true });
     assert.ok(existsSync(path.join(home, '.ssh/config')), 'to take the account away leaves what it only linked to');
+  } finally {
+    done();
+  }
+});
+
+test('what is odd in the home folder stops no account, nothing leads round in a circle, and nothing of the person is written over', { skip }, () => {
+  const { home, put, done } = homes();
+  try {
+    symlinkSync('round', path.join(home, 'round'));
+    put('.for-bash', 'mine');
+    put('.gemini/AGENTS.md', 'mine');
+    // The data folder on another disk, with a link to it at home, and one in a folder of `Library`.
+    const disk = path.join(home, '../disk');
+    mkdirSync(disk);
+    symlinkSync(disk, path.join(home, 'data'));
+    for (const folder of [path.join(home, 'data/accounts/antigravity/a1'), path.join(home, 'Library/Application Support/ct/accounts/antigravity/a1')]) {
+      const at = (name: string) => path.join(folder, name);
+      mkdirSync(at('.gemini'), { recursive: true });
+      // As an account of the first version has it.
+      symlinkSync(path.join(home, '.gemini/AGENTS.md'), at('.gemini/AGENTS.md'));
+      for (const _ of [1, 2]) accountIn('antigravity', folder, { HOME: home });
+      assert.ok(existsSync(at('.gitconfig')) && existsSync(at('Library/Caches/one')));
+      assert.equal(lstatSync(at('round'), { throwIfNoEntry: false }), undefined);
+      for (const name of ['data', 'Library/Application Support']) if (existsSync(at(name))) assert.ok(!realpathSync(folder).startsWith(realpathSync(at(name))), name);
+      for (const name of ['.gemini/AGENTS.md', '.gemini/GEMINI.md', '.zshenv', '.for-bash']) assert.ok(lstatSync(at(name)).isFile(), `${name} is no link`);
+      assert.equal(readFileSync(at('.gemini/AGENTS.md'), 'utf8'), 'mine');
+      assert.deepEqual(readdirSync(folder).filter((name) => /\.\d+$/.test(name)), []);
+    }
+    for (const name of ['.for-bash', '.gemini/AGENTS.md']) assert.equal(readFileSync(path.join(home, name), 'utf8'), 'mine');
   } finally {
     done();
   }

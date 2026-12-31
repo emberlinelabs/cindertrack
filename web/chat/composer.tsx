@@ -51,7 +51,7 @@ import { useEffortKeys } from './effort-keys.ts';
 import { goesInto, goingNow } from './going.ts';
 import type { Later } from './later.tsx';
 import { ModelMenu, type Several } from './model-menu.tsx';
-import { accountOf, accountWord, effortFor, modelOf, nameOf, nameOfChosen, type Chosen } from './models.ts';
+import { accountOf, accountWord, effortFor, modelOf, nameOf, nameOfChosen, withAccount, type Chosen } from './models.ts';
 import { isLong, withoutUnseen } from './paste.ts';
 import { PermissionMenu } from './permission-menu.tsx';
 import { brief, PlusMenu } from './plus-menu.tsx';
@@ -256,7 +256,7 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
   // An effort that was chosen here is one, and does not climb because the last chat did.
   const options: AgentOptions = { ...(agent?.start ?? { model: null, effort: null, permission: 'ask', fast: false }), ...agent?.last, ...(shown?.options.effort !== undefined && { climbs: undefined }), ...shown?.options };
   // One that was removed since is not chosen any more.
-  if (!accountOf(agent, options)) options.account = agent?.start.account;
+  if (agent && !accountOf(agent, options)) options.account = agent.start.account;
   const change = (part: Partial<AgentOptions>) => agent && setChosen({ adapter: agent.id, options: { ...options, ...part } });
 
   /** Chats of this project that have not begun, also those of before the page was closed. */
@@ -305,8 +305,8 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
 
   /** What another model begins with in place of the one that is shown: as its preset says, or else its own last choices, and as free as this one where it can be. */
   function optionsFor({ adapter, model, options: ofPreset }: Chosen): AgentOptions {
-    if (ofPreset) return { model, ...ofPreset };
     const its = agents!.find(({ id }) => id === adapter)!;
+    if (ofPreset) return { model, ...ofPreset, account: (adapter === agent?.id ? options : its.start).account };
     const kept: AgentOptions = adapter === agent?.id ? options : { ...its.start, ...its.last };
     const permission = its.abilities.permissions.includes(options.permission) ? options.permission : kept.permission;
     return { ...kept, model, permission, ...effortFor(kept, its, model) };
@@ -381,7 +381,8 @@ function NewChatBox({ projectId, ownFolder, from, folder, folders, canSplit, ...
       </>}
       several={{ marked: several, cannot: canSplit ? null : overSsh ? t('hands.notYet', { machine: overSsh.name }) : t('compare.needsGit'), onMark: setSeveral }}
       onPick={({ adapter, model, options: its }) => {
-        if (its) return setChosen({ adapter, options: { model, ...its } });
+        // A preset says nothing of the account.
+        if (its) return setChosen({ adapter, options: { model, ...its, ...(adapter === agent?.id && { account: options.account }) } });
         const next = agents!.find(({ id }) => id === adapter)!;
         const kept = adapter === agent?.id ? options : { ...next.start, ...next.last };
         setChosen({ adapter, options: { ...kept, model, ...effortFor(kept, next, model) } });
@@ -432,7 +433,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
 
   const now = useClock((at) => Math.floor(at / minute)) * minute;
   const credits = useCreditsOf(chat && chatId, adapter);
-  const block: Block | null = blockOf({ line, folder: projectId === '' ? null : { path: chat?.folder ?? project?.path ?? '', missing: project?.missing ?? false }, agents: chat ? undefined : agents, agent, meters: credits ? [] : meters, goesOnAt: chat?.goesOnAt, at: now });
+  const block: Block | null = blockOf({ line, folder: projectId === '' ? null : { path: chat?.folder ?? project?.path ?? '', missing: project?.missing ?? false }, agents: chat ? undefined : agents, agent: withAccount(agent, options), meters: credits ? [] : meters, goesOnAt: chat?.goesOnAt, at: now });
   // To choose the agent is to want what it needs.
   const lacks = agent?.library?.state === 'missing' ? agent.id : null;
   useEffect(() => { if (lacks) void lookAgain(lacks, projectId).catch(() => {}); }, [lacks, projectId]);

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { AgentsSchema, type Agent } from '../../protocol/services.ts';
 import type { ShellLine } from '../../protocol/shells.ts';
+import { accountsIn } from '../chat/models.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { putAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
@@ -88,7 +89,7 @@ function useAgentCommand({ id, signedIn }: Agent, machine: string | null, { what
 
 /** Signs an agent in where it is (`signInCommand`). */
 export const useSignIn = (agent: Agent, machine: string | null = null) =>
-  useAgentCommand(agent, machine, { what: 'sign-in', label: t('frame.signInAgent'), says: t('frame.signInRuns', { agent: agent.label }), isOver: agent.signedIn === true });
+  useAgentCommand(agent, machine, { what: 'sign-in', body: accountsIn(agent).length > 0 ? { account: agent.start.account } : undefined, label: t('frame.signInAgent'), says: t('frame.signInRuns', { agent: agent.label }), isOver: agent.signedIn === true });
 /** Puts an agent on a computer (`installsHere`), by the command that stands before the person's eyes. */
 export const useInstall = (agent: Agent, machine: string | null = null) =>
   useAgentCommand(agent, machine, { what: 'install', body: { command: agent.toDo?.command }, label: t(machine ? 'settings.machineThere.install' : 'settings.agent.install', { agent: agent.label }), says: t('settings.agent.installRuns', { agent: agent.label }), isOver: agent.installed });

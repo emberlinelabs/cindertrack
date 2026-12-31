@@ -11,6 +11,7 @@ import { AgentsSchema, PlanSchema, type Agent } from '../../protocol/services.ts
 import { accountsOn } from '../accounts.ts';
 import { createAgents } from '../agents.ts';
 import { ownCardsIn } from '../cards/cards.ts';
+import { picturesOn } from '../chats/pictures.ts';
 import { closedIn } from '../closed.ts';
 import { environmentsOn } from '../environment.ts';
 import type { Asked, Route } from '../http.ts';
@@ -32,7 +33,7 @@ function worldOf(t: TestContext, before?: { home: string; store: Store }) {
 
   const asked: string[] = [];
   const agent = (id: string): Adapter => ({
-    ...scriptedAdapter(), id, label: id, signIn: `${id} login`, models: async () => [],
+    ...scriptedAdapter(), id, label: id, signIn: `${id} login`, models: async (given) => { const who = whoIn(given); if (!who) throw new Error('not signed in'); return [{ ...(await scriptedAdapter().models({}))[0]!, id: `of ${who}` }]; },
     async find(given): Promise<Found> { const account = whoIn(given); return { installed: true, version: '1', path: '/x', signedIn: account !== null, account, toDo: null }; },
     async readLimits(given) { const who = whoIn(given)!; asked.push(who); return { limits: [{ id: '7d', share: who.startsWith('robin') ? 0.6 : 0.1, resetsAt: null, blocked: false }] }; },
   });
@@ -41,8 +42,9 @@ function worldOf(t: TestContext, before?: { home: string; store: Store }) {
   const store = before?.store ?? openStore('');
   if (!before) store.projects.add({ id: 'p', name: 'P', path: home, missing: false });
   const ended: string[] = [];
+  const stuck = new Set<string>();
   const news = () => {};
-  const accounts = accountsOn({ store, home: data, news, endRunner: async (id) => void ended.push(id), lookAgain: () => {} });
+  const accounts = accountsOn({ store, home: data, news, endRunner: async (id) => { ended.push(id); if (stuck.has(id)) throw new Error('it does not end'); }, lookAgain: () => {} });
   const { of: environment } = environmentsOn(store, () => ({ HOME: home }), undefined, undefined, accounts.environmentOf);
   const agents = createAgents({ store, cards: ownCardsIn(data), environment, accounts, now: Date.now, news, adapters: { ids: () => all.map(({ id }) => id), of: async (id) => all.find((one) => one.id === id)! } });
   const plan = createPlan({ store, agents, accounts, environment, now: Date.now, news });
@@ -55,7 +57,7 @@ function worldOf(t: TestContext, before?: { home: string; store: Store }) {
   }
   const one = async (id = 'antigravity', query = ''): Promise<Agent> => AgentsSchema.parse(await ask('GET', '/api/agents', {}, undefined, query)).agents.find((its) => its.id === id)!;
   return {
-    home, data, store, accounts, agents, environment, ask, one, signIn, asked, ended,
+    home, data, store, accounts, agents, environment, ask, one, signIn, asked, ended, stuck,
     plan: async () => PlanSchema.parse(await ask('GET', '/api/plan')).agents,
     add: async (name: string): Promise<string> => (await ask('POST', '/api/agents/:id/accounts', { id: 'antigravity' }, { name })).id,
     folderOf: (id: string) => path.join(data, 'accounts/antigravity', id),
@@ -106,6 +108,35 @@ test('each account has a sign-in and a plan of its own, and they are never added
   assert.deepEqual([held!.held.length, held!.accounts![0]!.held.map(({ chatId }) => chatId)], [0, ['c']], 'only its own chats wait for it');
 });
 
+test('with the first account signed out the others go on: their models are known, and what is said is of the one it is about', { skip }, async (t) => {
+  const w = worldOf(t);
+  const [work, club] = [await w.add('Work'), await w.add('Club')];
+  w.signIn(w.folderOf(work), 'mai@harbour.example');
+  w.signIn(w.folderOf(club), 'kim@harbour.example');
+  await w.lookedAt();
+  await when(w.plan, (all) => all[0]?.accounts?.every(({ meters }) => meters.length === 1) === true);
+  for (const at of [w.home, w.folderOf(club)]) rmSync(path.join(at, '.gemini/who'));
+  await w.lookedAt();
+  const its = await when(w.one, ({ accounts, state, models }) => state === 'known' && accounts![2]!.signedIn === false && models[0]?.id.includes('mai') === true);
+  assert.deepEqual([its.signedIn, its.account, its.toDo, its.accounts!.map(({ signedIn }) => signedIn)], [true, 'mai@harbour.example', null, [false, true, false]]);
+  const [plan] = await w.plan();
+  assert.deepEqual([plan!.meters, plan!.accounts!.map(({ name, meters }) => [name, meters.length])], [[], [['Work', 1], ['Club', 0]]], 'what is signed out has no plan');
+  assert.equal((await w.agents.signInOf('antigravity', false, ownAccount)).command, 'antigravity login');
+
+  rmSync(path.join(w.folderOf(work), '.gemini/who'));
+  await w.lookedAt();
+  assert.equal((await when(w.one, ({ accounts }) => accounts![1]!.signedIn === false)).signedIn, false);
+});
+
+test('a picture the agent made in the home of the account of its chat can be shown, and no other thing there', { skip }, async (t) => {
+  const w = worldOf(t);
+  const [work, club] = [await w.add('Work'), await w.add('Club')];
+  w.store.chats.add({ id: 'c', projectId: 'p', title: 'C', adapter: 'antigravity', options: { ...options, account: work }, folder: w.home, createdAt: 1 });
+  const put = (account: string, name: string) => { const file = path.join(w.folderOf(account), '.gemini/antigravity-cli', name); mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, '\x89PNG\r\n\x1a\none', 'latin1'); return file; };
+  const { keep } = picturesOn({ store: w.store, files: { folderOf: () => w.home }, home: w.data, grounds: { has: () => true, temporary: [] }, accountPlace: w.accounts.placeOf });
+  assert.deepEqual([put(work, 'brain/s/a.png'), put(work, 'token.png'), put(club, 'brain/s/a.png')].map((file) => keep('c', file) !== null), [true, false, false]);
+});
+
 test('the person chooses for all, for a project and for one chat, and what is gone is not taken', { skip }, async (t) => {
   const w = worldOf(t);
   await when(w.one, ({ state }) => state === 'known');
@@ -135,6 +166,7 @@ test('an account goes with its sign-in, but not from under a chat at work, and n
   w.store.chats.change('c', { background: [{ id: 'b', kind: 'command', title: 'npm test', startedAt: 1 }] as never });
   await assert.rejects(w.remove(work), { code: 'busy' });
   w.store.chats.change('c', { background: [] });
+  w.stuck.add('c');
   await w.remove(work);
   assert.deepEqual([existsSync(w.folderOf(work)), w.ended, existsSync(path.join(w.home, '.gemini/who'))], [false, ['c'], true]);
   assert.throws(() => w.environment({ agent: 'antigravity', account: work }), { code: 'cannot' });

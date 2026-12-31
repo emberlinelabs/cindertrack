@@ -10,6 +10,12 @@ export const accountsIn = (agent: Agent | undefined): Account[] => (agent?.accou
 export const accountWord = ({ name }: Account): string => name ?? t('settings.agent.accounts.own');
 /** The one a chat works with; undefined also for one that is not there any more. */
 export const accountOf = (agent: Agent | undefined, { account = ownAccount }: Pick<AgentOptions, 'account'>): Account | undefined => accountsIn(agent).find(({ id }) => id === account);
+/** The agent as it is for a chat with this account: whether that one is signed in, and how it can be. */
+export function withAccount(agent: Agent | undefined, options: Pick<AgentOptions, 'account'>): Agent | undefined {
+  const its = accountOf(agent, options);
+  if (!agent || !its) return agent;
+  return { ...agent, signedIn: its.signedIn, account: its.account, toDo: its.signedIn === false && agent.signIn ? { command: agent.signIn } : null, start: { ...agent.start, account: its.id } };
+}
 /** What is chosen for a chat. `options`: with all else a preset says. */
 export type Chosen = { adapter: string; model: string | null; options?: Pick<AgentOptions, 'effort' | 'permission' | 'fast'> };
 export const isSame = (a: Chosen, b: Chosen) => a.adapter === b.adapter && a.model === b.model;

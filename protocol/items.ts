@@ -36,6 +36,8 @@ export const ItemSchema = z.discriminatedUnion('kind', [
       effort: z.string().optional(),
       /** The agent, where it is not the one the chat has now. */
       adapter: z.string().optional(),
+      /** Beside that: with which of several accounts. */
+      account: z.string().optional(),
       /** A key paid for it, by the agent's own word. */
       byKey: z.boolean().optional(),
       /** When the computer slept meanwhile. */

@@ -246,7 +246,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   services.onNews((topics) => { if (topics.includes('rules')) surfaces.heedRules(); });
   const shows = createShows({ now });
   const beside = besideChats({ showTo: (...given) => screen.showTo(...given), store, settings, files, home, grounds, isGuest: guest !== null, port: Number(new URL(address).port) });
-  const pictures = picturesOn({ store, files, home, grounds });
+  const pictures = picturesOn({ store, files, home, grounds, accountPlace: accounts.placeOf });
   const turnFiles = turnFilesOn({ store, now });
   const issues = issuesOn({ store, now });
   const outside = createOutside({ store, adapters: outsideOf, environment: environment(), isForgotten: store.deleted.isForgotten, brought: (chatId) => stats.count(chatId), named: (...told) => names.told(...told), files, language, now });

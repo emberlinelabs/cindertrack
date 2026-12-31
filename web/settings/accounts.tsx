@@ -53,14 +53,14 @@ function Row({ agent, account, onRename, onSignIn, onSignOut, onRemove }: { agen
   const name = accountWord(account);
   return (
     <Line name={<bdi>{name}</bdi>} note={account.signedIn === false ? t('settings.work.notSignedIn') : facts(account.account, week !== null && t('box.weekUsed', { share: share(week) }))}>
-      {account.signedIn === false && !isOwn && <Button label={t('frame.signInAgent')} onPress={onSignIn} />}
+      {account.signedIn === false && <Button label={t('frame.signInAgent')} onPress={onSignIn} />}
       <Menu
         button={<Button kind="bare" icon={Ellipsis} hint={t('settings.agent.accounts.menu', { name })} />}
         items={[
           { label: t('settings.people.rename'), icon: Pencil, onPress: onRename },
           { label: t('box.lookAgain'), icon: RotateCw, onPress: () => lookAgain(agent.id) },
           'line',
-          ...(isOwn ? (onSignOut ? [{ label: t('settings.agent.signOut'), icon: LogOut, onPress: onSignOut }] : []) : [{ label: t('settings.agent.accounts.remove'), icon: Trash2, danger: true, onPress: onRemove }]),
+          ...(isOwn ? (onSignOut && account.signedIn !== false ? [{ label: t('settings.agent.signOut'), icon: LogOut, onPress: onSignOut }] : []) : [{ label: t('settings.agent.accounts.remove'), icon: Trash2, danger: true, onPress: onRemove }]),
         ]}
       />
     </Line>
@@ -112,7 +112,7 @@ export function AccountsPart({ agent, onSignOut, foot, children }: { agent: Agen
       {refused}
       <Dialog
         name={t('settings.agent.accounts.removeAsk', { name: leaves ? accountWord(leaves) : '' })} open={leaves !== null} onClose={() => setLeaves(null)}
-        answers={<><Button label={t('desk.cancel')} onPress={() => setLeaves(null)} /><Button label={t('settings.env.removeIt')} onPress={async () => { const { id: gone } = leaves!; setLeaves(null); await attempt(() => post(`/api/agents/${encodeURIComponent(id)}/accounts/${gone}`, undefined, 'DELETE')); }} /></>}
+        answers={<><Button label={t('desk.cancel')} onPress={() => setLeaves(null)} /><Button label={t('settings.env.removeIt')} onPress={async () => { const { id: gone } = leaves!; setLeaves(null); if (signing === gone) leave(); await attempt(() => post(`/api/agents/${encodeURIComponent(id)}/accounts/${gone}`, undefined, 'DELETE')); }} /></>}
       >
         <p>{t('settings.agent.accounts.removeWhat')}</p>
       </Dialog>

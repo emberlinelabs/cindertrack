@@ -107,7 +107,7 @@ export const codex = agent(aboutCodex, '1.8.0', [model('gpt-mini', 'GPT mini', 1
 export const pi = agent(aboutPi, '0.9.0', [model('local', 'Local', 1)], 'pi auth logout <provider>');
 
 /** One that can have several accounts: who is signed in stands in a file of the home it is started with, and so does how much of the plan is used. */
-const whoFile = '.gemini/who';
+export const whoFile = '.gemini/who';
 const whoIn = ({ HOME }: NodeJS.ProcessEnv): string[] => { const file = path.join(HOME!, whoFile); return existsSync(file) ? readFileSync(file, 'utf8').trim().split(' ') : []; };
 export const signsInAs = (who: string, used: number): string => `mkdir -p .gemini; echo ${who} ${used} > ${whoFile}`;
 const byHome: Pick<Adapter, 'signIn' | 'find' | 'readLimits'> = {

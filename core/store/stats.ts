@@ -159,9 +159,10 @@ export function statsOf(base: Base) {
      * Another agent goes on in this chat: what was used until now stays with the one before, and the next turn finds none of its cache.
      * shortcut: turns of both with a model of the same name on one day are one sum, which stays with the first; a key with the agent in it would part them.
      */
-    leaveTo(chatId: string, before: string): void {
+    leaveTo(chatId: string, before: string, account?: string): void {
       sql('UPDATE used_days SET adapter = ? WHERE chat_id = ? AND adapter IS NULL').run(before, chatId);
-      sql(`UPDATE items SET body = json_set(body, '$.adapter', ?) WHERE chat_id = ? AND kind = 'turn' AND body ->> '$.adapter' IS NULL`).run(before, chatId);
+      const its = JSON.stringify({ adapter: before, account });
+      sql(`UPDATE items SET body = json_patch(body, ?) WHERE chat_id = ? AND kind = 'turn' AND body ->> '$.adapter' IS NULL`).run(its, chatId);
       sql('UPDATE counted SET context = NULL, warm_until = NULL WHERE chat_id = ?').run(chatId);
     },
     setCounted(chatId: string, { seq, model, context, warmUntil }: Counted): void {

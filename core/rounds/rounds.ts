@@ -2,6 +2,7 @@ import { networkInterfaces } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 
+import { payerOf } from '../../protocol/accounts.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { Begins, RoundRun, Schedule, ScheduleChange, ScheduleWishSchema } from '../../protocol/rounds.ts';
@@ -176,7 +177,9 @@ export function createRounds(ports: RoundsPorts) {
     if (isOnline()) offlineSince = null;
     else offlineSince ??= at;
     if (offlineSince !== null && at - offlineSince < forNetwork) return false;
-    const ends = store.planReadings.newest(ports.payer?.(it.adapter, it.projectId) ?? it.adapter).filter(({ id, blocked, resetsAt }) => blocked && (resetsAt ?? 0) > at && readMeter(id).only === null).map(({ resetsAt }) => resetsAt!);
+    const old = runs.goesOnIn(it);
+    const payer = old ? payerOf(old.adapter, old.options.account) : (ports.payer?.(it.adapter, it.projectId) ?? it.adapter);
+    const ends = store.planReadings.newest(payer).filter(({ id, blocked, resetsAt }) => blocked && (resetsAt ?? 0) > at && readMeter(id).only === null).map(({ resetsAt }) => resetsAt!);
     if (ends.length === 0) return true;
     const until = Math.max(...ends);
     if (until - run.dueAt > lateness(it)) runs.pass(run, 'limit', say('round.limitUntil', { time: new Date(until).toLocaleString(tagOf(language()), { timeZone: it.zone, dateStyle: 'short', timeStyle: 'short' }) }));

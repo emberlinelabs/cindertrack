@@ -188,7 +188,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
 
   const isStopped = () => closing !== null || turn?.stopping === true;
   const { closed = [] } = start;
-  const asking = openAsking(profile, folders, start.skills.map((skill) => skill.folder), start.agreed ?? [], (act) => wantsClosed(closed, act, { folder: start.folder, home: personsHome(base), permission: options.permission }), {
+  const asking = openAsking(profile, folders, start.skills.map((skill) => skill.folder), start.agreed ?? [], (act) => wantsClosed(closed, act, { folder: start.folder, home: personsHome(base), ownHome: base.HOME, permission: options.permission }), {
     hear, tell, isStopped,
     isOurTurn: () => turn !== null && turn.open > 0 && !turn.isBehind,
     course: () => course,

@@ -117,7 +117,15 @@ export function createPlan({ store, agents, accounts, environment, now, news }: 
     const held = store.shown.only(store.shown.held(at));
     const asked = await askable();
     // What it last said belongs to an account that is not here any more.
-    const isOut = new Set(agents.installed().filter(({ signedIn }) => signedIn === false).map(({ id }) => id));
+    const isOut = new Set(agents.installed().flatMap(({ id, signedIn }) => (accounts?.told(id, { signedIn, account: null }) ?? [{ id: ownAccount, signedIn }]).filter((one) => one.signedIn === false).map((one) => payerOf(id, one.id))));
+    const troubleOf = (id: string): string | null => {
+      const others = accounts?.others(id) ?? [];
+      for (const one of [{ id: ownAccount, name: others.length > 0 ? accounts!.ownName(id) : null }, ...others]) {
+        const why = rests.get(payerOf(id, one.id))?.why;
+        if (why) return one.name === null ? why : `${one.name}: ${why}`;
+      }
+      return null;
+    };
     const planOf = (id: string, its: { week: string } | undefined, account: string) => {
       const payer = payerOf(id, account);
       // A limit the last whole answer did not name is not one of this plan any more.
@@ -137,7 +145,7 @@ export function createPlan({ store, agents, accounts, environment, now, news }: 
         const isHeard = [own, ...others].some(({ meters, held: waiting }) => meters.length + waiting.length > 0);
         return isHeard ? [{ adapter: id, label, ...own, ...(others.length > 0 && { accounts: others, accountName: accounts!.ownName(id) }) }] : [];
       }),
-      asked: asked.map(({ id, limitsAt }) => ({ adapter: id, on: isOn(id), at: limitsAt ?? null, trouble: [ownAccount, ...(accounts?.others(id) ?? []).map((one) => one.id)].map((one) => rests.get(payerOf(id, one))?.why).find(Boolean) ?? null })),
+      asked: asked.map(({ id, limitsAt }) => ({ adapter: id, on: isOn(id), at: limitsAt ?? null, trouble: troubleOf(id) })),
     };
   }
 
