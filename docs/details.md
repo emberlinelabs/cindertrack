@@ -52,7 +52,7 @@ When the plan is used up, the message box says until when. A chat that was stopp
 
 A Claude chat can also go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
 
-### Several accounts with Antigravity
+## Several accounts with Antigravity
 
 On Antigravity's page in the settings, **Add…** beside **Account** makes another account and signs it in with Antigravity's own command, in a terminal you see. As long as there is one, nothing else changes. From two on you choose: for all new chats on that page, for one project on the page of the project, and for one chat beside the models in the message box.
 
