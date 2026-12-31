@@ -10,6 +10,7 @@ import { t, withMore } from '../words/words.ts';
 import { useSettings, type SettingsHere } from './ask.ts';
 import { LanguageMenu } from '../words/language-menu.tsx';
 import { Palettes } from './palettes.tsx';
+import { AgentsDrawn } from './agents-drawn.tsx';
 import { Advanced, AsAll, GiveBack, Leaf, Line, Part, Troubles } from './pieces.tsx';
 import { Shapes } from './shapes.tsx';
 import { StartScenes } from './start-scenes.tsx';
@@ -110,6 +111,7 @@ export function Look() {
             <UsageAtFoot settings={settings} />
           </Part>
           <StartScenes kept={values.startScene} onKeep={(startScene) => choose({ startScene })} />
+          <AgentsDrawn kept={values.agentsDrawn} onKeep={(agentsDrawn) => change({ set: { agentsDrawn } })} />
           <Advanced
             about={[t('settings.look.text'), t('settings.look.fonts'), t('settings.code.name')]}
             holds={['settings.look.text', 'settings.look.talkSize', 'settings.look.talkSpace', 'settings.look.talkWidth', 'settings.look.fonts', 'settings.look.font.app', 'settings.look.font.talk', 'settings.look.font.code', 'settings.code.name', 'settings.code.size', 'settings.code.lines', 'settings.code.wrap']}

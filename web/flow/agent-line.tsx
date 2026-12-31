@@ -47,7 +47,7 @@ export const AgentLine = memo(function AgentLine({ agent, axis, now, isLast, isO
   const [time, full] = [lasted(timeOf(agent)), isLast && context && context.size > 0 ? share(context.used / context.size) : null];
   const model = act ? act.model : chat.model;
   return (
-    <li className="flow-agent" data-line="" data-on={isOn || undefined} data-depth={Math.min(3, depth)}>
+    <li className="flow-agent" data-line="" data-on={isOn || undefined} data-depth={Math.min(3, depth)} data-figure={depth > 0 ? key : undefined}>
       <span className="who">
         <Logo of={chat.adapter} />
         <button type="button" aria-pressed={isOn} tabIndex={isFirst ? 0 : -1} onClick={() => onPress(key)}><bdi>{nameOf(agent)}</bdi></button>

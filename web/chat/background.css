@@ -61,6 +61,18 @@
       > ul { max-height: 40dvh; overflow-y: auto; }
     }
 
+    /* the subagents drawn beside their lines; a press on the picture leads to Flow */
+    & ul[data-drawn] {
+      position: relative;
+      > li:not(.drawn-beside) { margin-inline-start: var(--drawn, 0px); }
+      &[data-drawn="board"] { padding-block-start: 2.125rem; }
+      > .drawn-beside {
+        position: absolute; inset-block-start: 0; inset-inline-start: 0; width: var(--drawn, 0px); padding: 0; &:hover { background: none; }
+        /* as high as all lines, also where they are scrolled */
+        > .drawn-crew { position: relative; }
+        > button { position: absolute; inset: 0; width: 100%; outline-offset: -3px; }
+      }
+    }
     & li {
       /* under the helper it works for: its mark stands where that one's name begins */
       --step: var(--space-24); --from: calc(var(--space-16) + var(--in, 0px)); padding-inline-end: var(--space-6);

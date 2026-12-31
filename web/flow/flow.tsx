@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Flow as FlowOf } from '../../protocol/stats.ts';
 import { toldAs } from '../crew/told-as.ts';
+import { Drawn, mostDrawn, useDrawing, useSame } from '../drawn/drawn.tsx';
 import { useKept } from '../frame/kept.ts';
 import { go } from '../frame/place.ts';
 import { Panel } from '../frame/shell.tsx';
@@ -12,9 +13,10 @@ import { Notice } from '../parts/notice.tsx';
 import { momentWords } from '../schedules/when.ts';
 import { moneyOf, partOf } from '../stats/numbers.ts';
 import { moment, short, t } from '../words/words.ts';
-import { AgentLine } from './agent-line.tsx';
+import { AgentLine, nameOf } from './agent-line.tsx';
 import { agentsOf, all, costOf, partsOf, shownFirst, timeOfAll, type Agent, type Part } from './agents.ts';
 import { axisOf } from './axis.ts';
+import { figuresOf } from './figures.ts';
 import { lasted, Times } from './lane.tsx';
 import { Log } from './log.tsx';
 import { useSteady, useStill } from './still.ts';
@@ -81,6 +83,13 @@ function Course({ flow: newest, of, isGoal, isAlive }: { flow: FlowOf; of: strin
   const [isWhole, setWhole] = useState(false);
   const shown = isWhole ? agents : shownFirst(agents, agentsAtFirst, pickedKey);
 
+  const drawing = useDrawing();
+  const crew = useRef<HTMLDivElement>(null);
+  const figures = useSame(drawing === 'none' ? [] : figuresOf(agents, chats, isLast));
+  const lines = shown.filter(({ depth }) => depth > 0).length;
+  const drawn = drawing !== 'none' && lines > 0 && lines <= mostDrawn ? drawing : null;
+  const leader = { agent: agents[0]?.chat.adapter ?? '', name: agents[0] ? nameOf(agents[0]) : '' };
+
   const press = useCallback((key: string) => {
     pick(key === pickedKey ? null : key);
     // In a narrow panel the log may stand under many agents: what was asked for comes into sight.
@@ -97,10 +106,13 @@ function Course({ flow: newest, of, isGoal, isAlive }: { flow: FlowOf; of: strin
       <div className="flow-in" ref={box}>
         <div className="flow-who" ref={who}>
           <Top agents={agents} part={part} parts={parts} isGoal={isGoal} now={flow.at} onPart={(id) => { setPart(id); pick(null); setWhole(false); }} />
-          <div className="flow-head"><Times axis={axis} now={flow.at} isLive={isNow} />{(['time', 'context', 'tokens'] as const).map((one) => <small key={one} aria-hidden="true">{t(`flow.columns.${one}`)}</small>)}</div>
-          <ul aria-label={t('flow.who')} onKeyDown={step}>
-            {shown.map((agent, at) => <AgentLine key={agent.key} agent={agent} axis={axis} now={flow.at} isLast={isLast || flow.turns.findLast(({ chatId }) => chatId === agent.chat.chatId) === agent.turns.at(-1)} isOn={agent === picked} isFirst={picked && shown.includes(picked) ? agent === picked : at === 0} onPress={press} />)}
-          </ul>
+          <div className="flow-crew" ref={crew} data-drawn={drawn ?? undefined}>
+            <div className="flow-head"><Times axis={axis} now={flow.at} isLive={isNow} />{(['time', 'context', 'tokens'] as const).map((one) => <small key={one} aria-hidden="true">{t(`flow.columns.${one}`)}</small>)}</div>
+            <ul aria-label={t('flow.who')} onKeyDown={step}>
+              {shown.map((agent, at) => <AgentLine key={agent.key} agent={agent} axis={axis} now={flow.at} isLast={isLast || flow.turns.findLast(({ chatId }) => chatId === agent.chat.chatId) === agent.turns.at(-1)} isOn={agent === picked} isFirst={picked && shown.includes(picked) ? agent === picked : at === 0} onPress={press} />)}
+            </ul>
+            {drawn && <Drawn key={part.id} id={drawn} leader={leader} figures={figures} list={crew} isTray={false} />}
+          </div>
           {shown.length < agents.length && <Button kind="bare" label={t('flow.moreAgents', { count: agents.length - shown.length })} onPress={() => setWhole(true)} />}
         </div>
         <div className="flow-what" ref={log}>

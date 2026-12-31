@@ -1196,6 +1196,12 @@
     "allWait": { "other": "{count} 個子 Agent 排隊中" },
     "rename": { "menu": "請 Agent 命名", "done": "已命名為「{title}」", "cannot": "這個對話的 Agent 無法命名。請在設定的「對話」頁面選擇其他 Agent。", "none": "沒有得到名稱：{reason}" }
   },
+  "drawn": {
+    "arrivals": "抵達",
+    "gate": "登機門",
+    "open": "開啟流程",
+    "words": { "queued": "等待中", "think": "思考中", "write": "撰寫中", "run": "執行中", "read": "讀取中", "change": "編輯中", "search": "搜尋中", "fetch": "擷取中", "helper": "呼叫中", "plan": "規劃中", "any": "進行中", "fold": "壓縮中", "asks": "提問中", "done": "已抵達", "stopped": "已停止", "failed": "失敗" }
+  },
   "settings": {
     "name": "設定",
     "back": "返回對話",
@@ -1257,6 +1263,7 @@
     "report": { "name": "回報問題", "also": "bug, issue, 意見回饋, 錯誤, 故障, 問題, 支援, 說明", "note": "為 GitHub 準備一個 issue，附上版本和記錄裡最近的錯誤", "open": "回報問題…", "what": "發生了什麼事？你原本期望看到什麼？", "about": "版本和記錄", "aboutNote": "資料夾、名稱、位址和金鑰都已去除。你可以隨意修改或刪除。", "public": "在你按下之前不會送出任何內容。按下後 GitHub 會收到這段文字，那裡的 issue 任何人都能看到。", "tooLong": "內容太長，無法完整交給 GitHub。請全部複製，再貼到 issue 裡。", "go": "在 GitHub 上開啟", "copy": "全部複製" },
     "awake": { "name": "防止電腦休眠", "never": "從不", "working": "Agent 工作時", "always": "永遠", "note": "筆電闔上後仍會睡眠；那時到時間的排程會等到它醒來", "holdsChats": "正在保持喚醒，因為有 {count} 個對話在工作", "holdsRings": "正在保持喚醒，因為有通知等待送出", "holdsRuns": "正在保持喚醒，因為 {name} 執行中", "holdsPeople": "正在保持喚醒，因為這台電腦上有其他人的 Agent 在工作", "holds": "正在保持喚醒", "free": "目前沒有什麼讓它保持喚醒", "cannot": "這台電腦上沒有可用的方法，所以會依自己的設定進入睡眠" },
     "startScenes": { "none": { "name": "空白", "note": "只有專案和訊息框" }, "forge": { "name": "炭火爐", "note": "有對話在工作時，炭火就燒起來" }, "horizon": { "name": "地平線", "note": "太陽停在此刻該在的位置" }, "rift": { "name": "裂隙", "note": "裂開的石面，縫裡有火" }, "track": { "name": "炭火跑道", "note": "每個工作中的對話都在炭火跑道上跑" }, "bend": { "name": "炭火彎道", "note": "同一條跑道，繞著訊息框轉彎" }, "lagoon": { "name": "夏日潟湖", "note": "白天有陽光，夜裡是月下海灣" }, "workbench": { "name": "分欄工作檯", "note": "一邊是專案，一邊是改動的檔案" } },
+    "agentsDrawn": { "name": "工作中的子 Agent", "coal": { "name": "炭火", "note": "火繩從對話連到每個子 Agent" }, "line": { "name": "一筆畫", "note": "每個 Agent 是一隻用線牽著的動物" }, "board": { "name": "翻牌顯示板", "note": "像機場的抵達看板：每做一步，字母就翻動" }, "score": { "name": "樂團", "note": "對話是指揮，每一步是一個音符" }, "none": { "name": "無", "note": "只有清單的各行" } },
     "usageAtFoot": { "name": "列表底部的用量", "chat": "目前對話的 Agent", "own": "自選", "note": "最多三個，依此順序。一個都不選時，只留下進入「用量」的按鈕。", "full": "已經有三個了。請先關掉一個。", "unread": "現在讀不到它的額度，所以沒有顯示", "earlier": "上移 {agent}" },
     "troubles": { "lost": "有些金鑰需要重新輸入", "lostWhy": "用來開啟它們的檔案 {file} 不在資料資料夾裡，或已損壞。", "newKey": "給呼叫方的新金鑰", "full": "磁碟已滿", "fullWhy": "在騰出空間之前，無法儲存任何新內容。有空間後，一切會自動繼續。" },
     "rules": { "name": "權限規則", "note": "拒絕先於詢問，詢問先於允許", "free": "設為「從不詢問」或「圍欄之內」的 Agent 什麼都不問，所以沒有規則能攔住它", "yours": "你的規則", "none": "還沒有規則。規則對指令或檔案允許、詢問或拒絕，對每個 Agent 都有效。", "addIt": "新增規則", "for": "針對什麼", "decision": "決定", "of": { "command": "指令", "file": "檔案" }, "begins": "指令以此開頭", "beginsNote": "例如 git push；允許只對單一簡單指令有效，拒絕時會在整行裡尋找", "place": "檔案或資料夾", "placeNote": "例如 .env、docs/ 或 src/**/*.sql。對修改有效；Agent 詢問讀取時，對讀取也有效。", "how": { "allow": "允許", "ask": "詢問", "refuse": "拒絕" }, "is": { "allow": "允許", "ask": "總是詢問", "refuse": "拒絕" }, "noneOwn": "這個檔案裡還沒有規則" },

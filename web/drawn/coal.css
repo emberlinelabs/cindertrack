@@ -1,0 +1,39 @@
+@layer screens {
+  .drawn-cords {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    > path {
+      --heat-here: var(--cord);
+      fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linecap: round;
+      &[data-is="working"] { stroke: var(--heat-here); stroke-width: 2; }
+      &[data-is="asks"] { stroke: var(--soft); stroke-width: 2; }
+      &[data-is="waits"] { stroke: var(--fire-text); stroke-width: 2; }
+      &[data-is="failed"] { stroke: var(--minus); stroke-dasharray: 6 5; }
+      &[data-is="stopped"] { stroke-dasharray: 6 5; }
+      &[data-is="queued"] { stroke-dasharray: 2 5; }
+    }
+  }
+  .drawn-light {
+    --tail: 26px;
+    position: absolute; inset-block-start: 0; inset-inline-start: 0; width: var(--tail); height: 2px; margin-block-start: -1px; margin-inline-start: calc(-1 * var(--tail)); border-radius: 2px; opacity: 0;
+    background: linear-gradient(90deg, transparent, var(--fire) 60%, var(--tip)); transform-origin: 100% 50%;
+    &[data-big] {
+      height: 4px; margin-block-start: -2px; background: linear-gradient(90deg, transparent, var(--fire) 55%, var(--tip) 92%);
+      &::after { content: ""; position: absolute; inset-block-start: -3px; inset-inline-end: -4px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(var(--tip) 25%, color-mix(in oklab, var(--fire), transparent 45%) 45%, transparent 70%); }
+    }
+  }
+  .drawn-coal {
+    --size: 32px;
+    position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; place-items: center; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong);
+    > .logo { --logo: calc(var(--size) * 0.56); }
+    &[data-is="working"] { background: color-mix(in oklab, var(--low), var(--cord) 34%); box-shadow: inset 0 0 0 1.5px var(--cord); }
+    &[data-is="asks"] { box-shadow: inset 0 0 0 2px var(--soft); }
+    &[data-is="waits"] { box-shadow: inset 0 0 0 2px var(--fire-text); }
+    &[data-is="failed"] { box-shadow: inset 0 0 0 2px var(--minus); }
+    &[data-is="queued"] { box-shadow: inset 0 0 0 1px var(--line); }
+    &[data-house] {
+      background: color-mix(in oklab, var(--low), var(--cord) calc(18% + var(--live, 0) * 7%)); box-shadow: inset 0 0 0 1.5px var(--fire);
+      &::before { content: ""; position: absolute; inset: -55%; z-index: -2; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, transparent, var(--cord) 60%), transparent); opacity: calc(0.25 + var(--live, 0) * 0.14); }
+    }
+  }
+  .drawn-flare { position: absolute; inset: -60%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, var(--fire), color-mix(in oklab, var(--cord), transparent 40%) 45%, transparent); opacity: 0; }
+}

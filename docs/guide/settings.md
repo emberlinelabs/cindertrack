@@ -1,6 +1,6 @@
 # Settings
 
-Open them with the wheel at the foot of the list. **Find a setting** knows the usual words, such as "dark mode" or "password", and Enter opens what it has marked.
+Open them with the wheel at the foot of the list. **Find a setting** knows usual words, such as "dark mode" or "password", and Enter opens what it has marked.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../pictures/settings-night.webp">
@@ -11,7 +11,7 @@ Open them with the wheel at the foot of the list. **Find a setting** knows the u
 |---|---|
 | One for each agent | Model, effort and permission of new chats, its account, models and version |
 | **Workflow** | How much is checked, your own workflows, subagents, limits |
-| **Appearance** | Light and dark, text size, language, colours, style, layout |
+| **Appearance** | Light and dark, text size, language, colours, style, layout, subagents |
 | **Notifications** | Whether this device gets them, what they are about, a sound |
 | **Chat** | Sending, names of chats, archive, presets, quick commands, keyboard shortcuts |
 | **Projects** | Each project with its tests, landing, worktrees and environment |

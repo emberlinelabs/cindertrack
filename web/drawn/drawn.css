@@ -1,0 +1,10 @@
+@layer screens {
+  /* always from left to right inside; where one reads the other way the whole of it is turned over, but no mark and no letter */
+  .drawn-crew {
+    position: absolute; inset-block: 0; inset-inline-start: 0; direction: ltr; contain: size layout style; isolation: isolate; pointer-events: none;
+    /* Where people bring their own colours it keeps its own, on a ground of its own. */
+    @media (forced-colors: active) { forced-color-adjust: none; background: var(--panel); }
+    &[data-turned] { inset-inline: auto 0; scale: -1 1; .logo { scale: -1 1; } }
+    &[data-turned][data-drawing="board"] { scale: none; .logo { scale: none; } }
+  }
+}

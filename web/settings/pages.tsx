@@ -72,7 +72,7 @@ export const pages: SettingsPage[] = [
   {
     id: 'look', group: 'app', name: 'settings.look.name', icon: Contrast, Page: Look,
     called: [{ names: 'settings.also.colours', rows: ['settings.look.colours'] }],
-    holds: ['settings.look.layout', 'settings.look.inline', 'settings.look.beside', 'settings.look.track', 'settings.look.shape', 'settings.look.colours', 'settings.look.night', 'settings.look.day', 'settings.look.size', 'settings.look.talkSize', 'settings.look.talkSpace', 'settings.look.talkWidth', 'settings.code.size', 'settings.code.lines', 'settings.code.wrap', 'settings.look.font.app', 'settings.look.font.talk', 'settings.look.font.code', 'settings.look.language', 'settings.look.palette', 'settings.look.startScene', 'settings.usageAtFoot.name', 'settings.look.text', 'settings.look.fonts', 'settings.code.name'],
+    holds: ['settings.look.layout', 'settings.look.inline', 'settings.look.beside', 'settings.look.track', 'settings.look.shape', 'settings.look.colours', 'settings.look.night', 'settings.look.day', 'settings.look.size', 'settings.look.talkSize', 'settings.look.talkSpace', 'settings.look.talkWidth', 'settings.code.size', 'settings.code.lines', 'settings.code.wrap', 'settings.look.font.app', 'settings.look.font.talk', 'settings.look.font.code', 'settings.look.language', 'settings.look.palette', 'settings.look.startScene', 'settings.agentsDrawn.name', 'settings.usageAtFoot.name', 'settings.look.text', 'settings.look.fonts', 'settings.code.name'],
   },
   {
     id: 'notifications', group: 'app', name: 'settings.rings.name', icon: Bell, Page: Notifications,

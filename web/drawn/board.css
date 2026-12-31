@@ -1,0 +1,20 @@
+/* It has its own colours by day and by night, as such a board has. */
+@layer screens {
+  .drawn-board { position: absolute; inset-inline: 0; border-radius: var(--corner-tray); background: linear-gradient(#17181b, #0e0f11); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); color: #f6f1e4; }
+  .drawn-sign {
+    display: flex; align-items: center; gap: 7px; height: 2.125rem; padding-inline: 18px 60px; font-size: var(--size-small); font-weight: 600; white-space: nowrap;
+    > svg { flex: none; width: 17px; height: 17px; border-radius: 3px; background: #ffc917; fill: none; stroke: #121315; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    > b { color: #ffc917; }
+  }
+  .drawn-gate {
+    display: flex; align-items: center; gap: 6px; min-width: 0; margin-inline-start: auto;
+    > em { display: flex; align-items: center; gap: 4px; min-width: 0; padding-block: 1px; padding-inline: 4px 6px; border-radius: 3px; background: #ffc917; color: #121315; font-style: normal; > .logo { --logo: 13px; } > bdi { overflow: hidden; text-overflow: ellipsis; } }
+  }
+  .drawn-board[data-narrow] > .drawn-sign { padding-inline: 14px; > b { display: none; } > .drawn-gate { margin: 0; } }
+  .drawn-board[data-small] > .drawn-sign {
+    gap: 5px; padding-inline: 7px;
+    /* a word that has no room beside the mark goes over the edge, whole */
+    > .drawn-gate { flex: 1; flex-wrap: wrap; align-content: flex-end; gap: 0 6px; height: 1.25rem; overflow: hidden; > span { line-height: 1.25rem; } > em { height: 1.25rem; padding-inline: 3px; > bdi { display: none; } } }
+  }
+  .drawn-flaps { position: absolute; inset-block-start: 0; inset-inline-start: 0; overflow: hidden; border-radius: 2px; background: #08090a; > canvas { display: block; } }
+}

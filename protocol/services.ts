@@ -385,6 +385,8 @@ export const PaletteSchema = z.enum(['cinder', 'cobalt', 'graphite', 'clay', 'in
 export const ShapeSchema = z.enum(['cinder', ...shapes]);
 /** The page of a new chat, in the order in which they are offered; the first is for a new person, and `none` has no picture. */
 export const StartSceneSchema = z.enum(['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'workbench', 'none']);
+/** How the subagents of a chat are drawn beside their lines, in the order in which it is offered; the first is for a new person, and `none` draws nothing. */
+export const AgentsDrawnSchema = z.enum(['coal', 'line', 'board', 'score', 'none']);
 
 /** Goals that began with little effort, beside those of the same agent and model with one effort from the beginning. `median` null: fewer than ten. `first`: came through on the lowest step. */
 export const WorthSchema = z.object({
@@ -416,6 +418,7 @@ export const SettingValuesSchema = WaySchema.extend({
   palette: PaletteSchema,
   shape: ShapeSchema,
   startScene: StartSceneSchema,
+  agentsDrawn: AgentsDrawnSchema,
   'text-size': z.enum(['small', 'normal', 'large']),
   /** Of what is said in a chat alone, on top of that: its size, its lines, and how wide it runs. */
   'talk-size': z.enum(['small', 'normal', 'large']),
@@ -509,6 +512,7 @@ const ToldValuesSchema = SettingValuesSchema.extend({
   agentsLook: z.boolean().default(false),
   agentsSimulator: z.boolean().default(false),
   agentsScreen: SettingValuesSchema.shape.agentsScreen.default('off'),
+  agentsDrawn: AgentsDrawnSchema.default('coal'),
 });
 
 /** `GET /api/settings?project=`. */

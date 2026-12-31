@@ -4,8 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { BackgroundItem } from '../../../protocol/events.ts';
 import type { ChatLine } from '../../../protocol/wire.ts';
 import type { Item } from '../../../protocol/items.ts';
+import { placeNow } from '../../frame/place.ts';
 import { closeLive, openLive } from '../../live/here.ts';
 import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
+import { settings, values } from '../../settings/tests/help.ts';
 import { setLanguage, t } from '../../words/words.ts';
 import { Background } from '../background.tsx';
 import { ChatPlaceContext } from '../chat-place.tsx';
@@ -256,4 +258,16 @@ test('what goes on under a helper that cannot be stopped is not counted for stop
   await user.click(head());
   await user.click(screen.getByRole('button', { name: 'Stop all…' }));
   expect(screen.getByRole('status').textContent).toBe('Stop all 2?');
+});
+
+test('beside the subagents stands who works for whom, and a press on it leads to Flow; without one of them there is none', async () => {
+  vi.stubGlobal('fetch', async () => Response.json(settings({ values: { ...values, agentsDrawn: 'coal' } })));
+  const { container, unmount } = shows(some(1, { kind: 'command' }), [helper('one'), helper('two')]);
+  await userEvent.click(await screen.findByRole('button', { name: t('drawn.open') }));
+  expect(placeNow()).toMatchObject({ view: 'flow', chatId });
+  expect([...container.querySelectorAll('[data-figure]')].map((line) => (line as HTMLElement).dataset.figure)).toEqual(['one', 'two']);
+  unmount();
+  shows(some(2, { kind: 'command' }));
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.queryByRole('button', { name: t('drawn.open') })).toBeNull();
 });

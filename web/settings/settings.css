@@ -244,6 +244,8 @@
   /* the page of a new chat, laid out as on a screen and shown as small as there is room */
   .small-home {
     position: relative; container-type: inline-size; overflow: hidden;
+    /* the picture alone, in the size it has beside a wide list */
+    &.small-crew { --panel: var(--ground); > div { position: absolute; inset-block-start: 6%; inset-inline-start: 4%; width: 320px; height: 210px; scale: tan(atan2(92cqw, 336px)); transform-origin: 0 0; &:dir(rtl) { transform-origin: 100% 0; } } }
     > .home {
       --is-centred: 1; --size-hello: 2.375rem;
       display: block; width: 960px; height: 600px; scale: tan(atan2(100cqw, 960px)); transform-origin: 0 0; &:dir(rtl) { transform-origin: 100% 0; }

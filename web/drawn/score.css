@@ -1,0 +1,37 @@
+@layer screens {
+  .drawn-maestro {
+    --coat: #18151b; --cuff: #fbf3e6;
+    position: absolute; inset-block-start: 0; inset-inline-start: 0;
+    .coat { fill: var(--coat); } .seam { fill: #2c2730; } .cuff { fill: var(--cuff); }
+    > .logo { position: absolute; inset-block-end: -2px; inset-inline-start: -2px; border-radius: var(--corner-small); background-color: var(--panel); box-shadow: 0 0 0 2px var(--panel); }
+  }
+  .drawn-disc {
+    position: absolute; inset: 0; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 38%, color-mix(in oklab, var(--fire), white 34%), var(--fire) 62%, color-mix(in oklab, var(--fire), black 14%));
+    > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  }
+  .drawn-flash { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, #fff6df, transparent); opacity: 0; }
+  .drawn-arm {
+    position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round;
+    .sleeve { stroke: var(--coat); stroke-width: 9.5; } .band { stroke: var(--cuff); stroke-width: 9; stroke-linecap: butt; } .finger { stroke: var(--cuff); stroke-width: 2.7; } .stick { stroke: var(--ink); stroke-width: 1.9; }
+    &[data-is="baton"] { transform-origin: 71% 71%; } &[data-is="open"] { transform-origin: 29% 71%; }
+  }
+  .drawn-bracket { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 5px; border: solid var(--ink); border-block-width: 1.5px; border-inline-width: 2.5px 0; }
+  .drawn-staff {
+    position: absolute; inset-block-start: 0; inset-inline-start: 0; color: var(--ink);
+    > .lines { position: absolute; inset: 0; transform-origin: 0 50%; background: repeating-linear-gradient(var(--line-strong) 0 1px, transparent 1px var(--gap)); }
+    > .strip { position: absolute; inset-block-start: 0; inset-inline-start: 0; }
+    > .string { position: absolute; inset-block-start: 0; inset-inline: 0; width: 100%; height: 9px; opacity: 0; transform-origin: 50% 50%; > path { fill: color-mix(in oklab, var(--fire), transparent 45%); } }
+    > .final { position: absolute; inset-block: 0; inset-inline-end: 0; width: 7px; border: solid var(--ink); border-block-width: 0; border-inline-width: 1.5px 3.5px; opacity: 0; }
+    &[data-is="queued"] { color: var(--faint); }
+    &:is([data-is="done"], [data-is="stopped"], [data-is="failed"]) { > .final { opacity: 1; } .drawn-note { color: var(--faint); } }
+    &[data-is="stopped"] > .final { border-color: var(--faint); }
+    &[data-is="failed"] > .final { border-color: var(--minus); }
+    /* what it does now is hot */
+    &:is([data-is="working"], [data-is="waits"]) .drawn-note:last-child { color: var(--fire-text); }
+  }
+  .drawn-note {
+    position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 1px; height: 1px; transform-origin: 0 0; color: var(--ink);
+    > svg { display: block; overflow: visible; } .hole { fill: var(--panel); }
+    &[data-old] { color: var(--faint); } &[data-new] { color: var(--fire-text); }
+  }
+}

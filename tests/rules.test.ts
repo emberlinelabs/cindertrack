@@ -48,7 +48,7 @@ const rules: Rule[] = [
     name: 'colour',
     forbidden:
       /(?<![\w&/])(?!(?<=\w )#\d+\b)#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\b(?![\w-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:bg|text|border|outline|ring|fill|stroke|from|via|to|decoration|accent|caret|divide|shadow)-(?:black|white|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)\b/i,
-    mayIn: /^(?:styles\/(?:tokens|palettes|shape-palettes)\.css|start\/homes\/(?:lagoon|track)\/.*)$/,
+    mayIn: /^(?:styles\/(?:tokens|palettes|shape-palettes)\.css|start\/homes\/(?:lagoon|track)\/.*|drawn\/(?:(?:beasts|board|hand|line)\.ts|(?:board|score)\.css))$/,
   },
   {
     name: 'size',

@@ -9,8 +9,10 @@ import { helpersOf, stopHelpers, useHelper } from '../crew/helpers.ts';
 import { asksPerson, atItSince, isUnderWay, markOf } from '../crew/state.ts';
 import { treeOf } from '../crew/tree.ts';
 import { ownBeside, placeOfChat } from '../crew/where.ts';
+import { Drawn, mostDrawn, useDrawing, useSame } from '../drawn/drawn.tsx';
+import { figureOf, type Figure } from '../drawn/figures.ts';
 import { useKept } from '../frame/kept.ts';
-import { addressOf } from '../frame/place.ts';
+import { addressOf, go } from '../frame/place.ts';
 import { useNames } from '../goals/names.ts';
 import { stopInBackground } from '../list/own.ts';
 import { nowAt } from '../list/saying.ts';
@@ -45,6 +47,8 @@ interface Going {
   since: number | null;
   waits: boolean;
   canStop: boolean;
+  /** Of a helper: how it is drawn beside its line. */
+  figure?: Figure;
   /** `isMany`: it has one line. */
   line(isMany: boolean): ReactNode;
 }
@@ -61,7 +65,8 @@ function toldOf(byParent: Map<string | null, Item[]>, item: Item | undefined) {
 export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
   const chat = useChat(chatId);
   const nameOf = useNames();
-  const helpers = helpersOf(useLists().chats, chatId).filter(isUnderWay);
+  const everyone = helpersOf(useLists().chats, chatId);
+  const helpers = everyone.filter(isUnderWay);
   const byParent = useMemo(() => Map.groupBy(rows, ({ parent }) => parent), [rows]);
   if (!chat || chat.background.length + helpers.length === 0) return null;
   // Those that began first stand first, and what one of them does moves none.
@@ -78,6 +83,7 @@ export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
     const { act, waits, heardAt } = toldOf(byParent, itemId ? rows.find((row) => row.itemId === itemId) : undefined);
     return {
       ...base, agent: chat.adapter, waits,
+      figure: { key: id, of: chat.background.find((one) => one.itemId !== undefined && one.itemId === item.within)?.id ?? null, agent: chat.adapter, is: waits ? 'waits' : 'working', doing: doing ?? null, writes: false, since },
       line: (isMany) => (
         <HelperGoing
           keptAs={`${chat.id} ${id}`} isMany={isMany} href={itemId && addressOf(ownBeside(chat.id, itemId))}
@@ -90,7 +96,7 @@ export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
     };
   };
   const ofHelper = (one: ChatLine): Going => ({
-    id: one.id, depth: 0, kind: 'helper', agent: one.adapter, since: one.helper!.state === 'waiting' ? null : atItSince(one), waits: asksPerson(one), canStop: true,
+    id: one.id, depth: 0, kind: 'helper', agent: one.adapter, since: one.helper!.state === 'waiting' ? null : atItSince(one), waits: asksPerson(one), canStop: true, figure: figureOf(one),
     line: (isMany) => <ChatGoing chat={one} parentId={chat.id} isMany={isMany} gist={runsOn(one, nameOf)} />,
   });
 
@@ -101,12 +107,13 @@ export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
     if (depth === 0) isOfHelper = item.kind === 'helper';
     (isOfHelper ? own : rest).push(ofItem(item, depth));
   }
-  return <Tray chatId={chat.id} all={[...own, ...helpers.map(ofHelper), ...rest]} stopAll={stopAll} />;
+  return <Tray chatId={chat.id} leader={{ agent: chat.adapter, name: chat.title }} all={[...own, ...helpers.map(ofHelper), ...rest]} ended={everyone.filter((one) => one.helper && !isUnderWay(one)).map((one) => figureOf(one))} stopAll={stopAll} />;
 }
 
 interface All { all: Going[]; stopAll(): Promise<unknown> }
 
-function Tray({ chatId, all, stopAll }: All & { chatId: string }) {
+/** `ended`: they have no line any more, but the drawing tells how they came home. */
+function Tray({ chatId, leader, all, ended, stopAll }: All & { ended: Figure[]; chatId: string; leader: { agent: string; name: string } }) {
   const [wantsOpen, setOpen] = useKept(`background ${chatId}`, false);
   const isMany = all.length > mostBare;
   const isOpen = wantsOpen || !isMany;
@@ -114,6 +121,11 @@ function Tray({ chatId, all, stopAll }: All & { chatId: string }) {
   const [cameOpen] = useState(isOpen);
   const box = useRef<HTMLElement>(null);
   const hasFocus = useRef(false);
+  const list = useRef<HTMLUListElement>(null);
+  const drawing = useDrawing();
+  const lines = all.flatMap(({ figure }) => figure ?? []);
+  const figures = useSame([...lines, ...ended]);
+  const drawn = drawing !== 'none' && lines.length > 0 && lines.length <= mostDrawn ? drawing : null;
   // What had the focus may have ended meanwhile. The next key then goes on from here, not from the top of the page.
   useEffect(() => {
     if (hasFocus.current && document.activeElement === document.body) box.current?.focus({ preventScroll: true });
@@ -124,7 +136,19 @@ function Tray({ chatId, all, stopAll }: All & { chatId: string }) {
       onFocus={() => { hasFocus.current = true; }} onBlur={() => { hasFocus.current = false; }}
     >
       {isMany && <Head all={all} stopAll={stopAll} isOpen={isOpen} onOpen={setOpen} />}
-      {isOpen && <div className="body" data-glides={!cameOpen || undefined}><ul>{all.map(({ id, depth, line }) => <li key={id} data-depth={Math.min(depth, deepest) || undefined}>{line(isMany)}</li>)}</ul></div>}
+      {isOpen && (
+        <div className="body" data-glides={!cameOpen || undefined}>
+          <ul ref={list} data-drawn={drawn ?? undefined}>
+            {all.map(({ id, depth, figure, line }) => <li key={id} data-depth={Math.min(depth, deepest) || undefined} data-figure={figure?.key}>{line(isMany)}</li>)}
+            {drawn && (
+              <li className="drawn-beside">
+                <Drawn id={drawn} leader={leader} figures={figures} list={list} isTray />
+                <button type="button" aria-label={t('drawn.open')} onClick={() => go({ view: 'flow', chatId })} />
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

@@ -155,8 +155,17 @@ Groups in this order: Awaiting decision, Ready for review, Working, Done (closed
 - Whoever the list calls at work burns there too, also one with only a command left in the background: an ember stays where it is from turn to turn. [test] A box that has the focus by itself does not make it glow, only a hand or words do.
 - The logo leads there from everywhere. [test] On a phone the one who works or waits longest stands under the name.
 
+## Subagents at work
+
+- Beside the lines of the subagents, in Flow and small in the tray of a chat, stands who works for whom, drawn in one of four ways (`AgentsDrawnSchema`, `web/drawn`): coals, one line, a flap board, an orchestra; or not at all. Each figure stands at the height of its line. Beside more than twelve lines nothing is drawn.
+- It says nothing that its line does not say in words, so a screen reader hears none of it. The small one is a button to Flow.
+- **It moves only when something happened**: a subagent is called, does something else, asks, is answered, ends. A line that is folded away or out again is not that. [test] In between nothing runs, not even a timer. What comes faster than one can see is left out, and the last of it is always shown. [test] It stands still for less motion, out of sight and on an empty battery.
+- What moves is moved by the browser alone (`transform`, `opacity`), and what belongs together ends together: each end is a new picture of the whole page. Eight at work may cost 2 % of the page's thread.
+- Only the coals and the orchestra take their colours from the palette. The board is as dark as one in an airport, by day too, and each animal of the one line has its own. [test: nowhere else]
+- A fifth is one more file with the same parts as the others (`Drawing` in `stage.ts`), its name in every language, and a word of at most eight letters for each thing an agent does, where it writes words. [test]
+
 ## Motion
-- Only the light along the fuse and the ember move without end, and the picture of a new chat, which sleeps after a minute without a hand on it. [test] No spinner, no pulse, but for the one sign of what is at work in a [shape](#shapes). For less motion all of it stands still.
+- Only the light along the fuse and the ember move without end, and the picture of a new chat, which sleeps after a minute without a hand on it. [test] The drawing of [subagents](#subagents-at-work) moves at each thing they do and then rests. No spinner, no pulse, but for the one sign of what is at work in a [shape](#shapes). For less motion all of it stands still.
 - Colour answers at once when pointed at, `--quick` when it leaves. A pressed button gives by 3 %. Heat comes and goes in `--slide`. Menus and tips open from where they were called, `--open`, by opacity and a little scale, and close faster.
   Drawers and, on a phone, menus slide, `--slide`. What the keyboard calls appears at once.
 - Pointing only under `@media (hover: hover)`. Never `transition: all`. [test] Nothing moves what is being read.

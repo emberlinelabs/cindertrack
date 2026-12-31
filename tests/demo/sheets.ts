@@ -1,6 +1,6 @@
 // The whole app on sheets of pictures, to be looked at before a release, and what a machine finds wrong in it (`npm run build:web` before it):
 //   node tests/demo/sheets.ts looks|settings|palettes|languages|fonts|scenes [screens=list,goals] [languages=he,de] [layouts=beside] [widths=390]
-//     [looks=night] [palettes=rain] [shapes=affect] [sizes=large] [across=2] [to=<folder>]
+//     [looks=night] [palettes=rain] [shapes=affect] [sizes=large] [drawings=line] [across=2] [to=<folder>]
 // Every name keeps only those of the set, or looks at the set in one it does not have, such as `layouts=track`; with `all` for the set it is each with each. The sheets, each picture of them and `<set>.txt` with the
 // faults go to `to`, by default a folder among the temporary ones.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,9 +14,9 @@ import { openOverSsh } from './over-ssh.ts';
 import { makeChat, openFull, scenes, screens, type Known } from './screens.ts';
 import { openWorld, type World } from './world.ts';
 
-interface Shot { screen: string; layout: string; width: string; look: string; palette: string; shape: string; language: string; size: string; fonts: string; scene: string }
+interface Shot { screen: string; layout: string; width: string; look: string; palette: string; shape: string; language: string; size: string; fonts: string; scene: string; drawing: string }
 
-const plain: Shot = { screen: 'list', layout: 'inline', width: '1440', look: 'night', palette: 'cinder', shape: 'cinder', language: 'en', size: 'normal', fonts: 'ours', scene: 'none' };
+const plain: Shot = { screen: 'list', layout: 'inline', width: '1440', look: 'night', palette: 'cinder', shape: 'cinder', language: 'en', size: 'normal', fonts: 'ours', scene: 'none', drawing: 'coal' };
 const layouts = ['inline', 'beside'];
 const widths = ['1440', '1024', '390'];
 /** A phone, in WebKit. */
@@ -84,7 +84,7 @@ let troubles: string[] = [];
 
 async function wearIt(shot: Shot, world: World): Promise<void> {
   const [app, talk, code] = fonts[shot.fonts]!;
-  await world.ask('/api/settings', { set: { language: shot.language, layout: shot.layout, colours: shot.look, palette: shot.palette, shape: shot.shape, startScene: shot.scene, 'text-size': shot.size, 'font-app': app, 'font-talk': talk, 'font-code': code } });
+  await world.ask('/api/settings', { set: { language: shot.language, layout: shot.layout, colours: shot.look, palette: shot.palette, shape: shot.shape, startScene: shot.scene, agentsDrawn: shot.drawing, 'text-size': shot.size, 'font-app': app, 'font-talk': talk, 'font-code': code } });
 }
 
 /** A page of this width in this world; `out`: one that is not let in. */

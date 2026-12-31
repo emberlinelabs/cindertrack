@@ -275,6 +275,15 @@ test('the layout changes at once, and goes back when it could not be kept', asyn
   expect(screen.getByRole('alert').textContent).toContain('The disk is full');
 });
 
+test('how subagents at work are drawn is chosen by its picture, or not at all', async () => {
+  const sent = open('look');
+  const choice = within(await screen.findByRole('radiogroup', { name: 'Subagents at work' }));
+  expect(choice.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).checked)).toEqual([...Array(4).fill(false), true]);
+  await userEvent.click(choice.getByRole('radio', { name: 'Flap board' }));
+  expect(sent.at(-1)!.body).toEqual({ set: { agentsDrawn: 'board' } });
+  await waitFor(() => expect((choice.getByRole('radio', { name: 'Flap board' }) as HTMLInputElement).checked).toBe(true));
+});
+
 test('the page of a new chat is chosen by its picture', async () => {
   const sent = open('look');
   const choice = within(await screen.findByRole('radiogroup', { name: 'Page of a new chat' }));

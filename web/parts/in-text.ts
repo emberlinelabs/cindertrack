@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
-const factorNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('font-size')) / 16 || 1;
+export const factorNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('font-size')) / 16 || 1;
 
 /** So many px as they are with the size of text a person chose, here or in the browser: for lists that reckon their rows in code, where the looks say `rem`. */
 export function useInText(): (px: number) => number {

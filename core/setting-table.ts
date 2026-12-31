@@ -74,6 +74,7 @@ export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
   palette: everywhere('cinder', 'palette'),
   shape: everywhere('cinder', 'shape'),
   startScene: everywhere('forge', 'start-scene'),
+  agentsDrawn: everywhere('coal', 'agents-drawn'),
   'text-size': everywhere('normal', 'text-size'),
   'talk-size': everywhere('normal', 'talk-size'),
   'talk-space': everywhere('normal', 'talk-space'),

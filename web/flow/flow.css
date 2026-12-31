@@ -25,6 +25,16 @@
   }
   .flow-head > small { display: none; }
 
+  /* the picture stands beside the times too, so that the lanes keep to them */
+  .flow-crew {
+    container: crew / inline-size; position: relative;
+    &[data-drawn] {
+      padding-inline-start: calc(var(--drawn, 0px) + var(--space-12));
+      /* the picture says who called whom */
+      .flow-agent:not([data-depth="0"]) > .who { --in: 0px; &::before { content: none; } }
+      .flow-agent { &[data-depth="2"] > .who { --in: 12px; } &[data-depth="3"] > .who { --in: 24px; } }
+    }
+  }
   .flow-agent {
     position: relative; display: grid; grid-template: "who who time" auto "lane lane lane" auto "doing context tokens" auto / minmax(0, 1fr) auto auto; align-items: baseline;
     margin-inline: calc(-1 * var(--space-8)); padding: var(--space-8); border-radius: var(--corner);
@@ -107,16 +117,18 @@
     .flow-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); grid-template-rows: minmax(0, 1fr); overflow: hidden; padding: 0; }
     .flow-who, .flow-what { min-block-size: 0; overflow: hidden auto; overflow-anchor: none; padding: 0 var(--space-20) var(--space-24); }
     .flow-what { margin: 0; border-block-start: 0; border-inline-start: 1px solid var(--line); }
-    .flow-head, .flow-agent { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 4.5rem 4.25rem 4rem; column-gap: var(--space-12); }
-    .flow-head { padding-block-end: var(--space-4); > .flow-times { grid-column: 2; border: 0; } > small { display: block; text-align: end; } }
-    .flow-agent {
-      grid-template-areas: "who lane time context tokens" "doing . . . ."; row-gap: var(--space-2); align-items: center;
-      > :is(.time, .context, .tokens) { padding: 0; color: var(--soft); text-align: end; }
-      > .doing { padding-inline-start: calc(var(--in) + var(--icon) + var(--space-6)); color: var(--faint); }
-      .in-words { position: absolute; clip-path: inset(50%); } .in-column { display: inline; }
-      &:not([data-depth="0"]) > .who::before { block-size: 1.75rem; inset-block-start: -10px; }
+    @container crew (width >= 392px) {
+      .flow-head, .flow-agent { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 4.5rem 4.25rem 4rem; column-gap: var(--space-12); }
+      .flow-head { padding-block-end: var(--space-4); > .flow-times { grid-column: 2; border: 0; } > small { display: block; text-align: end; } }
+      .flow-agent {
+        grid-template-areas: "who lane time context tokens" "doing . . . ."; row-gap: var(--space-2); align-items: center;
+        > :is(.time, .context, .tokens) { padding: 0; color: var(--soft); text-align: end; }
+        > .doing { padding-inline-start: calc(var(--in) + var(--icon) + var(--space-6)); color: var(--faint); }
+        .in-words { position: absolute; clip-path: inset(50%); } .in-column { display: inline; }
+        &:not([data-depth="0"]) > .who::before { block-size: 1.75rem; inset-block-start: -10px; }
+      }
+      .flow-lane { margin: 0; }
     }
-    .flow-lane { margin: 0; }
   }
   @media (width < 760px), (pointer: coarse) {
     .flow-entry { min-block-size: 44px; }
