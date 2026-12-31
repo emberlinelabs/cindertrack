@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.7 (2027-01-01)
 
 - A built-in skill that is off can be called for one message: choose it behind "/" or "@", or write "@lean" and the like.
 - A screen an agent made stands in the chat as a card with **Open** on it, no longer as a quiet line. **Open in this computer’s browser** shows it over a whole browser window, from the desktop app too.
