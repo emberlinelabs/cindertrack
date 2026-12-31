@@ -21,7 +21,8 @@ const kinds = new Map<string, Kind>(Object.entries({
   // Tried with agy 1.6.7, which has no word for it: https://antigravity.google/docs/cli
   antigravity: {
     own: '.gemini',
-    shared: ['GEMINI.md', 'AGENTS.md', ...['AGENTS.md', 'GEMINI.md', 'agents', 'config.json', 'hooks.json', 'mcp_config.json', 'plugins', 'rules', 'skills'].map((name) => `config/${name}`), 'antigravity-cli/settings.json'],
+    // Its settings, and that the person has been welcomed: else its own program asks for a colour first, and a chat beside it waits for good.
+    shared: ['GEMINI.md', 'AGENTS.md', ...['AGENTS.md', 'GEMINI.md', 'agents', 'config.json', 'hooks.json', 'mcp_config.json', 'plugins', 'rules', 'skills'].map((name) => `config/${name}`), 'antigravity-cli/settings.json', 'antigravity-cli/cache/onboarding.json'],
     open: ['antigravity-cli/brain', 'antigravity-cli/builtin', 'antigravity-cli/media_cas', 'antigravity-cli/plugin_cli_shims'],
     set: { AGY_CLI_FORCE_FILE_TOKEN_STORAGE: '1' },
   },
@@ -36,6 +37,10 @@ export function openOf(agent: string): string[] {
   const { own, open } = kindOf(agent)!;
   return open.map((name) => `${own}/${name}`);
 }
+
+/** With another account `HOME` is the folder of that one. This stays the home of the person: where their own files end and a project begins, and what `~` means in a command. */
+const ofPerson = 'CINDERTRACK_PERSONS_HOME';
+export const personsHome = (environment: NodeJS.ProcessEnv): string => environment[ofPerson] ?? environment.HOME ?? homedir();
 
 /** Fills the folder of an account with what is the person's, and gives what a program is started with to use it. Done at each start: what they have added since is there too. */
 export function accountIn(agent: string, folder: string, given: NodeJS.ProcessEnv): Record<string, string> {
@@ -52,7 +57,7 @@ export function accountIn(agent: string, folder: string, given: NodeJS.ProcessEn
 
   // Only the agent is to live here. Its commands get the person's own home back: there they find their keychain, and what they write lies where it is looked for.
   const bash = path.join(folder, '.for-bash');
-  const next = { HOME: folder, ZDOTDIR: folder, BASH_ENV: bash, ...set };
+  const next = { HOME: folder, ZDOTDIR: folder, BASH_ENV: bash, [ofPerson]: home, ...set };
   const back = Object.keys(next).map((name) => (name === 'HOME' ? `export HOME=${quoted(home)}` : given[name] === undefined ? `unset ${name}` : `export ${name}=${quoted(given[name])}`)).join('\n');
   const file = (goesOn: string) => `# Written by CinderTrack at each start of an agent with this account.\n${back}\nif [ -f ${goesOn} ]; then . ${goesOn}; fi\n`;
   writeFileSync(path.join(folder, '.zshenv'), file('"${ZDOTDIR:-$HOME}/.zshenv"'), { mode: 0o600 });

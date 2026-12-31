@@ -602,7 +602,7 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
         // It stands in the line itself, for the person to see. What only gives commands of the agent their home back is of no use to the one that signs in.
         const own = environment({ agent: id, account });
         const all = environment({ agent: id });
-        const set = Object.entries(own).filter(([name, value]) => value !== undefined && value !== all[name] && name !== 'ZDOTDIR' && name !== 'BASH_ENV').map(([name, value]) => `${name}=${quoted(value!)}`);
+        const set = Object.entries(own).filter(([name, value]) => value !== undefined && value !== all[name] && !['ZDOTDIR', 'BASH_ENV', 'CINDERTRACK_PERSONS_HOME'].includes(name)).map(([name, value]) => `${name}=${quoted(value!)}`);
         return { label: its.name ?? label, command: ['env', ...set, (isAway && signInAway) || signIn].join(' ') };
       }
       const command = signInCommand({ ...(facts.get(id) ?? unknown), signIn });

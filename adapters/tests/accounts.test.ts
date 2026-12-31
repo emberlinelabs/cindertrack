@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { accountIn, hasAccounts, openOf } from '../accounts.ts';
+import { accountIn, hasAccounts, openOf, personsHome } from '../accounts.ts';
 import { adapterIds, adapterOf } from '../index.ts';
 
 const skip = process.platform === 'win32' && 'no links there';
@@ -55,6 +55,7 @@ test('commands of the agent are at home where the person is, in zsh and in bash'
     const given = { HOME: home, PATH: process.env.PATH, BASH_ENV: path.join(home, 'mine.sh') };
     const environment = { ...given, ...accountIn('antigravity', folder, given) };
     assert.equal(environment.HOME, folder);
+    assert.deepEqual([personsHome(environment), personsHome(given)], [home, home]);
     const says = (shell: string, more: string) => execFileSync(shell, ['-c', `echo "$HOME|\${AGY_CLI_FORCE_FILE_TOKEN_STORAGE-none}|\${ZDOTDIR-none}|\$BASH_ENV|${more}"`], { env: environment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
     const shells = [['/bin/zsh', '$FROM_ZSHENV'], ['/bin/bash', '$FROM_BASH_ENV']].filter(([shell]) => existsSync(shell!));
     assert.ok(shells.length > 0);

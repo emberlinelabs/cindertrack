@@ -9,6 +9,7 @@ import type { Act, AgentEvent, Answer } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { orderIn } from '../../protocol/orders.ts';
 import { bringsOf, hasOurName, leftOut, mayLoad } from '../brings.ts';
+import { personsHome } from '../accounts.ts';
 import { wantsClosed } from '../closed.ts';
 import type { Abilities, LiveAgent } from '../contract.ts';
 import { fenceWith, inFence } from '../fence.ts';
@@ -187,7 +188,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
 
   const isStopped = () => closing !== null || turn?.stopping === true;
   const { closed = [] } = start;
-  const asking = openAsking(profile, folders, start.skills.map((skill) => skill.folder), start.agreed ?? [], (act) => wantsClosed(closed, act, { folder: start.folder, home: start.environment.HOME ?? os.homedir(), permission: options.permission }), {
+  const asking = openAsking(profile, folders, start.skills.map((skill) => skill.folder), start.agreed ?? [], (act) => wantsClosed(closed, act, { folder: start.folder, home: personsHome(base), permission: options.permission }), {
     hear, tell, isStopped,
     isOurTurn: () => turn !== null && turn.open > 0 && !turn.isBehind,
     course: () => course,
@@ -196,7 +197,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     note: (text) => queue.unshift({ message: { id: newId(), text, files: [] }, isNote: true }),
     changed: () => watch(),
     // shortcut: of an agent whose settings we cannot find the name of a tool is believed, until we know its places.
-  }, profile.places && hasOurName(profile.places, start.folder, { home: base.HOME ?? os.homedir(), environment: base }) ? [] : start.tools?.names);
+  }, profile.places && hasOurName(profile.places, start.folder, { home: personsHome(base), environment: base }) ? [] : start.tools?.names);
   const hands = openHands([start.folder, ...start.moreFolders], base, closed, asking.may);
   /** Our own hands stand outside a fence, so in one they do nothing. */
   const isFenced = start.options.permission === 'fenced';
@@ -323,7 +324,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     const [program, ...words] = programOf(profile, base);
     // From here on another change needs another process.
     needsNew = false;
-    const brought = profile.places ? bringsOf(profile.places, start.folder, { home: base.HOME ?? os.homedir(), environment: base }) : [];
+    const brought = profile.places ? bringsOf(profile.places, start.folder, { home: personsHome(base), environment: base }) : [];
     const isBare = !mayLoad(brought, start.agreed);
     if (isBare && !profile.canBeBare) throw trouble('not-agreed', `${profile.label} cannot leave out what this folder brings along, and nobody has agreed to it here: ${[...new Set(brought.map(({ file }) => file))].join(', ')}. Agree to it, or choose another agent.`);
     const kept = resume && (await profile.keepsOther?.(resume.agentSession, options, base));

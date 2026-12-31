@@ -6,6 +6,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { AgentOptions, Outgoing, Permission, StartInput } from '../../../protocol/commands.ts';
 import type { AgentEvent, Answer } from '../../../protocol/events.ts';
 import { newId } from '../../../protocol/ids.ts';
+import { personsHome } from '../../accounts.ts';
 import { atWork, didNotStop, draftLeft, endedEarly, tooOld, wouldClose } from '../../beside.ts';
 import { bringsOf, hasOurName, mayLoad } from '../../brings.ts';
 import { closedWords, wantsClosed } from '../../closed.ts';
@@ -68,7 +69,7 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
   if (!start.resume) throw trouble('no-session', 'The agent has no session here yet. Send it a message first, then open its terminal.');
   const session = start.resume.agentSession;
   const environment = environmentFor(start.environment);
-  const home = environment.HOME ?? os.homedir();
+  const home = personsHome(environment);
   const brought = bringsOf(profile.places!, start.folder, { home, environment });
   if (!mayLoad(brought, start.agreed)) throw trouble('not-agreed', `${profile.label} cannot leave out what this folder brings along, and nobody has agreed to it here: ${[...new Set(brought.map(({ file }) => file))].join(', ')}. Agree to it, or choose another agent.`);
   const [program] = programOf(profile, environment);
@@ -76,7 +77,7 @@ export async function openInTerminal(profile: Profile, start: StartInput, pass: 
   const base = start.scratch ?? os.tmpdir();
   const folder = realpathSync(mkdtempSync(path.join(/\s/.test(base) ? '/tmp' : base, 'agy-')));
   const folders = [start.folder, ...start.moreFolders].flatMap((one) => [one, realpathSync(one)]);
-  const transcript = transcriptOf(path.join(home, '.gemini', store[1] ?? 'antigravity-cli', 'brain', session, '.system_generated/logs/transcript.jsonl'));
+  const transcript = transcriptOf(path.join(environment.HOME ?? home, '.gemini', store[1] ?? 'antigravity-cli', 'brain', session, '.system_generated/logs/transcript.jsonl'));
 
   let options: AgentOptions = { ...start.options };
   let beforePlan: Permission = options.permission === 'plan' ? 'ask' : options.permission;
