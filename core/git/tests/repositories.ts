@@ -5,14 +5,14 @@ import path from 'node:path';
 import { after } from 'node:test';
 import { agreeGit, idOf } from '../programs.ts';
 
-/** One temporary folder for a test file. Git sees no settings of the person who runs the tests. */
+/** One temporary folder for a test file, the home folder too. Git sees no settings of the person who runs the tests. */
 export const temporary = realpathSync(mkdtempSync(path.join(tmpdir(), 'cindertrack-git-')));
 // A runner that was just ended may write its last.
 after(() => rmSync(temporary, { recursive: true, force: true, maxRetries: 5 }));
 
 const settings = path.join(temporary, 'gitconfig');
 writeFileSync(settings, '[user]\n\tname = Person\n\temail = person@example.com\n[init]\n\tdefaultBranch = main\n[protocol "file"]\n\tallow = always\n');
-Object.assign(process.env, { GIT_CONFIG_GLOBAL: settings, GIT_CONFIG_NOSYSTEM: '1', HOME: temporary });
+Object.assign(process.env, { GIT_CONFIG_GLOBAL: settings, GIT_CONFIG_NOSYSTEM: '1', HOME: temporary, USERPROFILE: temporary });
 
 let made = 0;
 export function newFolder(name = 'folder'): string {

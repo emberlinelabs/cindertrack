@@ -6,15 +6,18 @@ import { ofProject } from '../shells/stop.ts';
 /** What `lsof` prints, also when it could not look at everything and says so with its exit code. */
 const lsof = (words: string[]) => new Promise<string>((done) => execFile('lsof', words, { maxBuffer: 16 * 1024 * 1024 }, (_, output) => done(output ?? '')));
 
-/** The ports on which programs of a project listen: those that were started in one of its folders and are neither an agent nor ours. Without `lsof` there are none, and the person has to allow them. */
-export async function portsUnder(folders: string[], home: string): Promise<number[]> {
-  const roots = folders.flatMap((folder) => {
+/**
+ * The ports on which programs of a project listen: those that were started in one of its folders and are neither an agent nor ours. Without `lsof` there are none, and the person has to allow them.
+ * `trees`: of `worktreesOf`, taken as they are, for a link that came there since would lead out of the project.
+ */
+export async function portsUnder(folders: string[], home: string, trees: string[] = []): Promise<number[]> {
+  const roots = [...folders.flatMap((folder) => {
     try {
       return [realpathSync(folder)];
     } catch {
       return [];
     }
-  });
+  }), ...trees];
   const portsOf = new Map<string, number[]>();
   let pid = '';
   for (const line of (await lsof(['-nP', '-iTCP', '-sTCP:LISTEN', '-Fpn'])).split('\n')) {

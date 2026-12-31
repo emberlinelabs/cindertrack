@@ -10,6 +10,7 @@ import { groundsOfOwner, groundsWithin } from '../../files/grounds.ts';
 import { newFolder, newRepository, put, sh } from '../../git/tests/repositories.ts';
 import { openStore } from '../../store/open.ts';
 import { createBrowser, type Ports } from '../browser.ts';
+import { portsUnder } from '../ports.ts';
 import { worktreesOf } from '../worktrees.ts';
 
 /** Projects by their id, and whether an agent of `p` may open a port. Git, the programs and the look at them are real; Chrome is never started. */
@@ -73,13 +74,30 @@ test('what runs in another project stays closed, also where that is a worktree o
   const { store, answer } = worldOf(t, { p: project, theirs, inside: path.join(around, 'web') });
   store.chats.add({ id: 'c', projectId: 'theirs', title: '', adapter: 'claude', folder: ofChat, createdAt: 0, options: { model: null, effort: null, permission: 'free', fast: false } });
   for (const folder of [theirs, path.join(theirs, 'web'), path.join(around, 'web'), ofChat]) assert.equal(await answer(await listener(t, folder)), 'closed', folder);
+  store.chats.change('c', { archivedAt: 1 });
+  assert.equal(await answer(await listener(t, ofChat)), 'closed', 'also when the chat is archived');
   store.shown.setOff('theirs', 1);
-  assert.equal(await answer(await listener(t, theirs)), 'open', 'a project that was taken off the list is none any more');
+  for (const folder of [theirs, ofChat]) assert.equal(await answer(await listener(t, folder)), 'closed', 'and when the project was taken off the list');
 
   const wide = newFolder('wide');
-  assert.deepEqual(look(project, [theirs, around, ofChat, wide]), []);
+  assert.deepEqual(await look(project, [theirs, around, ofChat, wide]), []);
   worktree(project, path.join(wide, 'tree'));
-  assert.deepEqual(look(project, [theirs, around, ofChat, wide]), [], 'nor one that was made in the folder of another project');
+  assert.deepEqual(await look(project, [theirs, around, ofChat, wide]), [], 'nor one that was made in the folder of another project');
+});
+
+test('a worktree that becomes a link after it was looked at does not lead into another project', async (t) => {
+  const project = newRepository();
+  const [tree, theirs] = [worktree(project), newFolder('theirs')];
+  const port = await listener(t, theirs);
+  const { answer } = worldOf(t, { p: project, theirs }, {
+    projectPorts(folders, home, trees) {
+      assert.deepEqual(trees, [tree]);
+      renameSync(tree, `${tree}-away`);
+      symlinkSync(theirs, tree);
+      return portsUnder(folders, home, trees);
+    },
+  });
+  assert.equal(await answer(port), 'closed');
 });
 
 test('a worktree outside of what the person may open stays closed to their agents', async (t) => {
@@ -107,11 +125,11 @@ test('a folder is not opened because an agent wrote its name among the worktrees
   for (const folder of [plain, repository, theirTree]) assert.equal(await answer(await listener(t, folder)), 'closed', folder);
 });
 
-test('no link and no file in the own repository makes the worktrees of another one its own', () => {
+test('no link and no file in the own repository makes the worktrees of another one its own', async () => {
   const other = newRepository();
   const theirs = worktree(other);
   const their = path.join(other, '.git');
-  assert.deepEqual(look(other), [theirs]);
+  assert.deepEqual(await look(other), [theirs]);
 
   const linkedEntry = newRepository();
   mkdirSync(path.join(linkedEntry, '.git/worktrees'));
@@ -125,10 +143,10 @@ test('no link and no file in the own repository makes the worktrees of another o
   const common = newRepository();
   put(common, '.git/commondir', `${their}\n`);
   assert.match(sh(common, 'worktree', 'list'), new RegExp(theirs), 'Git itself believes it');
-  for (const project of [linkedEntry, linkedList, linkedGit, named, common]) assert.deepEqual(look(project), [], project);
+  for (const project of [linkedEntry, linkedList, linkedGit, named, common]) assert.deepEqual(await look(project), [], project);
 });
 
-test('a worktree that was replaced, copied or moved by hand does not lead to where it stood or stands', () => {
+test('a worktree that was replaced, copied or moved by hand does not lead to where it stood or stands', async () => {
   const project = newRepository({ 'web/a.txt': 'one\n' });
   const [replaced, moved] = [worktree(project), worktree(project)];
   const elsewhere = newFolder('elsewhere');
@@ -137,49 +155,53 @@ test('a worktree that was replaced, copied or moved by hand does not lead to whe
   renameSync(moved, path.join(path.dirname(moved), 'new'));
   rmSync(replaced, { recursive: true });
   symlinkSync(elsewhere, replaced);
-  assert.deepEqual(look(project), []);
+  assert.deepEqual(await look(project), []);
 
   const tree = worktree(project);
-  assert.deepEqual(look(path.join(project, 'web')), [path.join(tree, 'web')]);
+  assert.deepEqual(await look(path.join(project, 'web')), [path.join(tree, 'web')]);
   rmSync(path.join(tree, 'web'), { recursive: true });
   symlinkSync(elsewhere, path.join(tree, 'web'));
-  assert.deepEqual(look(path.join(project, 'web')), [], 'a link in the worktree leads out of it');
+  assert.deepEqual(await look(path.join(project, 'web')), [], 'a link in the worktree leads out of it');
 });
 
-test('a worktree as wide as the home folder, our data or the project itself is none', () => {
+test('a worktree as wide as the home folder, our data, the temporary one or the project itself is none', async (t) => {
   const project = newRepository();
   const home = path.join(newFolder('around'), 'data');
   mkdirSync(home);
-  const wide = [homedir(), path.dirname(home), home, path.dirname(project)];
+  // Apart from the rest, which all lies in the home folder of the tests and would stand in for each other.
+  const [person, passing] = [newFolder('person'), newFolder('passing')];
+  const before = { ...process.env };
+  t.after(() => void (process.env = before));
+  Object.assign(process.env, { HOME: person, USERPROFILE: person, TMPDIR: passing });
+  assert.equal(homedir(), person);
+  const wide = [person, passing, path.dirname(home), home, path.dirname(project)];
   for (const [at, folder] of wide.entries()) put(folder, '.git', `gitdir: ${entry(project, folder, `wide-${at}`)}\n`);
-  try {
-    assert.deepEqual(look(project, [], home), []);
-    const narrow = newFolder('narrow');
-    put(narrow, '.git', `gitdir: ${entry(project, narrow)}\n`);
-    assert.deepEqual(look(project, [], home), [narrow], 'the marks themselves are right');
-  } finally {
-    rmSync(path.join(homedir(), '.git'));
-  }
+  assert.deepEqual(await look(project, [], home), []);
+  const narrow = newFolder('narrow');
+  put(narrow, '.git', `gitdir: ${entry(project, narrow)}\n`);
+  assert.deepEqual(await look(project, [], home), [narrow], 'the marks themselves are right');
 });
 
-test('a project gets worktrees only of a repository of its own', () => {
+test('a project gets worktrees only of a repository of its own', async () => {
   const plain = newFolder('plain');
-  assert.deepEqual(look(plain), []);
-  assert.deepEqual(look(path.join(plain, 'gone')), []);
+  assert.deepEqual(await look(plain), []);
+  assert.deepEqual(await look(path.join(plain, 'gone')), []);
 
   const project = newRepository({ 'web/a.txt': 'one\n', 'core/a.txt': 'one\n' });
   const tree = worktree(project);
-  assert.deepEqual(look(project), [tree]);
-  assert.deepEqual(look(path.join(project, 'web')), [path.join(tree, 'web')], 'of a part of a repository only the same part');
-  assert.deepEqual(look(tree), [], 'a worktree that is a project itself has none, and not the main checkout');
+  assert.deepEqual(await look(project), [tree]);
+  assert.deepEqual(await look(path.join(project, 'web')), [path.join(tree, 'web')], 'of a part of a repository only the same part');
+  mkdirSync(path.join(tree, 'ghost'));
+  assert.deepEqual(await look(path.join(project, 'ghost')), [], 'a project whose folder is gone is nowhere else either');
+  assert.deepEqual(await look(tree), [], 'a worktree that is a project itself has none, and not the main checkout');
 
   const bare = newFolder('bare.git');
   sh(bare, 'clone', '-q', '--bare', project, '.');
   worktree(bare);
-  assert.deepEqual(look(bare), []);
+  assert.deepEqual(await look(bare), []);
 });
 
-test('what cannot be read is passed by, and nothing waits for it', { skip: process.platform === 'win32' }, () => {
+test('what cannot be read is passed by, and nothing waits for it', { skip: process.platform === 'win32' }, async () => {
   const project = newRepository();
   const tree = worktree(project);
   const [pipe, big] = [newFolder('pipe'), newFolder('big')];
@@ -190,7 +212,7 @@ test('what cannot be read is passed by, and nothing waits for it', { skip: proce
   mkdirSync(path.join(project, '.git/worktrees/waits'));
   execFileSync('mkfifo', [path.join(project, '.git/worktrees/waits/gitdir')]);
   writeFileSync(path.join(big, '.git'), `gitdir: ${entry(project, big, 'big')}${'\n'.repeat(100_000)}`);
-  assert.deepEqual(look(project), [tree]);
+  assert.deepEqual(await look(project), [tree]);
 });
 
 test('CinderTrack itself and an agent stay closed in a worktree too', async (t) => {

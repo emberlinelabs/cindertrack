@@ -25,7 +25,7 @@ export interface Ports extends Pick<Grounds, 'corePorts' | 'resolve' | 'mayOpen'
   home: string;
   /** Keeps a picture with the chat, so that every device can show it. */
   keep(chatId: string, file: { name: string; mime: string; data: Buffer }): Promise<Attachment>;
-  projectPorts?(folders: string[], home: string): Promise<number[]>;
+  projectPorts?(folders: string[], home: string, trees: string[]): Promise<number[]>;
   launch?(): Promise<Chrome>;
   /** Milliseconds without a use after which Chrome ends. */
   idle?: number;
@@ -128,11 +128,11 @@ export function createBrowser(ports: Ports) {
       const [projects, chats] = [store.projects.list(), store.chats.lines()];
       const its = projects.find(({ id }) => id === projectId);
       const folders = chats.filter((chat) => chat.projectId === projectId && chat.archivedAt === null).map((chat) => chat.folder);
-      const { shown } = store;
-      // One that was taken off the list would keep a port closed and nobody could see why.
-      const others = [...shown.projects(projects).filter(({ id }) => id !== projectId).map((one) => one.path), ...shown.only(chats).filter((chat) => chat.projectId !== projectId).map((chat) => chat.folder)];
-      const trees = its ? worktreesOf(its.path, { home, others, mayOpen: ports.mayOpen }) : [];
-      const look = projectPorts([...new Set([...(its ? [its.path] : []), ...folders, ...trees])], home).finally(() => looking.delete(projectId));
+      // Also what was archived or taken off the list: its programs may still run, and no agent of this project was ever let to them.
+      const others = [...projects.filter(({ id }) => id !== projectId).map((one) => one.path), ...chats.filter((chat) => chat.projectId !== projectId).map((chat) => chat.folder)];
+      const look = (its ? worktreesOf(its.path, { home, others, mayOpen: ports.mayOpen }) : Promise.resolve([]))
+        .then((trees) => projectPorts([...new Set([...(its ? [its.path] : []), ...folders])], home, trees))
+        .finally(() => looking.delete(projectId));
       looking.set(projectId, look);
       return look;
     },
