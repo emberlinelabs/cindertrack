@@ -71,6 +71,10 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
     const next = opened[at + 1] ?? opened[at - 1];
     turnTo(next ? { ...next, chatId } : placeOfPage({ tab: always.includes(one.view) ? one.view : always[0]! }, chatId));
   };
+  const leave = () => {
+    const last = opened.at(-1);
+    turnTo(last ? { ...last, chatId } : placeOfPage({ tab: always[0]! }, chatId));
+  };
   const row = useRef<HTMLElement>(null);
   const open = place.view === 'surface' ? place.surfaceId : `${tab} ${now?.path}`;
   // Looks once at the start too, and again when the panel gets narrower or is shown, or a name gets its letters late.
@@ -91,7 +95,7 @@ export function TabRow({ place, chatId, tab }: { place: Place; chatId: string; t
           if (one.view === 'agent') return <OpenedTab key={one.view} name={nameOf(one.view)} {...tab} />;
           return <OpenedTab key={key} name={one.path?.split('/').at(-1) ?? nameOf(one.view)} path={one.path} {...tab} />;
         })}
-        <SurfaceTabs chatId={chatId} now={place.view === 'surface' ? place.surfaceId : null} onShow={showSurface} />
+        <SurfaceTabs chatId={chatId} now={place.view === 'surface' ? place.surfaceId : null} onShow={showSurface} onLeave={leave} />
       </nav>
       <OpenMore chatId={chatId} inRow={[...always, ...opened.map(({ view }) => view)]} onOpen={(one) => { openTab(chatId, one); turnTo({ ...one, chatId }); }} onShow={showSurface} />
     </>

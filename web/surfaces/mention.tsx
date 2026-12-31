@@ -36,13 +36,22 @@ const ofChat = (lines: SurfaceLine[], chatId: string) => lines.filter((line) => 
 const mostTabs = 3;
 
 /** For the row of tabs over the panel: the screens of this chat that are open, the last changed first, and the others in a menu. */
-export function SurfaceTabs({ chatId, now, onShow }: { chatId: string; /** The one the panel shows. */ now: string | null; onShow: (surfaceId: string) => void }) {
+export function SurfaceTabs({ chatId, now, onShow, onLeave }: { chatId: string; /** The one the panel shows. */ now: string | null; onShow: (surfaceId: string) => void; /** The one it showed was closed, and no other is open. */ onLeave: () => void }) {
   const lines = ofChat(useLists().surfaces, chatId);
   const open = lines.filter(({ closedAt }) => closedAt === null);
   // The one that is open keeps its place in the row, however long ago it was changed.
   const inRow = new Set([...open.slice(0, mostTabs), ...open.filter(({ id }) => id === now)]);
+  const row = [...inRow];
   const rest = lines.filter((line) => !inRow.has(line));
   if (lines.length === 0) return null;
+  const close = (id: string) => {
+    void act({ type: 'surface-close', surfaceId: id, closed: true }).catch(tellFailed);
+    if (id !== now) return;
+    const at = row.findIndex((line) => line.id === id);
+    const next = row[at + 1] ?? row[at - 1];
+    if (next) onShow(next.id);
+    else onLeave();
+  };
   const items: (MenuItem | 'line')[] = [
     ...rest.map((line) => ({ label: titleOf(line), fact: line.closedAt === null ? moment(line.changedAt) : t('surface.closedOnes'), icon: <Logo of={line.madeBy} />, onPress: () => onShow(line.id) })),
     ...(rest.length > 0 && open.length > 1 ? ['line' as const] : []),
@@ -50,7 +59,12 @@ export function SurfaceTabs({ chatId, now, onShow }: { chatId: string; /** The o
   ];
   return (
     <>
-      {[...inRow].map((line) => <span key={line.id}><a className="surface-tab" href={placeOf(line.id)} aria-current={line.id === now ? 'page' : undefined} title={titleOf(line)} onClick={(event) => { if (!isPlain(event)) return; event.preventDefault(); onShow(line.id); }}><bdi>{titleOf(line)}</bdi></a></span>)}
+      {row.map((line) => (
+        <span key={line.id} data-opened="" onAuxClick={(event) => { if (event.button === 1) close(line.id); }}>
+          <a href={placeOf(line.id)} aria-current={line.id === now ? 'page' : undefined} title={titleOf(line)} onClick={(event) => { if (!isPlain(event)) return; event.preventDefault(); onShow(line.id); }}><bdi>{titleOf(line)}</bdi></a>
+          <button type="button" aria-label={t('frame.closeTab', { name: titleOf(line) })} onClick={() => close(line.id)}><X /></button>
+        </span>
+      ))}
       {items.length > 0 && <Menu button={<Button icon={LayoutPanelTop} hint={t('surface.all')} />} items={items} />}
     </>
   );

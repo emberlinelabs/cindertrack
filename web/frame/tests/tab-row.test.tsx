@@ -16,6 +16,10 @@ function Here() {
   const place = usePlace();
   return 'chatId' in place && place.view !== 'chat' && place.view !== 'helper' && place.view !== 'goals' ? <TabRow place={place} chatId={place.chatId} tab={place.view} /> : <p>elsewhere</p>;
 }
+function TabRowAtSurface() {
+  const place = usePlace();
+  return place.view === 'surface' ? <TabRow place={place} chatId="c" tab="surface" /> : null;
+}
 const show = (surfaces: SurfaceLine[] = []) => {
   page.core([], { '/api/simulator/there': { there: false } });
   inReact(() => go({ view: 'changes', chatId: 'c' }));
@@ -56,6 +60,20 @@ test('a screen of an agent that was closed after the last page comes back before
   expect(page.actions()).toEqual([{ type: 'surface-close', surfaceId: 's', closed: false }]);
   await page.answers();
   expect(location.pathname).toBe('/surface/s');
+});
+
+test('a screen of an agent is closed at its tab, and the page beside it comes', async () => {
+  const drawn = (id: string, title: string, changedAt: number): SurfaceLine => ({ kind: 'drawing', id, title, madeBy: 'claude', version: 1, changedAt, closedAt: null, pinned: false, savedAs: null, projectId: 'p', chatId: 'c', goalId: null });
+  page.core([], { '/api/simulator/there': { there: false } });
+  inReact(() => go({ view: 'surface', surfaceId: 's' }));
+  render(<TabRowAtSurface />);
+  inReact(() => void FakeSocket.last.opens().says({ type: 'lists', whole: true, projects: [], chats: [chatLine('c')], goals: [], surfaces: [drawn('s', 'Timetable', 2), drawn('t', 'Colours', 1)], gone: [] }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Close Timetable' }));
+  expect(page.actions()).toEqual([{ type: 'surface-close', surfaceId: 's', closed: true }]);
+  expect(location.pathname).toBe('/surface/t');
+  inReact(() => void FakeSocket.last.says({ type: 'lists', whole: false, projects: [], chats: [], goals: [], surfaces: [{ ...drawn('s', 'Timetable', 2), closedAt: 3 }], gone: [] }));
+  await userEvent.click(screen.getByRole('button', { name: 'Close Colours' }));
+  expect(location.pathname, 'none is left: the first page of the panel').toBe('/chat/c/changes');
 });
 
 test('files a link brought into the browser share its one tab', async () => {

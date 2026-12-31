@@ -7,9 +7,5 @@
     &[aria-current] { background: var(--raised); }
     @media (hover: hover) { &:hover { background: var(--low-hover); transition-duration: 0s; } }
   }
-  .surface-tab {
-    max-width: 160px;
-    > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  }
   .surface-opened:not(:has(.made > *)) { min-height: 320px; }
 }
