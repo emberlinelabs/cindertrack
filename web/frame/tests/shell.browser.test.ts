@@ -795,7 +795,7 @@ test('the tab of a screen an agent made stands on one line with the other tabs o
     const page = await open(chrome, '/chat/smooth/changes', desk, layout);
     await page.waitForSelector('.tabs a');
     await page.evaluate((line) => (window as unknown as { world: { say(frame: object): void } }).world.say({ type: 'lists', whole: false, projects: [], chats: [], goals: [], surfaces: [line], gone: [] }), surface);
-    await page.waitForSelector('.surface-tab');
+    await page.locator('.tabs a', { hasText: surface.title }).waitFor();
     const boxes = await page.locator('.tabs a').evaluateAll((tabs) => tabs.map((tab) => { const { top, height } = tab.getBoundingClientRect(); return `${top} ${height}`; }));
     expect(new Set(boxes), layout).toHaveProperty('size', 1);
     await page.context().close();

@@ -91,18 +91,18 @@ for (const [name, launch] of browsers) {
     try {
       const id = await stage.agent('put', { title: 'Two', drawing: [{ field: 'Name', at: '/name' }, { slider: 'Size', at: '/size', to: 10, step: 1 }], data: { name: 'a', size: 2 } });
       const [one, other] = [await stage.open(browser, id), await stage.open(browser, id)];
-      await one.getByLabel('Name').fill('from here');
-      await vi.waitFor(async () => expect(await other.getByLabel('Name').inputValue()).toBe('from here'));
+      await one.getByRole('textbox', { name: 'Name' }).fill('from here');
+      await vi.waitFor(async () => expect(await other.getByRole('textbox', { name: 'Name' }).inputValue()).toBe('from here'));
       await other.getByLabel('Size').focus();
       await other.keyboard.press('ArrowRight');
       await vi.waitFor(async () => expect(await one.getByLabel('Size').inputValue()).toBe('3'));
-      expect(await one.getByLabel('Name').inputValue()).toBe('from here');
+      expect(await one.getByRole('textbox', { name: 'Name' }).inputValue()).toBe('from here');
 
       await one.getByRole('button', { name: 'Full screen' }).click();
       await vi.waitFor(() => expect(one.url()).toContain('/full'));
       const box = (await one.locator('.surface').boundingBox())!;
       expect([box.x, box.y, box.width, box.height]).toEqual([0, 0, 1200, 800]);
-      expect(await one.getByLabel('Name').inputValue()).toBe('from here');
+      expect(await one.getByRole('textbox', { name: 'Name' }).inputValue()).toBe('from here');
       await one.keyboard.press('Escape');
       await vi.waitFor(() => expect(one.url()).not.toContain('/full'));
     } finally {
