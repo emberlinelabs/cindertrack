@@ -395,7 +395,7 @@
     "find": "Tìm trong thay đổi",
     "findHint": "Tìm tên file hoặc chữ trong thay đổi",
     "next": "Chỗ sửa kế tiếp",
-    "before": "Chỗ sửa trước",
+    "previous": "Chỗ sửa trước",
     "matches": "{count}/{all} file",
     "foldAll": "Gập mọi file",
     "unfoldAll": "Mở mọi file",

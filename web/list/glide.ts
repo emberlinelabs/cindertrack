@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject, type TouchEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject, type TouchEvent } from 'react';
 import type { VirtualItem } from '@tanstack/react-virtual';
 import { glideFrom } from '../parts/glide.ts';
 import { lingers } from './hold.ts';
@@ -20,11 +20,12 @@ const glidesIn = (list: Element) => [...list.querySelectorAll('[role="listitem"]
 export function useGlide(box: RefObject<HTMLElement | null>, keys: string[], drawn: VirtualItem[]) {
   const before = useRef<{ keys: string[]; places: Map<unknown, number> }>({ keys, places: new Map() });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useLayoutEffect(() => {
     const was = before.current;
     before.current = { keys, places: new Map(drawn.map(({ key, start }) => [key, start])) };
     // What the keyboard calls is there at once.
-    if (!box.current || was.places.size === 0 || !hasMoved(was.keys, keys) || box.current.querySelector(':focus-visible')) return;
+    if (!box.current || was.places.size === 0 || was.keys === keys || !hasMoved(was.keys, keys) || box.current.querySelector(':focus-visible')) return;
     const firstDrawn = was.keys.findIndex((key) => was.places.has(key));
     const moves = drawn.flatMap(({ key, index, start }) => {
       const line = box.current!.querySelector<HTMLElement>(`[data-index="${index}"]`);
@@ -45,7 +46,9 @@ export function useGlide(box: RefObject<HTMLElement | null>, keys: string[], dra
       if (leads) glide?.addEventListener('finish', () => line.removeAttribute('data-leads'));
     }
   });
-  const goOn = ({ currentTarget }: TouchEvent) => {
+  const goOn = ({ currentTarget, touches }: TouchEvent) => {
+    // Another finger is still on them.
+    if (touches?.length > 0) return;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => { for (const one of glidesIn(currentTarget)) one.play(); }, lingers);
   };

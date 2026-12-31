@@ -94,6 +94,7 @@ class Core {
     if (action.type === 'send' && line.state === 'working') line = { ...line, queue: [...queue, action.message] };
     if (action.type === 'queue-change') line = { ...line, queue: queue.map((one) => (one.id === action.messageId ? { ...one, text: action.text } : one)) };
     if (action.type === 'queue-take-back') line = { ...line, queue: queue.filter(({ id }) => id !== action.messageId) };
+    if (action.type === 'queue-move' && asked.has('slow') && !('late' in frame)) return void setTimeout(() => this.send(JSON.stringify({ ...frame, late: true })), 300);
     if (action.type === 'queue-move') {
       const [one] = queue.splice(queue.findIndex(({ id }) => id === action.messageId), 1);
       queue.splice(action.to, 0, one!);
@@ -104,7 +105,9 @@ class Core {
     this.say({ type: 'did', id: frame.id });
   }
 }
-Object.assign(window, { did });
+let core: Core;
+/** For the tests: the chat is another one now. */
+Object.assign(window, { did, becomes: (part: Partial<typeof line>) => { line = { ...line, ...part }; core.say({ type: 'lists', whole: false, projects: [], chats: [line], goals: [], gone: [] }); } });
 
 wear({ layout: (asked.get('layout') ?? 'inline') as Layout, look: (asked.get('look') ?? 'night') as Look, shape: (asked.get('shape') ?? 'cinder') as Shape, palette: (asked.get('palette') ?? 'cinder') as Palette });
 await fetchShape(asked.get('shape'), asked.get('palette'));
@@ -122,7 +125,7 @@ const Ends = ({ names }: { names: string[] }) => (
     <div className="px-4 pb-6">{names.map((name, at) => <MarkLine key={name} icon={Info} end={<Reopen itemId={`goal:g${at}:1`} />}>{`The goal "${name}" landed in main.`}</MarkLine>)}</div>
   </ChatPlaceContext>
 );
-openLive({ open: () => new Core() as unknown as WebSocket });
+openLive({ open: () => (core = new Core()) as unknown as WebSocket });
 if (scene.draft) putBehind(chatId, scene.draft);
 createRoot(document.getElementById('root')!).render(
   <main className="grid h-dvh content-end wide:ps-68 wide:pe-110">

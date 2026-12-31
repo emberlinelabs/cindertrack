@@ -24,7 +24,7 @@ import { Mark } from '../parts/mark.tsx';
 import { Stop } from '../parts/stop.ts';
 import { useWhole } from '../parts/whole.ts';
 import { t } from '../words/words.ts';
-import { answerInWords, forgetUnsent, mayAnswer, mine, noteAnswer, openOf, repliesTo, unsentWords, useAsks, type AskRow } from './asks.ts';
+import { answerInWords, isRefusal, forgetUnsent, mayAnswer, mine, noteAnswer, openOf, repliesTo, unsentWords, useAsks, type AskRow } from './asks.ts';
 import { useAgents } from './asked.ts';
 import { useDrop } from './attachments.tsx';
 import { draftOf, putBehind, writeDraft } from './draft.ts';
@@ -152,10 +152,9 @@ function Over({ rows, chatId, agent, of, onElsewhere }: { rows: AskRow[]; chatId
         const { ask, answer, state, by } = row.body;
         // Several questions at once: each with its own answer.
         const said = ask.kind === 'question' && ask.questions.length > 1 && answer?.kind === 'replies' && Object.keys(answer.replies).length > 0
-          ? repliesTo(ask, answer).map(({ question, reply }) => ({ what: question, how: reply ? t('ask.did.answered', { what: reply }) : t('ask.did.skipped') }))
-          : [{ what: shortOf(ask), how: state === 'gone' ? t('ask.gone') : answerInWords(ask, answer) }];
-        const isNo = state === 'gone' || (ask.kind === 'permission' && answer?.kind === 'choice' && !ask.choices.find(({ id }) => id === answer.choiceId)?.allows);
-        return said.map(({ what, how }, at) => (
+          ? repliesTo(ask, answer).map(({ question, reply }) => ({ what: question, how: reply ? t('ask.did.answered', { what: reply }) : t('ask.did.skipped'), isNo: !reply }))
+          : [{ what: shortOf(ask), how: state === 'gone' ? t('ask.gone') : answerInWords(ask, answer), isNo: state === 'gone' || isRefusal(ask, answer) }];
+        return said.map(({ what, how, isNo }, at) => (
           <li key={`${row.itemId} ${at}`}>
             {isNo ? <X data-no="" /> : <Check />}
             {of && <span>{t('ask.helper', { name: of })}</span>}

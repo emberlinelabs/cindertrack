@@ -395,7 +395,7 @@
     "find": "Chercher dans les modifications",
     "findHint": "Chercher un nom de fichier ou du texte dans les modifications",
     "next": "Modification suivante",
-    "before": "Modification précédente",
+    "previous": "Modification précédente",
     "matches": "{count}/{all} fichiers",
     "foldAll": "Replier tous les fichiers",
     "unfoldAll": "Déplier tous les fichiers",

@@ -395,7 +395,7 @@
     "find": "변경 사항에서 찾기",
     "findHint": "변경 사항에서 파일 이름이나 텍스트 찾기",
     "next": "다음 변경",
-    "before": "이전 변경",
+    "previous": "이전 변경",
     "matches": "파일 {count}/{all}개",
     "foldAll": "모든 파일 접기",
     "unfoldAll": "모든 파일 펼치기",

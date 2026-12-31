@@ -395,7 +395,7 @@
     "find": "Hledat ve změnách",
     "findHint": "Název souboru nebo text ve změnách",
     "next": "Další změna",
-    "before": "Předchozí změna",
+    "previous": "Předchozí změna",
     "matches": "{count}/{all} souborů",
     "foldAll": "Sbalit všechny soubory",
     "unfoldAll": "Rozbalit všechny soubory",

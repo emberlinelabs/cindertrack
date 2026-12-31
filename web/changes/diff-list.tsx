@@ -88,10 +88,10 @@ export function flatOf(file: OneFile, diff: Diff, isFolded: boolean, isPaired: b
   return [...head, ...notes, ...lines, ...(left > 0 ? [{ is: 'said', key: `${path}//left`, path, text: t('change.linesLeft', { count: number(left) }) } satisfies Flat] : [])];
 }
 
-/** Where lines were changed, each run of them by its first. A file whose lines are still on their way counts as one: going there brings them. */
+/** Where lines were changed, each run of them by its first. A file whose lines are still on their way, or that is folded, counts as one. */
 export function placesOf(flat: Flat[], rowsOf: (path: string) => Row[]): number[] {
   const isChanged = (one: Flat | undefined) => one?.is === 'line' && [one.left, one.right].some((at) => { const row = at === null ? undefined : rowsOf(one.path)[at]; return row !== undefined && row.kind !== 'hidden' && row.kind !== 'kept'; });
-  return flat.flatMap((one, at) => (one.is === 'wait' || (isChanged(one) && !(isChanged(flat[at - 1]) && flat[at - 1]!.path === one.path)) ? [at] : []));
+  return flat.flatMap((one, at) => (one.is === 'wait' || (one.is === 'file' && flat[at + 1]?.path !== one.path) || (isChanged(one) && !(isChanged(flat[at - 1]) && flat[at - 1]!.path === one.path)) ? [at] : []));
 }
 
 /** All differences below each other. Only what is near the eye is in the page and asked for, so a file of a million lines costs as much as one of a hundred. */
@@ -198,7 +198,8 @@ export function DiffList(props: DiffListProps) {
     const next = by === 1 ? places.find((place) => place > at) : places.findLast((place) => place < at);
     if (next === undefined) return;
     stepped.current = flat[next]!.key;
-    virtual.scrollToIndex(next, { align: 'center' });
+    // Lines that are on their way come from its place on: at the top, the next step begins with the first of them.
+    virtual.scrollToIndex(next, { align: flat[next]!.is === 'wait' ? 'start' : 'center' });
   }, [flat, virtual, diffs]);
 
   /** The remark whose number was just pressed. */

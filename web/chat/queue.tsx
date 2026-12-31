@@ -27,7 +27,7 @@ import { putAhead, type Draft } from './draft.ts';
 import { goesInto, goingNow } from './going.ts';
 import { LaterMenu, useMoments, whenGoes, type Later } from './later.tsx';
 import { beginRewrite, cancelRewrite, fateOf, keepHolding, saveRewrite, takeRewrite, thisPage, useRewrite, writeRewrite } from './rewrite.ts';
-import { lift } from './lift.ts';
+import { lift, staysUnder } from './lift.ts';
 import './queue.css';
 
 const minute = 60_000;
@@ -88,7 +88,7 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
   const steer = (message: Outgoing, isUrgent = false) => run(act({ type: 'steer', chatId, message, ...(isUrgent && canNow && { now: true as const }) }));
   const steers = (message: Outgoing) => isWorking && canSteer && !isGiven(message) && !isElsewhere(message) && goesInto(message);
   const move = (message: Outgoing, to: number) => {
-    if (isGiven(message) || to < first || to >= queue.length) return;
+    if (isGiven(message) || to < first || to >= queue.length) return setDropped(null);
     void run(act({ type: 'queue-move', chatId, messageId: message.id, to })).then((isDone) => (isDone ? setSaid(t('box.moved', { place: to + 1 })) : setDropped(null)));
   };
   const isOpen = rewrite?.by === thisPage() && !rewrite.isSaving;
@@ -127,14 +127,18 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
   }
   const was = queue.map(({ id }) => id).join(' ');
   const waiting = queue.filter(({ id }) => id !== going?.id);
-  const lines = dropped?.was === was ? dropped.ids.map((id) => waiting.find((one) => one.id === id)!) : waiting;
+  // The core has said another order since: this one must not come back when the queue happens to be as it was.
+  if (dropped && dropped.was !== was) setDropped(null);
+  // The first of them may be on its way to the agent meanwhile.
+  const lines = dropped?.was === was ? dropped.ids.flatMap((id) => waiting.find((one) => one.id === id) ?? []) : waiting;
   const canMove = (message: Outgoing) => queue.length - first > 1 && !isGiven(message) && !(isOpen && rewrite.id === message.id);
   const beginMove = ({ nativeEvent, currentTarget }: PointerEvent<HTMLLIElement>, message: Outgoing) => {
     if (!canMove(message)) return;
     lift(nativeEvent, currentTarget.parentElement!, currentTarget, lines.findIndex((one) => !isGiven(one)), (to) => {
       const ids = lines.filter((one) => one !== message).map(({ id }) => id).toSpliced(to, 0, message.id);
       flushSync(() => setDropped({ was, ids }));
-      move(message, queue.indexOf(lines[to]!));
+      // By its place and not by who stands there: the core may not have said the order of the drag before.
+      move(message, queue.length - lines.length + to);
     });
   };
 
@@ -165,7 +169,7 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
       {chat.queueHeld && chat.goesOnAt === undefined && queue.some(({ later }) => !later) && (
         <p className="held">{t('box.held')} <Button onPress={() => void run(act({ type: 'queue-go-on', chatId }))} label={t('box.goOn')} /></p>
       )}
-      <ul ref={listRef} aria-describedby={`${chatId}-queue-keys`}>
+      <ul ref={(list) => { listRef(list); if (list) staysUnder(list); }} aria-describedby={`${chatId}-queue-keys`}>
         {lines.map((message) => ({ message, at: queue.indexOf(message) })).map(({ message, at }) => (
           <li key={message.id} tabIndex={at === queue.length - 1 ? 0 : -1} onKeyDown={(event) => onKeyDown(event, message, at)} data-whole={whole === message.id || undefined} data-moves={canMove(message) || undefined} onPointerDown={(event) => beginMove(event, message)}>
             {isOpen && rewrite.id === message.id ? (

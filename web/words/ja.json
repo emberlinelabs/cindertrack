@@ -395,7 +395,7 @@
     "find": "変更内を検索",
     "findHint": "変更内のファイル名やテキストを検索",
     "next": "次の変更",
-    "before": "前の変更",
+    "previous": "前の変更",
     "matches": "{count}/{all}ファイル",
     "foldAll": "すべてのファイルを折りたたむ",
     "unfoldAll": "すべてのファイルを開く",

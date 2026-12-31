@@ -395,7 +395,7 @@
     "find": "在改动中查找",
     "findHint": "查找改动中的文件名或文字",
     "next": "下一处改动",
-    "before": "上一处改动",
+    "previous": "上一处改动",
     "matches": "{count}/{all} 个文件",
     "foldAll": "折叠所有文件",
     "unfoldAll": "展开所有文件",

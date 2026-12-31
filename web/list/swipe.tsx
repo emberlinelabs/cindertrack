@@ -7,6 +7,9 @@ export interface SwipeAct { label: string; icon: LucideIcon; does(): unknown }
 
 /** So near to the edge of the screen a finger means the browser's own way back. */
 const edge = 24;
+/** So much of the line uncovered does the last act by itself; and always so much more than its buttons take, whose names are long in some languages. */
+const most = 0.6;
+const beyond = 40;
 /** So far a finger goes before it is known whether it scrolls or swipes. */
 const undecided = 10;
 /** Pixels in a millisecond: faster than this is a flick, which says by itself where the line shall go. */
@@ -14,7 +17,7 @@ const flick = 0.4;
 /** So long after the last move a finger has come to rest, and flicks no more. */
 const rested = 50;
 
-/** The line of a chat under a finger: drawn aside it uncovers what is done most. All of that stands in its menu too. Past the middle the last of `acts` is done at once. */
+/** The line of a chat under a finger: drawn aside it uncovers what is done most. All of that stands in its menu too. Drawn most of the way the last of `acts` is done at once. */
 export function Swipe({ acts, children }: { acts: SwipeAct[]; children: ReactNode }): ReactNode {
   const row = useRef<HTMLDivElement>(null);
   const face = useRef<HTMLDivElement>(null);
@@ -39,6 +42,7 @@ export function Swipe({ acts, children }: { acts: SwipeAct[]; children: ReactNod
     // Longer than the way back takes.
     if (at === 0) timer.current = setTimeout(() => setShown(false), 400);
   };
+  const isMost = (at: number) => at > Math.max(row.current!.offsetWidth * most, rail.current!.offsetWidth + beyond);
   const last = acts.at(-1)!;
   const doLast = async () => {
     settle(row.current!.offsetWidth);
@@ -58,8 +62,10 @@ export function Swipe({ acts, children }: { acts: SwipeAct[]; children: ReactNod
 
   function down(event: PointerEvent): void {
     const target = event.target as Element;
+    // A second finger changes nothing of what the first one does.
+    if (!event.isPrimary) return;
     isNoPress.current = false;
-    if (event.pointerType === 'mouse' || !event.isPrimary || !row.current!.contains(target) || target.closest('.over, dialog, input, .swipe-acts')) return;
+    if (event.pointerType === 'mouse' || !row.current!.contains(target) || target.closest('.over, dialog, input, .swipe-acts')) return;
     // A press on a line that is drawn aside only brings it back.
     isNoPress.current = isOpen;
     if (event.clientX < edge || event.clientX > innerWidth - edge) return;
@@ -85,7 +91,7 @@ export function Swipe({ acts, children }: { acts: SwipeAct[]; children: ReactNod
     if (event.timeStamp > its.when) its.speed = (at - its.at) / (event.timeStamp - its.when);
     Object.assign(its, { at, when: event.timeStamp });
     put(at);
-    setFar(at > row.current!.offsetWidth * 0.6);
+    setFar(at > its.from && isMost(at));
   }
   function up(event: PointerEvent, isOver = false): void {
     const its = hand.current;
@@ -95,7 +101,7 @@ export function Swipe({ acts, children }: { acts: SwipeAct[]; children: ReactNod
     const wide = rail.current!.offsetWidth;
     if (isOver) return settle(its!.from > 0 ? wide : 0);
     const speed = event.timeStamp - its!.when > rested ? 0 : its!.speed;
-    if (its!.at > row.current!.offsetWidth * 0.6 && speed > -flick) return void doLast();
+    if (its!.at > its!.from && isMost(its!.at) && speed > -flick) return void doLast();
     settle(speed > flick || (its!.at > wide / 2 && speed > -flick) ? wide : 0);
   }
 
@@ -103,7 +109,8 @@ export function Swipe({ acts, children }: { acts: SwipeAct[]; children: ReactNod
     <div
       ref={row} className="swipe" data-shown={isShown || undefined} onPointerDown={down} onPointerMove={moved} onPointerUp={(event) => up(event)} onPointerCancel={(event) => up(event, true)}
       onClickCapture={(event) => {
-        if (!isNoPress.current || !face.current!.contains(event.target as Node)) return;
+        // One without a finger, as from a screen reader, is always meant.
+        if (event.detail === 0 || !isNoPress.current || !face.current!.contains(event.target as Node)) return;
         isNoPress.current = false;
         event.preventDefault();
         event.stopPropagation();

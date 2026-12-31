@@ -120,6 +120,15 @@ export function repliesTo(ask: Extract<Ask, { kind: 'question' }>, answer: Answe
 }
 
 /** What was answered, in a few words. */
+/** Whether the person said no, or nothing: a permission or a plan refused, a form closed, a question skipped. */
+export function isRefusal(ask: Ask, answer: Answer | null): boolean {
+  if (!answer) return false;
+  if (answer.kind === 'plan') return !answer.agreed;
+  if (answer.kind === 'form') return !answer.sent;
+  if (answer.kind === 'choice') return ask.kind !== 'permission' || !ask.choices.find(({ id }) => id === answer.choiceId)?.allows;
+  return ask.kind === 'question' && repliesTo(ask, answer).every(({ reply }) => !reply);
+}
+
 export function answerInWords(ask: Ask, answer: Answer | null): string {
   if (!answer) return t('ask.did.answered', { what: '' }).replace(/[:\s]+$/, '');
   const noted = (key: WordKey, note?: string) => (note ? withMore(t(key), note) : t(key));

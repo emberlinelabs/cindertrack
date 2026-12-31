@@ -338,7 +338,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
         <Head>
           <Menu button={<Open name={name} hint={t('change.whichChanges')} />} items={scopes} />
           <About>{isKnown && files.length > 0 && <><span>{t('file.count', { count: scope.is === 'goal' || words ? files.length : (here?.total && scope.is === 'folder' ? here.total : files.length) })}</span>{isCounted && <FileCounts {...(scope.is === 'folder' && !words && here?.lines ? here.lines : sum)} />}</>}</About>
-          {files.length > 0 && <span className="change-steps"><Button icon={ArrowUp} hint={t('change.before')} onPress={() => step.current?.(-1)} /><Button icon={ArrowDown} hint={t('change.next')} onPress={() => step.current?.(1)} /></span>}
+          {files.length > 0 && <span className="change-steps"><Button icon={ArrowUp} hint={t('change.previous')} onPress={() => step.current?.(-1)} /><Button icon={ArrowDown} hint={t('change.next')} onPress={() => step.current?.(1)} /></span>}
           {scope.is !== 'goal' && here && open.length > 0 && !isCommitting && <Button label={t('change.commit')} off={isAway} onPress={beginCommit} />}
         </Head>
         {isFinding && <Seek name={t('change.findHint')} value={text} onChange={setText} onClose={() => { setFinding(false); setText(''); }}>{words && <span role="status">{t('change.matches', { count: files.length, all: listed.length })}</span>}</Seek>}

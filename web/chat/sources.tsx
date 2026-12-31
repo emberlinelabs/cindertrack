@@ -8,7 +8,7 @@ import './sources.css';
 /** The pages of the web that were read in a turn, each once, the first one first. */
 export function sourcesIn(items: Item[]): { href: string; host: string }[] {
   const all = items.flatMap((item) => (item.kind === 'act' && item.body.act.kind === 'fetch' && item.body.state === 'ok' ? [leadsTo(item.body.act.address)] : []));
-  return [...new Map(all.flatMap((one) => (one ? [[one.href, one]] : []))).values()];
+  return [...new Map(all.flatMap((one) => (one?.href.startsWith('http') ? [[one.href, one]] : []))).values()];
 }
 
 /** What an answer rests on: the first letters of the places, one over the other, and behind them the addresses. No picture is fetched for it: that would tell those places who looks. */

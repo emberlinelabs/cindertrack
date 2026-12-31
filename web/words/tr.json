@@ -395,7 +395,7 @@
     "find": "Değişikliklerde bul",
     "findHint": "Değişikliklerde dosya adı ya da metin arayın",
     "next": "Sonraki değişiklik",
-    "before": "Önceki değişiklik",
+    "previous": "Önceki değişiklik",
     "matches": "{count}/{all} dosya",
     "foldAll": "Tüm dosyaları daralt",
     "unfoldAll": "Tüm dosyaları aç",

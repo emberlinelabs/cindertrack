@@ -174,8 +174,31 @@ test('on a phone a chat that is drawn aside shows what is done most; far enough 
   await line.getByRole('button', { name: 'Pin', exact: true }).tap();
   await it.locator('.list-head').filter({ hasText: 'Pinned' }).waitFor();
   await line.locator('.swipe-acts').waitFor({ state: 'detached' });
-  await draw(-280);
+  await draw(-320, { from: 350 });
   await line.waitFor({ state: 'detached' });
+  await it.close();
+});
+
+test('drawn back a little a chat is not archived, however long the names of the buttons are', { timeout: 60_000 }, async () => {
+  const it = await open('layout=inline&language=de', 'phone');
+  const line = it.locator('.swipe').filter({ hasText: 'Merge the two' });
+  const draw = (from: number, by: number) => line.evaluate(async (row, [start, far]) => {
+    const { top, height } = row.getBoundingClientRect();
+    const say = (type: string, part: number) => row.querySelector('a')!.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: start! + far! * part, clientY: top + height / 2 }));
+    say('pointerdown', 0);
+    for (let n = 1; n <= 10; n++) { say('pointermove', n / 10); await new Promise(requestAnimationFrame); }
+    await new Promise((done) => setTimeout(done, 80));
+    say('pointerup', 1);
+  }, [from, by]);
+  await draw(330, -200);
+  await line.locator('.swipe-acts:not([inert])').waitFor();
+  const [wide, all] = await line.evaluate((row) => [row.querySelector('.swipe-acts > div')!.getBoundingClientRect().width, row.getBoundingClientRect().width]);
+  // Else this would show nothing.
+  expect(wide! / all!).toBeGreaterThan(0.6);
+  await draw(60, 24);
+  await line.locator('.swipe-acts:not([inert])').waitFor();
+  await draw(60, 14);
+  expect(await line.count()).toBe(1);
   await it.close();
 });
 

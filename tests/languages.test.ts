@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { languages, languageTags } from '../protocol/languages.ts';
 import { longer, madeUp, turned } from './made-up.ts';
 import { textsInCode, textsOf } from './texts-in-code.ts';
-import { faultsOf, filesOf, folders, formsIn, formsNeeded, root, type Folder } from './word-files.ts';
+import { faultsOf, filesOf, folders, formsIn, formsNeeded, root, twiceIn, type Folder } from './word-files.ts';
 
 /** Keys that read as in English in one language and are right so. How to name one: `docs/languages.md`. */
 const same: Partial<Record<string, string[]>> = { he: ['settings.webhooks.name', 'desk.hooks.name'], de: ['settings.webhooks.name', 'desk.hooks.name', 'pull.review', 'pull.short', 'change.branches', 'frame.agent'], cs: ['frame.as', 'pull.review', 'ask.helper', 'stats.helperTurn', 'frame.agent'], es: ['settings.homes.general', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'goal.no', 'ask.part.no', 'tui.unit.minute'], fr: ['chat.sources', 'settings.homes.instructions', 'settings.rings.name', 'list.menu.rings', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'change.branches', 'settings.server.licence', 'tui.keys.menu', 'tui.unit.minute', 'tui.versions', 'menu.services'], id: ['chat.diagram.name', 'menu.edit', 'box.presets.one'], it: ['goal.no', 'ask.part.no', 'tui.unit.minute', 'settings.agent.account'], 'pt-BR': ['change.branches', 'settings.webhooks.name', 'desk.hooks.name', 'pull.all', 'pull.short', 'tui.unit.minute'], vi: ['flow.name', 'frame.flow'] };
@@ -18,6 +18,12 @@ for (const language of languageTags) {
     assert.deepEqual([...faults, ...missing.map((folder) => `${folder}/${language}.json is not there`)], []);
   });
 }
+
+test('no key stands twice in a group, for only the last one would be read', () => {
+  const files = folders.flatMap((folder) => globSync(`${folder}/*.json`, { cwd: root }));
+  assert.deepEqual(files.flatMap((file) => twiceIn(readFileSync(path.join(root, file), 'utf8')).map((key) => `${file} ${key}`)), []);
+  assert.deepEqual(twiceIn('{ "a": { "b": "c: {n}", "d": "" }, "b": "", "a": "" }'), ['a']);
+});
 
 test('no file stands there for a language the app does not have', () => {
   const found = folders.flatMap((folder) => globSync(`${folder}/*.json`, { cwd: root })).map((file) => path.basename(file, '.json'));

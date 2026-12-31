@@ -6,10 +6,10 @@ import { chromium, devices, webkit, type Browser, type Page } from 'playwright-c
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
-import type { ClientFrame } from '../../../protocol/wire.ts';
+import type { ChatLine, ClientFrame } from '../../../protocol/wire.ts';
 
 declare global {
-  interface Window { did: ClientFrame[] }
+  interface Window { did: ClientFrame[]; becomes(part: Partial<ChatLine>): void }
 }
 
 let vite: ViteDevServer;
@@ -465,6 +465,59 @@ test('a waiting message is dragged to another place and the others make room, ne
   await slow.evaluate((hand, y) => { hand.move(y); hand.up(y); }, second.y + 20);
   await expect.poll(() => moves(phone)).toEqual([['m-one', 2]]);
   await phone.close();
+});
+
+test('a drag before the core has said the one before sends the right place, and a message that goes to the agent meanwhile breaks nothing', { timeout: 60_000 }, async () => {
+  const page = await open(chrome, 'queueFour', desk, '&slow');
+  const words = () => page.locator('.queue li .text').allInnerTexts();
+  const drag = async (text: string, over: string) => {
+    const [from, to] = await Promise.all([text, over].map(async (one) => (await page.locator('.queue li').filter({ hasText: one }).first().boundingBox())!));
+    await page.mouse.move(from!.x + 40, from!.y + from!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to!.x + 40, to!.y + 4, { steps: 6 });
+    await page.mouse.up();
+  };
+  await drag('three', 'one');
+  await page.locator('[data-lifted]').waitFor({ state: 'detached' });
+  await drag('two', 'three');
+  expect(await words()).toEqual(['given', 'two', 'three', 'one']);
+  await page.waitForFunction(() => window.did.filter((frame) => 'late' in frame).length === 2);
+  await expect.poll(words).toEqual(['given', 'two', 'three', 'one']);
+  // Moved by hand, moved back by the core, and the turn is over: the first one is on its way now.
+  await drag('one', 'two');
+  const queue = ['one', 'two', 'three'].map((text) => ({ id: `m-${text}`, text, files: [] }));
+  await page.evaluate((all) => window.becomes({ queue: all, given: [], state: 'resting' }), queue);
+  await expect.poll(words).toEqual(['two', 'three']);
+  await page.close();
+});
+
+test('after Escape the hand may rest as long as it likes: to let go is no press on the words', { timeout: 60_000 }, async () => {
+  const page = await open(chrome, 'queueFour', desk);
+  const { x, y, height } = (await page.locator('.queue li .text').nth(1).boundingBox())!;
+  await page.mouse.move(x + 4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + 4, y + height / 2 + 12, { steps: 4 });
+  await page.keyboard.press('Escape');
+  await page.mouse.move(x + 4, y + height / 2);
+  await page.waitForFunction((from) => performance.now() - from > 200, await page.evaluate(() => performance.now()));
+  await page.mouse.up();
+  await page.locator('[data-lifted]').waitFor({ state: 'detached' });
+  expect(await page.locator('.queue li[data-whole]').count()).toBe(0);
+  await page.close();
+});
+
+test('a line that was let go of outside of the window does not hang on the mouse when that comes back', { timeout: 60_000 }, async () => {
+  const page = await open(chrome, 'queueFour', desk);
+  const { x, y, height } = (await page.locator('.queue li').nth(1).boundingBox())!;
+  await page.mouse.move(x + 40, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y + height, { steps: 4 });
+  await page.locator('[data-lifted]').waitFor();
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 0 })));
+  await page.locator('[data-lifted]').waitFor({ state: 'detached' });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.did.some((frame) => frame.type === 'do' && frame.action.type === 'queue-move'))).toBe(false);
+  await page.close();
 });
 
 test('on a phone the sheet of models keeps to the screen, all in it is 44 px, and over the keyboard what is found is seen', { timeout: 60_000 }, async () => {

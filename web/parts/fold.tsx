@@ -8,9 +8,9 @@ export function Fold({ name, sum, open, onOpen, children }: { name: ReactNode; s
   const id = useId();
   const inside = useRef<HTMLDivElement>(null);
   const was = useRef(open);
-  // Only what a press opens grows; what stands open from the beginning does not.
+  // Only what a press opens grows; what stands open from the beginning, or the keyboard opened, does not.
   useLayoutEffect(() => {
-    if (open && !was.current) unfold(inside.current!);
+    if (open && !was.current && !inside.current!.previousElementSibling!.matches(':focus-visible')) unfold(inside.current!);
     was.current = open;
   }, [open]);
   return (

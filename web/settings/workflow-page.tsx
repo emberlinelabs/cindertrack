@@ -138,7 +138,7 @@ function useStepsGlide(flow: RefObject<HTMLElement | null>): void {
     const origin = flow.current!.getBoundingClientRect();
     const places = new Map(steps.map((step) => { const { x, y } = step.getBoundingClientRect(); return [step.dataset.step!, new DOMRect(x - origin.x, y - origin.y)]; }));
     before.current = { order, places };
-    if (order === was.order) return;
+    if (order === was.order || flow.current!.querySelector('.workflow-steps :focus-visible')) return;
     const by = (id: string | undefined) => { const [old, now] = [was.places.get(id ?? ''), places.get(id ?? '')]; return old && now ? { x: old.x - now.x, y: old.y - now.y } : { x: 0, y: 0 }; };
     for (const step of steps) {
       const [own, along] = [by(step.dataset.step), by(step.parentElement!.closest<HTMLElement>('[data-step]')?.dataset.step)];

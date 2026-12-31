@@ -15,6 +15,18 @@ export function filesOf(folder: Folder, language: Language): Texts | null {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 }
 
+/** Keys that stand twice in one group of a file: only the last is read, so the text of the first is lost without a word. */
+export function twiceIn(json: string): string[] {
+  const groups: Set<string>[] = [];
+  const twice: string[] = [];
+  for (const [, key, sign] of json.matchAll(/("(?:[^"\\]|\\.)*")(?=\s*:)|"(?:[^"\\]|\\.)*"|([{}])/g)) {
+    if (sign === '{') groups.push(new Set());
+    else if (sign === '}') groups.pop();
+    else if (key) { if (groups.at(-1)!.has(key)) twice.push(key.slice(1, -1)); groups.at(-1)!.add(key); }
+  }
+  return twice;
+}
+
 /** Every key with the texts that stand under it. */
 export function formsIn(texts: Texts, before = ''): Map<string, Forms> {
   return new Map(Object.entries(texts).flatMap(([name, value]): [string, Forms][] => {

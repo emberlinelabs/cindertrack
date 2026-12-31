@@ -7,7 +7,7 @@ import { closeLive, here, openLive } from '../../live/here.ts';
 import { Beside, OnScreen } from '../../live/on-screen.ts';
 import { chatLine, FakeSocket, openFake, row, words } from '../../live/tests/help.ts';
 import { WhatIsAsked } from '../permission.tsx';
-import { useAsks } from '../asks.ts';
+import { useAsks, isRefusal } from '../asks.ts';
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -66,4 +66,14 @@ test('an edit is shown once: its difference, and only the fields that say more',
   // Another file, another text, and what no difference tells.
   rerender(<WhatIsAsked agent="OpenCode" ask={change([{ name: 'path', value: '/etc/src/a.ts' }, { name: 'newString', value: 'const a = 3' }, { name: 'mode', value: 'a = 2' }])} />);
   expect([...container.querySelectorAll('dt')].map(({ textContent }) => textContent)).toEqual(['path', 'newString', 'mode']);
+});
+
+test('a no is told apart from a yes in every kind of question', () => {
+  const permission = { kind: 'permission', choices: [{ id: 'y', allows: true, lasts: 'once' }, { id: 'n', allows: false, lasts: 'once' }] } as never;
+  const question = { kind: 'question', questions: [{ id: 'q', text: 'Which?', options: [], many: false }] } as never;
+  expect([isRefusal(permission, { kind: 'choice', choiceId: 'y' }), isRefusal(permission, { kind: 'choice', choiceId: 'n' })]).toEqual([false, true]);
+  expect([true, false].map((agreed) => isRefusal({ kind: 'plan' } as never, { kind: 'plan', agreed }))).toEqual([false, true]);
+  expect([true, false].map((sent) => isRefusal({ kind: 'form' } as never, { kind: 'form', sent }))).toEqual([false, true]);
+  const replied: Record<string, { options: string[]; text?: string }>[] = [{ q: { options: [], text: 'That one' } }, {}];
+  expect(replied.map((replies) => isRefusal(question, { kind: 'replies', replies }))).toEqual([false, true]);
 });

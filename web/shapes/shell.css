@@ -237,7 +237,7 @@
     .goal-row .goal-body > .goal-files { padding: 0; background: none; }
     .goal-row .figures > div { border: 1px solid var(--line); border-radius: var(--corner-tray); background: none; box-shadow: none; }
     /* where the reader brings their own colours a shadow is painted away */
-    @media (forced-colors: active) { :is(.turn-files, .background, .goal-body > .goal-files) { border: 1px solid; } }
+    @media (forced-colors: active) { :is(.turn-files, .background, .goal-body > .goal-files, .asks-over li) { border: 1px solid; } }
 
     /* what was opened there is a piece of its own */
     .turn-files > .one { margin-block-start: var(--space-4); border: 0; }

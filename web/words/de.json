@@ -395,7 +395,7 @@
     "find": "In den Änderungen suchen",
     "findHint": "Dateinamen oder Text in den Änderungen suchen",
     "next": "Nächste Änderung",
-    "before": "Änderung davor",
+    "previous": "Änderung davor",
     "matches": "{count}/{all} Dateien",
     "foldAll": "Alle Dateien einklappen",
     "unfoldAll": "Alle Dateien aufklappen",

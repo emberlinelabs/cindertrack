@@ -49,6 +49,9 @@ export interface ChatRowProps {
   isDue?: boolean;
 }
 
+/** So far a finger that rests may move; less than what makes it a swipe. */
+const trembles = 8;
+
 /** Around the line of a helper: resting on it tells what it runs on. */
 export function HelperTip({ children, ...its }: RunsOnProps & { children: ReactNode }) {
   const [box] = useState(() => document.createElement('div'));
@@ -83,7 +86,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
   const asked = useAsked(chat);
   const [page, setPage] = useState<MenuPage | null>(null);
   const line = useRef<HTMLDivElement>(null);
-  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; isDown: boolean; isLong: boolean }>({ isDown: false, isLong: false });
+  const press = useRef<{ timer?: ReturnType<typeof setTimeout>; isDown: boolean; isLong: boolean; x: number; y: number }>({ isDown: false, isLong: false, x: 0, y: 0 });
   const [isHeld, setHeld] = useState(false);
   const isMarked = useIsMarked(chat.id);
   const isPhone = useWidth() === 'phone';
@@ -119,7 +122,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
   // A finger that rests on the line asks for its menu; Safari on a phone has no event for that.
   const began = (event: PointerEvent) => {
     const inLine = !(event.target as Element).closest('button, .over, dialog');
-    press.current = { isDown: inLine, isLong: false, ...(inLine && event.pointerType === 'touch' && { timer: setTimeout(openAfter, 500) }) };
+    press.current = { isDown: inLine, isLong: false, x: event.clientX, y: event.clientY, ...(inLine && event.pointerType === 'touch' && { timer: setTimeout(openAfter, 500) }) };
   };
   const over = () => {
     clearTimeout(press.current.timer);
@@ -131,7 +134,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
   const row = (
     <div
       ref={line} className="chat-line" style={{ '--warm': warm } as CSSProperties} data-heat={mine.heat} data-on={isOn || undefined} data-new={isNew || undefined} data-helper={isHelper || undefined} data-over={isOver || undefined} data-held={isHeld || undefined} data-marked={isMarked || undefined} data-bare={(where === undefined && !saying) || undefined}
-      data-goals={mine.goals.asking > 0 || undefined} onPointerDown={began} onPointerMove={(event) => { if (Math.abs(event.movementY) + Math.abs(event.movementX) > 3) clearTimeout(press.current.timer); }} onPointerUp={over} onPointerCancel={over}
+      data-goals={mine.goals.asking > 0 || undefined} onPointerDown={began} onPointerMove={({ clientX, clientY }) => { if (Math.hypot(clientX - press.current.x, clientY - press.current.y) > trembles) clearTimeout(press.current.timer); }} onPointerUp={over} onPointerCancel={over}
       onContextMenu={(event) => {
         event.preventDefault();
         const { isDown, isLong, timer } = press.current;

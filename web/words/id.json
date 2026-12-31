@@ -395,7 +395,7 @@
     "find": "Cari di perubahan",
     "findHint": "Cari nama file atau teks di perubahan",
     "next": "Perubahan berikutnya",
-    "before": "Perubahan sebelumnya",
+    "previous": "Perubahan sebelumnya",
     "matches": "{count}/{all} file",
     "foldAll": "Ciutkan semua file",
     "unfoldAll": "Buka semua file",
