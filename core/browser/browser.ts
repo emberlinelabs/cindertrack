@@ -14,6 +14,7 @@ import { inWords, seenPart, thingAt } from './pick.ts';
 import { portsUnder } from './ports.ts';
 import { openProxy, refusedHeader, type Proxy } from './proxy.ts';
 import { createRules, hostOf, type Asker, type Grounds, type Who } from './rules.ts';
+import { worktreesOf } from './worktrees.ts';
 
 export const mostWindows = 5;
 const mostDownloads = 10;
@@ -124,9 +125,14 @@ export function createBrowser(ports: Ports) {
     projectPorts(projectId) {
       const running = looking.get(projectId);
       if (running) return running;
-      const its = store.projects.list().find(({ id }) => id === projectId);
-      const folders = store.chats.lines().filter((chat) => chat.projectId === projectId && chat.archivedAt === null).map((chat) => chat.folder);
-      const look = projectPorts([...new Set([...(its ? [its.path] : []), ...folders])], home).finally(() => looking.delete(projectId));
+      const [projects, chats] = [store.projects.list(), store.chats.lines()];
+      const its = projects.find(({ id }) => id === projectId);
+      const folders = chats.filter((chat) => chat.projectId === projectId && chat.archivedAt === null).map((chat) => chat.folder);
+      const { shown } = store;
+      // One that was taken off the list would keep a port closed and nobody could see why.
+      const others = [...shown.projects(projects).filter(({ id }) => id !== projectId).map((one) => one.path), ...shown.only(chats).filter((chat) => chat.projectId !== projectId).map((chat) => chat.folder)];
+      const trees = its ? worktreesOf(its.path, { home, others, mayOpen: ports.mayOpen }) : [];
+      const look = projectPorts([...new Set([...(its ? [its.path] : []), ...folders, ...trees])], home).finally(() => looking.delete(projectId));
       looking.set(projectId, look);
       return look;
     },

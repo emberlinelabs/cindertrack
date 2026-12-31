@@ -15,6 +15,7 @@ What a person can do with each release. The newest stands first.
 - An answer for which the agent read pages of the web says how many, and lists them.
 - Deleting a chat for good is held, not pressed. With the keyboard one press does it.
 - The line that offers **Undo** shows how much time is left for it.
+- An agent may open in the browser what runs in a Git worktree of its project, also in one it made itself, without you allowing the address first.
 - Steps of a workflow glide to their new places, folded parts of the settings open softly, light and dark spread from where you press, and a mark draws its tick when something is done. With less motion set on your device all of it is there at once.
 
 ## 0.2.6 (2026-12-31)
