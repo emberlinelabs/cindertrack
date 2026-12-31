@@ -7,6 +7,11 @@
     &[data-state="passed"] { color: var(--plus); }
     &[data-state="failed"] { color: var(--minus); }
   }
+  .mark[data-turned]:is([data-state="done"], [data-state="passed"], [data-state="ready"], [data-state="failed"]) > path {
+    clip-path: inset(-2px); transition: clip-path var(--slide) var(--ease-out);
+    @starting-style { clip-path: inset(-2px 100% -2px -2px); }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
   .mark [data-solid] { fill: currentColor; stroke: none; }
   .mark [data-hole] { stroke: var(--ground); }
   .mark [data-ember] { stroke: var(--fire-text); stroke-width: 2; }

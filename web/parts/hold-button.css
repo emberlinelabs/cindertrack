@@ -1,0 +1,10 @@
+@layer parts {
+  .hold-button {
+    position: relative; overflow: clip; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    &::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.35; clip-path: inset(0 100% 0 0); transition: clip-path var(--open) var(--ease-out); }
+    &:dir(rtl)::before { clip-path: inset(0 0 0 100%); }
+    /* the time runs evenly, so the fill does; let go of, it is empty at once. It says how long, so it stays where less motion is asked for */
+    &[data-held]::before { clip-path: inset(0); transition: clip-path 900ms linear; }
+    > .of-hold { position: relative; display: grid; > span { grid-area: 1 / 1; &[data-off] { visibility: hidden; } } }
+  }
+}

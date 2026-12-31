@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Clock, CornerDownLeft, Ellipsis, Merge, Pencil, Trash2, Undo2 } from 'lucide-react';
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 import { payerOf } from '../../protocol/accounts.ts';
 import type { Outgoing } from '../../protocol/commands.ts';
@@ -26,11 +27,10 @@ import { putAhead, type Draft } from './draft.ts';
 import { goesInto, goingNow } from './going.ts';
 import { LaterMenu, useMoments, whenGoes, type Later } from './later.tsx';
 import { beginRewrite, cancelRewrite, fateOf, keepHolding, saveRewrite, takeRewrite, thisPage, useRewrite, writeRewrite } from './rewrite.ts';
+import { lift } from './lift.ts';
 import './queue.css';
 
 const minute = 60_000;
-/** Only a line of the queue is dragged onto another one, not a file or words from elsewhere. */
-const dragged = 'application/x-cindertrack-waiting';
 
 export interface QueuedProps { chatId: string; /** Those a message may name. */ presets: readonly Named[] | undefined; canSteer: boolean; canNow: boolean; takesBack: boolean; listRef(list: HTMLUListElement | null): void; onLeave(): void; onTrouble(text: string): void }
 /** All that was written and is not in the talk yet. It comes with the talk: before that nobody misses it. */
@@ -46,9 +46,10 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
   const rewrite = useRewrite(chat.id);
   const isOn = useLineTo(chat.id).is === 'on';
   const [said, setSaid] = useState('');
-  /** The one that shows all of its words, and the one another is held over. */
+  /** The one that shows all of its words. */
   const [whole, setWhole] = useState<string | null>(null);
-  const [over, setOver] = useState<string | null>(null);
+  /** The order in which the lines were let go of, as long as the queue is the one they were dragged in: the core says its own a moment later. */
+  const [dropped, setDropped] = useState<{ was: string; ids: string[] } | null>(null);
   const sendWith = useSendWith();
   const { queue, id: chatId } = chat;
   const { goals } = useLists();
@@ -88,7 +89,7 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
   const steers = (message: Outgoing) => isWorking && canSteer && !isGiven(message) && !isElsewhere(message) && goesInto(message);
   const move = (message: Outgoing, to: number) => {
     if (isGiven(message) || to < first || to >= queue.length) return;
-    void run(act({ type: 'queue-move', chatId, messageId: message.id, to })).then((isDone) => isDone && setSaid(t('box.moved', { place: to + 1 })));
+    void run(act({ type: 'queue-move', chatId, messageId: message.id, to })).then((isDone) => (isDone ? setSaid(t('box.moved', { place: to + 1 })) : setDropped(null)));
   };
   const isOpen = rewrite?.by === thisPage() && !rewrite.isSaving;
   function isElsewhere({ changing }: Outgoing): boolean {
@@ -124,24 +125,18 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
   async function steerAll(): Promise<void> {
     for (const message of queue.filter(steers)) if (!(await steer(message))) return;
   }
-  const dragOf = (message: Outgoing, at: number) => ({
-    draggable: queue.length - first > 1 && !isGiven(message),
-    onDragStart: ({ dataTransfer }: DragEvent) => { dataTransfer.setData(dragged, message.id); dataTransfer.effectAllowed = 'move'; },
-    onDragOver: (event: DragEvent) => {
-      if (isGiven(message) || !event.dataTransfer.types.includes(dragged)) return;
-      event.preventDefault();
-      setOver(message.id);
-    },
-    onDragLeave: () => setOver(null),
-    onDragEnd: () => setOver(null),
-    onDrop: (event: DragEvent) => {
-      setOver(null);
-      const its = queue.find(({ id }) => id === event.dataTransfer.getData(dragged));
-      if (!its) return;
-      event.preventDefault();
-      if (its !== message) move(its, at);
-    },
-  });
+  const was = queue.map(({ id }) => id).join(' ');
+  const waiting = queue.filter(({ id }) => id !== going?.id);
+  const lines = dropped?.was === was ? dropped.ids.map((id) => waiting.find((one) => one.id === id)!) : waiting;
+  const canMove = (message: Outgoing) => queue.length - first > 1 && !isGiven(message) && !(isOpen && rewrite.id === message.id);
+  const beginMove = ({ nativeEvent, currentTarget }: PointerEvent<HTMLLIElement>, message: Outgoing) => {
+    if (!canMove(message)) return;
+    lift(nativeEvent, currentTarget.parentElement!, currentTarget, lines.findIndex((one) => !isGiven(one)), (to) => {
+      const ids = lines.filter((one) => one !== message).map(({ id }) => id).toSpliced(to, 0, message.id);
+      flushSync(() => setDropped({ was, ids }));
+      move(message, queue.indexOf(lines[to]!));
+    });
+  };
 
   function onKeyDown(event: KeyboardEvent<HTMLLIElement>, message: Outgoing, at: number): void {
     if (event.target !== event.currentTarget) return;
@@ -171,8 +166,8 @@ function Queue({ chat, presets, canSteer, canNow, takesBack, listRef, onLeave, o
         <p className="held">{t('box.held')} <Button onPress={() => void run(act({ type: 'queue-go-on', chatId }))} label={t('box.goOn')} /></p>
       )}
       <ul ref={listRef} aria-describedby={`${chatId}-queue-keys`}>
-        {queue.map((message, at) => message.id !== going?.id && (
-          <li key={message.id} tabIndex={at === queue.length - 1 ? 0 : -1} onKeyDown={(event) => onKeyDown(event, message, at)} data-whole={whole === message.id || undefined} data-over={over === message.id || undefined} {...dragOf(message, at)}>
+        {lines.map((message) => ({ message, at: queue.indexOf(message) })).map(({ message, at }) => (
+          <li key={message.id} tabIndex={at === queue.length - 1 ? 0 : -1} onKeyDown={(event) => onKeyDown(event, message, at)} data-whole={whole === message.id || undefined} data-moves={canMove(message) || undefined} onPointerDown={(event) => beginMove(event, message)}>
             {isOpen && rewrite.id === message.id ? (
               <Edit
                 text={wordsOf(rewrite.text)} isEmptied={!wordsOf(rewrite.text).trim() && wordsOf(message.text) !== ''}

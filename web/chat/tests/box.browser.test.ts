@@ -411,6 +411,62 @@ test('what waits has its number apart from its button, and all of it stands on t
   }));
 });
 
+/** A hand that Playwright has not: a finger, step by step. Its events are those of a real one, but the browser does not scroll by them. */
+const finger = (page: Page, from: { x: number; y: number }) => page.evaluateHandle(({ x, y }) => {
+  const target = document.elementFromPoint(x, y)!;
+  const say = (type: string, clientY: number) => void target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY }));
+  say('pointerdown', y);
+  return { move: (to: number) => say('pointermove', to), up: (at: number) => say('pointerup', at) };
+}, from);
+
+test('a waiting message is dragged to another place and the others make room, never before what the agent has', { timeout: 60_000 }, async () => {
+  const words = (page: Page) => page.locator('.queue li .text').evaluateAll((all) => all.map((one) => ({ text: one.textContent, top: one.getBoundingClientRect().top })).sort((a, b) => a.top - b.top).map(({ text }) => text).join(' '));
+  const moves = (page: Page) => page.evaluate(() => window.did.flatMap((frame) => (frame.type === 'do' && frame.action.type === 'queue-move' ? [[frame.action.messageId, frame.action.to]] : [])));
+  const spot = async (page: Page, text: string) => { const { x, y, height } = (await page.locator('.queue li').filter({ hasText: text }).first().boundingBox())!; return { x: x + 40, y: y + height / 2 }; };
+
+  const page = await open(chrome, 'queueFour', desk);
+  const [given, one, three] = [await spot(page, 'given'), await spot(page, 'one'), await spot(page, 'three')];
+  await page.mouse.move(three.x, three.y);
+  await page.mouse.down();
+  await page.mouse.move(three.x, one.y - 6, { steps: 8 });
+  await expect.poll(() => words(page)).toBe('given three one two');
+  expect(await moves(page)).toEqual([]);
+  await page.mouse.move(three.x, given.y - 60, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(() => moves(page)).toEqual([['m-three', 1]]);
+  await page.locator('[data-lifted]').waitFor({ state: 'detached' });
+  expect(await words(page)).toBe('given three one two');
+  // The end of a drag opens nothing, and Escape leaves all as it was.
+  expect(await page.locator('.queue li[data-whole]').count()).toBe(0);
+  await page.mouse.move(one.x, one.y);
+  await page.mouse.down();
+  await page.mouse.move(one.x, three.y, { steps: 5 });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.locator('[data-lifted]').waitFor({ state: 'detached' });
+  expect(await words(page)).toBe('given three one two');
+  expect(await moves(page)).toHaveLength(1);
+  // What the agent has already is not lifted.
+  await page.mouse.move(given.x, given.y);
+  await page.mouse.down();
+  await page.mouse.move(given.x, three.y, { steps: 5 });
+  expect(await page.locator('[data-lifted]').count()).toBe(0);
+  await page.mouse.up();
+  await page.close();
+
+  const phone = await open(safari, 'queueFour', iphone);
+  const [first, second] = [await spot(phone, 'one'), await spot(phone, 'two')];
+  // One that goes on at once scrolls.
+  const quick = await finger(phone, first);
+  await quick.evaluate((hand, y) => { hand.move(y); hand.up(y); }, second.y + 20);
+  expect(await moves(phone)).toEqual([]);
+  const slow = await finger(phone, first);
+  await phone.locator('[data-lifted]').waitFor();
+  await slow.evaluate((hand, y) => { hand.move(y); hand.up(y); }, second.y + 20);
+  await expect.poll(() => moves(phone)).toEqual([['m-one', 2]]);
+  await phone.close();
+});
+
 test('on a phone the sheet of models keeps to the screen, all in it is 44 px, and over the keyboard what is found is seen', { timeout: 60_000 }, async () => {
   for (const scene of ['many', 'new']) {
     const page = await open(safari, scene, iphone);

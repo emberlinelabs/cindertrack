@@ -1,10 +1,11 @@
-import { ChevronRight, CircleCheck, MoreHorizontal, Pin } from 'lucide-react';
+import { Archive, ChevronRight, CircleCheck, Moon, MoreHorizontal, Pin, PinOff, Sun } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { does, onLine } from '../frame/keys.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { addressOf, placeNow } from '../frame/place.ts';
+import { useWidth } from '../frame/width.ts';
 import { asksParent, asksPerson, isUnderWay, markOf, stateOf } from '../crew/state.ts';
 import { placeOfChat } from '../crew/where.ts';
 import type { Machine } from '../../protocol/machines.ts';
@@ -21,11 +22,12 @@ import { useAsked } from './asked.ts';
 import { useClock } from './clock.ts';
 import type { RunsOnProps } from './helper-look.tsx';
 import { isMarking, mark, useIsMarked } from './marked.ts';
-import { familiesOf, type Crew, type Family } from './order.ts';
-import { archive, helpersAtWork, pin } from './own.ts';
+import { familiesOf, isAsleep, type Crew, type Family } from './order.ts';
+import { archive, helpersAtWork, pin, sleep } from './own.ts';
 import type { MenuPage } from './pages-of.ts';
 import { RowWork } from './row-work.tsx';
 import { askSaying, helperSaying, sayingOf, type Saying } from './saying.ts';
+import { Swipe } from './swipe.tsx';
 import { ago, clockOf, endsSoon, goneFor, warmFor, warmthOf } from './times.ts';
 import './chat-line.css';
 
@@ -84,6 +86,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
   const press = useRef<{ timer?: ReturnType<typeof setTimeout>; isDown: boolean; isLong: boolean }>({ isDown: false, isLong: false });
   const [isHeld, setHeld] = useState(false);
   const isMarked = useIsMarked(chat.id);
+  const isPhone = useWidth() === 'phone';
 
   const mine: LineFacts = facts ?? familiesOf({ chats: [chat], goals: [] }, Date.now(), null)[0] ?? { heat: 'older', since: chat.changedAt, goals: { asking: 0, ready: 0, working: 0 }, helpersAsking: 0, helpersWorking: 0 };
   // What it does stands beside its mark already; how one that is through has ended is told by the mark alone.
@@ -98,6 +101,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
   const isNew = !isOver && chat.unread && !isOn && (chat.state === 'resting' || chat.state === 'lost');
   const canAnswer = !asksParent(chat) && asked !== null && canAnswerHere(asked.ask);
 
+  const putAway = () => (helpersAtWork(chat.id).length > 0 ? setPage('away') : archive(chat.id));
   const openMenu = (byHand: boolean) =>
     line.current?.querySelector('.chat-menu button')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: byHand ? 1 : 0 }));
   /** Opens it when the press has ended: a menu that is there before is closed by the end of the same press, in Safari. */
@@ -149,7 +153,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing || chat.archivedAt !== null) return;
           const acts: Record<(typeof onLine)[keyof typeof onLine], () => void> = {
-            'keys.does.rename': () => setPage('name'), 'keys.does.pin': () => void pin(chat.id, !chat.pinned), 'keys.does.archive': () => (helpersAtWork(chat.id).length > 0 ? setPage('away') : void archive(chat.id)),
+            'keys.does.rename': () => setPage('name'), 'keys.does.pin': () => void pin(chat.id, !chat.pinned), 'keys.does.archive': () => void putAway(),
           };
           const what = Object.values(onLine).find((one) => does(event, one));
           if (!what) return;
@@ -184,7 +188,17 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
       {chat.archivedAt === null && !isHelper && <Cord chat={chat} isWorking={chat.state === 'working' || mine.heat === 'working' || mine.helpersWorking > 0} />}
     </div>
   );
-  return isHelper ? <HelperTip {...chat.options} title={chat.title} adapter={chat.adapter}>{row}</HelperTip> : row;
+  if (isHelper) return <HelperTip {...chat.options} title={chat.title} adapter={chat.adapter}>{row}</HelperTip>;
+  if (!isPhone || chat.archivedAt !== null) return row;
+  return (
+    <Swipe
+      acts={[
+        { label: t(chat.pinned ? 'list.menu.unpin' : 'list.menu.pin'), icon: chat.pinned ? PinOff : Pin, does: () => pin(chat.id, !chat.pinned) },
+        isAsleep(chat, Date.now()) ? { label: t('list.menu.wake'), icon: Sun, does: () => sleep(chat.id, null) } : { label: t('list.menu.sleep'), icon: Moon, does: () => setPage('sleep') },
+        { label: t('list.menu.archive'), icon: Archive, does: putAway },
+      ]}
+    >{row}</Swipe>
+  );
 }
 
 const same = (a: LineFacts | undefined, b: LineFacts | undefined) => a === b || JSON.stringify(a) === JSON.stringify(b);

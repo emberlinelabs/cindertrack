@@ -45,6 +45,8 @@ export interface DiffListProps {
   onAt: (path: string) => void;
   /** To a file, or to a remark in it. */
   goTo: Ref<(path: string, remark?: string) => void>;
+  /** To the next place where lines were changed, or with -1 to the one before. */
+  step?: Ref<(by: 1 | -1) => void>;
 }
 
 const heights: Record<Flat['is'], number> = { file: 34, line: 20, hidden: 26, said: 34, note: 56, picture: 200, wait: 0 };
@@ -86,9 +88,15 @@ export function flatOf(file: OneFile, diff: Diff, isFolded: boolean, isPaired: b
   return [...head, ...notes, ...lines, ...(left > 0 ? [{ is: 'said', key: `${path}//left`, path, text: t('change.linesLeft', { count: number(left) }) } satisfies Flat] : [])];
 }
 
+/** Where lines were changed, each run of them by its first. A file whose lines are still on their way counts as one: going there brings them. */
+export function placesOf(flat: Flat[], rowsOf: (path: string) => Row[]): number[] {
+  const isChanged = (one: Flat | undefined) => one?.is === 'line' && [one.left, one.right].some((at) => { const row = at === null ? undefined : rowsOf(one.path)[at]; return row !== undefined && row.kind !== 'hidden' && row.kind !== 'kept'; });
+  return flat.flatMap((one, at) => (one.is === 'wait' || (isChanged(one) && !(isChanged(flat[at - 1]) && flat[at - 1]!.path === one.path)) ? [at] : []));
+}
+
 /** All differences below each other. Only what is near the eye is in the page and asked for, so a file of a million lines costs as much as one of a hundred. */
 export function DiffList(props: DiffListProps) {
-  const { files, diffs, isFolded, onFold, isPaired, isWrapped = true, remarks, onRemarks, menuOf, tickOf, onAt, goTo } = props;
+  const { files, diffs, isFolded, onFold, isPaired, isWrapped = true, remarks, onRemarks, menuOf, tickOf, onAt, goTo, step } = props;
   const box = useRef<HTMLDivElement>(null);
   const version = useSyncExternalStore(diffs.subscribe, diffs.version);
   const made = useRef(new Map<string, { diff: Diff; folded: boolean; paired: boolean; file: OneFile; remarks: string; flat: Flat[] }>());
@@ -179,6 +187,19 @@ export function DiffList(props: DiffListProps) {
     toRemark.current = null;
     virtual.scrollToIndex(at, { align: 'center' });
   }, [flat, virtual]);
+
+  /** Where one went last: as long as that is in sight one goes on from there. */
+  const stepped = useRef<string | null>(null);
+  useImperativeHandle(step, () => (by: 1 | -1) => {
+    const [from, high] = [box.current!.scrollTop, box.current!.clientHeight];
+    const seenNow = virtual.getVirtualItems().filter(({ start, end }) => end > from && start < from + high);
+    const at = seenNow.find(({ key }) => key === stepped.current)?.index ?? (by === 1 ? (seenNow[0]?.index ?? 0) - 1 : (seenNow[0]?.index ?? 0));
+    const places = placesOf(flat, (path) => diffs.of(path).rows);
+    const next = by === 1 ? places.find((place) => place > at) : places.findLast((place) => place < at);
+    if (next === undefined) return;
+    stepped.current = flat[next]!.key;
+    virtual.scrollToIndex(next, { align: 'center' });
+  }, [flat, virtual, diffs]);
 
   /** The remark whose number was just pressed. */
   const picked = useRef<string | null>(null);

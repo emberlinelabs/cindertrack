@@ -1,6 +1,8 @@
 /* Agent, model and effort: the button in the message box, and the sheet it opens. */
 @layer screens {
   .model-pick {
+    /* another agent: its mark comes in, and the words stay */
+    > .logo { transition: opacity var(--open) var(--ease-out), scale var(--open) var(--ease-out); @starting-style { opacity: 0; scale: 0.8; } @media (prefers-reduced-motion: reduce) { transition: none; } }
     > .logo { --logo: 18px; flex: none; }
     /* the name gives way first, and its level only when nothing is left of it */
     > span { flex: 0 1e6 auto; }

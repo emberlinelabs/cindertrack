@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import './mark.css';
 
 export type MarkState = 'working' | 'ready' | 'done' | 'unchecked' | 'failed' | 'queued' | 'asks' | 'passed';
@@ -19,8 +19,10 @@ const shapes: Record<MarkState, ReactNode> = {
 
 /** The state of a thing, by shape. Without `label` its word stands beside it. */
 export function Mark({ state, label }: { state: MarkState; label?: string }) {
+  const first = useRef(state);
   return (
-    <svg className="mark" data-state={state} viewBox="0 0 16 16" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    // One that was seen at something else draws its sign; one that is only shown has it.
+    <svg className="mark" data-state={state} data-turned={first.current !== state || undefined} viewBox="0 0 16 16" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {shapes[state]}
     </svg>
   );

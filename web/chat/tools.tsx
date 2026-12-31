@@ -11,6 +11,7 @@ import { useChatPlace } from './chat-place.tsx';
 import { CopyButton } from './copy.tsx';
 import type { Entry } from './entries.ts';
 import { reply } from './reply.tsx';
+import { Sources } from './sources.tsx';
 import './tools.css';
 
 /** Under an answer: copy it, reply to it, branch from here, go back to here. Quiet, always there, and reached by the keyboard like any button. */
@@ -32,6 +33,7 @@ export const Tools = memo(function Tools({ entry, later }: { entry: Extract<Entr
       {chat && !isPart && <Button icon={Reply} hint={t('chat.reply')} onPress={() => reply(chatId, answer[0]!.itemId, 'agent', text())} />}
       {chatId && !isPart && <Button icon={GitFork} hint={t('chat.branch')} off={isBusy} onPress={branch} />}
       {chatId && !isPart && next !== null && !isBelow && <Menu button={<Button icon={Ellipsis} hint={t('chat.moreTools')} off={isBusy} />} items={[...folderItems, ...backItems]} />}
+      <Sources items={turn.items} />
       <span className="by" title={isPart ? undefined : t('chat.used', { input: used.input, cached: used.cacheRead, written: used.cacheWritten, output: used.output })}>
         {model && <ModelName adapter={adapter ?? chat?.adapter ?? ''} model={model} />} {endedAt !== null && !isWhenSaid && <time>{moment(endedAt)}</time>}
       </span>

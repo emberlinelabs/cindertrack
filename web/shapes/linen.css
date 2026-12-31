@@ -127,7 +127,7 @@
     .options { border-color: transparent; background: var(--plain); box-shadow: var(--hair); [aria-checked="true"] { background: var(--wash); } }
 
     /* whatever is a thing is a card */
-    .turn-files, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--plain);
       border-color: transparent; background: var(--plain); box-shadow: var(--hair), var(--drop); > :is(header, h3) { background: none; }
     }

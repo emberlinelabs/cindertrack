@@ -1,0 +1,6 @@
+/* The new colours lie over the old ones and are uncovered in a circle (`spread.ts`), instead of the one fading into the other. */
+@layer screens {
+  :root[data-spreads] {
+    &::view-transition-old(root), &::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  }
+}

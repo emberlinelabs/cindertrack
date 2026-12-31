@@ -1,5 +1,6 @@
 @layer screens {
   .changes-page {
+    .change-steps { display: flex; flex: none; }
     /* how much has changed is never cut: how many files it is gives way */
     .panel-about { display: flex; align-items: baseline; gap: var(--space-8); > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .file-counts { inset-block-start: 0; display: flex; flex: none; gap: var(--space-6); } }
     > .notice { flex: none; max-height: 50%; margin: 0 var(--space-12) var(--space-8); > div { overflow: hidden auto; } }

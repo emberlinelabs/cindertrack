@@ -115,7 +115,7 @@
     .head-words h2, .said-words { --corner-small: 22px; --corner-box: 22px; }
 
     /* a card has no edge between its head and what is in it; its lines light up as those of a menu do */
-    :is(.turn-files, .goal-body > .goal-files, .background, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
+    :is(.turn-files, .asks-over li, .goal-body > .goal-files, .background, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
       --surface-ground: var(--over);
       border-color: transparent; border-radius: var(--corner-sheet); background: var(--over); box-shadow: var(--hair), 0 1px 3px var(--shade); > :is(header, h3) { background: none; }
     }

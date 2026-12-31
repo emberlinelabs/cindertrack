@@ -55,7 +55,7 @@ export function ModelMenu(choice: ModelChoice): ReactNode {
       kind="dialog" name={name} focus={isUnderThumb() ? 'by-key' : 'always'} fills
       button={(
         <button type="button" className="button pick model-pick" data-kind="bare" aria-label={name} data-what={isAt && !count ? 'model effort' : 'model'} onPointerEnter={ahead} onFocus={ahead}>
-          {agent && !(several?.marked && several.marked.length > 1) && <Logo of={agent.id} />}
+          {agent && !(several?.marked && several.marked.length > 1) && <Logo key={agent.id} of={agent.id} />}
           <span dir="auto">{count ?? (agent && model ? partsOf(agent, model)[0] : whole)}</span>
           {isAt && !count && <small>{isAt}</small>}
           {account && !count && <small className="of-account"><bdi>{accountWord(account)}</bdi></small>}

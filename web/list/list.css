@@ -31,6 +31,8 @@
     position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-inline: var(--space-8); scrollbar-width: none;
     > [role="list"] { position: relative; }
     > [role="list"] > [role="listitem"] { position: absolute; inset-block-start: 0; inset-inline: 0; }
+    /* the one that goes furthest passes over the others, and nothing of them shows through */
+    > [role="list"] > [data-leads] { z-index: 1; border-radius: var(--corner-tray); background: var(--low); }
   }
 
   .list-head {

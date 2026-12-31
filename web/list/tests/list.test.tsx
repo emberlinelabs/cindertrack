@@ -83,6 +83,11 @@ async function menuOf(name: string) {
   return (item: string) => userEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${item}`) }));
 }
 
+/** With the mouse it is held (`parts/tests/hold-button.test.tsx`). */
+async function pressByKeys(button: HTMLElement) {
+  button.focus();
+  await userEvent.keyboard('{Enter}');
+}
 async function openArchive() {
   await userEvent.click(screen.getByRole('button', { name: /By activity/ }));
   await userEvent.click(screen.getByRole('menuitem', { name: /^Archived chats/ }));
@@ -244,7 +249,7 @@ test('what is archived can be deleted, after a question that says what goes alon
   const question = screen.getByRole('dialog', { name: 'Delete “Old” for good?' });
   expect(question.textContent).toContain('Lost with it: 1 subagent, 1 ended goal');
   expect(asked()).toEqual([]);
-  await userEvent.click(within(question).getByRole('button', { name: 'Delete for good' }));
+  await pressByKeys(within(question).getByRole('button', { name: 'Delete for good' }));
   expect(asked()).toEqual([{ type: 'delete', chatId: 'a' }]);
 });
 
@@ -255,7 +260,7 @@ test('one that was not put away is deleted from the end of its menu, after the s
   expect([items.at(-1)!.textContent, items.at(-1)!.dataset.danger]).toEqual(['Delete for good…', 'true']);
   await choose('Delete for good');
   expect(asked()).toEqual([]);
-  await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete “Old” for good?' })).getByRole('button', { name: 'Delete for good' }));
+  await pressByKeys(within(screen.getByRole('dialog', { name: 'Delete “Old” for good?' })).getByRole('button', { name: 'Delete for good' }));
   expect(asked()).toEqual([{ type: 'archive', chatId: 'a', archived: true }]);
   const did = (error?: { code: string; text: string }) => inReact(async () => void FakeSocket.last.says({ type: 'did', id: FakeSocket.last.of('do').at(-1)!.id, ...(error && { error }) }));
   await did();
@@ -268,7 +273,7 @@ test('one that was not put away is deleted from the end of its menu, after the s
   await userEvent.click(lineOf('Old'));
   expect(placeNow()).toEqual({ view: 'chat', chatId: 'a' });
   await (await menuOf('Old'))('Delete for good');
-  await userEvent.click(within(screen.getByRole('dialog', { name: 'Delete “Old” for good?' })).getByRole('button', { name: 'Delete for good' }));
+  await pressByKeys(within(screen.getByRole('dialog', { name: 'Delete “Old” for good?' })).getByRole('button', { name: 'Delete for good' }));
   await did();
   await did();
   await waitFor(() => expect(placeNow()).toEqual({ view: 'list' }));
@@ -702,7 +707,7 @@ test('several chats are marked with ⌘ and Shift, and everything is done with a
   await user.keyboard('{/Meta}');
   await user.click(screen.getByRole('button', { name: 'More for the marked chats' }));
   await user.click(screen.getByRole('menuitem', { name: 'Delete for good…' }));
-  await user.click(screen.getByRole('button', { name: 'Delete for good' }));
+  await pressByKeys(screen.getByRole('button', { name: 'Delete for good' }));
   const later = () => asked().slice(2);
   expect(later()).toEqual([{ type: 'archive', chatId: 'a', archived: true }, { type: 'archive', chatId: 'c', archived: true }]);
   // One refuses: only the other one is deleted, and it is said which was not.

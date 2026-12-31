@@ -109,10 +109,18 @@
 
   .asks-over {
     width: calc(100% - 2 * var(--side)); max-width: calc(var(--talk) - 2 * var(--side)); margin: 0 auto var(--space-8); color: var(--soft); font-size: var(--size-small);
-    li { display: flex; align-items: center; gap: var(--space-8); min-width: 0; > :not(.what) { flex: none; max-width: 60%; overflow-wrap: anywhere; } }
+    li {
+      display: flex; align-items: center; gap: var(--space-8); min-width: 0; min-height: var(--tall); padding: var(--space-4) var(--space-12); border: 1px solid var(--line); border-radius: var(--corner-tray); background: var(--raised);
+      transition: opacity var(--slide) var(--ease-out), translate var(--slide) var(--ease-out);
+      @starting-style { opacity: 0; translate: 0 8px; }
+      @media (prefers-reduced-motion: reduce) { transition: none; }
+      + li { margin-block-start: var(--space-4); }
+      > :not(.what) { flex: none; max-width: 60%; overflow-wrap: anywhere; }
+      > svg { width: var(--icon-small); height: var(--icon-small); color: var(--plus); &[data-no] { color: var(--minus); } }
+    }
     /* it stands at the beginning of the line already */
     .lasting-answer > code { display: none; }
-    .what { min-width: 0; overflow: hidden; color: var(--faint); text-overflow: ellipsis; white-space: nowrap; }
+    .what { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
   }
 
   /* higher than the page, a phone or what its keyboard leaves of it: the card gives way and rolls, and its answers stay in reach */

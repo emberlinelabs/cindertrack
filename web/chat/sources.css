@@ -1,0 +1,15 @@
+@layer screens {
+  .button.sources {
+    height: var(--tool); gap: var(--space-6); color: var(--faint); font-size: var(--size-small);
+    > .stack {
+      display: flex;
+      > i {
+        display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--line-strong); box-shadow: 0 0 0 2px var(--ground); color: var(--ink); font-size: var(--size-small); font-style: normal; font-weight: 600; line-height: 1;
+        transition: translate var(--quick) var(--ease-out);
+        + i { margin-inline-start: -6px; }
+      }
+    }
+    /* they part a little, so that one sees how many places there are */
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) { &:hover > .stack > i { &:nth-child(2) { translate: 2px; } &:nth-child(3) { translate: 4px; } } &:hover:dir(rtl) > .stack > i { &:nth-child(2) { translate: -2px; } &:nth-child(3) { translate: -4px; } } }
+  }
+}

@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import { use, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import type { Answer, Ask } from '../../protocol/events.ts';
@@ -153,8 +154,10 @@ function Over({ rows, chatId, agent, of, onElsewhere }: { rows: AskRow[]; chatId
         const said = ask.kind === 'question' && ask.questions.length > 1 && answer?.kind === 'replies' && Object.keys(answer.replies).length > 0
           ? repliesTo(ask, answer).map(({ question, reply }) => ({ what: question, how: reply ? t('ask.did.answered', { what: reply }) : t('ask.did.skipped') }))
           : [{ what: shortOf(ask), how: state === 'gone' ? t('ask.gone') : answerInWords(ask, answer) }];
+        const isNo = state === 'gone' || (ask.kind === 'permission' && answer?.kind === 'choice' && !ask.choices.find(({ id }) => id === answer.choiceId)?.allows);
         return said.map(({ what, how }, at) => (
           <li key={`${row.itemId} ${at}`}>
+            {isNo ? <X data-no="" /> : <Check />}
             {of && <span>{t('ask.helper', { name: of })}</span>}
             <span className="what"><bdi>{what}</bdi></span>
             <span><bdi>{how}</bdi></span>

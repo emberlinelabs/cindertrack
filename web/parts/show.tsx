@@ -25,6 +25,7 @@ import { Options } from './options.tsx';
 import { KeptWords, OwnWords } from './own-words.tsx';
 import { PageTabs } from './page-tabs.tsx';
 import { Row } from './row.tsx';
+import { HoldButton } from './hold-button.tsx';
 import { Switch } from './switch.tsx';
 import '../layouts/parts.css';
 import './show.css';
@@ -145,6 +146,7 @@ function Show() {
         <Options about="Not now" options={answers} due="a" off onPick={later}><OwnWords label="Another answer…" value="Merge two of them" off canSend wrong="Connection lost, nothing was sent." onChange={() => {}} onSend={() => {}} /></Options>
       </Part>
       <Part name="AskMore"><Line><AskMore about="Other answer…" keptAs="show 1" onSend={later} /><AskMore kind="plain" about="Ask for changes…" keptAs="show 2" onSend={async () => { throw new Error('Connection lost, your words are still here'); }} /></Line></Part>
+      <Part name="HoldButton"><HoldButton label="Delete for good" hold="Hold to delete" onDone={() => {}} /></Part>
       <Part name="Dialog"><Button label="Drop this goal…" onPress={() => setOpen(true)} />
         <Dialog name="Drop “The fire ring runs evenly, without stutter”?" open={open} onClose={() => setOpen(false)} answers={<><Button label="Keep it" onPress={() => setOpen(false)} /><Button label="Drop and delete the worktree" onPress={() => setOpen(false)} /></>}>
           <p>The worktree <code>ring</code> has 4 files not committed. Once dropped they cannot be got back.</p>

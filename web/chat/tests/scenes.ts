@@ -125,6 +125,7 @@ export const scenes: Record<string, Scene> = {
   written: { draft: 'Measure the seven home pages on a phone again, three times each.\nFix any page over 17 ms right away.' },
   working: { chat: { state: 'working', since: Date.now() - 4 * minute } },
   queue: { chat: { state: 'working', queue: [waiting('When done, commit it part by part', 'm1'), waiting('Measure on a 60 Hz screen too, then write the numbers into the README so that the next one need not measure it all again', 'm2'), waiting('/review main', 'm3')], given: ['m1'] }, draft: 'And remember to run the tests' },
+  queueFour: { chat: { state: 'working', queue: ['given', 'one', 'two', 'three'].map((text) => waiting(text, `m-${text}`)), given: ['m-given'] } },
   queueFile: { chat: { state: 'working', queue: [{ ...waiting('Look at this place, it seems to be cut off here', 'm1'), files: [{ name: 'a.jpg', mime: 'image/jpeg', path: `/data/files/${chatId}/a.jpg`, bytes: 9000 }] }], given: ['m1'] } },
   queueLater: { chat: { state: 'working', queue: [{ ...waiting('Measure it once more tonight', 'm1'), later: { at: Date.now() + 3 * 3_600_000 } }] } },
   held: { chat: { queue: [waiting('When done, commit it part by part', 'm1')], queueHeld: true } },

@@ -7,6 +7,7 @@ import { isLoose } from '../live/loose.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
+import { HoldButton } from '../parts/hold-button.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { t } from '../words/words.ts';
 import { unmarkAll, useMarked } from './marked.ts';
@@ -85,7 +86,7 @@ export function MarkedBar({ isAway }: { isAway: boolean }) {
       <Button kind="bare" icon={X} hint={t('marked.end')} onPress={unmarkAll} />
       <Dialog
         name={t('marked.deleteAsk', { count: ids.length })} open={isAsking} onClose={() => setAsking(false)}
-        answers={<><Button label={t('list.keep')} onPress={() => setAsking(false)} /><Button kind="main" label={t('list.deleteDo')} onPress={remove} /></>}
+        answers={<><Button label={t('list.keep')} onPress={() => setAsking(false)} /><HoldButton label={t('list.deleteDo')} hold={t('list.deleteHold')} onDone={remove} /></>}
       >
         <p>{t('list.deleteTells')}</p>
         {all.some(({ projectId }) => isLoose(projectId)) && <p>{t('loose.deleteTells')}</p>}

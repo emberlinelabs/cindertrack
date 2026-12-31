@@ -10,6 +10,7 @@ import { t, withMore } from '../words/words.ts';
 import { useSettings, type SettingsHere } from './ask.ts';
 import { LanguageMenu } from '../words/language-menu.tsx';
 import { Palettes } from './palettes.tsx';
+import { spread } from './spread.ts';
 import { AgentsDrawn } from './agents-drawn.tsx';
 import { Advanced, AsAll, GiveBack, Leaf, Line, Part, Troubles } from './pieces.tsx';
 import { Shapes } from './shapes.tsx';
@@ -86,7 +87,7 @@ export function Look() {
         <>
           <Part name={t('settings.homes.general')}>
             <Line name={t('settings.look.colours')} back={<GiveBack settings={settings} names={['colours']} of={t('settings.look.colours')} />}>
-              <Choice name={t('settings.look.colours')} value={values.colours} options={(['night', 'day', 'computer'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(colours) => choose({ colours })} />
+              <Choice name={t('settings.look.colours')} value={values.colours} options={(['night', 'day', 'computer'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(colours) => spread(() => void choose({ colours }))} />
             </Line>
             <Line name={t('settings.look.size')} back={<GiveBack settings={settings} names={['text-size']} of={t('settings.look.size')} />}>
               <Choice name={t('settings.look.size')} value={values['text-size']} options={(['small', 'normal', 'large'] as const).map((value) => ({ value, label: t(`settings.look.${value}`) }))} onChange={(size) => choose({ 'text-size': size })} />

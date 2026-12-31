@@ -221,7 +221,8 @@
       > :is(header, h3) { background: none; } &:not(.background) > :is(header, h3) { padding-inline: var(--space-12); }
       &:not(:has(> :is(header, h3))) { padding-block-start: var(--space-4); }
     }
-    :is(.turn-files, .background) > :not(header) { border-radius: var(--corner-tray); background: var(--card); box-shadow: inset var(--hairline); }
+    .asks-over li { border-color: transparent; }
+    :is(.turn-files, .background) > :not(header), .asks-over li { border-radius: var(--corner-tray); background: var(--card); box-shadow: inset var(--hairline); }
     /* here each file is a piece of the panel */
     .goal-files > .goal-file {
       overflow: clip; background: var(--card); > summary { background: inherit; }

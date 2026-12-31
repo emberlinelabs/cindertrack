@@ -46,6 +46,8 @@ export function WayBack() {
           className="way-back" ref={bar} popover="manual" onPointerEnter={() => { hold(); setWatched(true); }} onPointerLeave={() => { bar.current!.style.insetBlockEnd = ''; setWatched(false); }}
           onFocus={() => setWatched(true)} onBlur={() => setWatched(false)}
         >
+          {/* Drawn anew whenever its time begins anew. */}
+          {note.back && !isWatched && <i key={note.id} aria-hidden="true" />}
           <span><bdi>{note.text}</bdi></span>
           {note.offer && <Button kind="bare" label={note.offer.label} onPress={() => { drop(note.id); note.offer!.go(); }} />}
           {note.back && <Button kind="bare" icon={Undo2} label={t('list.undo')} hint="⌘Z" onPress={undo} />}

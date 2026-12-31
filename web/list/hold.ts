@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react';
 
 /** A finger that was lifted may still be about to press: the click comes a moment after it. */
-const lingers = 350;
+export const lingers = 350;
 
 /** True while somebody points at the list, touches it, or goes through it with the keyboard: then nothing in it may move. */
 export function useHold() {

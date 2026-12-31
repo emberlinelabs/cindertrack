@@ -6,6 +6,15 @@ What a person can do with each release. The newest stands first.
 
 - The field to find something in a long list of the settings, such as the models of an agent, has room over it, and its ring is no longer cut off at the top.
 - A screen an agent made can be closed at its tab in the panel, as any other page that was opened. **Reopen closed tab** under the plus brings it back.
+- Waiting messages make room while you drag one, and it settles where you let go of it. On a phone, rest a finger on it and drag.
+- A chat that gets another place in the list glides there, so you see where it went. The list stands still while you point at it, touch it or use the keyboard in it.
+- On a phone, draw a chat in the list aside to pin, snooze or archive it. Drawn past the middle it is archived at once; **Undo** brings it back.
+- What you answered to a permission or a question stays over the message box as a line with a tick or a cross.
+- **Changes** has two arrows that lead to the next change and to the one before, through all files.
+- An answer for which the agent read pages of the web says how many, and lists them.
+- Deleting a chat for good is held, not pressed. With the keyboard one press does it.
+- The line that offers **Undo** shows how much time is left for it.
+- Steps of a workflow glide to their new places, folded parts of the settings open softly, light and dark spread from where you press, and a mark draws its tick when something is done. With less motion set on your device all of it is there at once.
 
 ## 0.2.6 (2026-12-31)
 

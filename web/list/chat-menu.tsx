@@ -22,6 +22,7 @@ import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { copy } from '../parts/copy-text.ts';
 import { Dialog } from '../parts/dialog.tsx';
+import { HoldButton } from '../parts/hold-button.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Stop } from '../parts/stop.ts';
 import { useMoments } from '../chat/later.tsx';
@@ -148,7 +149,7 @@ function DeleteQuestion({ chat, onClose }: { chat: ChatLine; onClose: () => void
       answers={
         <>
           <Button label={t('list.keep')} onPress={onClose} />
-          <Button kind="main" label={t('list.deleteDo')} onPress={async () => { if (await deleteForGood(chat.id)) leave(chat.id); onClose(); }} />
+          <HoldButton label={t('list.deleteDo')} hold={t('list.deleteHold')} onDone={async () => { if (await deleteForGood(chat.id)) leave(chat.id); onClose(); }} />
         </>
       }
     >

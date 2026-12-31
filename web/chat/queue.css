@@ -15,7 +15,11 @@
     .what { display: flex; flex: 1; align-items: baseline; gap: var(--space-8); min-width: 0; @media (width < 760px) { flex-direction: column; align-items: stretch; gap: 0; padding-block: var(--space-4); > .text { flex: none; margin-inline-end: var(--space-4); } } }
     li[data-whole] .what { padding-block: var(--space-6); }
     li[data-whole] .text { max-height: 9lh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-    li[data-over] { background: var(--lift); }
+    /* a finger that rests on a line lifts it, and marks no words */
+    li[data-moves] { cursor: grab; user-select: none; -webkit-touch-callout: none; }
+    [data-lifting] > li { cursor: grabbing; transition: translate var(--quick) var(--ease-out); @media (prefers-reduced-motion: reduce) { transition: none; } }
+    /* lifted it lies over the others, until it has settled */
+    li[data-lifted] { z-index: 1; background: var(--over); outline: 1px solid var(--line-strong); outline-offset: 0; box-shadow: var(--box-shadow); transition: none; &::before { content: none; } }
     .over-of .button[data-kind="bare"] { height: var(--tool); font-size: var(--size-small); }
     .queue-tools { display: flex; flex: none; align-items: center; gap: var(--space-2); }
     .queue-tools.open { gap: var(--space-6); }
@@ -34,5 +38,5 @@
   .refusals li small { color: var(--minus); }
   /* the reason has the line, and the buttons one under it */
   @media (width < 760px) { .refusals:not(.kept) li { > small { flex-basis: 100%; } > .queue-tools { flex: 0 1 auto; flex-wrap: wrap; } } }
-  @media (hover: hover) and (pointer: fine) { .queue li:hover { background: var(--lift); } }
+  @media (hover: hover) and (pointer: fine) { .queue ul:not([data-lifting]) > li:not([data-lifted]):hover { background: var(--lift); } }
 }

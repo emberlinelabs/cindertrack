@@ -8,6 +8,7 @@ import { tell } from '../list/way-back.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
+import { glideFrom } from '../parts/glide.ts';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Over } from '../parts/over.tsx';
@@ -123,6 +124,30 @@ function useRoom(of: RefObject<HTMLElement | null>): number {
   return room;
 }
 
+/** Steps that get another place glide there. Those within a branch go along with it, and glide only by what they moved in it. */
+function useStepsGlide(flow: RefObject<HTMLElement | null>): void {
+  const before = useRef<{ order: string; places: Map<string, DOMRect> }>({ order: '', places: new Map() });
+  useLayoutEffect(() => {
+    const steps = [...flow.current!.querySelectorAll<HTMLElement>('[data-step]')];
+    const order = steps.map(({ dataset }) => dataset.step).join(' ');
+    const was = before.current;
+    const under = steps.flatMap((step) => step.getAnimations());
+    // The core says the same again a moment later: what is under way goes on, and its place is known.
+    if (order === was.order && under.length > 0) return;
+    for (const one of under) one.cancel();
+    const origin = flow.current!.getBoundingClientRect();
+    const places = new Map(steps.map((step) => { const { x, y } = step.getBoundingClientRect(); return [step.dataset.step!, new DOMRect(x - origin.x, y - origin.y)]; }));
+    before.current = { order, places };
+    if (order === was.order) return;
+    const by = (id: string | undefined) => { const [old, now] = [was.places.get(id ?? ''), places.get(id ?? '')]; return old && now ? { x: old.x - now.x, y: old.y - now.y } : { x: 0, y: 0 }; };
+    for (const step of steps) {
+      const [own, along] = [by(step.dataset.step), by(step.parentElement!.closest<HTMLElement>('[data-step]')?.dataset.step)];
+      const zoom = Number(step.closest<HTMLElement>('.workflow-sheet')?.style.zoom) || 1;
+      glideFrom(step, (own.y - along.y) / zoom, (own.x - along.x) / zoom);
+    }
+  });
+}
+
 function Laying({ its, keep }: { its: Workflow; keep: (to: Workflow) => Promise<boolean> }) {
   const trials = trialsOf(its);
   const [trialId, setTrial] = useState('small');
@@ -141,6 +166,7 @@ function Laying({ its, keep }: { its: Workflow; keep: (to: Workflow) => Promise<
     card?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
     added.current = null;
   });
+  useStepsGlide(flow);
   const open = whereIs(its, chosen)?.step;
   const show = (id: string) => { added.current = id; setChosen(id); };
   const add = ({ kind, who }: Offer, spot: Spot) => {

@@ -24,6 +24,7 @@ import { facts, t } from '../words/words.ts';
 import { plansIn } from './plans.ts';
 import { ChatRow, HelperTip, Words, type LineFacts } from './chat-line.tsx';
 import { useClock } from './clock.ts';
+import { useGlide } from './glide.ts';
 import { useHold } from './hold.ts';
 import { showsChats } from './marked.ts';
 import { archivedOf, calm, crewOf, familiesOf, isAsleep, isWarm, layOut, type Entry, type Family, type View } from './order.ts';
@@ -148,13 +149,15 @@ function Lines({ entries, name, children }: { entries: Entry[]; name: string; ch
       return focused < 0 || focused >= entries.length || seen.includes(focused) ? seen : [...seen, focused].sort((a, b) => a - b);
     },
   });
+  const drawn = virtual.getVirtualItems();
+  const glide = useGlide(box, useMemo(() => entries.map(({ key }) => key), [entries]), drawn);
   return (
     <div
-      className="list-lines" ref={box} onScroll={(event) => scrolledTo.set(name, event.currentTarget.scrollTop)} onKeyDown={step}
+      {...glide} className="list-lines" ref={box} onScroll={(event) => scrolledTo.set(name, event.currentTarget.scrollTop)} onKeyDown={step}
       onFocus={(event) => setFocused(Number(event.target.closest<HTMLElement>('[data-index]')?.dataset.index ?? -1))} onBlur={() => setFocused(-1)}
     >
       <div role="list" aria-label={name} style={{ height: virtual.getTotalSize() }}>
-        {virtual.getVirtualItems().map(({ index, key, start }) => (
+        {drawn.map(({ index, key, start }) => (
           <div key={key} ref={virtual.measureElement} data-index={index} role="listitem" aria-setsize={entries.length} aria-posinset={index + 1} style={{ transform: `translateY(${start}px)` }}>
             {children(entries[index]!)}
           </div>

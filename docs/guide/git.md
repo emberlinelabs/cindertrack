@@ -2,7 +2,7 @@
 
 ## See what changed
 
-Under each answer stand the files that turn has changed. The panel on the right shows them line by line: **Changes** for the whole chat, one turn, or everything that is not committed.
+Under each answer stand the files that turn has changed. The panel on the right shows them line by line: **Changes** for the whole chat, one turn, or everything that is not committed. The two arrows over them lead from one change to the next.
 
 Press the number of a line to write a remark on it. Your remarks go to the agent with your next message.
 

@@ -1,4 +1,4 @@
-import { Archive, Check, Copy, FoldVertical, GitCompare, Search, Square, SquareCheck, Undo2 } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, Copy, FoldVertical, GitCompare, Search, Square, SquareCheck, Undo2 } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Goal } from '../../protocol/goals.ts';
 import type { Discarded, FileDiff, FolderChanges, KeptStep } from '../../protocol/git.ts';
@@ -183,6 +183,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
 
   const [at, setAt] = useState<string | null>(null);
   const goTo = useRef<(path: string, remark?: string) => void>(() => {});
+  const step = useRef<(by: 1 | -1) => void>(null);
   const visit = (file: OneFile, remark?: string) => {
     if (isFolded(file)) fold(file.path, false);
     requestAnimationFrame(() => goTo.current(file.path, remark));
@@ -337,6 +338,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
         <Head>
           <Menu button={<Open name={name} hint={t('change.whichChanges')} />} items={scopes} />
           <About>{isKnown && files.length > 0 && <><span>{t('file.count', { count: scope.is === 'goal' || words ? files.length : (here?.total && scope.is === 'folder' ? here.total : files.length) })}</span>{isCounted && <FileCounts {...(scope.is === 'folder' && !words && here?.lines ? here.lines : sum)} />}</>}</About>
+          {files.length > 0 && <span className="change-steps"><Button icon={ArrowUp} hint={t('change.before')} onPress={() => step.current?.(-1)} /><Button icon={ArrowDown} hint={t('change.next')} onPress={() => step.current?.(1)} /></span>}
           {scope.is !== 'goal' && here && open.length > 0 && !isCommitting && <Button label={t('change.commit')} off={isAway} onPress={beginCommit} />}
         </Head>
         {isFinding && <Seek name={t('change.findHint')} value={text} onChange={setText} onClose={() => { setFinding(false); setText(''); }}>{words && <span role="status">{t('change.matches', { count: files.length, all: listed.length })}</span>}</Seek>}
@@ -384,7 +386,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
             </ul>}
             <DiffList
               files={files} diffs={diffs} isFolded={isFolded} onFold={fold} isPaired={canPair && isWide} isWrapped={isWrapped} remarks={remarks} onRemarks={change} onSend={send}
-              menuOf={menuOf} tickOf={tickOf} pictureOf={pictureOf} onAt={setAt} goTo={goTo}
+              menuOf={menuOf} tickOf={tickOf} pictureOf={pictureOf} onAt={setAt} goTo={goTo} step={step}
             />
           </>
         )}

@@ -174,7 +174,7 @@
     @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup { &::backdrop { backdrop-filter: blur(6px); } } }
 
     /* quiet cards: two edges with a gap between them */
-    .turn-files, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: light-dark(var(--over), var(--box));
       border: 0; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); > :is(header, h3) { background: none; }
     }

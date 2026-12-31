@@ -179,19 +179,6 @@ test('what the agent has already is told apart from what waits: it can be hurrie
   expect(of('queue-take-back')).toEqual([{ type: 'queue-take-back', chatId, messageId: 'm-given' }]);
 });
 
-test('a waiting message is dragged to another place, never before what the agent has', async () => {
-  await open({ state: 'working', queue: ['given', 'one', 'two', 'three'].map((text) => waits(text, { id: `m-${text}` })), given: ['m-given'] });
-  const kept = new Map<string, string>();
-  const dataTransfer = { setData: (kind: string, what: string) => kept.set(kind, what), getData: (kind: string) => kept.get(kind) ?? '', get types() { return [...kept.keys()]; } };
-  const line = (text: string) => screen.getByText(text).closest('li')!;
-  expect(line('given').getAttribute('draggable')).toBe('false');
-  fireEvent.dragStart(line('three'), { dataTransfer });
-  expect(fireEvent.dragOver(line('given'), { dataTransfer })).toBe(true);
-  expect(fireEvent.dragOver(line('one'), { dataTransfer })).toBe(false);
-  fireEvent.drop(line('one'), { dataTransfer });
-  expect(did()).toEqual([{ type: 'queue-move', chatId, messageId: 'm-three', to: 1 }]);
-});
-
 test('all that waits goes into the turn in its order; one that is deleted can be had again', async () => {
   const user = userEvent.setup();
   await open({ state: 'working', queue: ['one', '/review', 'two'].map((text) => waits(text, { id: `m-${text}` })) });

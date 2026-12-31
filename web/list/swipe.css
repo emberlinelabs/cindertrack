@@ -1,0 +1,23 @@
+@layer screens {
+  .swipe {
+    /* up and down stays the browser's, so the list scrolls as ever */
+    position: relative; touch-action: pan-y;
+    &[data-shown] { overflow: clip; border-radius: var(--corner-tray); > .swipe-face { background: var(--low); } }
+    > .swipe-face { position: relative; border-radius: var(--corner-tray); transition: translate var(--slide) var(--ease-slide); }
+    &[data-held] > .swipe-face { transition: none; }
+    @media (prefers-reduced-motion: reduce) { > .swipe-face { transition: none; } }
+  }
+  .swipe-acts {
+    position: absolute; inset: 1px; display: flex; justify-content: flex-end; overflow: hidden; border-radius: var(--corner-tray); background: var(--raised);
+    > div { display: grid; grid-auto-columns: minmax(4.5rem, 1fr); grid-auto-flow: column; max-width: 80%; }
+    button {
+      display: grid; place-content: center; justify-items: center; gap: var(--space-2); min-width: 0; padding-inline: var(--space-4); background: var(--raised); color: var(--ink); font-size: var(--size-small); font-weight: 500; line-height: var(--lead-small);
+      > span { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      &:nth-child(2) { background: var(--lift); }
+      &:last-child { background: var(--ink); color: var(--ground); }
+      &:focus-visible { outline: 2px solid var(--fire-text); outline-offset: -4px; }
+    }
+    /* let go of here, it is done: the last one takes all of the room and says so */
+    &[data-far] button:last-child { position: absolute; inset: 0; }
+  }
+}

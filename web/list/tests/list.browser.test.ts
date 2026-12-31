@@ -108,6 +108,77 @@ test('nothing moves under the pointer; when it has left, everything goes to its 
   await it.close();
 });
 
+test('a chat that gets another place glides there; a mouse finds it in its place, a finger stops it, and with less motion it is there at once', { timeout: 60_000 }, async () => {
+  const gliding = (it: Page) => it.evaluate(() => [...document.querySelectorAll('[role="listitem"]')].flatMap((line) => line.getAnimations()).filter(({ playState }) => playState === 'running').length);
+  const asks = (it: Page) => it.evaluate(() => {
+    window.changeChat('Prices in pounds and euros', { state: 'asking', since: 1 });
+    return new Promise<void>((done) => requestAnimationFrame(() => done()));
+  });
+  const desk = await open('layout=inline', 'desk');
+  await desk.mouse.move(900, 500);
+  // So slow that the test sees it on its way.
+  await desk.evaluate(() => document.documentElement.style.setProperty('--slide', '60000ms'));
+  await asks(desk);
+  expect(await gliding(desk)).toBeGreaterThan(1);
+  expect(await desk.locator('[data-leads]').innerText()).toContain('Prices in pounds');
+  await desk.locator('.list-lines').hover({ position: { x: 100, y: 300 }, force: true });
+  expect(await gliding(desk)).toBe(0);
+  expect(await desk.locator('[data-leads]').count()).toBe(0);
+  await desk.close();
+
+  const phone = await open('layout=inline', 'phone');
+  await phone.evaluate(() => document.documentElement.style.setProperty('--slide', '60000ms'));
+  await asks(phone);
+  expect(await gliding(phone)).toBeGreaterThan(1);
+  await phone.locator('.list-lines').dispatchEvent('touchstart');
+  expect(await gliding(phone)).toBe(0);
+  await phone.locator('.list-lines').dispatchEvent('touchend');
+  await expect.poll(() => gliding(phone)).toBeGreaterThan(1);
+  await phone.close();
+
+  const less = await open('layout=inline', 'desk');
+  await less.emulateMedia({ reducedMotion: 'reduce' });
+  await less.mouse.move(900, 500);
+  await asks(less);
+  expect(await gliding(less)).toBe(0);
+  await less.close();
+});
+
+test('on a phone a chat that is drawn aside shows what is done most; far enough it is archived, and up and down or from the edge is no swipe', { timeout: 60_000 }, async () => {
+  const it = await open('layout=inline', 'phone');
+  const line = it.locator('.swipe').filter({ hasText: 'Merge the two' });
+  /** By how much, in steps; the last move is an old one, so that it is no flick. */
+  const draw = async (by: number, { up = 0, from = 300 } = {}) => {
+    await line.evaluate(async (row, [x, y, start]) => {
+      const { top, height } = row.getBoundingClientRect();
+      const target = row.querySelector('a')!;
+      const say = (type: string, part: number) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: start! + x! * part, clientY: top + height / 2 + y! * part }));
+      say('pointerdown', 0);
+      for (let n = 1; n <= 10; n++) { say('pointermove', n / 10); await new Promise(requestAnimationFrame); }
+      await new Promise((done) => setTimeout(done, 80));
+      say('pointerup', 1);
+    }, [by, up, from]);
+  };
+  await draw(-60, { up: 90 });
+  expect(await it.locator('.swipe-acts').count()).toBe(0);
+  await draw(-200, { from: 380 });
+  expect(await it.locator('.swipe-acts').count()).toBe(0);
+  await draw(-160);
+  await line.locator('.swipe-acts:not([inert])').waitFor();
+  expect(await line.locator('.swipe-acts button').allInnerTexts()).toEqual(['Pin', 'Snooze…', 'Archive']);
+  for (const { width, height } of await line.locator('.swipe-acts button').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect))) expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  // A tap somewhere else brings it back, and one on an act does it.
+  await it.locator('.list-head').first().tap();
+  await line.locator('.swipe-acts').waitFor({ state: 'detached' });
+  await draw(-160);
+  await line.getByRole('button', { name: 'Pin', exact: true }).tap();
+  await it.locator('.list-head').filter({ hasText: 'Pinned' }).waitFor();
+  await line.locator('.swipe-acts').waitFor({ state: 'detached' });
+  await draw(-280);
+  await line.waitFor({ state: 'detached' });
+  await it.close();
+});
+
 test('of 5,000 chats only those in view are drawn, wherever one scrolls to', { timeout: 60_000 }, async () => {
   const it = await open('layout=beside&chats=5000', 'desk');
   const drawn = () => it.locator('.chat-line').count();
