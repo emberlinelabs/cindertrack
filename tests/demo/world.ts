@@ -18,6 +18,7 @@ import { idBeside } from '../../protocol/machines.ts';
 import type { ScheduleWish } from '../../protocol/rounds.ts';
 import type { Action, ProjectLine } from '../../protocol/wire.ts';
 import type { StateFile } from '../../runner/life.ts';
+import { signsInAs } from './agents.ts';
 import { book, wishes } from './told.ts';
 import { writeProjects, type ProjectName } from './projects.ts';
 
@@ -39,6 +40,7 @@ export async function openWorld(folder: string, { bare = false, more = false, ss
   // Only Node: what else stands beside it are the real agents of whoever runs this.
   symlinkSync(process.execPath, at('bin/node'));
   writeFileSync(at('home/.gitconfig'), '[user]\n\tname = Robin Quay\n\temail = robin@quay.example\n');
+  if (more) execFileSync('/bin/sh', ['-c', signsInAs('robin@quay.example', 0.61)], { cwd: home });
   const environment = { PATH: `${at('bin')}:/usr/bin:/bin:/usr/sbin:/sbin`, HOME: home, SHELL: '/bin/sh', LANG: 'en_US.UTF-8', TMPDIR: process.env.TMPDIR ?? '/tmp' };
 
   const start = Date.now();
