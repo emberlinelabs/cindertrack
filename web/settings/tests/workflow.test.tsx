@@ -152,7 +152,7 @@ test('pictures are asked of whoever tries a change, by a switch that is off at f
   expect((wants as HTMLInputElement).checked).toBe(false);
   await user.click(wants);
   await waitFor(() => expect(kept().pictures).toBe(true));
-  expect(await screen.findByRole('button', { name: /^Tries to break it, with pictures/ })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Tries to break it.*With pictures/ })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /^Task: / }));
   await user.click(await screen.findByRole('menuitemradio', { name: 'Reviews the change' }));
   await waitFor(() => expect([kept().does, kept().pictures]).toEqual(['read', false]));
@@ -314,6 +314,30 @@ test('with room the settings of what is pressed stand under the flow, and stay t
   // What is added is what one goes on with.
   await user.click(within(screen.getByRole('region', { name: /^Drag one/, hidden: true })).getByText('Measure a number'));
   expect(await screen.findByRole('region', { name: 'Measure a number' })).toBeTruthy();
+});
+
+test('each card shows the thing itself: a command as code, the number to reach, who checks and how hard, a question with its answers', async () => {
+  withRoom();
+  const steps: Step[] = [
+    { kind: 'run', id: 'r', command: 'npm run lint', fails: 'back', times: 2 },
+    { kind: 'measure', id: 'm', command: 'npm run bench', target: '< 500 ms', fails: 'back', times: 3 },
+    { kind: 'check', id: 'c', does: 'read', who: null, agents: [{ adapter: 'a', model: 'a-big', effort: 'high' }, { adapter: 'b', model: null, effort: null }], uses: ['lean'], fails: 'back', times: 3 },
+    { kind: 'check', id: 'p', does: 'try', who: 'review', uses: [], pictures: true, fails: 'on', times: 3 },
+    { kind: 'ask', id: 'q', question: 'Good?' }, { kind: 'land', id: 'l', how: 'pull-request' },
+  ];
+  coreOf({ ...keepsSettings(settings({ values: { ...values, workflows: [{ id: 'w', name: 'All', uses: [], agent: { adapter: 'a', model: 'a-big', effort: 'low' }, steps }] } })), ...desk, '/api/agents': withPreset });
+  const { container } = render(<HowItWorks at="w" />);
+  await screen.findAllByRole('button', { name: /^Tries to break it.*@review.*Ay Big, Bee.*With pictures.*goes on anyway/ });
+  const of = (id: string) => within(container.querySelector<HTMLElement>(`[data-step="${id}"] .workflow-card`)!);
+  expect(of('r').getByText('npm run lint').tagName).toBe('CODE');
+  expect(of('r').getByText('2×')).toBeTruthy();
+  expect(of('m').getByText('< 500 ms').className).toBe('workflow-number');
+  expect(of('c').getAllByRole('img')).toHaveLength(2);
+  expect([of('c').getByText('2 agents'), of('c').getByText('Ay Big, Bee')]).toHaveLength(2);
+  expect(of('q').getByText('Not like this').closest('[aria-hidden]')).toBeTruthy();
+  // Its effort is drawn as a step on the way up, and said in a word to whoever cannot see it.
+  const effort = of('work').getByText('Low').parentElement!;
+  expect([effort.querySelectorAll('i').length, effort.querySelectorAll('i[data-on]').length]).toEqual([2, 1]);
 });
 
 test('at a step the person chooses agents, each with its model, and may keep them as a preset; whoever works has one of its own too', async () => {

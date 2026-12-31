@@ -9,6 +9,7 @@ What a person can do with each release. The newest stands first.
 - The line over the message box of a new chat is gone: it said nothing.
 - The buttons under a goal are as wide as each other where they have no room side by side, such as on a phone.
 - A workflow of your own is laid from left to right. The plus on each line adds a step just there, the ways of a branch hang under each other, and what can be set at a step stands under the flow, so nothing of it is covered. **Fit** shows all of it. On a phone the steps stand under each other as before.
+- Each step of a workflow shows what it does: a command as in a terminal, the number to reach, its agents by their marks with model and effort, a question with its two answers, and where the code goes. What a branch asks stands in a frame, and each style draws the cards in its own way.
 - Choose who does a step of a workflow: any agent, up to five agents, each with its model and effort, or a preset, which you can also drag into the flow. The step shows who it is, and agents you chose can be saved as a preset.
 - A workflow can say who works on its goals, with model and effort. A new goal begins with that agent; a chat that is there already changes to it before the goal begins.
 - Where several agents check a step, also as a preset, each of them now has to show it. Until now the first one was enough. When several find faults in the same change, that counts as one failure, not as one each.

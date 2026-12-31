@@ -189,7 +189,16 @@
     /* each answer to choose from is a small block, the chosen one a piece of the panel */
     .options { border-color: transparent; background: var(--pit); }
     /* a small panel in its shell */
-    .leaf-rows, .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--card); border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
+    .leaf-rows, .workflow[data-way="across"], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--card); border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
+    /* the flow of a workflow: cards on a dotted field, the sign of each on a tile, conditions in pills */
+    .workflow { --dots: radial-gradient(var(--line-strong) 0.75px, transparent 1px); --node: var(--card); --node-off: color-mix(in oklab, var(--card), var(--field) 50%); --node-line: transparent; --node-line-off: transparent; --node-shade: var(--hairline), 0 1px 2px var(--shade); --when: light-dark(var(--raised), var(--box)); --when-line: transparent; --when-corner: var(--corner-pill); --thick: 1.5px; }
+    .workflow[data-way="across"] .workflow-drag { max-inline-size: 16.5rem; }
+    /* the sign of a step on a tile, a solid one where no agent does it */
+    .workflow-card { --tile: 28px; padding-block-start: calc(var(--at) - var(--tile) / 2 - 1px); padding-inline: var(--space-8) var(--space-12); }
+    .workflow-head { gap: var(--space-10); > .lucide { box-sizing: border-box; inline-size: var(--tile); block-size: var(--tile); padding: 7px; border-radius: var(--corner); background: var(--wash); } > :not(.lucide) { margin-block-start: calc((var(--tile) - 1lh) / 2); } }
+    li[data-on] > .workflow-drag [data-by]:not([data-by="agent"]) > .workflow-head > .lucide { background: var(--ink); color: var(--ground); }
+    .workflow-shows { padding-inline-start: var(--space-4); }
+    .workflow-when { padding-inline: var(--space-12); box-shadow: var(--hairline); }
     @media (width >= 760px) { .talk-foot > .land-bar { border: var(--space-4) solid var(--shell); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); } }
     .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) { --surface-ground: var(--card); border-color: transparent; box-shadow: var(--hairline); }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre, .act-row > .inside { background: var(--card); box-shadow: inset var(--hairline); }

@@ -127,10 +127,13 @@
     .options { border-color: transparent; background: var(--plain); box-shadow: var(--hair); [aria-checked="true"] { background: var(--wash); } }
 
     /* whatever is a thing is a card */
-    .turn-files, .background, .goal-body > .goal-files, .leaf-rows, .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .diagram > .drawn, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--plain);
       border-color: transparent; background: var(--plain); box-shadow: var(--hair), var(--drop); > :is(header, h3) { background: none; }
     }
+    /* the flow of a workflow: small cards with a hairline and a breath of shadow, thin lines */
+    .workflow { --node: var(--plain); --node-off: color-mix(in oklab, var(--plain), var(--field) 40%); --node-line: transparent; --node-line-off: transparent; --node-shade: var(--hair), var(--drop); --node-corner: var(--corner); --when: var(--field); --when-line: var(--line-strong); --when-corner: var(--corner-pill); --thick: 1.5px; }
+    .workflow-card { .workflow-command, .workflow-goes > i { background: var(--plain); box-shadow: inset var(--hair); } .workflow-answers > i { border-color: transparent; box-shadow: var(--hair), var(--drop); } }
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: transparent; background: var(--plain); box-shadow: var(--box-shadow); } }
     /* trays: their lines parted by hairlines */
     .turn-files {

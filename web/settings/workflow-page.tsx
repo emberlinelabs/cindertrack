@@ -1,5 +1,5 @@
-import { Bot, Ellipsis, GitMerge, Gauge, MessageCircleQuestion, Plus, Split, Terminal, Undo2, Users, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react';
+import { Bot, Bug, Ellipsis, Eye, GitMerge, Gauge, MessageCircleQuestion, Plus, Split, Terminal, Undo2, Users, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode, type RefObject } from 'react';
 import { agentsIn } from '../../protocol/services.ts';
 import { wayThrough, type Taken } from '../../protocol/way-through.ts';
 import { allSteps, ends, showsPictures, WorkflowSchema, type Case, type Step, type Workflow } from '../../protocol/workflows.ts';
@@ -8,7 +8,6 @@ import { tell } from '../list/way-back.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
-import { Logo } from '../parts/logo.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Over } from '../parts/over.tsx';
@@ -16,7 +15,8 @@ import { facts, lowerFirst, t, upperFirst } from '../words/words.ts';
 import { useAgents, useSettings } from './ask.ts';
 import { Inner, Missing, open } from './desk/shared.tsx';
 import { Part, TextLine, Troubles, useScope } from './pieces.tsx';
-import { agentSays, landsAs, StepSettings, usedName, whenSays, WorkSettings, type Laid } from './workflow-step.tsx';
+import { Card, Shows, Worker, type Face } from './workflow-card.tsx';
+import { landsAs, StepSettings, whenSays, WorkSettings, type Laid } from './workflow-step.tsx';
 import { copyOf, fits, freeName, isFixed, main, move, newStep, next, put, take, trialsOf, whereIs, type Kind, type Spot } from './workflow-tree.ts';
 import './workflow.css';
 
@@ -32,16 +32,6 @@ type Offer = { kind: Kind; who?: string };
 /** What is dragged: a step that stands already, or a new one. */
 type Held = { step: Step } | Offer;
 const dragged = 'application/x-cindertrack-step';
-
-/** What a step without an agent does, in a few words. */
-function saysOf(step: Exclude<Step, { kind: 'check' | 'branch' }>): string {
-  switch (step.kind) {
-    case 'run': return step.command ?? t('settings.flow.does.run');
-    case 'measure': return t('settings.flow.does.measure', { command: step.command, target: step.target });
-    case 'ask': return step.question;
-    case 'land': return landsAs(step.how);
-  }
-}
 
 const byWhom = (step: Step): 'app' | 'agent' | 'you' | 'alone' | null =>
   step.kind === 'run' || step.kind === 'measure' ? 'app' : step.kind === 'check' ? 'agent' : step.kind === 'branch' ? null : step.kind === 'land' && step.how === 'alone' ? 'alone' : 'you';
@@ -180,26 +170,30 @@ function Laying({ its, keep }: { its: Workflow; keep: (to: Workflow) => Promise<
   const [others, asks] = [taken.checks.filter(({ kind }) => kind === 'check').length, taken.checks.filter(({ kind }) => kind === 'ask').length];
   const hand: Hand = { its, keep, taken, held, drags, drop: (spot) => { if (held) void drop(held, spot); setHeld(null); }, add, goes, remove, chosen: isAcross ? (open?.id ?? work) : null, choose: setChosen };
   return (
-    <>
+    <div ref={flow} className="workflow" data-way={isAcross ? 'across' : 'down'}>
       <Shelf its={its} drags={drags} onAdd={(offer) => add(offer, { list: main, at: its.steps.length - 1 })} />
-      <section className="workflow-trial">
-        <span>{t('settings.flow.try')}</span>
-        <Choice look="pills" name={t('settings.flow.try')} value={trial.id} options={trials.map((one) => ({ value: one.id, label: name(one) }))} onChange={setTrial} />
-        <p role="status">{upperFirst(facts(
-          t('settings.flow.sum', { done: taken.checks.length + 2, all }), others > 0 ? t('settings.flow.others', { count: others }) : t('settings.flow.noOthers'), asks > 0 && t('settings.flow.asks', { count: asks }),
-          taken.lands && (taken.lands.how === 'alone' ? t('settings.flow.landsAlone') : taken.lands.how === null ? t('settings.flow.landsProject') : t('settings.flow.landsBy', { how: landsAs(taken.lands.how) })),
-        ))}</p>
-      </section>
-      <div ref={flow} className="workflow" data-way={isAcross ? 'across' : 'down'}>
-        <Sheet room={isAcross ? room : null}><Steps hand={hand} list={main} steps={its.steps} isOn /></Sheet>
-      </div>
+      <Sheet
+        room={isAcross ? room : null}
+        head={(
+          <>
+            <span>{t('settings.flow.try')}</span>
+            <Choice look="pills" name={t('settings.flow.try')} value={trial.id} options={trials.map((one) => ({ value: one.id, label: name(one) }))} onChange={setTrial} />
+            <p role="status">{upperFirst(facts(
+              t('settings.flow.sum', { done: taken.checks.length + 2, all }), others > 0 ? t('settings.flow.others', { count: others }) : t('settings.flow.noOthers'), asks > 0 && t('settings.flow.asks', { count: asks }),
+              taken.lands && (taken.lands.how === 'alone' ? t('settings.flow.landsAlone') : taken.lands.how === null ? t('settings.flow.landsProject') : t('settings.flow.landsBy', { how: landsAs(taken.lands.how) })),
+            ))}</p>
+          </>
+        )}
+      >
+        <Steps hand={hand} list={main} steps={its.steps} isOn />
+      </Sheet>
       {isAcross && <Panel key={open?.id ?? work} hand={hand} step={open} />}
-    </>
+    </div>
   );
 }
 
-/** The flow, as large as whoever looks at it wants. `room` null: its steps stand under each other, and nothing is made smaller. */
-function Sheet({ room, children }: { room: number | null; children: ReactNode }) {
+/** The flow, as large as whoever looks at it wants, under the line that says which way it is looked at (`head`). `room` null: its steps stand under each other, and nothing is made smaller. */
+function Sheet({ room, head, children }: { room: number | null; head: ReactNode; children: ReactNode }) {
   const [asked, setAsked] = useState<number | null>(null);
   const [whole, setWhole] = useState(0);
   const sheet = useRef<HTMLDivElement>(null);
@@ -214,14 +208,17 @@ function Sheet({ room, children }: { room: number | null; children: ReactNode })
   const by = (step: number) => setAsked(Math.min(zooms.most, Math.max(zooms.least, Math.round((zoom + step) * 100) / 100)));
   return (
     <>
-      {room !== null && (
-        <div className="workflow-zoom" role="group" aria-label={t('chat.zoom')}>
-          <Button kind="bare" icon={ZoomOut} hint={t('ask.further')} off={zoom <= zooms.least} onPress={() => by(-zooms.step)} />
-          <Button kind="bare" label={t('ask.whole')} onPress={() => setAsked(inside(zooms.least))} />
-          <Button kind="bare" icon={ZoomIn} hint={t('ask.nearer')} off={zoom >= zooms.most} onPress={() => by(zooms.step)} />
-        </div>
-      )}
-      <div className="workflow-rolls"><div ref={sheet} className="workflow-sheet" style={{ zoom }}>{children}</div></div>
+      <section className="workflow-trial">
+        {head}
+        {room !== null && (
+          <div className="workflow-zoom" role="group" aria-label={t('chat.zoom')}>
+            <Button kind="bare" icon={ZoomOut} hint={t('ask.further')} off={zoom <= zooms.least} onPress={() => by(-zooms.step)} />
+            <Button kind="bare" label={t('ask.whole')} onPress={() => setAsked(inside(zooms.least))} />
+            <Button kind="bare" icon={ZoomIn} hint={t('ask.nearer')} off={zoom >= zooms.most} onPress={() => by(zooms.step)} />
+          </div>
+        )}
+      </section>
+      <div className="workflow-rolls"><div ref={sheet} className="workflow-sheet" style={{ zoom, '--zoom': zoom } as CSSProperties}>{children}</div></div>
     </>
   );
 }
@@ -275,7 +272,7 @@ function Steps({ hand, list, steps, isOn }: { hand: Hand; list: string; steps: S
       {steps.map((step, at) => (
         <li key={step.id} data-on={isTaken(step) || undefined} data-step={step.id}>
           <Place hand={hand} spot={{ list, at }} />
-          <Card hand={hand} step={step} isFixed={isFixed(its, step.id)} />
+          <OneStep hand={hand} step={step} isFixed={isFixed(its, step.id)} />
           {step.kind === 'branch' && <Cases hand={hand} step={step} />}
         </li>
       ))}
@@ -309,53 +306,32 @@ function Place({ hand: { its, held, drop, add }, spot }: { hand: Hand; spot: Spo
   );
 }
 
-/** A card of the flow. `team`: the marks of its agents stand before what it says. */
-function Face({ kind, name, says, team = [], by, more, uses = [], isCode = false, isOpen, onPress }: {
-  kind: Kind | 'work'; name: string; says?: string[]; team?: string[]; by: ReturnType<typeof byWhom>; more?: string | undefined; uses?: string[]; isCode?: boolean; isOpen?: boolean | undefined; onPress?: () => void;
-}) {
-  const Icon = icons[kind];
-  return (
-    <button type="button" className="workflow-card" aria-pressed={isOpen} onClick={onPress}>
-      <Icon />
-      <b>{name}</b>
-      {by && <small className="by" data-by={by}>{t(`settings.flow.by.${by}`)}</small>}
-      {says?.map((one, at) => (
-        <small key={at} className="says">
-          {(says.length > 1 ? team.slice(at, at + 1) : team).map((of, n) => <Logo key={n} of={of} size={14} />)}
-          {isCode ? <code>{one}</code> : <bdi>{one}</bdi>}
-        </small>
-      ))}
-      {more && <small>{more}</small>}
-      {uses.length > 0 && <small className="uses">{t('settings.flow.must')} {uses.map((one) => <bdi key={one}>{usedName(one)}</bdi>)}</small>}
-    </button>
-  );
-}
-
 /** Where the settings stand under the flow a press shows them there; else it opens them over the page. */
-function Opens({ hand, id, name, face, children }: { hand: Hand; id: string; name: string; face: Omit<Parameters<typeof Face>[0], 'isOpen' | 'onPress'>; children: (close: () => void) => ReactNode }) {
-  if (hand.chosen !== null) return <Face {...face} isOpen={hand.chosen === id} onPress={() => hand.choose(id)} />;
-  return <Over kind="dialog" name={name} focus="by-key" button={<Face {...face} />}>{(close) => <div className="workflow-set">{children(close)}</div>}</Over>;
+function Opens({ hand, id, name, face, children }: { hand: Hand; id: string; name: string; face: Face; children: (close: () => void) => ReactNode }) {
+  if (hand.chosen !== null) return <Card {...face} isOpen={hand.chosen === id} onPress={() => hand.choose(id)} />;
+  return <Over kind="dialog" name={name} focus="by-key" button={<Card {...face} />}>{(close) => <div className="workflow-set">{children(close)}</div>}</Over>;
 }
 
 function Work({ hand }: { hand: Hand }) {
-  const { its } = hand;
-  const agents = useAgents().value?.agents ?? [];
-  const face = { kind: work, name: t('settings.flow.kind.work'), says: [its.agent ? agentSays(its.agent, agents) : t('settings.flow.asChat')], team: its.agent ? [its.agent.adapter] : [], by: null, uses: its.uses } as const;
-  return <div className="workflow-drag"><Opens hand={hand} id={work} name={face.name} face={{ ...face, says: [...face.says], team: [...face.team] }}>{() => <WorkSettings hand={hand} />}</Opens></div>;
+  const { agent, uses } = hand.its;
+  const name = t('settings.flow.kind.work');
+  const face: Face = { icon: icons.work, name, by: null, uses, children: <Worker agent={agent} agents={useAgents().value?.agents ?? []} /> };
+  return <div className="workflow-drag"><Opens hand={hand} id={work} name={name} face={face}>{() => <WorkSettings hand={hand} />}</Opens></div>;
 }
 
-function Card({ hand, step, isFixed: stays }: { hand: Hand; step: Step; isFixed: boolean }) {
+const checks = { read: Eye, try: Bug };
+function OneStep({ hand, step, isFixed: stays }: { hand: Hand; step: Step; isFixed: boolean }) {
   const { agents = [], presets = [] } = useAgents().value ?? {};
-  const more = step.kind === 'ask' ? t('settings.flow.fails.no') : 'fails' in step ? (step.fails === 'back' ? t('settings.flow.fails.said', { count: step.times }) : t(`settings.flow.fails.${step.fails === 'on' ? 'saidOn' : 'saidAsk'}`)) : undefined;
-  const preset = step.kind === 'check' && !step.agents ? presets.find(({ slug }) => slug !== undefined && slug === step.who) : undefined;
-  const team = step.kind !== 'check' ? [] : (step.agents ?? (preset ? agentsIn(preset) : [])).map(({ adapter }) => adapter);
-  const says = step.kind === 'check' ? (step.agents?.map((one) => agentSays(one, agents)) ?? [step.who === null ? t('settings.flow.anyAgent') : `@${step.who}`]) : step.kind === 'branch' ? [] : [saysOf(step)];
+  const fails = 'fails' in step && step;
+  const face: Face = {
+    ...(step.kind === 'check' ? { icon: checks[step.does], name: t(`settings.flow.does.${step.does}`), uses: step.uses, wants: showsPictures(step) && t('settings.flow.pictures') } : { icon: icons[step.kind], name: t(`settings.flow.kind.${step.kind}`) }),
+    by: byWhom(step),
+    ...(fails && { more: fails.fails === 'back' ? t('settings.flow.fails.said', { count: fails.times }) : t(`settings.flow.fails.${fails.fails === 'on' ? 'saidOn' : 'saidAsk'}`), tries: hand.chosen !== null && fails.fails === 'back' ? fails.times : undefined }),
+    children: step.kind !== 'branch' && <Shows step={step} agents={agents} presets={presets} />,
+  };
   return (
     <div className="workflow-drag" {...(stays ? {} : hand.drags({ step }))}>
-      <Opens
-        hand={hand} id={step.id} name={t(`settings.flow.kind.${step.kind}`)}
-        face={{ kind: step.kind, name: step.kind === 'check' ? facts(t(`settings.flow.does.${step.does}`), showsPictures(step) && lowerFirst(t('settings.flow.pictures'))) : t(`settings.flow.kind.${step.kind}`), says, team, by: byWhom(step), more, uses: step.kind === 'check' ? step.uses : [], isCode: step.kind === 'run' && step.command !== null }}
-      >
+      <Opens hand={hand} id={step.id} name={t(`settings.flow.kind.${step.kind}`)} face={face}>
         {(close) => <><StepSettings hand={hand} step={step} />{!stays && <Moves hand={hand} step={step} onRemove={() => { close(); hand.remove(step.id); }} />}</>}
       </Opens>
     </div>
@@ -400,18 +376,18 @@ function Cases({ hand, step }: { hand: Hand; step: Extract<Step, { kind: 'branch
   const back = cases.findLastIndex((one) => !ends(one.steps));
   const isBack = on >= 0 && !hasLanded(cases[on]!, taken) && taken.decides === null;
   return (
-    <div className="workflow-cases" data-on={on >= 0 || undefined}>
+    <div className="workflow-cases" data-on={on >= 0 || undefined} data-turns={on > 0 || undefined}>
       {cases.map((one, at) => {
         const words = <>{one.when && <small>{t(at === 0 ? 'settings.flow.when.if' : 'settings.flow.when.else')} </small>}<bdi>{one.when && one.when.kind !== 'command' ? lowerFirst(whenSays(one.when)) : whenSays(one.when)}</bdi></>;
         return (
           <section key={one.id} data-on={at === on || undefined} data-parts={lineAt(at, cases.length - 1, on)} data-meets={lineAt(at, back, isBack ? on : -1)} aria-label={whenSays(one.when)}>
-            <h3>{chosen === null ? words : <button type="button" onClick={() => choose(step.id)}>{words}</button>}</h3>
+            <h3>{chosen === null ? <span className="workflow-when">{words}</span> : <button type="button" className="workflow-when" onClick={() => choose(step.id)}>{words}</button>}</h3>
             <Steps hand={hand} list={one.id} steps={one.steps} isOn={at === on} />
           </section>
         );
       })}
-      {back >= 0 && <i className="workflow-bar" />}
-      {isBack && <i className="workflow-bar" data-on />}
+      {back >= 0 && <i className="workflow-bar" data-turns={back > 0 || undefined} />}
+      {isBack && <i className="workflow-bar" data-on data-turns={on > 0 || undefined} />}
     </div>
   );
 }

@@ -172,7 +172,7 @@ export function StepSettings({ hand, step }: { hand: Laid; step: Step }): ReactN
         {fails(step, <Uses uses={step.uses} onUse={(name, isOn) => void keep(use(its, step.id, name, isOn))} />)}
       </>
     );
-    case 'ask': return <div><TextLine label={t('settings.flow.question')} value={step.question} faultOf={needed} onKeep={(question) => set(step, { question })} /></div>;
+    case 'ask': return <div><TextLine label={t('settings.flow.question')} note={t('settings.flow.fails.no')} value={step.question} faultOf={needed} onKeep={(question) => set(step, { question })} /></div>;
     case 'land': return <div><Pick name={t('settings.flow.lands')} note={step.how === 'alone' ? t('settings.flow.aloneNote') : undefined} value={step.how ?? 'project'} options={(['project', 'merge', 'alone', 'merge-push', 'pull-request'] as const).map((how) => ({ value: how, label: landsAs(how === 'project' ? null : how) }))} onPick={(how) => void set(step, { how: how === 'project' ? null : how })} /></div>;
     case 'branch': return <><p>{t('settings.flow.does.branch')}</p><Conditions step={step} onChange={(cases) => void set(step, { cases })} /></>;
   }

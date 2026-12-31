@@ -161,10 +161,17 @@
     .model-sheet .column [role="tab"] { box-shadow: none; }
 
     /* paper: whatever is a thing */
-    .turn-files, .background, .goal-body > .goal-files, .figures > div, .plan-card, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .background, .goal-body > .goal-files, .workflow[data-way="across"], .figures > div, .plan-card, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--paper);
       border: 1px solid var(--line); background: var(--paper); > :is(header, h3) { background: none; }
     }
+    /* the flow of a workflow: paper on paper with one faint line, and a condition is a filled pill */
+    .workflow { --field: light-dark(var(--raised), var(--low)); --node: var(--paper); --node-line: var(--line); --node-line-off: var(--line); --when: light-dark(var(--lift), var(--raised)); --when-line: transparent; --when-corner: var(--corner-pill); --thick: 1.5px; }
+    .workflow-when { padding-inline: var(--space-12); section[data-on] > h3 > & { border-color: transparent; background: var(--ink); color: var(--ground); } }
+    /* what kind of step it is stands over it as a small label, and what it does is what one reads */
+    .workflow-head > b { color: var(--faint); font-family: var(--face-code); font-size: var(--size-small); font-weight: 400; line-height: 1lh; letter-spacing: -0.025em; }
+    .workflow-answers > i { border-color: transparent; border-radius: var(--corner-pill); background: var(--pit); }
+    li[data-on] > .workflow-drag .workflow-answers > i:first-child { background: var(--ink); color: var(--ground); }
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: var(--line); background: var(--paper); } }
     .turn-files > p { padding: 0 var(--space-6) var(--space-6); &:first-child, .one + & { padding-block-start: var(--space-6); } > :is(button, a) { padding-inline: var(--space-10); border-radius: var(--corner); } }
     .background { > header + .body { border: 0; } .kinds > .sign { border: 0; border-radius: var(--corner-small); background: var(--wash); } }

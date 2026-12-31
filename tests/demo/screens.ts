@@ -35,8 +35,8 @@ export interface Screen {
 
 const press = (selector: string, which: 'first' | 'last' = 'first') => (page: Page) => page.locator(selector).filter({ visible: true })[which]().click();
 const settings = (page: string): Screen => ({ at: () => `/settings/${page}`, waits: '.leaf h1', isTall: true });
-async function twoAgents(page: Page): Promise<void> {
-  await press('.workflow-cases .workflow-card')(page);
+async function twoAgents(page: Page, card = '.workflow-cases .workflow-card'): Promise<void> {
+  await press(card)(page);
   const picks = page.locator('.workflow-set .model-pick');
   if ((await picks.count()) === 0) await page.locator('.workflow-set .choice label').nth(1).click();
   await picks.first().waitFor();
@@ -157,7 +157,7 @@ export const screens: Record<string, Screen> = {
   'settings-workflow-branch': workflow(press('.workflow-sheet > .workflow-steps > li:has(> .workflow-cases) .workflow-card')),
   'settings-workflow-fit': { ...workflow(press('.workflow-zoom > .button')), only: 'desk' },
   // Two agents of the person's own choice at the first check, and the sheet that chooses the second one.
-  'settings-workflow-agents': workflow(twoAgents),
+  'settings-workflow-agents': workflow((page) => twoAgents(page)),
   'settings-workflow-model': workflow(async (page) => { await twoAgents(page); await press('.workflow-set .model-pick', 'last')(page); await page.locator('.model-sheet .foot, .model-sheet [role="slider"]').first().waitFor(); }),
   // A branch in the second way of the branch, with a question in its first way.
   'settings-workflow-nested': workflow(async (page) => {
@@ -167,6 +167,18 @@ export const screens: Record<string, Screen> = {
     await add(second.locator('.workflow-out > .workflow-place').first(), 'split');
     await page.locator('.workflow-cases .workflow-cases').waitFor();
     await add(second.locator('.workflow-cases .workflow-out > .workflow-place').first(), 'message-circle-question-mark');
+    await page.mouse.move(0, 0);
+  }),
+  // One step of each kind behind each other, with agents of the person's own choice.
+  'settings-workflow-kinds': workflow(async (page) => {
+    if ((await page.locator('.workflow-number').count()) > 0) return;
+    const add = async (at: number, kind: string, which: 'first' | 'last' = 'first') => { const place = page.locator('.workflow-sheet > .workflow-steps > li > .workflow-place').nth(at); await place.hover(); await place.locator('.button').click(); await page.locator(`[role="menuitem"]:has(.lucide-${kind})`).filter({ visible: true })[which]().click(); };
+    await add(1, 'message-circle-question-mark');
+    await add(1, 'gauge');
+    await add(1, 'users', 'last');
+    await add(1, 'users');
+    await page.locator('.workflow-number').first().waitFor();
+    await twoAgents(page, '.workflow-sheet > .workflow-steps > li:nth-child(3) .workflow-card');
     await page.mouse.move(0, 0);
   }),
   'settings-machines': { ...settings('machines'), then: (page) => showMachines(page) },
