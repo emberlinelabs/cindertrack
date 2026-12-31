@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.6 (2026-12-31)
 
 - The colours a new install begins with are calmer: a deep ember by day with light words on it, a paler amber by night, and by night more distance between the grounds. Text in quotes is told apart from added lines in a change.
 - In the list of chats only what asks you something is orange. "1 to review" and the time a chat is still cached are not, in the terminal (`cindertrack`) as well, and under a chat at work runs one light without a line.
