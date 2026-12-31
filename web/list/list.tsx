@@ -208,6 +208,11 @@ export function Chats() {
   const { value: plan } = useAnswer(PlanSchema, '/api/plan');
   const heldUntil = new Map(plansIn(plan).flatMap(({ held: waiting }) => waiting.map(({ chatId, until }) => [chatId, until] as const)));
   const toggle = (key: string, isOpen: boolean) => setOpened((old) => ({ ...old, [key]: !isOpen }));
+  // What opened by itself, because it works, stays open when it is through: only the person folds it.
+  const openedNow = entries.flatMap((entry) => (entry.kind === 'chat' && entry.fold?.isOpen && opened[entry.fold.key] === undefined ? [entry.fold.key] : []));
+  useEffect(() => {
+    if (openedNow.length > 0) setOpened((old) => ({ ...Object.fromEntries(openedNow.map((key) => [key, true])), ...old }));
+  });
 
   if (inProjects.size + elsewhere.length === 0 && lists.chats.every((chat) => chat.archivedAt !== null) && (by === 'heat' || lists.projects.length === 0)) {
     if (line.is === 'new') return <div className="list-lines list-waits" role="status" aria-label={t('list.loading')}>{[...'123456'].map((n) => <i key={n} aria-hidden="true" />)}</div>;

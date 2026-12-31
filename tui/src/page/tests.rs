@@ -140,6 +140,20 @@ fn the_list_beside_the_talk() {
     stands("list-80", &drawn(&mut app, 80, 24));
 }
 #[test]
+fn the_helpers_of_a_chat_at_work_stand_open_until_the_person_folds_them() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    let shows = |app: &mut App, state: &str| {
+        lists(app, vec![chat("a", "Parent", json!({ "state": state, "since": 1 })), chat("h", "Child", json!({ "parentChatId": "a" }))]);
+        drawn(app, 120, 34).iter().any(|row| row.contains("Child"))
+    };
+    assert!(!shows(&mut app, "resting"));
+    assert!(shows(&mut app, "working"));
+    assert!(shows(&mut app, "resting"));
+    app.list.opened.insert("helpers:a".into(), false);
+    assert!(!shows(&mut app, "working"));
+}
+#[test]
 fn a_permission_takes_the_place_of_the_box() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = app("en");

@@ -99,7 +99,7 @@ test('helpers fold behind an arrow on the line of their chat; closed, it lets th
   const chats = [
     chatLine('a'), helper('b'), helper('c', { state: 'working', since: ago(1) }), helper('d', { unread: true }), helper('e', { parentChatId: 'c', state: 'asking', since: ago(1) }),
   ];
-  expect(read(lay(chats, { onScreen: 'b' }))).toEqual(['needs(1)', 'a›', '.e', '.b']);
+  expect(read(lay(chats, { opened: { 'helpers:a': false }, onScreen: 'b' }))).toEqual(['needs(1)', 'a›', '.e', '.b']);
   expect(crewIn(chats)).toMatchObject({ count: 4, asking: 1, working: 1, unseen: 1, only: 'Chat c' });
   const opened = { 'helpers:a': true };
   expect(read(lay(chats, { opened }))).toEqual(['needs(1)', 'a⌄', '.e', '.c', 'over 2']);
@@ -112,7 +112,7 @@ const crew = (id: string, parentChatId: string, its: Partial<HelperLine>, more: 
 
 test('a helper that asks its parent needs nobody else; one that asks the person lifts its parent', () => {
   const chats = [chatLine('a'), crew('a1', 'a', { asks: 'parent' }, { state: 'asking', since: ago(1) }), chatLine('b'), crew('b1', 'b', { asks: 'person' }, { state: 'asking', since: ago(1) })];
-  expect(read(lay(chats))).toEqual(['needs(1)', 'b›', '.b1', 'working(1)', 'a›']);
+  expect(read(lay(chats))).toEqual(['needs(1)', 'b⌄', '.b1', 'working(1)', 'a⌄', '.a1']);
   // Nobody has said yet whose it is.
   expect(read(lay([chatLine('a'), crew('a1', 'a', {}, { state: 'asking', since: ago(1) })]))[0]).toBe('working(1)');
   // Its course is over: what it asks now a person has begun.
@@ -129,6 +129,14 @@ test('helpers in line keep their parent at work, and each kind is counted', () =
   expect(read(entries)).toEqual(['working(1)', 'a⌄', '.r', '.w1', '.w2', 'over 2']);
   expect(entries.at(-1)).toMatchObject({ wrong: 1, isOpen: false });
   expect(read(lay(chats.slice(0, 3)))[0]).toBe('working(1)');
+});
+
+test('while a chat or one of its helpers works they stand open, unless the person has folded them', () => {
+  const works = [chatLine('a', { state: 'working', since: ago(1) }), chatLine('h', { parentChatId: 'a' })];
+  expect(read(lay(works))).toEqual(['working(1)', 'a⌄', '.h']);
+  expect(read(lay([chatLine('a'), chatLine('h', { parentChatId: 'a', state: 'working', since: ago(1) })]))).toEqual(['working(1)', 'a⌄', '.h']);
+  expect(read(lay(works, { opened: { 'helpers:a': false } }))).toEqual(['working(1)', 'a›']);
+  expect(read(lay([chatLine('a'), chatLine('h', { parentChatId: 'a' })]))).toEqual(['older(1)', 'a›']);
 });
 
 test('an open line shows 5 at rest, then the others on asking', () => {
@@ -162,7 +170,7 @@ test('who sleeps is gone with its helpers, and stands at the end when that line 
   const sleeps = (id: string, sleepsUntil: number) => chatLine(id, { sleepsUntil, state: 'asking', since: 1 });
   const chats = [sleeps('b', now + 9), sleeps('a', now + 2), chatLine('a1', { parentChatId: 'a', state: 'working' }), chatLine('up', { sleepsUntil: now - 1 })];
   expect(read(lay(chats))).toEqual(['older(1)', 'up', 'asleep(2)']);
-  expect(read(lay(chats, { opened: { asleep: true } }))).toEqual(['older(1)', 'up', 'asleep(2)', 'a›', 'b']);
+  expect(read(lay(chats, { opened: { asleep: true } }))).toEqual(['older(1)', 'up', 'asleep(2)', 'a⌄', '.a1', 'b']);
 });
 
 test('by project: pinned first, then by heat; 20, then more; folders that are gone at the end, but not one at work', () => {

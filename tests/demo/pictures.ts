@@ -59,7 +59,6 @@ const pictures: Record<string, Picture> = {
   } },
   list: { on: 'desk', async show(page) {
     const list = page.getByRole('navigation', { name: 'Chats' });
-    await list.getByRole('button', { name: /2 subagents/ }).click();
     await seen(list.getByRole('link', { name: /odd-days/ }), list.getByRole('link', { name: /edited-file/ }), list.getByText('sled.svg'), list.getByRole('heading', { name: 'Awaiting decision 2' }));
     return list;
   } },

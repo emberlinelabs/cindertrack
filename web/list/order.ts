@@ -173,7 +173,7 @@ function linesOf({ chat, helpers }: Family, { opened, onScreen }: View): Entry[]
   const key = `helpers:${chat.id}`;
   // Side by side is what they were begun for.
   const compared = chat.compared && helpers.some((one) => one.compared === chat.compared) ? chat.compared : undefined;
-  const isOpen = opened[key] ?? compared !== undefined;
+  const isOpen = opened[key] ?? (compared !== undefined || [chat, ...helpers].some(isAtWork));
   const { asking, working, waiting, resting } = kindsOf(helpers);
   const head: Entry[] = compared ? [line(chat.id, false), { kind: 'compared', key, id: compared, count: helpers.length + 1, isOpen }] : [{ kind: 'chat', key: `chat:${chat.id}`, chatId: chat.id, isHelper: false, fold: { key, isOpen } }];
   const onIt = (some: ChatLine[]) => lines(some.filter((one) => one.id === onScreen));

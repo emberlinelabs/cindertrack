@@ -15,6 +15,7 @@ What a person can do with each release. The newest stands first.
 - Choose who does a step of a workflow: any agent, up to five agents, each with its model and effort, or a preset, which you can also drag into the flow. The step shows who it is, and agents you chose can be saved as a preset.
 - A workflow can say who works on its goals, with model and effort. A new goal begins with that agent; a chat that is there already changes to it before the goal begins.
 - Where several agents check a step, also as a preset, each of them now has to show it. Until now the first one was enough. When several find faults in the same change, that counts as one failure, not as one each.
+- The subagents of a chat that is at work stand open under it by themselves, in the terminal (`cindertrack`) too, and stay so until you fold them. The arrow that folds them stands in one column with their marks.
 
 ## 0.2.5 (2026-12-31)
 

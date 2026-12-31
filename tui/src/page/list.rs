@@ -172,7 +172,7 @@ fn lines<'a>(app: &App, all: &'a [Family]) -> Vec<Line<'a>> {
         if family.helpers.is_empty() && own.is_empty() {
             return;
         }
-        let is_open = is_open(&format!("helpers:{}", family.chat.id), false);
+        let is_open = is_open(&format!("helpers:{}", family.chat.id), std::iter::once(&family.chat).chain(&family.helpers).any(|one| is_at_work(one) && !asks_person(one)));
         lines.push(Line::Helpers { family, is_open });
         let mut below: Vec<&Rc<ChatLine>> = family.helpers.iter().collect();
         let rank = |one: &ChatLine| if asks_person(one) { 0 } else if is_queued(one) { 2 } else if is_at_work(one) { 1 } else { 3 };
@@ -368,6 +368,10 @@ impl App {
         let is_focused = self.focus == Focus::List;
         let mut drawn: Vec<Drawn> = Vec::new();
         for line in &lines {
+            // What opened by itself, because it works, stays open when it is through: only the person folds it.
+            if let Line::Helpers { family, is_open: true } = line {
+                self.list.opened.entry(format!("helpers:{}", family.chat.id)).or_insert(true);
+            }
             drawn.push(self.draw_line(line, area.w, on_screen.as_deref()));
         }
         let keys: Vec<(String, Press)> = drawn.iter().filter_map(|one| one.press.clone()).collect();

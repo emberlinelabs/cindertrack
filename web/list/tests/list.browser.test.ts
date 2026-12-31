@@ -60,6 +60,19 @@ test.each(['inline', 'beside'])('in %s 14 chats stand in 900 px, and no line is 
   await it.close();
 });
 
+test.each(['desk', 'phone'] as const)('on a %s the arrow of a chat stands over the marks of its helpers, however long their times are', { timeout: 60_000 }, async (on) => {
+  const it = await open('layout=inline&more', on);
+  await it.evaluate(() => window.changeChat('Write tests for the new table', { changedAt: Date.now() - 30 * 3_600_000 }));
+  const parent = it.locator('.chat-line').filter({ hasText: 'Merge the two' });
+  await parent.locator('.crew-fold[aria-expanded="true"]').waitFor();
+  await it.locator('.list-helpers').first().click();
+  await it.locator('.chat-line').filter({ hasText: 'Write tests for the new table' }).getByText('yesterday').waitFor();
+  const middle = (one: Element) => { const { left, right } = one.getBoundingClientRect(); return (left + right) / 2; };
+  const arrow = await parent.locator('.crew-fold svg').evaluate(middle);
+  for (const title of ['Try to break the merge', 'Write tests for the new table']) expect(Math.abs((await it.locator('.chat-line').filter({ hasText: title }).locator('.under > .mark').evaluate(middle)) - arrow), title).toBeLessThanOrEqual(1);
+  await it.close();
+});
+
 test.each(['inline', 'beside'])('in %s a row keeps its height, whatever is asked', { timeout: 60_000 }, async (layout) => {
   for (const asks of ['May I run this check?\n\nnpm test', 'one\n\ttwo\r\n\t\tthree', 'a long word and '.repeat(320)]) {
     const it = await open(`layout=${layout}&asks=${encodeURIComponent(asks)}`, 'desk');

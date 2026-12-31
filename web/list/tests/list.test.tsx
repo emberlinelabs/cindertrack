@@ -154,6 +154,19 @@ test('helpers stand behind one line until it is opened, and stay open', async ()
   expect(JSON.parse(localStorage.getItem('cindertrack.list.opened')!)).toEqual({ 'helpers:a': true });
 });
 
+test('the helpers of a chat at work stand open by themselves, also when it is through, until the person folds them', async () => {
+  const parent = chatLine('a', { title: 'Parent', state: 'working', since: 1 });
+  show([parent, chatLine('h', { title: 'Child', parentChatId: 'a' })]);
+  expect(lines()).toHaveLength(2);
+  changed({ ...parent, state: 'resting', since: null });
+  expect(lines()).toHaveLength(2);
+  await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
+  expect(lines()).toHaveLength(1);
+  await userEvent.unhover(screen.getByRole('list'));
+  changed(parent);
+  expect(lines()).toHaveLength(1);
+});
+
 test('put away at once, with its resting helper, and taken back', async () => {
   const chats = [chatLine('a', { title: 'Parent' }), chatLine('h', { title: 'Child', parentChatId: 'a' }), chatLine('w', { title: 'Busy', parentChatId: 'a', state: 'working', since: 1 })];
   show(chats);
@@ -317,7 +330,6 @@ test('an answer that is being written stays under the hand while other things go
 
 test('a helper of the agent itself carries the logo of that agent, and leads to its own page', async () => {
   show([chatLine('a', { title: 'Parent', adapter: 'claude', state: 'working', since: 1, background: [{ id: 'h', kind: 'helper', title: 'Read the SDK', since: 1, itemId: 'act 1', canStop: false }] })]);
-  await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
   expect(lineOf('Read the SDK').querySelector('[data-logo="claude"]')).toBeTruthy();
   const link = screen.getByRole('link', { name: /Read the SDK/ });
   const its = '/chat/a/agent?path=act%3Aact%201';
@@ -335,6 +347,7 @@ const helper = (id: string, its: Partial<HelperLine> = {}, more: Partial<ChatLin
 
 test('a subagent with a chat opens beside its parent; its line is the open one there too, or its parent’s as long as it has none', async () => {
   show([chatLine('a', { title: 'Parent', state: 'working', since: 1 }), helper('fox', {}, { state: 'working', since: 1 })]);
+  await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
   inReact(() => go({ view: 'agent', chatId: 'a', path: 'fox' }));
   expect(opened()).toEqual(['/chat/a']);
   await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
@@ -352,7 +365,6 @@ test('resting on a helper tells its model and effort, whether it has a chat or n
     chatLine('a', { title: 'Parent', adapter: 'claude', state: 'working', since: 1, background: [{ id: 'h', kind: 'helper', title: 'Read the SDK', since: 1, itemId: 'act 1', canStop: false, model: 'opus-x', effort: 'high' }] }),
     helper('fox', {}, { state: 'working', since: 1, options: { ...chatLine('b').options, model: 'sonnet-x', effort: 'low' } }),
   ]);
-  await userEvent.click(screen.getByRole('button', { name: /2 subagents/ }));
   const tip = () => document.querySelector('.tip')?.textContent;
   await userEvent.hover(lineOf('Read the SDK'));
   await waitFor(() => expect(tip()).toMatch(/opus-x.*High/));
@@ -366,7 +378,6 @@ test('a question of a helper is answered in the list, by one press or in own wor
   answer = (address) => (address.includes('/items') ? { items: [row(1, 'ask', { askId: 'q', ask, answer: null, state: 'open', by: null })], epoch: 0, more: false } : { agents: [] });
   const asks = (asker: 'parent' | 'person') => helper('fox', { asks: asker }, { state: 'asking', since: 1 });
   show([chatLine('a', { title: 'Parent' }), asks('parent')]);
-  await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
   expect(within(lineOf('fox')).getByText('asking its parent agent')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Red' })).toBeNull();
   changed(asks('person'));
@@ -420,6 +431,7 @@ test('one helper is stopped by its menu; its folder goes at once, or after what 
     return Response.json(String(body).includes('T') ? { gone: true, branch: null } : { gone: false, loss });
   });
   show([chatLine('a', { title: 'Parent' }), helper('fox', {}, { state: 'working', since: 1 }), helper('owl', over, { folder: '/own' })]);
+  await userEvent.click(screen.getByRole('button', { name: /2 subagents/ }));
   expect(within(lineOf('Parent')).getByText('fox')).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: /2 subagents/ }));
   await userEvent.click(screen.getByRole('button', { name: /1 finished/ }));
