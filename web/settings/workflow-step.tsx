@@ -56,11 +56,13 @@ export function WorkSettings({ hand: { its, keep } }: { hand: Laid }): ReactNode
   const setAgent = (next: StepAgent | undefined) => void keep({ ...its, agent: next });
   return (
     <>
-      <Line name={t('settings.flow.who')} note={agent && t('settings.flow.ownNote')}>
-        <Choice name={t('settings.flow.who')} value={agent ? 'own' : 'chat'} options={[{ value: 'chat', label: t('settings.flow.asChat') }, { value: 'own', label: t('settings.flow.own') }]} onChange={(how) => { if (how === 'chat') setAgent(undefined); else if (value) setAgent(begun(value.agents)); }} />
-      </Line>
-      {agent && <Line name={t('schedule.agent')}><AgentPick agents={value?.agents ?? []} one={agent} onChange={setAgent} /></Line>}
-      <Uses uses={its.uses} onUse={(name, isOn) => void keep(use(its, null, name, isOn))} />
+      <div>
+        <Line name={t('settings.flow.who')} note={agent && t('settings.flow.ownNote')}>
+          <Choice name={t('settings.flow.who')} value={agent ? 'own' : 'chat'} options={[{ value: 'chat', label: t('settings.flow.asChat') }, { value: 'own', label: t('settings.flow.own') }]} onChange={(how) => { if (how === 'chat') setAgent(undefined); else if (value) setAgent(begun(value.agents)); }} />
+        </Line>
+        {agent && <Line name={t('schedule.agent')}><AgentPick agents={value?.agents ?? []} one={agent} onChange={setAgent} /></Line>}
+      </div>
+      <div><Uses uses={its.uses} onUse={(name, isOn) => void keep(use(its, null, name, isOn))} /></div>
     </>
   );
 }
@@ -141,32 +143,37 @@ export function StepSettings({ hand, step }: { hand: Laid; step: Step }): ReactN
   const { its, keep } = hand;
   const set = <S extends Step>(one: S, part: Partial<S>) => keep(change(its, one, part));
   const needed = (text: string) => (text === '' ? t('settings.flow.empty') : undefined);
-  const fails = (one: Extract<Step, { fails: string }>) => (
-    <>
+  /** `more`: what stands over it, in the second of the two columns. */
+  const fails = (one: Extract<Step, { fails: string }>, more?: ReactNode) => (
+    <div>
+      {more}
       <Pick name={t('settings.flow.fails.name')} value={one.fails} options={(['back', 'on', 'ask'] as const).map((how) => ({ value: how, label: t(`settings.flow.fails.${how}`) }))} onPick={(how) => void set(one, { fails: how })} />
       {one.fails === 'back' && <Pick name={t('settings.flow.fails.times')} value={String(one.times)} options={[...new Set([1, 2, 3, 5, 10, one.times])].toSorted((a, b) => a - b).map((count) => ({ value: String(count), label: t('settings.flow.fails.timesOf', { count }) }))} onPick={(count) => void set(one, { times: Number(count) })} />}
-    </>
+    </div>
   );
   switch (step.kind) {
-    case 'run': return <><TextLine label={t('settings.agent.command')} note={t('settings.flow.testsNote')} value={step.command ?? ''} onKeep={(text) => set(step, { command: text || null })} />{fails(step)}</>;
+    case 'run': return <><div><TextLine label={t('settings.agent.command')} note={t('settings.flow.testsNote')} value={step.command ?? ''} onKeep={(text) => set(step, { command: text || null })} /></div>{fails(step)}</>;
     case 'measure': return (
       <>
-        <TextLine label={t('settings.agent.command')} value={step.command} faultOf={needed} onKeep={(command) => set(step, { command })} />
-        <TextLine label={t('settings.flow.target')} note={t('settings.flow.targetNote')} value={step.target} faultOf={(text) => (typeof targetOf(text) === 'object' ? undefined : t('settings.flow.targetWrong'))} onKeep={(target) => set(step, { target })} />
+        <div>
+          <TextLine label={t('settings.agent.command')} value={step.command} faultOf={needed} onKeep={(command) => set(step, { command })} />
+          <TextLine label={t('settings.flow.target')} note={t('settings.flow.targetNote')} value={step.target} faultOf={(text) => (typeof targetOf(text) === 'object' ? undefined : t('settings.flow.targetWrong'))} onKeep={(target) => set(step, { target })} />
+        </div>
         {fails(step)}
       </>
     );
     case 'check': return (
       <>
-        <Pick name={t('settings.flow.task')} value={step.does} options={(['read', 'try'] as const).map((does) => ({ value: does, label: t(`settings.flow.does.${does}`) }))} onPick={(does) => void set(step, { does, ...(step.pictures && { pictures: false }) })} />
-        <Who hand={hand} step={step} />
-        {step.does === 'try' && <div className="leaf-switch"><Switch label={t('settings.flow.pictures')} hint={t('settings.flow.picturesNote', { count: mostProofPictures })} on={step.pictures === true} onChange={(pictures) => void set(step, { pictures })} /></div>}
-        <Uses uses={step.uses} onUse={(name, isOn) => void keep(use(its, step.id, name, isOn))} />
-        {fails(step)}
+        <div>
+          <Pick name={t('settings.flow.task')} value={step.does} options={(['read', 'try'] as const).map((does) => ({ value: does, label: t(`settings.flow.does.${does}`) }))} onPick={(does) => void set(step, { does, ...(step.pictures && { pictures: false }) })} />
+          {step.does === 'try' && <div className="leaf-switch"><Switch label={t('settings.flow.pictures')} hint={t('settings.flow.picturesNote', { count: mostProofPictures })} on={step.pictures === true} onChange={(pictures) => void set(step, { pictures })} /></div>}
+          <Who hand={hand} step={step} />
+        </div>
+        {fails(step, <Uses uses={step.uses} onUse={(name, isOn) => void keep(use(its, step.id, name, isOn))} />)}
       </>
     );
-    case 'ask': return <TextLine label={t('settings.flow.question')} value={step.question} faultOf={needed} onKeep={(question) => set(step, { question })} />;
-    case 'land': return <Pick name={t('settings.flow.lands')} note={step.how === 'alone' ? t('settings.flow.aloneNote') : undefined} value={step.how ?? 'project'} options={(['project', 'merge', 'alone', 'merge-push', 'pull-request'] as const).map((how) => ({ value: how, label: landsAs(how === 'project' ? null : how) }))} onPick={(how) => void set(step, { how: how === 'project' ? null : how })} />;
+    case 'ask': return <div><TextLine label={t('settings.flow.question')} value={step.question} faultOf={needed} onKeep={(question) => set(step, { question })} /></div>;
+    case 'land': return <div><Pick name={t('settings.flow.lands')} note={step.how === 'alone' ? t('settings.flow.aloneNote') : undefined} value={step.how ?? 'project'} options={(['project', 'merge', 'alone', 'merge-push', 'pull-request'] as const).map((how) => ({ value: how, label: landsAs(how === 'project' ? null : how) }))} onPick={(how) => void set(step, { how: how === 'project' ? null : how })} /></div>;
     case 'branch': return <><p>{t('settings.flow.does.branch')}</p><Conditions step={step} onChange={(cases) => void set(step, { cases })} /></>;
   }
 }

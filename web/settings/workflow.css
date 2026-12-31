@@ -1,6 +1,9 @@
 @layer screens {
-  /* The flow takes the room there is; what is written in rows keeps the width of the other pages. */
-  .leaf:has(> .workflow) { max-inline-size: 90rem; > :is(.leaf-part, .workflow-panel, .notice) { max-inline-size: 43rem; } }
+  /* The flow takes the room there is, and what stands over and under it is as wide as it: its name and the acts then have room in one line. */
+  .leaf:has(> .workflow) {
+    max-inline-size: 90rem;
+    @container leaf (inline-size >= 48rem) { > .leaf-part > .leaf-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-24); > .leaf-acts { border: 0; } } }
+  }
 
   /* What can be laid: only for a hand that drags. Without one each place between two steps offers it. */
   .workflow-shelf {
@@ -139,7 +142,7 @@
   [data-way="across"] > .workflow-rolls { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: var(--corner-tray); > .workflow-sheet { display: grid; justify-content: safe center; inline-size: max-content; min-inline-size: 100%; padding: var(--space-20); } }
 
   .workflow-panel {
-    margin-block-start: var(--space-12); border: 1px solid var(--line); border-radius: var(--corner-tray); background: var(--box);
+    container: panel / inline-size; margin-block-start: var(--space-12); border: 1px solid var(--line); border-radius: var(--corner-tray); background: var(--box);
     > header {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); min-block-size: 3.25rem; padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line);
       > .lucide { color: var(--soft); }
@@ -147,7 +150,17 @@
       > small { color: var(--faint); &[data-by="app"] { color: var(--plus); } }
       > .leaf-acts { display: flex; gap: var(--space-6); margin-inline-start: auto; }
     }
-    > .workflow-set { inline-size: auto; padding-inline: var(--space-16); .leaf-acts { justify-content: flex-end; } }
+    > .workflow-set {
+      inline-size: auto; padding-inline: var(--space-16);
+      .leaf-acts { justify-content: flex-end; }
+      /* two columns, so that no control is far from its name */
+      @container panel (inline-size >= 48rem) {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: var(--space-36);
+        > :is(p, .leaf-acts) { grid-column: 1 / -1; }
+        > div > :first-child { border-block-start: 0; }
+        > .workflow-case + .workflow-case { margin-block-start: 0; border-block-start: 0; }
+      }
+    }
   }
   .workflow-set {
     container-type: inline-size; inline-size: 340px; max-inline-size: 100%; padding: var(--space-8) var(--space-12); --in: 0px;
@@ -155,7 +168,7 @@
     form { padding-block: var(--space-4); }
     > p { padding-block: var(--space-8); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
     .leaf-line > .leaf-line-end { max-inline-size: 100%; }
-    > :first-child, .workflow-case > :first-child { border-block-start: 0; }
+    > :first-child, > div:first-child > :first-child, .workflow-case > :first-child { border-block-start: 0; }
     .workflow-case + .workflow-case { margin-block-start: var(--space-8); border-block-start: 1px solid var(--line-strong); }
     .leaf-acts { display: flex; flex-wrap: wrap; gap: var(--space-6); padding-block: var(--space-8); }
   }
