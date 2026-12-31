@@ -187,7 +187,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
     const near = (other: Entry | undefined) => (other?.turn.id === entry.turn.id ? kindOf(other) : undefined);
     return (
       <FoundHereContext key={entry.id} value={find?.row === entry.id}>
-      <div data-row={entry.id} data-kind={kindOf(entry)} data-after={near(entries[index - 2])} data-before={near(entries[index])} data-depth={Math.min(entry.depth, 5) || undefined} data-in-run={inRun(entry) ? (inRun(entries[index]) ? '' : 'ends') : undefined} data-on-way={(entry.kind === 'row' && entry.isOnWay) || undefined}>
+      <div data-row={entry.id} data-kind={kindOf(entry)} data-after={near(entries[index - 2])} data-before={near(entries[index])} data-depth={Math.min(entry.depth, 5) || undefined} data-in-run={inRun(entry) ? (inRun(entries[index]) ? '' : 'ends') : undefined} data-on-way={(entry.kind === 'row' && entry.isOnWay) || undefined} data-rail={railOf(entries[index - 2], entry, entries[index])}>
         {entry.kind === 'head' ? <Head item={entry.item} asked={asked} isComplete={isComplete} isPinned={index === pinned} later={laterOf.get(entry.turn.id) ?? 0} goTo={goTo} />
           : entry.kind === 'attached' ? <WentWith item={entry.item} asked={asked} isComplete={isComplete} later={laterOf.get(entry.turn.id) ?? 0} />
           : <Row entry={entry} opened={opened} onOpen={open} later={laterOf.get(entry.turn.id) ?? 0} />}
@@ -239,6 +239,18 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
 const inRun = (entry: Entry | undefined) => entry?.inGroup || (entry?.kind === 'row' && entry.inRun);
 /** A helper is a line of work as an act is, and many of them are as several acts in a row. */
 const kindOf = (entry: Entry) => (entry.kind === 'row' ? entry.item.kind : entry.kind === 'helpers' ? 'run' : entry.kind === 'helper' || entry.kind === 'crew' ? 'act' : entry.kind);
+
+/** What an agent does and says on the way to its answer hangs on one line, a stop for each. */
+const isStep = (entry: Entry): boolean => entry.kind === 'run' || entry.kind === 'helper' || entry.kind === 'helpers' || entry.kind === 'crew' || (entry.kind === 'row' && (entry.item.kind === 'act' || entry.item.kind === 'ask' || entry.item.kind === 'thought' || entry.isOnWay));
+/** Where on that line it stands: nowhere, or whether the line begins or ends with it. While a turn runs nobody knows which words are its answer: those between its steps, and those after them, stand on the line until it is over. */
+function railOf(before: Entry | undefined, entry: Entry, after: Entry | undefined): string | undefined {
+  const { turn } = entry;
+  const isWords = (other: Entry) => other.kind === 'row' && other.item.kind === 'words' && other.item.body.who === 'agent';
+  const steps = (other: Entry | undefined) => other !== undefined && other.turn.id === turn.id && isStep(other);
+  const goesOn = (other: Entry | undefined) => steps(other) || (other !== undefined && turn.isLive && other.turn.id === turn.id && isWords(other));
+  if (!isStep(entry) && !(turn.isLive && isWords(entry) && (steps(before) || steps(after)))) return undefined;
+  return `${goesOn(before) ? '' : 'begins '}${goesOn(after) ? '' : 'ends'}`.trim();
+}
 
 /** Which rows belong to which turn,and all that was asked. Row 0 of the list is what stands over the first entry. */
 function overview(entries: Entry[]) {

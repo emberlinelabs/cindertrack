@@ -633,7 +633,7 @@ test('in every shape a line of work stands apart from the words over it and from
             out: isFramed ? line.getBoundingClientRect().left - row.getBoundingClientRect().left : 0,
             height: line.getBoundingClientRect().height,
             isFramed,
-            fits: line.getBoundingClientRect().width < row.getBoundingClientRect().width - 1,
+            fits: line.getBoundingClientRect().width < row.getBoundingClientRect().width - Number.parseFloat(getComputedStyle(row).paddingInlineStart) - 1,
             // what is behind the last of it, over the padding
             spare: line.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(line).paddingRight) - [...line.children].filter((part) => part.getClientRects().length).at(-1)!.getBoundingClientRect().right,
           };
@@ -783,7 +783,7 @@ test('on a phone the tools under an answer begin where its words do, and leave t
     await it.waitForSelector('.tools');
     await settled(it);
     const tools = it.locator('.tools').first();
-    const [sign, words] = [await tools.locator('svg').first().boundingBox(), await it.locator('[data-kind="words"] p').first().boundingBox()];
+    const [sign, words] = [await tools.locator('svg').first().boundingBox(), await it.locator('[data-kind="words"]:not([data-rail]) p').first().boundingBox()];
     expect(sign!.x).toBeCloseTo(words!.x, 0);
     expect(await tools.getByRole('button', { name: 'More' }).count()).toBe(0);
     // Of the message over the answer, and of the one under it.

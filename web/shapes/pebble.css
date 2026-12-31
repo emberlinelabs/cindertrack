@@ -156,7 +156,7 @@
     :is(.act-line[data-tone="failed"], .act-line:not([data-tone]):has(.why)) .said-of:not(:has(> .summed)) { color: var(--minus); }
     .act-row > .inside { border-radius: var(--corner); background: var(--raised); box-shadow: var(--hair); .code { box-shadow: none; } }
     @media (width >= 760px) {
-      [data-row]:not([data-in-run]) > .act-row:has(> .inside) { position: relative; &::before { content: ""; position: absolute; inset-block: 2rem var(--space-8); inset-inline-start: 7.5px; border-inline-start: 1px solid var(--line-strong); } }
+      [data-row]:not([data-in-run], [data-rail]) > .act-row:has(> .inside) { position: relative; &::before { content: ""; position: absolute; inset-block: 2rem var(--space-8); inset-inline-start: 7.5px; border-inline-start: 1px solid var(--line-strong); } }
     }
 
     .chat-line { --corner-tray: 14px; }

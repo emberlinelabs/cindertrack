@@ -5,6 +5,7 @@ import { around, facts, lowerFirst, t, upperFirst, withMore, type WordKey } from
 import { filesOf } from './files.ts';
 import { isOutside, leadsTo, nameOf } from './links.ts';
 import { ownTool, type OwnTool } from './own-tools.ts';
+import { shortOf } from './short-command.ts';
 import { stillFailed } from './turns.ts';
 
 type ActRow = ItemOf<'act'>;
@@ -49,14 +50,14 @@ export function codeOf(act: Act): { text: string; language: string } | null {
 /** Such a tool starts at home, so what it is given begins with the way into the project, which says nothing. */
 const firstStep = (code: string): string => code.replace(/^\s*cd (?:"[^"\n]*"|'[^'\n]*'|\S+?)\s*(?:&&|;|\n)\s*/, '');
 
-/** `waits`: it has not begun, the person has to say yes first. Then the tool and all it was given are named as they are. */
-export function lineOf({ body: { act: called, state } }: Told, waits = false): ActLine {
+/** `waits`: it has not begun, the person has to say yes first. Then the tool and all it was given are named as they are. `isShort`: a command is said by what it runs. */
+export function lineOf({ body: { act: called, state } }: Told, waits = false, isShort = false): ActLine {
   const code = waits ? null : codeOf(called);
   const act: Act = code ? { kind: 'run', command: firstStep(code.text) } : called;
   const tool = ownOf(act);
   if (tool) return { before: waits ? withMore(t('act.waits'), lowerFirst(ownSentence(tool, 'running'))) : ownSentence(tool, state), what: '', after: '', isCode: false };
   const tense = waits ? 'asks' : tenses[state];
-  const [what, isCode] = aboutOf(act);
+  const [what, isCode] = isShort && !waits && act.kind === 'run' ? [shortOf(act.command), true] as const : aboutOf(act);
   // The agent is still writing down what it wants to do.
   if (!what && state === 'running') return { before: t('act.arriving'), what: '', after: '', isCode: false };
   const [before, behind] = around(verbOf(act, tense), 'what');
@@ -128,7 +129,7 @@ function placeOf(act: Act): string | undefined {
 
 /** "npm test failed". One of our own tools has a sentence and no name. */
 export function wrongLine(row: Told): ActLine {
-  const line = lineOf(row);
+  const line = lineOf(row, false, true);
   const how = t(row.body.state === 'refused' ? 'act.isRefused' : 'act.failed');
   return { ...(line.what ? { ...line, before: '', after: ` ${how}` } : { ...line, before: lowerFirst(facts(line.before, how)) }), isWrong: true };
 }
@@ -144,7 +145,7 @@ const mostNamed = 2;
 export function sumOf(acts: Told[], folder: string | undefined): ActLine[] {
   const failed = stillFailed(acts);
   const wrong = failed.find(({ body }) => body.state === 'failed') ?? failed[0];
-  if (acts.length === 1 && !wrong && acts[0]!.body.act.kind !== 'change') return [lineOf(acts[0]!)];
+  if (acts.length === 1 && !wrong && acts[0]!.body.act.kind !== 'change') return [lineOf(acts[0]!, false, true)];
   const cut = acts.findLast(({ body }) => body.state === 'lost');
   const well = acts.filter(({ body }) => body.state === 'ok');
   const files = filesOf(well.flatMap(({ body: { act } }) => (act.kind === 'change' ? act.files : [])));
@@ -166,14 +167,14 @@ export function sumOf(acts: Told[], folder: string | undefined): ActLine[] {
     })));
   };
   if (wrong) lines.push(wrongLine(wrong));
-  if (cut) lines.push(lineOf(cut));
+  if (cut) lines.push(lineOf(cut, false, true));
   name('act.outside', out.map(({ path }) => nameOf(path)), true);
   if (within.length > 0) lines.push(lineOf({ body: { act: { kind: 'change', files: within.map(({ path, how }) => ({ path, how })) }, state: 'ok' } }));
   if (own) lines.push(lineOf(own));
   name('act.did.read', read, true);
-  if (ran.length > 0) lines.push(ran.length === 1 ? lineOf(ran[0]!) : { before: t('act.ran', { count: ran.length }), what: '', after: '', isCode: false });
+  if (ran.length > 0) lines.push(ran.length === 1 ? lineOf(ran[0]!, false, true) : { before: t('act.ran', { count: ran.length }), what: '', after: '', isCode: false });
   name('act.did.fetch', placesOf('fetch'), false);
   name('act.did.unknown', placesOf('other'), false);
-  if (lines.length === 0) lines.push(lineOf(acts.at(-1)!));
+  if (lines.length === 0) lines.push(lineOf(acts.at(-1)!, false, true));
   return lines.map((line, index) => ({ ...line, before: index === 0 ? upperFirst(line.before) : lowerFirst(line.before) }));
 }

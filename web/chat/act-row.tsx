@@ -20,6 +20,7 @@ import { fileAddress, folderOf, languageOf, leadsTo, nameOf, within } from './li
 import { OpenedPages } from './opened-pages.tsx';
 import { Output, Reading } from './output.tsx';
 import { whyFailed } from './printed.ts';
+import { shortOf } from './short-command.ts';
 import { Summed } from './summed.tsx';
 import './act-row.css';
 
@@ -42,7 +43,7 @@ export function ActLine(props: { icon: ReactNode; children: ReactNode; end?: Rea
 /** An act that began, with what is being done, was done or was tried, in words. */
 function Sentence({ row, waits = false, inRun = false }: { row: ActRow; waits?: boolean; inRun?: boolean }) {
   const { act, state } = row.body;
-  const { before, what, after, isCode } = lineOf(row, waits);
+  const { before, what, after, isCode } = lineOf(row, waits, !inRun);
   // The sign before it says that it is a command, and what stands behind it how it ended.
   if (what && (act.kind === 'run' || codeOf(act)) && !waits && state !== 'running' && (inRun || state !== 'ok')) return <code dir="ltr">{what}</code>;
   return (
@@ -170,7 +171,7 @@ function Inside({ row }: { row: ActRow }) {
         <>
           {act.note && <p className="note"><bdi>{act.note}</bdi></p>}
           {/* A short one stands whole in the line over this, unless that says it in our words. */}
-          {act.command.length > 60 || ownOf(act) || act.command.includes('\n') ? <CodeBlock text={act.command} language="bash" isCommand /> : act.command && <CopyButton text={act.command} label={t('chat.copyCommand')} />}
+          {act.command.length > 60 || shortOf(act.command) !== act.command.trim() || ownOf(act) || act.command.includes('\n') ? <CodeBlock text={act.command} language="bash" isCommand /> : act.command && <CopyButton text={act.command} label={t('chat.copyCommand')} />}
           {act.folder && act.folder !== folder && <p className="note">{t('act.in', { where: within(act.folder, folder) })}</p>}
           <Output itemId={row.itemId} output={output} isLive={isLive} isWell={state === 'ok'} />
         </>

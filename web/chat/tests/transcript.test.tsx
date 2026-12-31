@@ -1,4 +1,4 @@
-import { act as acts, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, act as acts, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Page } from '../../../protocol/wire.ts';
@@ -990,4 +990,38 @@ test('no comma stands before nothing, and while something runs its line says tha
   const lines = [...document.querySelectorAll('.said-of')].map((one) => one.textContent);
   expect(lines.filter((line) => /,\s*$/.test(line!))).toEqual([]);
   expect(lines.at(-1)).toBe('Running npm run lint');
+});
+
+test('what an agent does and says until it answers hangs on one line, and the answer stands off it', () => {
+  const rails = () => [...document.querySelectorAll<HTMLElement>('[data-row][data-kind]')].filter(({ dataset }) => ['words', 'thought', 'act', 'run'].includes(dataset.kind!)).map(({ dataset }) => dataset.rail);
+  const steps = (it: ReturnType<typeof writer>) => {
+    it.asks('Fix it');
+    it.says('I look first.');
+    it.does({ kind: 'read', path: '/p/a.ts' }, 'ok');
+    it.thinks('It is the clock.');
+    it.does({ kind: 'run', command: 'npm test' }, 'ok');
+    it.says('It is mended.');
+  };
+  const live = writer();
+  live.turn({ how: 'running' });
+  steps(live);
+  shows(live.rows);
+  // Nobody knows yet that these were the last words.
+  expect(rails()).toEqual(['begins', '', '', '', 'ends']);
+  cleanup();
+  const done = writer();
+  done.turn({ how: 'done' });
+  steps(done);
+  shows(done.rows);
+  // Its work is folded away, what it said on the way is not.
+  expect(rails()).toEqual(['begins', 'ends', undefined]);
+});
+
+test('words alone hang on no line, also while they are written', () => {
+  const it = writer();
+  it.turn({ how: 'running' });
+  it.asks('How are you?');
+  it.says('Fine.');
+  shows(it.rows);
+  expect(document.querySelector('[data-rail]')).toBeNull();
 });

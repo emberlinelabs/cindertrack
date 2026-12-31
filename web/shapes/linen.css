@@ -160,14 +160,14 @@
     .transcript [data-in-run][data-after="run"] > * { margin-block-start: var(--space-4); &::before { border-start-start-radius: var(--corner-tray); border-start-end-radius: var(--corner-tray); } }
     .transcript [data-in-run="ends"] > * { margin-block-end: var(--space-4); &::before { border-block-end-width: 1px; border-end-start-radius: var(--corner-tray); border-end-end-radius: var(--corner-tray); } }
     [data-row]:not([data-in-run]) > .act-row > .act-line:not([data-tone="quiet"]) {
-      grid-template-columns: 16px minmax(0, 1fr); align-items: center; width: 100%; min-height: 2.75rem; margin: var(--space-4) 0; padding-inline: var(--space-10) var(--space-12);
+      grid-template-columns: minmax(0, 1fr); align-items: center; width: 100%; min-height: 2.75rem; margin: var(--space-4) 0; padding-inline: var(--space-10) var(--space-12);
       border-radius: var(--corner-tray); background: var(--plain); box-shadow: var(--hair), var(--drop);
       > .lucide { align-self: center; }
       @media (hover: hover) { &:hover { background: var(--lift); } }
       &:active { background: var(--line-strong); }
     }
     /* what runs now is a pill as long as its words */
-    [data-row]:not([data-in-run]) > .act-row > .act-line[data-tone="live"] { grid-template-columns: 16px minmax(0, max-content); width: fit-content; max-width: 100%; min-height: 28px; padding-inline: var(--space-10) var(--space-12); border-radius: var(--corner-pill); }
+    [data-row]:not([data-in-run]) > .act-row > .act-line[data-tone="live"] { grid-template-columns: minmax(0, max-content); width: fit-content; max-width: 100%; min-height: 28px; padding-inline: var(--space-10) var(--space-12); border-radius: var(--corner-pill); }
     [data-row]:not([data-in-run]) > .act-row > .inside { margin-inline: 0; border-radius: var(--corner-tray); box-shadow: var(--hair); }
 
     /* a goal that waits is one card, with its state over its name, its question and its answers in it */

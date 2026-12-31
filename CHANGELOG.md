@@ -17,6 +17,9 @@ What a person can do with each release. The newest stands first.
 - The line that offers **Undo** shows how much time is left for it.
 - An agent may open in the browser what runs in a Git worktree of its project, also in one it made itself, without you allowing the address first.
 - Steps of a workflow glide to their new places, folded parts of the settings open softly, light and dark spread from where you press, and a mark draws its tick when something is done. With less motion set on your device all of it is there at once.
+- What an agent does on the way to its answer hangs on one line in the chat, with a stop for each step, and what it says stands out from what it runs. In the layout with the line the steps stand on that line.
+- A command in the chat is said by what it runs: `node sheets.ts looks …` and no longer the way to its folder and all that was handed to it. Open the line to see all of it.
+- The small pictures under a step are larger and have their own shape, no longer cut to a square.
 
 ## 0.2.6 (2026-12-31)
 
