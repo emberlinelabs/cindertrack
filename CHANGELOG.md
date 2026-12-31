@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- The field to find something in a long list of the settings, such as the models of an agent, has room over it, and its ring is no longer cut off at the top.
 - A screen an agent made can be closed at its tab in the panel, as any other page that was opened. **Reopen closed tab** under the plus brings it back.
 
 ## 0.2.6 (2026-12-31)

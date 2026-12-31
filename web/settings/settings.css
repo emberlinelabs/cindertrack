@@ -88,7 +88,7 @@
     & + & { margin-block-start: var(--space-12); }
     /* each row has a line over it, and that of the first lies under the edge of the card */
     > :first-child { margin-block-start: -1px; }
-    > :is(p:not(.leaf-sum), .leaf-words, .leaf-list, .code, .notice), > .leaf-form > :is(p:not(.leaf-sum), .code, .notice) { margin-block: var(--space-12); }
+    > :is(p:not(.leaf-sum), .leaf-words, .leaf-list, .code, .notice, .desk-find), > .leaf-form > :is(p:not(.leaf-sum), .code, .notice) { margin-block: var(--space-12); }
     > :is(.small-pictures, .layouts) { margin-block: var(--space-16); }
     > .desk-empty { padding-block: 0; }
     /* what is pressed over its whole width fills the card from edge to edge */
