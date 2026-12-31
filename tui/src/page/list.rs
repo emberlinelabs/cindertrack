@@ -482,7 +482,7 @@ impl App {
                 self.wake_in(wake);
                 let is_on = on_screen == Some(chat.id.as_str());
                 let is_soon = heat == Heat::Warm && warmth(chat, self.now) < 0.17;
-                let end = vec![span(time, if is_soon { FIRE } else { FAINT })];
+                let end = vec![span(time, if is_soon { SOFT } else { FAINT })];
                 let before = if is_helper { "  " } else { "" };
                 let room = usize::from(columns).saturating_sub(before.len() + 4 + wide(&end) + 1 + if chat.muted { 2 } else { 0 });
                 let name = crate::clean::line(&chat.title);

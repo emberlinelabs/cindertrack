@@ -35,26 +35,26 @@
    */
   :root, [data-palette="cinder"] {
     /* the coal and a pit in a sheet; a sheet; what lies on it; what is pressed; what one writes in; what lies over the page */
-    --low: light-dark(oklch(0.9581 0.004 65), oklch(0.1553 0.003 65));
-    --lower: light-dark(oklch(0.9361 0.004 65), oklch(0.1333 0.003 65));
-    --ground: light-dark(oklch(0.9908 0.0013 65), oklch(0.1926 0.003 65));
-    --raised: light-dark(oklch(0.9556 0.004 65), oklch(0.2286 0.004 65));
-    --lift: light-dark(oklch(0.9188 0.006 65), oklch(0.2711 0.005 65));
-    --box: light-dark(oklch(1 0 0), oklch(0.2152 0.004 65));
-    --over: light-dark(oklch(1 0 0), oklch(0.2414 0.004 65));
+    --low: light-dark(oklch(0.9581 0.004 65), oklch(0.145 0.003 65));
+    --lower: light-dark(oklch(0.9361 0.004 65), oklch(0.123 0.003 65));
+    --ground: light-dark(oklch(0.9908 0.0013 65), oklch(0.2 0.003 65));
+    --raised: light-dark(oklch(0.9556 0.004 65), oklch(0.245 0.004 65));
+    --lift: light-dark(oklch(0.9188 0.006 65), oklch(0.295 0.005 65));
+    --box: light-dark(oklch(1 0 0), oklch(0.225 0.004 65));
+    --over: light-dark(oklch(1 0 0), oklch(0.26 0.004 65));
     /* a hairline between areas and rows; the edge of a control */
-    --line: light-dark(oklch(0.9127 0.006 65), oklch(0.2797 0.004 65));
-    --edge: light-dark(oklch(0.5979 0.0115 65), oklch(0.5544 0.006 65));
+    --line: light-dark(oklch(0.9127 0.006 65), oklch(0.31 0.004 65));
+    --edge: light-dark(oklch(0.5979 0.0115 65), oklch(0.575 0.006 65));
     /* text: what is read, what goes with it, what one looks up */
     --ink: light-dark(oklch(0.2054 0.0025 67.7), oklch(0.9584 0.0029 84.6));
     --soft: light-dark(oklch(0.3428 0.0066 76.2), oklch(0.8292 0.0039 80.6));
     --faint: light-dark(oklch(0.4802 0.0108 78.2), oklch(0.7 0.0049 78.3));
     /* fire: the one main act; the tip of the cord; the cord that is left, glowing low: heat is made of it */
-    --fire: light-dark(oklch(0.7 0.185 47), oklch(0.7247 0.1824 46.2));
-    --fire-text: light-dark(oklch(0.4924 0.1433 44), oklch(0.7247 0.1824 46.2));
-    --on-fire: light-dark(oklch(0.19 0.03 50), oklch(0.1724 0.03 53.8));
+    --fire: light-dark(oklch(0.55 0.16 38), oklch(0.77 0.15 58));
+    --fire-text: light-dark(oklch(0.48 0.15 38), oklch(0.77 0.15 58));
+    --on-fire: light-dark(oklch(0.985 0.008 65), oklch(0.19 0.03 55));
     --tip: light-dark(oklch(0.6 0.21 40.7), oklch(0.95 0.08 76.2));
-    --cord: light-dark(oklch(0.78 0.115 58), oklch(0.55 0.16 46.2));
+    --cord: light-dark(oklch(0.79 0.1 55), oklch(0.54 0.125 55));
     /* lines and proofs: more, less; as text, as the ground of a row, as the ground of a changed word */
     --plus: light-dark(oklch(0.4903 0.1035 160.3), oklch(0.7984 0.1337 161.4));
     --plus-row: light-dark(oklch(0.9401 0.0215 163.1), oklch(0.2499 0.0285 164.4));
@@ -64,7 +64,7 @@
     --minus-word: light-dark(oklch(0.9182 0.046 359.2), oklch(0.3317 0.0782 6.7));
     /* code, and what a program printed */
     --code-key: light-dark(oklch(0.4914 0.1907 293.4), oklch(0.789 0.1244 298.9));
-    --code-val: light-dark(oklch(0.4878 0.1035 160.3), oklch(0.8311 0.1032 155.5));
+    --code-val: light-dark(oklch(0.47 0.08 200), oklch(0.83 0.09 195));
     --code-num: light-dark(oklch(0.4895 0.107 239.4), oklch(0.8192 0.0953 225.8));
     --code-fn: light-dark(oklch(0.2054 0.0025 67.7), oklch(0.9584 0.0029 84.6));
     --code-type: light-dark(oklch(0.4921 0.1007 86.4), oklch(0.8506 0.1303 86.7));
@@ -92,8 +92,14 @@
     --ember-hot: light-dark(#c2410c, #ff5a1f);
     --ember-glow: light-dark(#ea580c, #ffc163);
     --cord-low: color-mix(in oklab, var(--cord), var(--low) 45%);
-    --fire-hover: color-mix(in oklch, var(--fire), white 14%);
+    --fire-lit: color-mix(in oklch, var(--fire), white 14%);
+    --fire-hover: var(--fire-lit);
     --fire-press: color-mix(in oklch, var(--fire), black 9%);
+  }
+  /* By day the words on these are light, and a lighter ground would swallow them. */
+  :root:not([data-palette]), [data-palette="cinder"], [data-palette="clay"], [data-palette="slate"], [data-palette="jade"], [data-palette="sakura"], [data-palette="mauve"], [data-palette="sage"], [data-palette="carbon"] {
+    --fire-hover: light-dark(color-mix(in oklch, var(--fire), black 10%), var(--fire-lit));
+    --fire-press: light-dark(color-mix(in oklch, var(--fire), black 20%), color-mix(in oklch, var(--fire), black 9%));
   }
 
   /* They grow with the thing: a chip, a button, a tray or a line, a sheet, what one writes in. A shape has its own (shapes/); a sample of ours among others has these. */

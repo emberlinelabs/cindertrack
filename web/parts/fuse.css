@@ -15,7 +15,7 @@
     &[data-working]::before { width: 100%; background: var(--cord-low); }
     &[data-working]::after {
       top: 0; inset-inline-start: -64px; width: 64px; height: 2px; border-radius: 0;
-      background: linear-gradient(90deg, var(--cord-low), var(--fire) 62%, var(--tip) 92%);
+      background: linear-gradient(90deg, var(--tail, var(--cord-low)), var(--fire) 62%, var(--tip) 92%);
       transform: translateX(calc(var(--at) * (100cqw + 64px)));
       animation: burn var(--burn) linear infinite; animation-delay: calc(var(--at) * -1 * var(--burn));
     }

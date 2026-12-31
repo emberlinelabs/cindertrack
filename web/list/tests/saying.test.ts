@@ -95,10 +95,19 @@ test('a helper says what it does or how it stands', () => {
 
 test('a question, a plan, a form and every act have their words', () => {
   expect(askSaying({ kind: 'plan', text: 'x' }).before).toBe('has a plan for you');
-  expect(askSaying({ kind: 'question', questions: [{ id: '1', text: 'Red or blue?', options: [], many: false, free: true }] })).toEqual({ before: 'asks: ', words: 'Red or blue?' });
+  expect(askSaying({ kind: 'question', questions: [{ id: '1', text: 'Red or blue?', options: [], many: false, free: true }] })).toEqual({ before: 'asks: ', words: 'Red or blue?', asks: true });
   expect(askSaying(wants({ kind: 'other', name: 'Deploy', input: {} }))).toMatchObject({ before: 'use ', code: 'Deploy' });
-  expect(askSaying(wants({ kind: 'plan', steps: [] }))).toEqual({ before: 'change its plan?' });
-  expect(askSaying(run, true)).toEqual({ before: 'wants to run a command' });
+  expect(askSaying(wants({ kind: 'plan', steps: [] }))).toEqual({ before: 'change its plan?', asks: true });
+  expect(askSaying(run, true)).toEqual({ before: 'wants to run a command', asks: true });
+});
+
+test('only what asks the person is told as a question, not what waits to be looked at or goes on beside it', () => {
+  const asks = (chat: Partial<ChatLine>, facts: Partial<Facts> = {}) => sayingOf(chatLine('a', chat), { ...none, ...facts }, undefined)?.asks;
+  const goals = { asking: 0, ready: 1, working: 0 };
+  expect(asks({ state: 'asking' })).toBe(true);
+  expect(asks({}, { goals: { ...goals, asking: 1 } })).toBe(true);
+  expect(asks({}, { goals })).toBeUndefined();
+  expect(asks({ state: 'working', doing: { kind: 'run', text: 'npm test' } }, { goals })).toBeUndefined();
 });
 
 test('whatever is asked, it is said in one line', () => {

@@ -28,7 +28,7 @@
       > .unseen { position: absolute; clip-path: inset(50%); }
     }
     code { overflow: hidden; word-spacing: -0.22em; text-overflow: ellipsis; }
-    time { grid-area: time; color: var(--faint); font-size: var(--size-small); line-height: 1.0625rem; white-space: nowrap; &[data-soon] { color: var(--fire-text); } }
+    time { grid-area: time; color: var(--faint); font-size: var(--size-small); line-height: 1.0625rem; white-space: nowrap; &[data-soon] { color: var(--soft); } }
     .pinned { grid-row: 1; grid-column: 3; place-self: center end; color: var(--faint); }
     /* The arrow of its helpers has a column of its own before the time, in every line the same one. */
     &:has(.crew-fold) {
@@ -45,12 +45,13 @@
     }
     /* Whose helpers are all through has nothing to tell by it. */
     @media (hover: hover) { &:not(:hover, :has(:focus-visible)) .crew-fold[data-rests][aria-expanded="false"] { opacity: 0; } }
-    > .fuse { inset-inline: var(--space-12) var(--space-10); }
+    /* the ground of the line says that it works, so the light runs without a cord */
+    > .fuse { inset-inline: var(--space-12) var(--space-10); @media (prefers-reduced-motion: no-preference) { &[data-working] { --tail: transparent; &::before { background: none; } } } }
 
     &[data-heat="working"] { background-color: var(--glow); }
     &[data-heat="warm"] { background-color: color-mix(in oklab, var(--low), var(--glow) calc(var(--warm, 0) * 80%)); }
     &:is([data-heat="needs"], [data-new]) b { font-weight: 500; }
-    &[data-heat="needs"] em { color: var(--fire-text); }
+    &[data-heat="needs"] em { color: var(--ink); &[data-asks] { color: var(--fire-text); } }
     &[data-heat="older"] .logo { opacity: 0.75; }
 
     &[data-heat="older"]:not([data-on], [data-new]) b { color: var(--soft); }

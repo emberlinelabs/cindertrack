@@ -14,8 +14,11 @@ export interface Saying {
   /** What somebody said. */
   words?: string;
   after?: string;
+  /** The person is asked something. */
+  asks?: true;
 }
 const plain = (before: string): Saying => ({ before });
+const asking = (saying: Saying): Saying => ({ ...saying, asks: true });
 /** A line of the list is one line, whatever somebody wrote. */
 const inOneLine = (text: string) => text.replace(/[\s\x85]+/g, ' ').trim();
 
@@ -62,12 +65,12 @@ function wanted(ask: Extract<Ask, { kind: 'permission' }>): { kind: Act['kind'];
 export function askSaying(ask: Ask | undefined, isShort = false): Saying {
   if (ask?.kind === 'permission') {
     const { kind, text } = wanted(ask);
-    return isShort ? plain(t(keyOf('wantsOne', kind))) : act('wants', kind, text);
+    return asking(isShort ? plain(t(keyOf('wantsOne', kind))) : act('wants', kind, text));
   }
   // On a phone it stands whole under the line.
-  if (ask?.kind === 'question') return isShort ? plain(t('crew.asksYou')) : withWords((what) => t('list.asks', { what }), ask.questions[0]?.text ?? '');
-  if (ask?.kind === 'form') return withWords((what) => t('list.asks', { what }), ask.text);
-  return plain(t(ask ? 'list.hasPlan' : 'list.waits'));
+  if (ask?.kind === 'question') return asking(isShort ? plain(t('crew.asksYou')) : withWords((what) => t('list.asks', { what }), ask.questions[0]?.text ?? ''));
+  if (ask?.kind === 'form') return asking(withWords((what) => t('list.asks', { what }), ask.text));
+  return asking(plain(t(ask ? 'list.hasPlan' : 'list.waits')));
 }
 
 export type Facts = Pick<Family, 'heat' | 'goals' | 'helpersAsking' | 'helpersWorking'> & { /** Its helpers, as long as their own lines do not stand under it. */ crew?: Crew | undefined };
@@ -97,11 +100,11 @@ export function sayingOf(chat: ChatLine, facts: Facts, ask: Ask | undefined, hel
   if (chat.state === 'asking') return askSaying(ask);
   if (heldUntil !== undefined && chat.state !== 'working') return plain(heldUntil === null ? t('list.plan.full') : t('list.plan.fullUntil', { time: clockOf(heldUntil, Date.now()) }));
   if (goals.asking > 0) {
-    if (goals.question) return withWords((what) => (goals.asking === 1 ? t('list.asks', { what }) : withMore(t('list.goalsAsk', { count: goals.asking }), what)), goals.question);
-    return plain(beside(t('list.goalsAsk', { count: goals.asking }), chat.state === 'working' ? t('list.runs') : review));
+    if (goals.question) return asking(withWords((what) => (goals.asking === 1 ? t('list.asks', { what }) : withMore(t('list.goalsAsk', { count: goals.asking }), what)), goals.question));
+    return asking(plain(beside(t('list.goalsAsk', { count: goals.asking }), chat.state === 'working' ? t('list.runs') : review)));
   }
   const { crew } = facts;
-  if (crew && crew.asking > 0) return plain(t('list.goalsAsk', { count: crew.asking }));
+  if (crew && crew.asking > 0) return asking(plain(t('list.goalsAsk', { count: crew.asking })));
   // Before what still runs for it: this is why it stands among those that wait for the person.
   if (review && chat.state === 'resting' && !chat.doing) return plain(review);
   // Rather than what it does itself: they are why it is at work.

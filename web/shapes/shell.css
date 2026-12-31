@@ -16,7 +16,7 @@
       &[data-kind="main"][aria-disabled] { background: var(--pit); }
       @media (hover: hover) {
         &:hover:not([aria-disabled], [data-kind="main"]) { background: var(--wash-more); }
-        &[data-kind="main"]:hover:not([aria-disabled], :active) { background: color-mix(in oklab, var(--fire), var(--ground) 14%); }
+        &[data-kind="main"]:hover:not([aria-disabled], :active) { background: var(--fire-hover); }
       }
     }
 

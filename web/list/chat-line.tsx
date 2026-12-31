@@ -54,7 +54,7 @@ export function HelperTip({ children, ...its }: RunsOnProps & { children: ReactN
 }
 
 export const Words = ({ saying, className }: { saying: Saying; className?: string }) => (
-  <em className={className}><bdi>{saying.before}{saying.code !== undefined && <code>{saying.code}</code>}{saying.words !== undefined && <bdi className="words">{saying.words}</bdi>}{saying.after}</bdi></em>
+  <em className={className} data-asks={saying.asks}><bdi>{saying.before}{saying.code !== undefined && <code>{saying.code}</code>}{saying.words !== undefined && <bdi className="words">{saying.words}</bdi>}{saying.after}</bdi></em>
 );
 
 function When({ chat, heat, since }: { chat: ChatLine } & Pick<LineFacts, 'heat' | 'since'>) {

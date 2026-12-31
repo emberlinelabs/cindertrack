@@ -21,7 +21,7 @@ export function windowOn({ boundsFile }: { boundsFile: string }) {
       width: 1280, height: 820, ...lastBounds(), minWidth: 380, minHeight: 480, show: false,
       title: 'CinderTrack',
       // The ground of the page, so that nothing flashes before it is there.
-      backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0c0b' : '#f2f1ee',
+      backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0a09' : '#f2f1ee',
       autoHideMenuBar: true,
       ...(isMac && { titleBarStyle: 'hidden' as const, trafficLightPosition: { x: 12, y: 8 } }),
       webPreferences: { preload: path.join(import.meta.dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false, spellcheck: true },

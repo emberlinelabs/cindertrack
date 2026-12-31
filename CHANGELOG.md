@@ -2,6 +2,13 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- The colours a new install begins with are calmer: a deep ember by day with light words on it, a paler amber by night, and by night more distance between the grounds. Text in quotes is told apart from added lines in a change.
+- In the list of chats only what asks you something is orange. "1 to review" and the time a chat is still cached are not, in the terminal (`cindertrack`) as well, and under a chat at work runs one light without a line.
+- The line over the message box of a new chat is gone: it said nothing.
+- The buttons under a goal are as wide as each other where they have no room side by side, such as on a phone.
+
 ## 0.2.5 (2026-12-31)
 
 - See your subagents at work: beside their lines in **Flow**, and small in the tray at the end of the talk, a drawing shows who works for whom and what each does. It moves only when an agent does something. A press on the small one opens **Flow**. Four ways to draw it stand in the settings under **Appearance**, **Subagents at work**: coals, one line, a flap board and an orchestra, or none.

@@ -15,7 +15,7 @@
       &[data-tool] { padding: 0; }
       @media (hover: hover) {
         &:hover:not([aria-disabled]):is([data-kind="bare"], [data-tool]) { background: var(--wash); }
-        &[data-kind="main"]:hover:not([aria-disabled]) { background: color-mix(in oklab, var(--fire), transparent 10%); }
+        &[data-kind="main"]:hover:not([aria-disabled]) { background: var(--fire-hover); }
       }
       &[aria-expanded="true"]:is([data-kind="bare"], [data-tool]) { background: var(--wash); }
       &:active:not([aria-disabled]) { scale: 0.96; }
