@@ -1,4 +1,4 @@
-import type { Fence } from '../../protocol/commands.ts';
+import type { AgentOptions, Fence } from '../../protocol/commands.ts';
 import type { GoalLine, GoalState, ProofKind } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { Stuck } from '../git/stuck.ts';
@@ -41,8 +41,8 @@ export interface Ports {
   onReady?(goalId: string): void;
   language(): string;
   now(): number;
-  /** The effort of a chat, told to its agent; must be done when it returns, because it is called within a transaction. Left out: no goal climbs. */
-  change?(chatId: string, part: { effort: string; climbs: string[] }): void;
+  /** Model and effort of a chat, told to its agent; must be done when it returns, because it is called within a transaction. Left out: no goal climbs, and none brings an agent of its own. */
+  change?(chatId: string, part: Partial<Pick<AgentOptions, 'model' | 'effort' | 'climbs'>>): void;
   /** Does this at a time (`Clock`); left out: nothing happens by time alone. */
   at?(time: number, work: () => void): () => void;
   /** Looks now whether the computer has just slept, and says so where that is wanted (`slept`). */

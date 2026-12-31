@@ -289,8 +289,9 @@ onBoth('a workflow of one’s own: its question comes once the tests have passed
   await world.ask('/api/settings', { set: { workflows: [] } });
 });
 
-test('a workflow is laid with the mouse: a step onto the line between two others, a skill onto an agent, and all of it is kept (desk)', limit, async () => open('desk', await world.linkTo('/settings/work'), async (page) => {
-  const kept = async () => (await world.ask<{ values: { workflows: { uses: string[]; steps: { kind: string }[] }[] } }>('/api/settings')).values.workflows[0]!;
+test('a workflow is laid with the mouse: a step onto the line between two others, a preset as one, and all of it is kept (desk)', limit, async () => open('desk', await world.linkTo('/settings/work'), async (page) => {
+  const kept = async () => (await world.ask<{ values: { workflows: { uses: string[]; steps: { kind: string; who?: string }[] }[] } }>('/api/settings')).values.workflows[0]!;
+  await world.ask('/api/agents/presets', { name: 'Careful reader', note: '', adapter: 'claude', model: null, effort: null, permission: 'ask' });
   await page.getByRole('button', { name: 'New workflow' }).click();
   await page.getByRole('menuitem', { name: /^Frugal/ }).click();
   await page.locator('.workflow').waitFor();
@@ -303,8 +304,8 @@ test('a workflow is laid with the mouse: a step onto the line between two others
   };
   await drag('Ask me', '.workflow-place:has(> .put)');
   await until('the step stands there', async () => (await kept()).steps.map(({ kind }) => kind).join() === 'ask,run,land');
-  await drag('Explain the change', '[data-takes]');
-  await until('it has to be used', async () => (await kept()).uses.join() === 'explain');
+  await drag('@careful-reader', '.workflow-place:has(> .put)');
+  await until('the preset stands there', async () => (await kept()).steps[0]!.who === 'careful-reader');
   await page.reload();
   await page.getByRole('button', { name: /^Ask me/ }).last().waitFor();
   await world.ask('/api/settings', { set: { workflows: [] } });

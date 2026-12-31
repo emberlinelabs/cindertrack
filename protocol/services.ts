@@ -7,7 +7,7 @@ import { ReadSoFarSchema } from './outside.ts';
 import { RingsForSchema } from './rings.ts';
 import { kinded } from './tagged.ts';
 import { ProjectLineSchema } from './wire.ts';
-import { mostWorkflows, WorkflowSchema } from './workflows.ts';
+import { mostAgents, mostWorkflows, WorkflowSchema } from './workflows.ts';
 
 /**
  * What the screens ask the core for over HTTP. An answer is named after its route; what is sent to one ends in `Wish`. A refusal is
@@ -258,8 +258,8 @@ const PresetAgentSchema = z.object({
   permission: PermissionSchema,
 });
 export type PresetAgent = z.infer<typeof PresetAgentSchema>;
-/** Each of them uses the plan for the same words. */
-export const mostInPreset = 5;
+/** As many as a step of a workflow names, for those can be saved as a preset. */
+export const mostInPreset = mostAgents;
 /** An agent with all it is to begin with, under a name of the person's: for a chat, for a schedule, and for a helper of that name. */
 export const PresetSchema = z.object({
   id: z.string(),

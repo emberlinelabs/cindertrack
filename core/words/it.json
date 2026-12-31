@@ -33,6 +33,8 @@
     "begin": { "commands": "Può eseguire questi senza chiedere finché questa attività è aperta? Senza la tua risposta non può eseguirne nessuno.", "go": "Iniziare con “{title}”?", "yes": "Inizia così", "no": "Non iniziare" },
     "decidedGone": "Nel frattempo è già stata data una risposta, quindi non è cambiato nulla.",
     "chatBusy": "La chat di questa attività lavora ora a un’altra attività. Scrivilo lì quando sarà finita.",
+    "asWorkflow": "Modello e ragionamento sono ora quelli indicati dal flusso di lavoro di questa attività.",
+    "agentStays": "Il flusso di lavoro di questa attività indica un altro agente. Questo era già al lavoro, quindi continua.",
     "climbed": { "red": "I test sono falliti due volte, quindi da qui si continua con più ragionamento: {effort}", "not-ready": "L’attività non era pronta dopo vari tentativi, quindi da qui si continua con più ragionamento: {effort}", "stopped": "L’agente si è fermato prima che l’attività fosse pronta, quindi da qui si continua con più ragionamento: {effort}", "faults": "Dopo la revisione sono rimasti errori due volte, quindi da qui si continua con più ragionamento: {effort}", "sent-back": "Hai rimandato indietro l’attività, quindi da qui si continua con più ragionamento: {effort}" },
     "efforts": { "low": "Basso", "medium": "Medio", "high": "Alto", "xhigh": "Molto alto", "max": "Massimo" },
     "agreedEnd": "L'attività è conclusa: hai dato l'ok qui e tutto è stato unito.",

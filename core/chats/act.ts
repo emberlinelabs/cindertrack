@@ -2,10 +2,13 @@ import type { Abilities } from '../../adapters/contract.ts';
 import type { AgentOptions, Outgoing } from '../../protocol/commands.ts';
 import type { Answer } from '../../protocol/events.ts';
 import { looseProject, newId } from '../../protocol/ids.ts';
+import { forAgent } from '../../protocol/efforts.ts';
 import { order } from '../../protocol/orders.ts';
 import { wordsOf } from '../../protocol/reply.ts';
 import type { Action, ProjectLine } from '../../protocol/wire.ts';
+import type { StepAgent } from '../../protocol/workflows.ts';
 import { plain } from '../plain.ts';
+import { modeFor } from '../crew/choose.ts';
 import { noWorkflow, type Settings } from '../settings.ts';
 import { realOf, type Grounds } from '../files/grounds.ts';
 import { askedBeside, cameFrom, furtherFolders, issueOf, muted, noSession, type Chat } from '../store/chats.ts';
@@ -136,10 +139,22 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     return { id, text, files: files.take(chatId, given), from: 'person', ...(later && { later }) };
   }
 
+  /** Who works on a goal, where its workflow says so. What it may do stays what the person chose, or the next narrower mode this agent has. */
+  async function asIts({ adapter, model, effort }: StepAgent, { adapter: before, options }: { adapter: string; options: AgentOptions }): Promise<{ adapter: string; options: AgentOptions }> {
+    const { permissions } = await abilitiesFor(adapter);
+    const permission = modeFor(options.permission, permissions) ?? refuse('cannot', 'This agent has nothing for the chosen permission.');
+    return { adapter, options: { ...forAgent(options), model, effort, permission, ...(adapter !== before && { fast: false }) } };
+  }
+
   /** `ready` runs when the chat is there and its agent knows nothing yet: a goal opened then is told in the first words, and starts from an untouched folder. */
-  async function begin({ chatId, projectId, adapter, options, message, ownFolder, from, folder, folders, compared, level, workflow, goal }: Of<'chat-begin'>, ready?: () => Promise<unknown>): Promise<void> {
+  async function begin({ chatId, projectId, message, ownFolder, from, folder, folders, compared, level, workflow, goal, ...chosen }: Of<'chat-begin'>, ready?: () => Promise<unknown>): Promise<void> {
     checkId(chatId);
     const first = messageOf(chatId, message);
+    const there = store.chats.get(chatId);
+    const its = there || workflow === undefined ? undefined : (settings.workflows().find(({ id }) => id === workflow) ?? refuse('cannot', noWorkflow));
+    // Models that are compared were each chosen for that.
+    const agent = goal && !there && !compared ? (its ?? (level === undefined ? settings.of(projectId).workflow : null))?.agent : undefined;
+    const { adapter, options } = there ?? (agent ? await asIts(agent, chosen) : chosen);
     const { seen } = await abilitiesFor(adapter, options);
     const say = async () => {
       if (goal && seen !== 'terminal') return sendGoal(chatId, first, ready!);
@@ -149,7 +164,6 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     if (store.chats.get(chatId)) return goal ? chats.alone(chatId, say) : say();
     const project = projectOf(projectId);
     const further = folders ? furtherIn(folders) : [];
-    const its = workflow === undefined ? undefined : (settings.workflows().find(({ id }) => id === workflow) ?? refuse('cannot', noWorkflow));
     const words = titleOf(issueIn(message.text)?.title ?? '') || firstName(message.text, message.files.map(({ name }) => name));
     // All of them begin with the same words, so each says first whose it is.
     const title = compared ? titleOf(`${compared.name.replaceAll(': ', ' ')}: ${words}`) : words;
@@ -379,6 +393,10 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
         if ((action.goal && !store.goals.get(action.message.id)) || (action.again && !hasBegun(store, action.message.id, action.again))) {
           // One in a terminal has its process already, and would never hear of it.
           if (chat.parentChatId !== null || (await abilitiesFor(chat.adapter)).seen === 'terminal') refuse('cannot', 'This agent cannot do that.');
+          const agent = action.again ? undefined : settings.ofChat(chatId, chat.projectId).workflow?.agent;
+          // Its model and effort alone change when the goal opens.
+          const isFree = store.goals.openOf([chatId]).every(({ leadChatId }) => leadChatId !== chatId);
+          if (agent && agent.adapter !== chat.adapter && isFree) await changeAgent({ type: 'change-agent', chatId, ...(await asIts(agent, chat)) });
           return chats.alone(chatId, () => sendGoal(chatId, messageOf(chatId, action.message), ready!, action.again));
         }
         if (terminals.holds(chatId) || (await abilitiesOf(chat.adapter).then(({ seen }) => seen === 'terminal', () => false))) {

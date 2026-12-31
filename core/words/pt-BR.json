@@ -33,6 +33,8 @@
     "begin": { "commands": "Ele pode executar estes sem perguntar enquanto esta tarefa estiver aberta? Sem a sua resposta, nenhum é permitido.", "go": "Começar “{title}”?", "yes": "Começar assim", "no": "Não começar" },
     "decidedGone": "Isso já foi respondido nesse meio-tempo, então nada foi alterado.",
     "chatBusy": "O chat desta tarefa está trabalhando em outra tarefa agora. Diga isso lá quando ela terminar.",
+    "asWorkflow": "O modelo e o esforço agora são os que o fluxo de trabalho desta tarefa indica.",
+    "agentStays": "O fluxo de trabalho desta tarefa indica outro agente. Este já estava trabalhando, então continua.",
     "climbed": { "red": "Os testes falharam duas vezes, então daqui em diante continua com mais esforço: {effort}", "not-ready": "A tarefa não ficou pronta após várias tentativas, então daqui em diante continua com mais esforço: {effort}", "stopped": "O agente parou antes de a tarefa ficar pronta, então daqui em diante continua com mais esforço: {effort}", "faults": "Sobraram falhas duas vezes após a revisão, então daqui em diante continua com mais esforço: {effort}", "sent-back": "Você devolveu a tarefa, então daqui em diante continua com mais esforço: {effort}" },
     "efforts": { "low": "Baixo", "medium": "Médio", "high": "Alto", "xhigh": "Muito alto", "max": "Máximo" },
     "agreedEnd": "A tarefa terminou: você concordou aqui, e tudo já foi mesclado.",

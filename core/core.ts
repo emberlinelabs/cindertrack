@@ -565,7 +565,8 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
       // With an id it is a person's: the chats of schedules and of programs with a key are no habit of theirs.
       if (id === undefined || (action.type !== 'chat-begin' && action.type !== 'change' && action.type !== 'change-agent')) return;
       const chat = store.chats.get(action.chatId)!;
-      services.agents[action.type === 'chat-begin' ? 'noteBegun' : 'noteChanged'](chat.projectId, chat.id, chat);
+      // Who works on a goal may be the word of its workflow, and is no habit either.
+      services.agents[action.type === 'chat-begin' ? 'noteBegun' : 'noteChanged'](chat.projectId, chat.id, action.type === 'chat-begin' ? action : chat);
     };
     if (id !== undefined) morning.isThere();
     return id === undefined ? work() : once(id, action, work);

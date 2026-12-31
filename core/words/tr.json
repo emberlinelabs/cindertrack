@@ -33,6 +33,8 @@
     "begin": { "commands": "Bu görev açık olduğu sürece bunları sormadan çalıştırabilir mi? Yanıtınız olmadan hiçbirine izin verilmez.", "go": "“{title}” başlasın mı?", "yes": "Böyle başla", "no": "Başlama" },
     "decidedGone": "Bu arada yanıtlandığı için hiçbir şey değiştirilmedi.",
     "chatBusy": "Bu görevin sohbeti şu anda başka bir görev üzerinde çalışıyor. O bitince orada yazın.",
+    "asWorkflow": "Model ve düşünme düzeyi artık bu görevin iş akışında yazanlar.",
+    "agentStays": "Bu görevin iş akışında başka bir ajan yazıyor. Bu ajan zaten çalışıyordu, bu yüzden devam ediyor.",
     "climbed": { "red": "Testler iki kez başarısız oldu, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "not-ready": "Görev birkaç denemeden sonra hazır olmadı, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "stopped": "Ajan görev hazır olmadan durdu, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "faults": "İncelemeden sonra iki kez hata kaldı, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "sent-back": "Görevi geri gönderdiniz, bundan sonra daha fazla düşünerek devam ediliyor: {effort}" },
     "efforts": { "low": "Düşük", "medium": "Orta", "high": "Yüksek", "xhigh": "Çok yüksek", "max": "En yüksek" },
     "agreedEnd": "Görev bitti: burada onayladınız ve her şey birleştirildi.",

@@ -16,7 +16,7 @@ const atTimes = [
   'settings.people.withTerminal', 'settings.people.askFirst', 'settings.report.public', 'settings.webhooks.words', 'desk.hooks.when', 'desk.plugins.ofAgent', 'desk.plugins.what', 'desk.prompts.kind', 'desk.commands.key',
   'desk.servers.kind', 'desk.servers.stream', 'desk.servers.known',
   // On the page of one workflow.
-  'desk.field.name', 'settings.flow.target', 'settings.flow.pictures', 'settings.flow.question', 'settings.flow.must', 'settings.flow.files',
+  'desk.field.name', 'settings.flow.target', 'settings.flow.pictures', 'settings.flow.question', 'settings.flow.must', 'settings.flow.who', 'settings.flow.files',
 ];
 
 test('every heading and every row of the settings is found by its name', () => {

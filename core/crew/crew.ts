@@ -16,6 +16,7 @@ import { between } from '../git/states.ts';
 import { goalName, removeWorktree, type Removed } from '../git/worktree.ts';
 import type { Question } from '../goals/book.ts';
 import type { Goals } from '../goals/goals.ts';
+import { agentsCalled } from '../goals/on-way.ts';
 import { lookedAt } from '../goals/proofs.ts';
 import { Refused } from '../goals/states.ts';
 import { look } from '../goals/tree.ts';
@@ -150,6 +151,9 @@ export function createCrew(ports: CrewPorts) {
 
   /** The preset a name brings along. What the agent names itself stands before it. */
   const presetFor = ({ name, provider, model, effort }: Input) => (name === undefined || provider || model || effort ? undefined : ports.presets?.().find((one) => slugOf(one) === name));
+  /** Those the person chose at a step of its workflow. What they do not say of model and effort is as for any other helper. */
+  const chosenAtStep = (parent: Chat, { name, provider, model, effort }: Input) =>
+    (provider || model || effort ? undefined : agentsCalled(settings.ofChat(parent.id, parent.projectId).workflow, name)?.map((one) => ({ provider: one.adapter, model: one.model ?? undefined, effort: one.effort ?? undefined })));
 
   /** `preset`: one agent of it, under its name. `wider`: the person has to allow this first; null: they have. */
   async function chosenFor(parent: Chat, given: Pick<Input, 'provider' | 'model' | 'effort'>, isCheck: boolean, preset?: PresetAgent & Pick<Preset, 'name'>) {
@@ -406,20 +410,21 @@ export function createCrew(ports: CrewPorts) {
     const { task, name, role = null, ownFolder = false } = input;
     const goalId = goalOf(store, parent)?.id ?? null;
     if (role && !goalId) return no(`A ${role} looks at the change of a goal, and this chat has none. Open one with goal_open, or leave the role out.`);
-    const preset = presetFor(input);
+    const step = goalId === null ? undefined : chosenAtStep(parent, input);
+    const preset = step ? undefined : presetFor(input);
     const wanted = preset && agentsIn(preset);
-    checkBudget(goalId, wanted?.length);
+    checkBudget(goalId, (step ?? wanted)?.length);
     if (ownFolder && !role) {
       const spot = await spotOf(parent.folder);
       if (!spot || !(await commitOf(spot.top, 'HEAD'))) return no('A folder of its own is cut from the last commit, and there is no commit here. Nothing was begun: leave ownFolder out.');
     }
-    const all = await Promise.all(wanted ? wanted.map((one) => chosenFor(parent, {}, role !== null, { ...one, name: preset!.name })) : [chosenFor(parent, input, role !== null)]);
+    const all = await Promise.all(wanted ? wanted.map((one) => chosenFor(parent, {}, role !== null, { ...one, name: preset!.name })) : (step ?? [input]).map((one) => chosenFor(parent, one, role !== null)));
     return store.inOne(() => {
       // Sent side by side, the same call is still one.
       const first = twins(parent, asked);
       if (first.length > 0) return standings(first);
       const its = { role, goalId, ownFolder: ownFolder && !role, task, asked, askedIn: parent.turnId ?? '' };
-      const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, name, role, given)], []);
+      const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, step ? undefined : name, role, given)], []);
       // Together also where some of them might begin at once: the person decides about the whole.
       if (all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
       return standings(all.map(({ chosen }, at) => add(parent, chosen, { ...its, name: names[at]! })));

@@ -441,9 +441,14 @@ impl App {
     }
 
     fn model_of(&self, turn: &GoalTurn) -> String {
-        let agents = self.known.agents.values().flat_map(|known| &known.agents).find(|agent| agent.id == turn.adapter);
-        let model = turn.model.as_ref().map(|model| agents.and_then(|agent| agent.models.iter().find(|one| one.id == *model || one.runs_as.as_ref() == Some(model))).map_or(model.clone(), |one| one.label.clone()));
-        clean::line(&model.or_else(|| agents.map(|agent| agent.label.clone())).unwrap_or_else(|| words::upper_first(&turn.adapter)))
+        self.name_of(&turn.adapter, turn.model.as_ref())
+    }
+
+    /// What a person calls an agent: its model, or itself where none is named.
+    fn name_of(&self, adapter: &str, model: Option<&String>) -> String {
+        let agents = self.known.agents.values().flat_map(|known| &known.agents).find(|agent| agent.id == adapter);
+        let model = model.map(|model| agents.and_then(|agent| agent.models.iter().find(|one| one.id == *model || one.runs_as.as_ref() == Some(model))).map_or(model.clone(), |one| one.label.clone()));
+        clean::line(&model.or_else(|| agents.map(|agent| agent.label.clone())).unwrap_or_else(|| words::upper_first(adapter)))
     }
 
     /// The proofs of this round, of each the last one, and beside them, as large, what nobody has looked at.
@@ -452,7 +457,9 @@ impl App {
             head(sheet, clean::line(&way.name));
             for step in &way.steps {
                 let mark = match (step.kind.as_str(), step.state.as_str()) { (_, "done") => span("✓ ", PLUS), (_, "failed") => span("✗ ", MINUS), ("land", _) => span("○ ", FAINT), _ => span("◌ ", FAINT) };
-                let name = if step.goes_on { words::facts([step_name(step), t!("settings.flow.fails.saidOn")]) } else { step_name(step) };
+                let agents: Vec<String> = step.agents.iter().map(|one| self.name_of(&one.adapter, one.model.as_ref())).collect();
+                let name = step_name(step, &agents);
+                let name = if step.goes_on { words::facts([name, t!("settings.flow.fails.saidOn")]) } else { name };
                 sheet.rows.extend(talk::hung(vec![mark], &name, INK, measure));
             }
         }
@@ -753,13 +760,13 @@ impl App {
     }
 }
 
-/// A step of a workflow, in the words of the page on which it was laid.
-fn step_name(step: &StepShown) -> String {
+/// A step of a workflow, in the words of the page on which it was laid. `agents`: the names of those the person chose for it.
+fn step_name(step: &StepShown, agents: &[String]) -> String {
     let text = clean::line(step.text.as_deref().unwrap_or_default());
     match step.kind.as_str() {
         "run" if text.is_empty() => t!("settings.flow.does.run"),
         "measure" => t!("settings.flow.does.measure", command = text, target = clean::line(step.target.as_deref().unwrap_or_default())),
-        "check" => words::facts([if text.is_empty() { t!("settings.flow.anyAgent") } else { format!("@{text}") }, words::lower_first(&t!(if step.does.as_deref() == Some("try") { "settings.flow.does.try" } else { "settings.flow.does.read" })), if step.pictures { words::lower_first(&t!("settings.flow.pictures")) } else { String::new() }]),
+        "check" => words::facts([if !agents.is_empty() { words::facts(agents.to_vec()) } else if text.is_empty() { t!("settings.flow.anyAgent") } else { format!("@{text}") }, words::lower_first(&t!(if step.does.as_deref() == Some("try") { "settings.flow.does.try" } else { "settings.flow.does.read" })), if step.pictures { words::lower_first(&t!("settings.flow.pictures")) } else { String::new() }, match (step.shown, step.of) { (Some(shown), Some(of)) => t!("settings.flow.shown", shown = shown, of = of), _ => String::new() }]),
         "decide" => t!("settings.flow.decides", command = text),
         "land" => match step.how.as_deref() {
             None => t!("settings.flow.does.project"),
@@ -784,8 +791,14 @@ mod tests {
     #[test]
     fn a_step_says_that_it_wants_pictures() {
         let step = StepShown { kind: "check".into(), does: Some("try".into()), pictures: true, ..StepShown::default() };
-        assert_eq!(step_name(&step), "Any agent, tries to break it, with pictures");
-        assert_eq!(step_name(&StepShown { pictures: false, ..step }), "Any agent, tries to break it");
+        assert_eq!(step_name(&step, &[]), "Any agent, tries to break it, with pictures");
+        assert_eq!(step_name(&StepShown { pictures: false, ..step }, &[]), "Any agent, tries to break it");
+    }
+
+    #[test]
+    fn a_step_names_its_agents_and_how_many_have_shown_it() {
+        let step = StepShown { kind: "check".into(), shown: Some(1), of: Some(2), ..StepShown::default() };
+        assert_eq!(step_name(&step, &["Opus 5.6".into(), "GPT".into()]), "Opus 5.6, GPT, reviews the change, 1 of 2 agents");
     }
 
     #[test]

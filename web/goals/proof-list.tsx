@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { Goal, Proof } from '../../protocol/goals.ts';
 import { visible } from '../../protocol/visible.ts';
-import type { StepShown } from '../../protocol/workflows.ts';
+import type { StepAgent, StepShown } from '../../protocol/workflows.ts';
 import { addressOfFile } from '../chat/uploads.ts';
 import { Viewer } from '../chat/viewer.tsx';
 import { useDevice } from '../frame/device.ts';
@@ -88,11 +88,11 @@ function Offer({ goal: { id, projectId }, command }: { goal: Goal; command: stri
 
 const marks = { done: 'passed', failed: 'failed', open: 'unchecked' } as const;
 /** A step in the words of the page on which it was laid. */
-function stepName({ kind, text, target = '', does = 'read', pictures, how }: StepShown): ReactNode {
+function stepName({ kind, text, target = '', does = 'read', pictures, how, agents, shown, of }: StepShown, nameOf: (one: StepAgent) => string): ReactNode {
   switch (kind) {
     case 'run': return text ? <code>{visible(text)}</code> : t('settings.flow.does.run');
     case 'measure': return t('settings.flow.does.measure', { command: visible(text!), target });
-    case 'check': return facts(text ? `@${text}` : t('settings.flow.anyAgent'), lowerFirst(t(`settings.flow.does.${does}`)), pictures && lowerFirst(t('settings.flow.pictures')));
+    case 'check': return facts(...(agents?.map(nameOf) ?? [text ? `@${text}` : t('settings.flow.anyAgent')]), lowerFirst(t(`settings.flow.does.${does}`)), pictures && lowerFirst(t('settings.flow.pictures')), shown !== undefined && of !== undefined && t('settings.flow.shown', { shown, of }));
     case 'ask': return <bdi>{text}</bdi>;
     case 'decide': return t('settings.flow.decides', { command: visible(text!) });
     case 'land': return !how ? t('settings.flow.does.project') : how === 'alone' ? t('settings.flow.does.alone') : t(`settings.projects.how.${how}`);
@@ -101,6 +101,7 @@ function stepName({ kind, text, target = '', does = 'read', pictures, how }: Ste
 
 /** The way the goal takes through a workflow of the person's own: what is shown, and what is still to come. Its landing is what the button is for. */
 function WayThrough({ goal: { workflow, state } }: { goal: Goal }) {
+  const nameOf = useNames();
   if (!workflow) return null;
   return (
     <section className="goal-proofs">
@@ -110,7 +111,7 @@ function WayThrough({ goal: { workflow, state } }: { goal: Goal }) {
           <li key={step.id}>
             <div className="goal-proof">
               <Mark state={step.kind === 'land' && step.state === 'open' ? 'queued' : marks[step.state]} label={t(step.kind === 'land' ? 'settings.flow.lands' : step.state === 'done' ? 'goal.isProven' : step.state === 'failed' ? 'goal.isRed' : 'goal.notChecked')} />
-              <span className="goal-proof-name">{stepName(step)}</span>
+              <span className="goal-proof-name">{stepName(step, nameOf)}</span>
               {step.kind === 'land' && step.how === 'alone' && step.state === 'open' && state !== 'ready' && <small>{t('settings.flow.aloneNote')}</small>}
               {step.goesOn && <small>{t('settings.flow.fails.saidOn')}</small>}
             </div>

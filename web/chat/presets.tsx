@@ -17,21 +17,25 @@ export async function changePreset(beside: string, id: string | null, wish: Pres
   return now;
 }
 
-/** Makes one out of what the box shows now. It asks for no more than a name; the rest stands in the settings. */
-export function KeepPreset({ agent, options, beside }: { agent: Agent | undefined; options: AgentOptions; beside: string }): ReactNode {
+/** What the box shows now, as a preset. */
+export function wishOf(agent: Agent, { model, effort, climbs, permission }: AgentOptions): Omit<PresetWish, 'name'> {
+  // A preset has one effort: the highest it might have taken.
+  return { adapter: agent.id, model, effort: climbs?.at(-1) ?? effort, permission };
+}
+
+/** Makes one out of what is chosen already. It asks for no more than a name; the rest stands in the settings. `onKept` hears what it is called by, where it has such a name. */
+export function KeepPreset({ wish, beside, label = t('box.presets.keep'), onKept }: { wish: Omit<PresetWish, 'name'>; beside: string; label?: string; onKept?: (slug: string) => void }): ReactNode {
   const [name, setName] = useState<string | null>(null);
   const [said, setSaid] = useState<{ is: 'kept' | 'trouble'; text: string } | null>(null);
   const isSaving = useRef(false);
-  if (!agent) return null;
   async function keep(): Promise<void> {
     if (isSaving.current || !name?.trim()) return;
     isSaving.current = true;
     try {
-      // A preset has one effort: the highest it might have taken.
-      const { model, effort: at, climbs, permission } = options;
-      const effort = climbs?.at(-1) ?? at;
-      await changePreset(beside, null, { name, adapter: agent!.id, model, effort, permission });
+      const { presets } = await changePreset(beside, null, { ...wish, name });
       setSaid({ is: 'kept', text: t('box.presets.kept', { name: name.trim() }) });
+      const slug = presets.find((one) => one.name === name.trim())?.slug;
+      if (slug) onKept?.(slug);
       setName(null);
     } catch (error) {
       setSaid({ is: 'trouble', text: t('box.notDone', { reason: (error as Error).message }) });
@@ -42,7 +46,7 @@ export function KeepPreset({ agent, options, beside }: { agent: Agent | undefine
   return (
     <>
       {said && <p role={said.is === 'kept' ? 'status' : 'alert'}>{said.text}</p>}
-      {name === null ? <Button kind="bare" label={t('box.presets.keep')} onPress={() => { setName(''); setSaid(null); }} /> : (
+      {name === null ? <Button kind="bare" label={label} onPress={() => { setName(''); setSaid(null); }} /> : (
         <div className="keep-preset">
           <input
             type="text" autoFocus aria-label={t('desk.field.name')} placeholder={t('desk.field.name')} maxLength={40} autoComplete="off" value={name} onChange={(event) => setName(event.target.value)}

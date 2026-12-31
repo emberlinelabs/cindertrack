@@ -1,10 +1,13 @@
 // A goal the person sets with a message: in a new chat, and in one that rests.
 import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 
 import type { Way } from '../../../protocol/goals.ts';
 import { newId } from '../../../protocol/ids.ts';
-import { fill, message, openWorld, until, type World } from '../../chats/tests/world.ts';
+import type { Workflow } from '../../../protocol/workflows.ts';
+import { fill, message, openWorld, options, until, type World } from '../../chats/tests/world.ts';
 import { crewWorld } from '../../crew/tests/world.ts';
 
 const refused = (code: string) => (error: Error & { code?: string }) => error.code === code;
@@ -66,6 +69,50 @@ test('not while its agent works, nor in the chat of a subagent; nothing of the c
   w.store.chats.add({ id: child, projectId, title, adapter, options, folder, branch, cutFrom, createdAt, parentChatId: chatId });
   await assert.rejects(w.act({ type: 'send', chatId: child, message: message('Mend the cart'), goal: true }), refused('cannot'));
   assert.deepEqual([goalsOf(w, chatId).length, goalsOf(w, child).length, levelOf(w, chatId)], [0, 0, 'plain']);
+});
+
+const worksWith = (agent: Workflow['agent']): Workflow => ({ id: 'w', name: 'Mine', uses: [], ...(agent && { agent }), steps: [{ kind: 'land', id: 'z', how: null }] });
+
+test('a goal begins with the model and effort its workflow names, and a chat without a goal does not; neither is a habit of the person', async (t) => {
+  const w = await openWorld(t, {});
+  w.core.settings.change('all', { workflow: worksWith({ adapter: 'scripted', model: 'small', effort: 'high' }) });
+  const now = (chatId: string) => { const { model, effort } = w.chat(chatId).options; return [model, effort]; };
+  const talk = await w.begin('only a talk', { options: { ...options, model: 'big', effort: 'low' } });
+  const chatId = await w.begin('Mend it', { goal: true, options: { ...options, model: 'big', effort: 'low' } });
+  await Promise.all([w.turns(chatId, 1), w.turns(talk, 1)]);
+  assert.deepEqual([now(chatId), now(talk)], [['small', 'high'], ['big', 'low']]);
+  assert.deepEqual(w.of(chatId, 'said'), [], 'it began so, and nothing changed');
+  // In a chat that is there already it changes with the goal.
+  await w.act({ type: 'send', chatId: talk, message: message('Mend the cart'), goal: true });
+  await w.turns(talk, 2);
+  assert.deepEqual(now(talk), ['small', 'high']);
+  assert.match(w.of(talk, 'said').at(-1)!.body.text, /those that the workflow of this goal names/);
+  const [one, byKey] = [await w.begin('Mend it', { goal: true, compared: { id: 'c', name: 'Big' }, options: { ...options, model: 'big', effort: 'low' } }), await w.begin('hello', { options: { ...options, model: 'big', effort: 'low' } })];
+  await Promise.all([w.turns(one, 1), w.turns(byKey, 1)]);
+  await w.core.goals.open({ chatId: byKey, title: 'Two', wish: 'Two', byKey: 'ci' });
+  assert.deepEqual([now(one), now(byKey)], [['big', 'low'], ['big', 'low']], 'what was chosen to be compared, or by a key, stays');
+});
+
+test('another agent takes the chat over before it is given the goal; one that is at work goes on and says so', async (t) => {
+  const w = await openWorld(t, { work: [{ type: 'turn-began', turnId: 't-{n}' }, { step: 'person' }, { step: 'await', command: 'stop' }] }, { environment: () => process.env });
+  const home = path.join(w.root, 'stand-in');
+  mkdirSync(home);
+  w.store.settings.set('all', 'own-agents', [{ name: 'other', label: 'Other', command: `env STAND_IN_HOME=${home} ${process.execPath} ${path.join(import.meta.dirname, '../../../adapters/acp/tests/stand-in-agent.ts')} own` }]);
+  w.core.settings.change('all', { workflow: worksWith({ adapter: 'acp:other', model: null, effort: null }) });
+  const fresh = await w.begin('Mend it', { goal: true });
+  await w.turns(fresh, 1);
+  assert.equal(w.chat(fresh).adapter, 'acp:other');
+  const chatId = await w.begin('hello');
+  await w.turns(chatId, 1);
+  assert.equal(w.chat(chatId).adapter, 'scripted');
+  await w.act({ type: 'send', chatId, message: message('Mend the cart'), goal: true });
+  await w.turns(chatId, 2);
+  assert.deepEqual([w.chat(chatId).adapter, goalsOf(w, chatId).length], ['acp:other', 1]);
+  const busy = await w.begin('hello again');
+  await w.turns(busy, 1);
+  await w.core.goals.open({ chatId: busy, title: 'Own', wish: 'Its own idea' });
+  assert.equal(w.chat(busy).adapter, 'scripted');
+  assert.match(w.of(busy, 'said').at(-1)!.body.text, /names another agent/);
 });
 
 /** A chat at rest with a message that is a goal and still waits. */

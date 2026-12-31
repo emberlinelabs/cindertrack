@@ -31,11 +31,18 @@ const failing = {
 };
 const RunSchema = kinded('run', { id, /** Null: the tests of the project. */ command: command.nullable(), ...failing });
 const MeasureSchema = kinded('measure', { id, command, target: z.string().trim().max(200).refine((text) => typeof targetOf(text) === 'object', 'no target, such as "< 500 ms"'), ...failing });
+/** An agent as the person chose it for a step. `model` and `effort` null: what it takes by itself. */
+export const StepAgentSchema = z.object({ adapter: z.string().min(1).max(80), model: z.string().min(1).max(200).nullable(), effort: z.string().min(1).max(40).nullable() });
+export type StepAgent = z.infer<typeof StepAgentSchema>;
+/** Each of them uses the plan for the same words. */
+export const mostAgents = 5;
 const CheckSchema = kinded('check', {
   id,
   does: z.enum(['read', 'try']),
   /** The name a preset is called by (`Preset.slug`); null: any other agent. */
   who: z.string().min(1).max(80).nullable(),
+  /** These in the place of `who`, and each of them has to show it. Left out: `who` says it. */
+  agents: z.array(StepAgentSchema).min(1).max(mostAgents).optional(),
   /** Skills and tools it is told to use, beside all it has. That it did cannot be known. */
   uses: z.array(z.string().trim().min(1).max(100)).max(20),
   /** For `try`: that nothing was wrong counts only with pictures of it. They cost tokens, so only the person's own word asks for them. */
@@ -93,6 +100,8 @@ export const WorkflowSchema = z.object({
   name: z.string().trim().min(1).max(60),
   /** Skills and tools whoever works is told to use, beside all it has. */
   uses: z.array(z.string().trim().min(1).max(100)).max(20),
+  /** Who works on a goal. Left out: the agent of its chat, as it is. */
+  agent: StepAgentSchema.optional(),
   /** The last one lands. */
   steps: z.array(StepSchema).min(1).max(mostSteps),
 }).superRefine(({ steps }, context) => {
@@ -113,6 +122,11 @@ export const StepShownSchema = z.object({
   state: z.enum(['open', 'done', 'failed']),
   /** What it is about: a command, the name of a preset, a question. Left out: nothing to name. */
   text: z.string().optional(),
+  /** Those the person chose for it, in the place of a preset. */
+  agents: z.array(StepAgentSchema).optional(),
+  /** Where several have to show it and not all have: so many have, of so many. */
+  shown: z.number().int().optional(),
+  of: z.number().int().optional(),
   target: z.string().optional(),
   does: z.enum(['read', 'try']).optional(),
   /** It has to show pictures. */

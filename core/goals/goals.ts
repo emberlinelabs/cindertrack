@@ -2,6 +2,7 @@ import type { AgentEvent } from '../../protocol/events.ts';
 import type { Goal, GoalLine, Landing, Level, ProofKind, ProofPicture } from '../../protocol/goals.ts';
 import type { LandingStep } from '../../protocol/landing.ts';
 import { movedOn, workedIn } from '../../protocol/worked.ts';
+import type { StepAgent } from '../../protocol/workflows.ts';
 import { newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
 import { emptyTree, readDiff } from '../git/diff.ts';
@@ -462,6 +463,16 @@ export function createGoals(ports: Ports) {
     });
   }
 
+  /** The model and effort its workflow names, from the next turn on. Another agent takes a chat over only before it is given a goal: this one is at work. */
+  function asItsWorkflowSays({ id, projectId, adapter, options, compared }: Chat): void {
+    const its = settings.ofChat(id, projectId).workflow?.agent;
+    if (!its || !ports.change || compared) return;
+    const isOther = its.adapter !== adapter;
+    if (!isOther && its.model === options.model && its.effort === options.effort && !options.climbs) return;
+    if (!isOther) ports.change(id, { model: its.model, effort: its.effort });
+    ports.say(id, 'info', book.say()(isOther ? 'goal.agentStays' : 'goal.asWorkflow'));
+  }
+
   return {
     /** `along`: what changes with it, all or nothing. */
     async open({ id = newId(), chatId, title, wish, target, byKey = null, cap, how }: Opening, along?: () => void): ReturnType<typeof page> {
@@ -483,6 +494,8 @@ export function createGoals(ports: Ports) {
         store.settings.set(id, 'since', since);
         store.settings.set(id, 'byKey', byKey);
         store.goalChats.add({ goalId: id, chatId, round: 1, role: 'maker' });
+        // Whoever begins one with a key says itself which agent it wants.
+        if (byKey === null) asItsWorkflowSays(chat);
         climb.begin(id);
       });
       return page(id);
@@ -762,10 +775,10 @@ export function createGoals(ports: Ports) {
       return { hunks: parts.flatMap(({ hunks }) => hunks), left: parts.reduce((sum, { left }) => sum + left, 0), binary: parts.some(({ binary }) => binary) };
     },
     /** The level a chat began with, and what it may use of the week. */
-    ofChat(chatId: string): { level: Level; workflow?: string; used: number | null; cap: number | null; paid?: number | null } | null {
+    ofChat(chatId: string): { level: Level; workflow?: string; /** Who works on its goals by the word of that. */ agent?: StepAgent; used: number | null; cap: number | null; paid?: number | null } | null {
       const chat = store.chats.get(chatId);
       const way = chat && settings.ofChat(chatId, chat.projectId);
-      return chat && { level: way!.level, ...(way!.workflow && { workflow: way!.workflow.name }), ...caps.ofChat(chat) };
+      return chat && { level: way!.level, ...(way!.workflow && { workflow: way!.workflow.name, ...(way!.workflow.agent && { agent: way!.workflow.agent }) }), ...caps.ofChat(chat) };
     },
     /** What is left of the caps of a goal, and what this chat has used since it began; a share of the week each, 0 where nobody can tell. */
     left: (goalId: string): number => caps.left(book.get(goalId)),

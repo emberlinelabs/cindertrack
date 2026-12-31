@@ -35,6 +35,14 @@ export interface Screen {
 
 const press = (selector: string, which: 'first' | 'last' = 'first') => (page: Page) => page.locator(selector).filter({ visible: true })[which]().click();
 const settings = (page: string): Screen => ({ at: () => `/settings/${page}`, waits: '.leaf h1', isTall: true });
+async function twoAgents(page: Page): Promise<void> {
+  await press('.workflow-cases .workflow-card')(page);
+  const picks = page.locator('.workflow-set .model-pick');
+  if ((await picks.count()) === 0) await page.locator('.workflow-set .choice label').nth(1).click();
+  await picks.first().waitFor();
+  if ((await picks.count()) < 2) await press('.workflow-set .leaf-acts .button:has(> .lucide-plus)')(page);
+  await picks.nth(1).waitFor();
+}
 /** One workflow of one's own, made by the first picture from the sample that is offered first. */
 const workflow = (then?: (page: Page) => Promise<unknown>): Screen => ({
   ...settings('work'), waits: '.levels',
@@ -146,7 +154,11 @@ export const screens: Record<string, Screen> = {
   'settings-workflow': workflow(),
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
   'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),
-  'settings-workflow-branch': workflow(press('.workflow > .workflow-steps > li:has(> .workflow-cases) .workflow-card')),
+  'settings-workflow-branch': workflow(press('.workflow-sheet > .workflow-steps > li:has(> .workflow-cases) .workflow-card')),
+  'settings-workflow-fit': { ...workflow(press('.workflow-zoom > .button')), only: 'desk' },
+  // Two agents of the person's own choice at the first check, and the sheet that chooses the second one.
+  'settings-workflow-agents': workflow(twoAgents),
+  'settings-workflow-model': workflow(async (page) => { await twoAgents(page); await press('.workflow-set .model-pick', 'last')(page); await page.locator('.model-sheet .foot, .model-sheet [role="slider"]').first().waitFor(); }),
   // A branch in the second way of the branch, with a question in its first way.
   'settings-workflow-nested': workflow(async (page) => {
     if ((await page.locator('.workflow-cases .workflow-cases').count()) > 0) return;

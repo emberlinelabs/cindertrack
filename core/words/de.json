@@ -33,6 +33,8 @@
     "begin": { "commands": "Darf er diese ohne Nachfrage ausführen, solange diese Aufgabe offen ist? Ohne deine Antwort darf er keinen davon.", "go": "Mit „{title}“ anfangen?", "yes": "So anfangen", "no": "Nicht anfangen" },
     "decidedGone": "Das wurde inzwischen beantwortet, also wurde nichts geändert.",
     "chatBusy": "Der Chat dieser Aufgabe arbeitet gerade an einer anderen Aufgabe. Schreib es dort, sobald diese fertig ist.",
+    "asWorkflow": "Modell und Denkaufwand sind jetzt die, die der Arbeitsablauf dieser Aufgabe nennt.",
+    "agentStays": "Der Arbeitsablauf dieser Aufgabe nennt einen anderen Agenten. Dieser war schon bei der Arbeit und macht deshalb weiter.",
     "climbed": { "red": "Die Tests sind zweimal fehlgeschlagen, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "not-ready": "Die Aufgabe war nach mehreren Versuchen nicht bereit, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "stopped": "Der Agent hat aufgehört, bevor die Aufgabe bereit war, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "faults": "Nach der Prüfung blieben zweimal Fehler übrig, ab hier geht es mit mehr Denkaufwand weiter: {effort}", "sent-back": "Du hast die Aufgabe zurückgegeben, ab hier geht es mit mehr Denkaufwand weiter: {effort}" },
     "efforts": { "low": "Niedrig", "medium": "Mittel", "high": "Hoch", "xhigh": "Sehr hoch", "max": "Maximal" },
     "agreedEnd": "Die Aufgabe ist beendet: Du hast hier zugestimmt, und alles ist gemergt.",

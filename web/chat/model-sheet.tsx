@@ -16,7 +16,7 @@ import { ForNew } from './for-new.tsx';
 import type { ModelChoice } from './model-menu.tsx';
 import { effortsOf, effortWord, isDear, isSame, modelOf, nameOf, partsOf, saysOf, stopsOf, type Chosen, type Model } from './models.ts';
 import { OutputStyle } from './output-style.tsx';
-import { KeepPreset } from './presets.tsx';
+import { KeepPreset, wishOf } from './presets.tsx';
 
 interface Row {
   value: Chosen;
@@ -155,7 +155,7 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
   const atPage = offered.find((one) => one.id === page);
   const groups: Group[] = words.length > 0 ? found() : atPage ? groupsOf(atPage) : [
     ...(recent.length > 0 ? [{ id: latelyPage, head: t('box.lately'), rows: recentRows() }] : []),
-    ...(marked ? [] : [{ id: 'presets', head: t('box.presets.name'), aside: inBox && beside !== '' && <KeepPreset agent={agent} options={options} beside={beside} />, rows: mine, ...(mine.length === 0 && { empty: t('box.presets.none') }) }]),
+    ...(marked ? [] : [{ id: 'presets', head: t('box.presets.name'), aside: inBox && beside !== '' && agent && <KeepPreset wish={wishOf(agent, options)} beside={beside} />, rows: mine, ...(mine.length === 0 && { empty: t('box.presets.none') }) }]),
   ];
 
   function press({ value, all, isGone, off }: Row): void {

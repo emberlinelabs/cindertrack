@@ -42,7 +42,7 @@ Which of these the button does is set for each project under **Settings**, **Pro
 
 Choose it under **Settings**, **Workflow**, or for one chat over the words of its first message. More checking uses more of your plan.
 
-Or lay your own with **New workflow**: drag steps, and send small and delicate changes different ways with a **Branch**. **Screens** shows you pictures.
+Or lay your own with **New workflow**: drag steps, choose their agents, part small from delicate changes with a **Branch**. **Screens** shows you pictures.
 
 A goal you give Claude, Codex, OpenCode, OMP or DSH in their own way stands in the same list, by their word alone: the app checks and lands nothing of it.
 

@@ -33,6 +33,8 @@
     "begin": { "commands": "Peut-il exécuter ces commandes sans demander tant que cette tâche est ouverte ? Sans votre réponse, aucune n’est autorisée.", "go": "Commencer « {title} » ?", "yes": "Commencer ainsi", "no": "Ne pas commencer" },
     "decidedGone": "Une réponse a été donnée entre-temps, donc rien n’a été modifié.",
     "chatBusy": "Le chat de cette tâche travaille maintenant sur une autre tâche. Dites-le là-bas une fois celle-ci terminée.",
+    "asWorkflow": "Le modèle et la réflexion sont désormais ceux que nomme le flux de travail de cette tâche.",
+    "agentStays": "Le flux de travail de cette tâche nomme un autre agent. Celui-ci était déjà au travail, il continue donc.",
     "climbed": { "red": "Les tests ont échoué deux fois, la suite se fait donc avec plus de réflexion : {effort}", "not-ready": "La tâche n’était pas prête après plusieurs essais, la suite se fait donc avec plus de réflexion : {effort}", "stopped": "L’agent s’est arrêté avant que la tâche soit prête, la suite se fait donc avec plus de réflexion : {effort}", "faults": "Des erreurs sont restées deux fois après relecture, la suite se fait donc avec plus de réflexion : {effort}", "sent-back": "Vous avez renvoyé la tâche, la suite se fait donc avec plus de réflexion : {effort}" },
     "efforts": { "low": "Faible", "medium": "Moyenne", "high": "Élevée", "xhigh": "Très élevée", "max": "Maximale" },
     "agreedEnd": "La tâche est terminée : vous l’avez approuvée ici et tout est fusionné.",

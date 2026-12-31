@@ -1,6 +1,7 @@
 import { act as inReact, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Agents, Preset } from '../../../protocol/services.ts';
 import { WorkflowSchema, type Step, type Workflow } from '../../../protocol/workflows.ts';
 import { go } from '../../frame/place.ts';
 import { lastNote, takeBack } from '../../list/way-back.ts';
@@ -21,6 +22,7 @@ afterEach(() => {
   cleanup();
   closeLive();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const risk: Workflow = { id: 'w', name: 'By risk', ...samples.risk('Good?') };
@@ -96,6 +98,10 @@ test('a workflow can be tried with each file and command it asks about', () => {
 
 const desk = { '/api/agent-files/skills': [], '/api/agent-files/servers': { servers: [], troubles: [] }, '/api/agents': agentsOf(agent('a', 'Ay')) };
 const card = (name: RegExp) => screen.getAllByRole('button', { name });
+const two = agentsOf(agent('a', 'Ay'), agent('b', 'Bee'));
+const withPreset: Agents = { ...two, presets: [{ id: 'p', name: 'Review', slug: 'review', note: 'Reads again', adapter: 'a', model: 'a-big', effort: 'high', permission: 'ask', others: [{ adapter: 'b', model: null, effort: null, permission: 'ask' }] }] };
+/** As on a desk: the steps have room beside each other. */
+const withRoom = () => vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
 
 test('one is made from a sample, opens on its own page, and is chosen among the levels', async () => {
   const user = userEvent.setup();
@@ -141,12 +147,12 @@ test('pictures are asked of whoever tries a change, by a switch that is off at f
   coreOf({ ...core, ...desk });
   render(<HowItWorks at="w" />);
   const kept = () => core['/api/settings']().values.workflows[0]!.steps[0] as typeof trial;
-  await user.click(await screen.findByRole('button', { name: /^Another agent.*Any agent, tries to break it/ }));
+  await user.click(await screen.findByRole('button', { name: /^Tries to break it.*Any agent/ }));
   const wants = await screen.findByRole('switch', { name: /^With pictures/ });
   expect((wants as HTMLInputElement).checked).toBe(false);
   await user.click(wants);
   await waitFor(() => expect(kept().pictures).toBe(true));
-  expect(await screen.findByRole('button', { name: /tries to break it, with pictures/ })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Tries to break it, with pictures/ })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /^Task: / }));
   await user.click(await screen.findByRole('menuitemradio', { name: 'Reviews the change' }));
   await waitFor(() => expect([kept().does, kept().pictures]).toEqual(['read', false]));
@@ -228,9 +234,9 @@ test('a step is added with a press, changed, moved and removed without a mouse, 
   await waitFor(() => expect(now()).toEqual(['ask', 'land']));
 });
 
-test('a step is dragged onto the line between two others, and a skill onto the agent that must use it', async () => {
+test('a step is dragged onto the line between two others, and so is a preset, which is then who does it', async () => {
   const core = keepsSettings(settings({ values: { ...values, workflows: [risk] } }));
-  coreOf({ ...core, ...desk });
+  coreOf({ ...core, ...desk, '/api/agents': withPreset });
   const now = () => core['/api/settings']().values.workflows[0]!;
   const { container } = render(<HowItWorks at="w" />);
   await screen.findByText(/^3 of 8 steps/);
@@ -242,10 +248,10 @@ test('a step is dragged onto the line between two others, and a skill onto the a
     fireEvent.drop(onto(), { dataTransfer: kept });
   };
   const shelf = screen.getByRole('region', { name: /^Drag one/, hidden: true });
-  await drag(within(shelf).getByText('Ask me').closest('button')!, () => screen.getAllByText('Put it here')[1]!.parentElement!);
+  await drag(within(shelf).getByText('Ask me').closest('button')!, () => container.querySelectorAll('.put')[1]!.parentElement!);
   await waitFor(() => expect(kindsOf(now().steps)[1]).toBe('ask'));
-  await drag(within(shelf).getByText('Explain the change').closest('button')!, () => container.querySelector('[data-takes]')!);
-  await waitFor(() => expect(now().uses).toEqual(['lean', 'explain']));
+  await drag((await within(shelf).findByText('@review')).closest('button')!, () => container.querySelectorAll('.put')[1]!.parentElement!);
+  await waitFor(() => expect(now().steps[1]).toMatchObject({ kind: 'check', who: 'review' }));
 });
 
 test('what makes no sense is not kept and says why; a deleted one comes back', async () => {
@@ -286,4 +292,57 @@ test('two that are deleted one after the other come back one after the other', a
   await waitFor(() => expect(names()).toEqual(['Other']));
   await inReact(() => takeBack(lastNote()!, String));
   await waitFor(() => expect(names()).toEqual(['Other', 'By risk']));
+});
+
+test('with room the settings of what is pressed stand under the flow, and stay there while it is moved', async () => {
+  withRoom();
+  const user = userEvent.setup();
+  const core = keepsSettings(settings({ values: { ...values, workflows: [{ ...risk, uses: [], steps: [risk.steps[0]!, newStep('ask', 'Sure?'), risk.steps[2]!] }] } }));
+  coreOf({ ...core, ...desk });
+  const now = () => kindsOf(core['/api/settings']().values.workflows[0]!.steps);
+  render(<HowItWorks at="w" />);
+  expect(await screen.findByRole('region', { name: 'Agent works' })).toBeTruthy();
+  await user.click(card(/^Ask me.*Sure/)[0]!);
+  const set = screen.getByRole('region', { name: 'Ask me' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  await user.click(within(set).getByRole('button', { name: 'Earlier' }));
+  await waitFor(() => expect(now()).toEqual(['ask', 'run', 'land']));
+  expect(card(/^Ask me.*Sure/)[0]!.getAttribute('aria-pressed')).toBe('true');
+  await user.click(within(screen.getByRole('region', { name: 'Ask me' })).getByRole('button', { name: 'Remove' }));
+  await waitFor(() => expect(now()).toEqual(['run', 'land']));
+  expect(document.activeElement).toBe(card(/^Agent works/)[0]);
+  // What is added is what one goes on with.
+  await user.click(within(screen.getByRole('region', { name: /^Drag one/, hidden: true })).getByText('Measure a number'));
+  expect(await screen.findByRole('region', { name: 'Measure a number' })).toBeTruthy();
+});
+
+test('at a step the person chooses agents, each with its model, and may keep them as a preset; whoever works has one of its own too', async () => {
+  withRoom();
+  const user = userEvent.setup();
+  const core = keepsSettings(settings({ values: { ...values, workflows: [{ ...risk, steps: [newStep('check', ''), risk.steps[2]!] }] } }));
+  let agents: Agents = two;
+  coreOf({ ...core, ...desk, '/api/agents': () => agents, 'POST /api/agents/presets': (wish: Preset) => (agents = { ...agents, presets: [{ ...wish, note: '', id: 'p', slug: 'both' }] }) });
+  const now = () => core['/api/settings']().values.workflows[0]!;
+  render(<HowItWorks at="w" />);
+  await user.click((await screen.findAllByRole('button', { name: /^Reviews the change/ }))[0]!);
+  const set = () => within(screen.getByRole('region', { name: 'Another agent' }));
+  await user.click(set().getByRole('radio', { name: 'Choose' }));
+  await waitFor(() => expect(now().steps[0]).toMatchObject({ who: null, agents: [{ adapter: 'a', model: null, effort: null }] }));
+  await user.click(set().getByRole('button', { name: 'Add an agent' }));
+  await user.click((await set().findAllByRole('button', { name: /^Model/ }))[1]!);
+  await user.click(await screen.findByRole('menuitemradio', { name: /^Bee Small/ }));
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect((now().steps[0] as { agents: unknown }).agents).toEqual([{ adapter: 'a', model: null, effort: null }, { adapter: 'b', model: 'b-small', effort: null }]));
+  expect(screen.getByRole('button', { name: /^Reviews the change.*Ay.*Bee Small/ })).toBeTruthy();
+  expect(set().getByText('Each of them has to show it')).toBeTruthy();
+  await user.click(set().getByRole('button', { name: 'Save as preset…' }));
+  await user.type(set().getByRole('textbox', { name: 'Name' }), 'Both{Enter}');
+  await waitFor(() => expect(now().steps[0]).toMatchObject({ who: 'both' }));
+  expect((now().steps[0] as { agents?: unknown }).agents).toBeUndefined();
+  expect(agents.presets[0]).toMatchObject({ name: 'Both', adapter: 'a', others: [{ adapter: 'b', model: 'b-small' }] });
+  await user.click(card(/^Agent works.*As in the chat/)[0]!);
+  await user.click(within(screen.getByRole('region', { name: 'Agent works' })).getByRole('radio', { name: 'Choose' }));
+  await waitFor(() => expect(now().agent).toEqual({ adapter: 'a', model: null, effort: null }));
+  await user.click(within(screen.getByRole('region', { name: 'Agent works' })).getByRole('radio', { name: 'As in the chat' }));
+  await waitFor(() => expect(now().agent).toBeUndefined());
 });

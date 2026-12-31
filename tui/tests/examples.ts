@@ -41,7 +41,7 @@ const fitting = (schema: z.ZodType, some: unknown[]) => some.find((one) => schem
 const failing = { fails: 'back', times: 3 } as const;
 /** Its steps hold steps, and not every order of them makes one: so this is written by hand, with a step of each kind. */
 const steps: Step[] = [
-  { kind: 'run', id: 'a', command: null, ...failing }, { kind: 'measure', id: 'b', command: 'text', target: '< 1', ...failing }, { kind: 'check', id: 'c', does: 'read', who: null, uses: ['text'], ...failing }, { kind: 'ask', id: 'd', question: 'text' },
+  { kind: 'run', id: 'a', command: null, ...failing }, { kind: 'measure', id: 'b', command: 'text', target: '< 1', ...failing }, { kind: 'check', id: 'c', does: 'read', who: null, agents: [{ adapter: 'text', model: 'text', effort: 'text' }], uses: ['text'], ...failing }, { kind: 'ask', id: 'd', question: 'text' },
   { kind: 'branch', id: 'e', cases: [{ id: 'f', when: { kind: 'risky' }, steps: [{ kind: 'land', id: 'g', how: 'alone' }] }, { id: 'h', when: null, steps: [] }] }, { kind: 'land', id: 'i', how: null },
 ];
 

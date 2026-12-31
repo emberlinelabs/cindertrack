@@ -6,7 +6,7 @@ import { abouts } from '../../adapters/index.ts';
 import type { Fence, Permission } from '../../protocol/commands.ts';
 import { mostProofPictures, type Proof, type ProofKind, type ProofPicture } from '../../protocol/goals.ts';
 import { type Taken, wayThrough } from '../../protocol/way-through.ts';
-import { allSteps, type Land, showsPictures, type StepShown } from '../../protocol/workflows.ts';
+import { allSteps, type Land, showsPictures, type StepAgent, type StepShown } from '../../protocol/workflows.ts';
 import { newId } from '../../protocol/ids.ts';
 import { agentsIn } from '../../protocol/services.ts';
 import { refusedBy } from '../permissions/judge.ts';
@@ -17,7 +17,7 @@ import type { Book, GoalNow, Ports } from './book.ts';
 import type { Climb } from './climb.ts';
 import { inTurn, measure, minutesFor, readTarget, runCheck, type Ran } from './check-run.ts';
 import { stillMissing, stillWanted, wants } from './levels.ts';
-import { commandsOf, isTooMuch, kindsOf, shownOf, standing, type Standing, triesLeft, wantedOf } from './on-way.ts';
+import { commandsOf, isTooMuch, kindsOf, type Seen, shownOf, standing, type Standing, triesLeft, wantedOf } from './on-way.ts';
 import { Refused } from './states.ts';
 import { asProven, changedSince, changedSinceTree, type Sight, sightOf, workSince } from './sight.ts';
 import { onlyTests, plainTests, stillRed } from './test-commands.ts';
@@ -84,10 +84,13 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
   const keep = (goalId: string, part: Partial<OnWay>) => store.settings.set(goalId, onWay, { ...saidTo(book.get(goalId)), ...part });
 
   /** A preset that is gone cannot hold a goal up for ever: then any other agent will do. */
-  function isBy(chatId: string | null, who: string): boolean {
-    const preset = ports.presets?.().find((one) => slugOf(one) === who);
+  const teamOf: Seen['teamOf'] = ({ who, agents }) => {
+    const preset = agents || who === null ? undefined : ports.presets?.().find((one) => slugOf(one) === who);
+    return agents ?? (preset ? agentsIn(preset) : null);
+  };
+  function isBy(chatId: string | null, { adapter, model }: StepAgent): boolean {
     const chat = chatId === null ? null : store.chats.get(chatId);
-    return !preset || agentsIn(preset).some(({ adapter, model }) => chat?.adapter === adapter && (model === null || chat.options.model === model));
+    return chat?.adapter === adapter && (model === null || chat.options.model === model);
   }
 
   /** Where a goal with a workflow stands on its way; null: it has none. */
@@ -98,7 +101,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     const proofs = ofRound(goal);
     const hasFailed = store.proofs.ofGoal(goal.id).some(({ kind, ok }) => !ok && kind !== 'missing');
     const taken = wayThrough(way.workflow, { files: filesOf(sight), hasFailed, said, needsTests: way.wants.includes('tests') });
-    const checks = standing(taken.checks, way.workflow, { proofs, agreed, tests: settings.of(goal.projectId).tests, isBy, since });
+    const checks = standing(taken.checks, way.workflow, { proofs, agreed, tests: settings.of(goal.projectId).tests, teamOf, isBy, since });
     return { ...taken, checks, open: checks.filter(({ state }) => state !== 'done') };
   }
   function stepsOf(goalId: string, sight: Sight): { name: string; steps: StepShown[] } | null {
@@ -109,7 +112,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
 
   /** Whether a trial by this chat has to show pictures: a step that is still open wants them, and may be taken by it. */
   const wantsPictures = (goal: GoalNow, sight: Sight, chatId: string): boolean =>
-    onItsWay(goal, sight)?.open.some((check) => showsPictures(check) && 'who' in check && (check.who === null || isBy(chatId, check.who))) ?? false;
+    onItsWay(goal, sight)?.open.some((check) => showsPictures(check) && 'who' in check && (teamOf(check)?.some((one) => isBy(chatId, one)) ?? true)) ?? false;
 
   const filesOf = ({ own, apart, isBlind }: Sight) => (isBlind ? null : [...own, ...apart.filter(({ mine, by }) => mine || by.length === 0)]);
 
@@ -247,7 +250,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
       });
       const workflow = workflowOf(goal);
       const its = workflow && onItsWay(book.get(goalId), sight);
-      const [shownNow, since] = [{ proofs: ofRound(goal), tests: settings.of(goal.projectId).tests, isBy }, saidTo(goal).since];
+      const [shownNow, since] = [{ proofs: ofRound(goal), tests: settings.of(goal.projectId).tests, teamOf, isBy }, saidTo(goal).since];
       const tooMuch = its && isTooMuch(proof, its.checks, workflow, shownNow, since);
       const left = its && !proof.ok && !proof.old ? its.checks.flatMap((check) => triesLeft(proof, check, workflow, shownNow, since) ?? []) : [];
       return { proof: { ...proof, text: said ?? proof.text }, tooMuch, left: left.length > 0 ? Math.min(...left) : null };

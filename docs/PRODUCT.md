@@ -28,6 +28,7 @@ Where two of these pull apart, the upper one wins.
 | A landing merges, and no more. Pushing or a pull request is set for each project, and who commits is chosen at the button | A push cannot be taken back quietly, and a press does only what stands on it |
 | A workflow of one's own may let one of its ways merge without a press, also where it is used for all projects, and may land otherwise than the project does | The person has laid that step by hand and sees which changes take it. Tests, the minute and the other guards of a landing without a press stay |
 | Pictures of a goal come from the agent that tried it, only where a workflow of the person asks for them, and not from its maker | A maker would vouch for itself, and pictures cost tokens: so nobody pays for them who has not switched them on. Pictures of how it was before would cost a second start of the old version, and are left out |
+| Where several agents check a step of a workflow, each of them has to show it | Whoever calls three wants to hear three. What one of them finds is not outvoted by the others |
 | A workflow takes no tool or permission away, and nothing the agent does by itself is a step of it | It says what has to be shown, not how an agent works |
 | At first nothing stops an agent at a share of the plan | A bound that nobody set stops work nobody expects to stop |
 | A chat that the plan stopped goes on by itself only where the person said so: for this one with a press, for all in the settings | Else it would spend the new hours of the plan before they could choose what for |

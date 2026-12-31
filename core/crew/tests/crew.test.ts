@@ -723,3 +723,30 @@ test('the name of a preset with several agents begins one helper for each, as ea
   assert.equal(c.helpers(chatId).length, 4, 'a model of its own makes it one');
   for (const name of ['long', 'lead']) c.go(name);
 });
+
+test('those the person chose at a step of a workflow begin with one call by the name of the step, and each of them has to show it', async (t) => {
+  const c = await crewWorld(t);
+  const { w } = c;
+  const agents = [{ adapter: 'scripted', model: 'big', effort: 'low' }, { adapter: 'scripted', model: 'small', effort: null }];
+  w.core.settings.change('all', { workflow: { id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'check', id: 'a', does: 'read', who: null, agents, uses: [], fails: 'back', times: 3 }, { kind: 'land', id: 'z', how: null }] } });
+  const chatId = await c.lead();
+  await c.call(chatId, 'goal_open', { title: 'Two', wish: 'Make it two' });
+  put(w.work, 'a.txt', 'two\n');
+  const { id: goalId } = w.core.goals.lines()[0]!;
+  assert.match((await w.core.goals.wanted(goalId)).says, /Have 2 helpers read it: helper_start with role "reader" and name "check-1"/);
+  const { ok, text } = await c.call(chatId, 'helper_start', { task: 'quick', name: 'check-1', role: 'reader' });
+  assert.ok(ok, text);
+  const [first, second] = c.helpers(chatId);
+  assert.deepEqual([first, second].map((one) => [one!.name, w.chat(one!.id).options.model]), [['reader', 'big'], ['reader-2', 'small']]);
+  assert.equal(w.chat(first!.id).options.effort, 'low');
+  const shows = async (id: string) => {
+    await c.ended(id);
+    assert.ok((await c.call(id, 'goal_prove', { kind: 'read', text: 'Fine', found: 0, fixed: 0 })).ok);
+    return (await w.core.goals.page(goalId)).workflow!.steps[0]!;
+  };
+  const half = await shows(first!.id);
+  assert.deepEqual([half.state, half.shown, half.of, half.agents], ['open', 1, 2, agents]);
+  assert.match((await w.core.goals.wanted(goalId)).says, /1 of them have shown it.*provider "scripted", model "small"/);
+  assert.equal((await shows(second!.id)).state, 'done');
+  c.go('lead');
+});

@@ -132,7 +132,9 @@ shape! {
     }
     /// The way it takes through a workflow of the person's own.
     WayThrough { name: String, steps: Vec<StepShown> }
-    StepShown { id: Id, kind: String, state: String, text: Option<String>, target: Option<String>, does: Option<String>, how: Option<String>, goes_on: bool, pictures: bool }
+    StepShown { id: Id, kind: String, state: String, text: Option<String>, target: Option<String>, does: Option<String>, how: Option<String>, goes_on: bool, pictures: bool, agents: Vec<StepAgent>, shown: Option<u32>, of: Option<u32> }
+    /// One the person chose for a step.
+    StepAgent { adapter: String, model: Option<String> }
     /// What its agent went on with because nobody answered.
     Decided { id: Id, question: String, answer: String, options: Vec<String> }
     SurfaceLine {
