@@ -1,6 +1,6 @@
 @layer screens {
   .land-bar {
-    --inset: var(--space-16);
+    --inset: var(--space-16); container: land-bar / inline-size;
     display: grid; gap: var(--space-10); padding: var(--space-12) var(--inset); border-block-start: 1px solid var(--line);
 
     > p { color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; }
@@ -19,6 +19,13 @@
   }
   @media (width < 760px) {
     .land-bar { padding-block-end: calc(var(--space-12) + var(--safe-bottom)); }
-    .land-bar .land-bar-acts > :last-child:not(:first-child) { flex: 1 1 auto; }
+  }
+  /* no room for all in one row: then each row is as wide as the others */
+  @container land-bar (width < 30rem) {
+    .land-bar .land-bar-acts { min-width: 100%; > :not(:empty, :only-child) { flex: 1 1 auto; } > .over-of > .button { flex: 1 1 auto; } }
+  }
+  /* three need more */
+  @container land-bar (width < 46rem) {
+    .land-bar .land-bar-acts:has(> :nth-child(3)) { min-width: 100%; > * { flex: 1 1 auto; } > .over-of > .button { flex: 1 1 auto; } }
   }
 }

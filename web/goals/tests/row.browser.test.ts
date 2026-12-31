@@ -94,6 +94,27 @@ test.each([['phone', 'inline', 'he'], ['phone', 'beside', 'de'], ['desk', 'inlin
   });
   expect(parts).toMatchObject({ isOneHeight: true, gap: 1, corners: ['0px', '0px'], isSame: true });
   if (on === 'phone') expect(parts.touch).toBeGreaterThanOrEqual(43.5);
+  // Where the acts have no room in one row, each row is as wide as the others; on a desk so are three in a narrow column.
+  {
+    const rows = await page.locator('.land-bar-acts:visible').first().evaluate((all, isPhone) => {
+      const third = all.firstElementChild!.cloneNode(true) as HTMLElement;
+      if (!isPhone) {
+        all.prepend(third);
+        all.closest<HTMLElement>('.land-bar')!.style.width = '560px';
+      }
+      const sides = new Map<number, [left: number, right: number]>();
+      for (const button of all.querySelectorAll('.button')) {
+        const { top, left, right, width } = button.getBoundingClientRect();
+        if (width === 0) continue;
+        const [from, to] = sides.get(Math.round(top)) ?? [left, right];
+        sides.set(Math.round(top), [Math.min(from, left), Math.max(to, right)]);
+      }
+      third.remove();
+      all.closest<HTMLElement>('.land-bar')!.style.width = '';
+      return [...sides.values()].map((row) => row.map(Math.round));
+    }, on === 'phone');
+    expect(rows).toEqual(rows.map(() => rows[0]));
+  }
   expect(await outside(page)).toEqual([0]);
   if (on === 'phone') await arrow.tap();
   else {
