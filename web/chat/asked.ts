@@ -43,21 +43,19 @@ export interface CommandOf {
   from: 'agent' | 'ours';
   whose?: AgentCommand['whose'];
 }
-const ours: Record<SkillId, WordKey> = {
+export const skillNotes: Record<SkillId, WordKey> = {
   lean: 'box.skills.lean', 'try-it': 'box.skills.tryIt', 'read-again': 'box.skills.readAgain', land: 'box.skills.land', explain: 'box.skills.explain',
 };
-/** Those of the agent, then our skills that are on in this project. Undefined while nobody knows. */
+/** Those of the agent, then our skills, also those that are off. Undefined while nobody knows. */
 export function useCommands(adapter: string, projectId: string, isWanted: boolean): CommandOf[] | undefined {
   const query = new URLSearchParams(projectId ? { project: projectId } : {});
   // Asking for commands starts the agent's program. Until somebody types a "/" this looks at the house, which is known already.
   const theirs = useAnswer(isWanted ? AgentCommandsSchema : HouseSchema, isWanted ? `/api/agents/${encodeURIComponent(adapter)}/commands?${query}` : '/api/house');
-  const settings = useAnswer(SettingsSchema, `/api/settings?${query}`).value;
   // An agent that is slow or signed out does not keep ours away.
   if (!isWanted || (!theirs.value && !theirs.error)) return undefined;
-  const skills = SkillIdSchema.options.filter((id) => settings?.values.skills[id]);
   return [
     ...((theirs.value as z.infer<typeof AgentCommandsSchema> | null)?.commands ?? []).map((one) => ({ ...one, note: one.note ?? '', from: 'agent' as const })),
-    ...skills.map((name) => ({ name, note: t(ours[name]), hint: null, from: 'ours' as const })),
+    ...SkillIdSchema.options.map((name) => ({ name, note: t(skillNotes[name]), hint: null, from: 'ours' as const })),
   ];
 }
 

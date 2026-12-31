@@ -117,7 +117,7 @@ function Skills({ settings }: { settings: Here }) {
   const { answer: { values, skills }, change } = settings;
   const sum = skills.reduce((all, { id, tokens }) => all + (values.skills[id] ? tokens : 0), 0);
   return (
-    <Part name={t('settings.work.skills')} note={<span title={t('settings.work.skillsOff')}>{upperFirst(facts(t('settings.work.skillsNote'), t('settings.work.skillsOn', { tokens: sum })))}</span>}>
+    <Part name={t('settings.work.skills')} note={upperFirst(facts(t('settings.work.skillsNote'), t('settings.work.skillsOn', { tokens: sum })))}>
       {inOrder.map((id) => {
         const { tokens = 0, replacedBy = null, edited } = skills.find((skill) => skill.id === id) ?? {};
         const name = t(`settings.work.skill.${id}.name`);

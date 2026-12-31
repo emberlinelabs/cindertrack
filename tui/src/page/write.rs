@@ -106,6 +106,9 @@ enum Does {
     Mention(serde_json::Value),
 }
 
+/// Our skills, and the words that say what each is for.
+const OUR_SKILLS: [(&str, &str); 5] = [("lean", "lean"), ("try-it", "tryIt"), ("read-again", "readAgain"), ("land", "land"), ("explain", "explain")];
+
 /// A file after "@", a command after "/" at the very beginning.
 fn token_at(text: &str, caret: usize) -> Option<(char, usize, String)> {
     let before = &text[..caret];
@@ -720,7 +723,8 @@ impl App {
         }
         let of = self.box_name();
         let query = chat.as_ref().map(|chat| format!("&chat={chat}")).unwrap_or_default();
-        let (presets, others) = (self.presets_like(&wanted), self.others_like(&wanted));
+        let (mut presets, others) = (self.presets_like(&wanted), self.others_like(&wanted));
+        presets.extend(self.skills_like(&wanted));
         let asked = wanted.clone();
         self.get(format!("/api/projects/{project}/files/names?find={}{query}", door::quoted(&wanted)), move |app, answer: Result<Names, _>| {
             let Some(draft) = app.boxes.get_mut(&of) else { return };
@@ -751,6 +755,18 @@ impl App {
             let note = if one.note.is_empty() { t!("box.presets.one") } else { t!("state.with", what = t!("box.presets.one"), more = clean::line(&one.note)) };
             let words = if *slug == one.id { format!("@\"{}\" ", clean::line(&one.name)) } else { format!("@{} ", clean::line(slug)) };
             Some(Offer { name: clean::line(&one.name), note, words, does: None })
+        }).collect()
+    }
+    /// A preset of the person is called so, and is meant first; a helper's chat has none.
+    fn is_preset(&self, slug: &str) -> bool {
+        let is_helper = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).is_some_and(|chat| chat.parent_chat_id.is_some());
+        !is_helper && self.known.agents.get(&self.project_id()).is_some_and(|known| known.presets.iter().any(|one| one.slug.as_deref() == Some(slug)))
+    }
+    /// Our skills by how their names begin, also those that are off; a preset of that name is meant first.
+    fn skills_like(&self, wanted: &str) -> Vec<Offer> {
+        let wanted = plain(wanted);
+        OUR_SKILLS.into_iter().filter(|(id, _)| !wanted.is_empty() && id.starts_with(&wanted) && !self.is_preset(id)).map(|(id, key)| {
+            Offer { name: id.into(), note: format!("{}. {}", t!("tui.ourSkill"), t!(&format!("box.skills.{key}"))), words: format!("@{id} "), does: None }
         }).collect()
     }
     /// Other chats and goals by their titles, after the files.
@@ -785,8 +801,8 @@ impl App {
             let sent = one.sent.clone().unwrap_or_else(|| format!("/{}", one.name));
             Offer { note: [one.hint.clone().unwrap_or_default(), one.note.clone().unwrap_or_default()].join(" ").trim().to_string(), words: format!("{sent} "), name: sent, does: None }
         });
-        let ours = [("lean", "lean"), ("try-it", "tryIt"), ("read-again", "readAgain"), ("land", "land"), ("explain", "explain")].into_iter().filter(|(id, _)| self.setting("skills")[*id] == true).map(|(id, key)| {
-            Offer { name: format!("/{id}"), note: format!("{}. {}", t!("tui.ourSkill"), t!(&format!("box.skills.{key}"))), words: t!("box.useSkill", name = id), does: None }
+        let ours = OUR_SKILLS.into_iter().filter(|(id, _)| !self.is_preset(id)).map(|(id, key)| {
+            Offer { name: format!("/{id}"), note: format!("{}. {}", t!("tui.ourSkill"), t!(&format!("box.skills.{key}"))), words: format!("@{id} "), does: None }
         });
         // The name begins with it, then holds it, then its letters stand in the note.
         let letters = plain(wanted);

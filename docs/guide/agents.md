@@ -25,7 +25,7 @@ Ask for it: "Have two subagents look for mistakes in this, one of them Codex." T
 
 ## Change what a skill tells them
 
-In the settings, under **Workflow**, **Built-in skills**, press the pencil beside a skill to change its text. What you save holds for all projects, and updates leave it alone. **Restore original** brings ours back.
+Under **Workflow**, **Built-in skills**, the pencil beside a skill changes its text. What you save holds for all projects, and updates leave it alone. **Restore original** brings ours back. Off, one still comes with "@lean".
 
 ## Keep an eye on the plan
 

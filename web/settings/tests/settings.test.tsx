@@ -64,9 +64,9 @@ test('one switch by hand reads "Custom"; no level claims what a goal costs, thou
   open('work', keepsSettings(settings({ values: own, costs: { saver: 0.003, balanced: 0.0004 } })));
   expect(await screen.findByRole('radio', { name: /^Custom/, checked: true })).toBeTruthy();
   expect(document.querySelector('.levels')!.textContent).not.toContain('%');
-  expect(screen.getByText(/on now 1,500$/)).toBeTruthy();
+  expect(screen.getByText(/on now 1,500 tokens$/)).toBeTruthy();
   await press(/^Explain the change/, 'switch');
-  expect(await screen.findByText(/on now 2,600$/)).toBeTruthy();
+  expect(await screen.findByText(/on now 2,600 tokens$/)).toBeTruthy();
 });
 
 test('without goals agents may still build screens, and that is switched off by itself', async () => {

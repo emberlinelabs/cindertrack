@@ -864,6 +864,32 @@ test('"@" offers files and "/" commands and our skills; arrows choose, Enter tak
   expect(did()).toEqual([]);
 });
 
+test('our skills are called by "/" and by "@", also those that are off, and are written as "@name"', async () => {
+  const user = userEvent.setup();
+  answers['/api/settings'] = settings({ values: { ...values, skills: { ...values.skills, lean: false } } });
+  await open();
+  await user.type(field(), '/lea');
+  await waitFor(() => expect(screen.getByRole('option', { name: /lea ?n/ })).toBeTruthy());
+  await user.keyboard('{Enter}');
+  expect(field().value).toBe('@lean ');
+  await user.clear(field());
+  await user.type(field(), 'and @try');
+  await user.click(await screen.findByRole('option', { name: /try-it/ }));
+  expect(field().value).toBe('and @try-it ');
+});
+
+test('a preset called like a skill of ours is meant first, behind "/" as behind "@"', async () => {
+  const user = userEvent.setup();
+  answers['/api/agents'] = { agents, first: 'claude', presets: [{ ...presets[0], name: 'Lean', slug: 'lean' }] };
+  await open();
+  await user.type(field(), '/lea');
+  await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Claude'));
+  await user.clear(field());
+  await user.type(field(), '@lea');
+  await user.click(await screen.findByRole('option', { name: /Lean/ }));
+  expect(field().value).toBe('@lean ');
+});
+
 test('a key opens the levels of permission, changes nothing by itself, and the caret comes back', async () => {
   const user = userEvent.setup();
   await open();
@@ -894,7 +920,7 @@ test('commands stand by who brought them, the nearest first; once one is taken i
   await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(3));
   const groups = screen.getAllByRole('group').filter((one) => one.closest('[role="listbox"]'));
   expect(groups.map((one) => [one.getAttribute('aria-label'), ...within(one).getAllByRole('option').map((line) => line.querySelector('.name')!.textContent)])).toEqual([
-    ['This project', 'measure'], ['Yours', 'translate'], ['Claude', 'compact', 'context'], ['codex', 'review'],
+    ['This project', 'measure'], ['Yours', 'translate'], ['Claude', 'compact', 'context'], ['CinderTrack', 'lean', 'try-it', 'read-again', 'land', 'explain'], ['codex', 'review'],
   ]);
   // The arrows go as the lines stand.
   await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');

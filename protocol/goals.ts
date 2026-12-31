@@ -10,6 +10,8 @@ export type Level = z.infer<typeof LevelSchema>;
 
 export const SkillIdSchema = z.enum(['lean', 'try-it', 'read-again', 'land', 'explain']);
 export type SkillId = z.infer<typeof SkillIdSchema>;
+/** As "@name" in a message calls them (`placesOf`). */
+export const namedSkills = SkillIdSchema.options.map((id) => ({ name: id, slug: id }));
 
 export const ProofKindSchema = z.enum(['tests', 'measure', 'read', 'tried', 'missing']);
 export type ProofKind = z.infer<typeof ProofKindSchema>;

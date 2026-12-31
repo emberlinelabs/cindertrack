@@ -584,6 +584,34 @@ fn a_preset_is_named_after_the_sign_for_files() {
     assert_eq!(app.draft().field.text, "@close-read ");
 }
 #[test]
+fn our_skills_are_called_by_both_signs_also_those_that_are_off() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    for typed in ["/lea", "@lea"] {
+        let (mut app, told) = app_that_hears("en");
+        lists(&mut app, some_chats());
+        open(&mut app, "rest", talk_rows());
+        app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() }], first: Some("claude".into()), ..Agents::default() });
+        app.known.commands.insert("claude p".into(), vec![]);
+        typed.chars().for_each(|one| press(&mut app, Code::Char(one)));
+        until(&mut app, &told, |app| drawn(app, 80, 30).join("\n").contains("The least code"));
+        press(&mut app, Code::Enter);
+        assert_eq!(app.draft().field.text, "@lean ", "{typed}");
+    }
+}
+#[test]
+fn a_preset_called_like_a_skill_of_ours_is_meant_first() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let (mut app, _told) = app_that_hears("en");
+    lists(&mut app, some_chats());
+    open(&mut app, "rest", talk_rows());
+    app.known.agents.insert("p".into(), serde_json::from_value(json!({ "agents": [], "first": null, "presets": [{ "id": "a", "name": "Lean", "note": "", "slug": "lean" }] })).unwrap());
+    app.known.agents.get_mut("p").unwrap().agents.push(Agent { id: "claude".into(), installed: true, state: "ready".into(), ..Agent::default() });
+    app.known.commands.insert("claude p".into(), vec![]);
+    "/lea".chars().for_each(|one| press(&mut app, Code::Char(one)));
+    let screen = drawn(&mut app, 80, 30).join("\n");
+    assert!(!screen.contains("The least code"), "{screen}");
+}
+#[test]
 fn a_message_of_the_queue_is_opened_by_its_name_and_not_by_its_place() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = app("en");

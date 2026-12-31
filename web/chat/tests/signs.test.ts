@@ -28,6 +28,11 @@ test('a preset is marked where its agent is told of it, and nowhere else', () =>
   expect(mentions('@revew @reviewer @hidden me@review.org a@b @media `@review`')).toEqual([]);
 });
 
+test('a skill of ours is marked without any preset', () => {
+  expect(stretchesOf('fix it @lean', []).at(-1)).toEqual({ text: '@lean', is: 'mention' });
+  expect(stretchesOf('@explain(x)', [])).toEqual([{ text: '@explain(x)', is: 'words' }]);
+});
+
 test('files, chats and goals are marked as the list writes them', () => {
   expect(mentions('see @web/chat/a.ts, @src/ and @README.md. Like @“The home page” or @"My café/a b.md"')).toEqual(['@web/chat/a.ts', '@src/', '@README.md', '@“The home page”', '@"My café/a b.md"']);
   expect(mentions('/review @review\n> @a/b')).toEqual(['@review', '@a/b']);

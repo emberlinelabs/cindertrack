@@ -1,12 +1,13 @@
-import { Bookmark, CircleDot, File, Folder, MessageSquare, Target } from 'lucide-react';
+import { Bookmark, CircleDot, File, Folder, MessageSquare, Sparkles, Target } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
+import { SkillIdSchema } from '../../protocol/goals.ts';
 import { machineOf } from '../../protocol/machines.ts';
 import type { Preset } from '../../protocol/services.ts';
 import { isLoose } from '../live/loose.ts';
 import { useLists } from '../live/use-store.ts';
 import { t } from '../words/words.ts';
-import { findIssues, findNames, useCommands, type CommandOf } from './asked.ts';
+import { findIssues, findNames, skillNotes, useCommands, type CommandOf } from './asked.ts';
 import { matching, pathAsWords, type Token } from './suggest.ts';
 import './suggestions.css';
 
@@ -67,6 +68,14 @@ function presetsLike(token: Token | null, presets: Preset[]): Offer[] {
   }]));
 }
 
+/** Our skills by how their names begin; a preset of that name is meant first. */
+function skillsLike(token: Token | null, presets: Preset[]): Offer[] {
+  if (token?.kind !== 'file' || !token.wanted) return [];
+  const wanted = plain(token.wanted);
+  return SkillIdSchema.options.filter((id) => id.startsWith(wanted) && !presets.some(({ slug }) => slug === id))
+    .map((id) => ({ id: `skill ${id}`, name: id, note: t(skillNotes[id]), of: 'CinderTrack', icon: Sparkles, words: `@${id} ` }));
+}
+
 /** Older names stay until the new ones are there, so that nothing flickers under the typing. */
 function useFiles(token: Token | null, projectId: string, chatId: string | null): Found {
   const [found, setFound] = useState<Found>({ offers: [], isLoading: true });
@@ -108,7 +117,7 @@ function useIssues(token: Token | null, projectId: string, onMention: (what: Men
 }
 
 function offerOf({ from, name, note, hint, whose, sent = `/${name}` }: CommandOf, agent: string): Offer {
-  if (from === 'ours') return { id: `ours ${name}`, name, note, of: 'CinderTrack', words: t('box.useSkill', { name }) };
+  if (from === 'ours') return { id: `ours ${name}`, name, note, of: 'CinderTrack', words: `@${name} ` };
   const [, plugin, its = name] = /^([^:]+):(.+)$/.exec(name) ?? [];
   return { id: name, name: its, note, ...(hint && { hint }), of: plugin ?? (whose ? t(`box.from.${whose}`) : agent), words: `${sent} ` };
 }
@@ -146,14 +155,16 @@ export function useSuggestions({ token, projectId, chatId, adapter, agent, own, 
   if (closedAt !== null && closedAt !== place) setClosedAt(null);
 
   let { offers, isLoading } = files;
-  const named = presetsLike(token, presets);
+  const named = [...presetsLike(token, presets), ...skillsLike(token, presets)];
   if (others.length + named.length > 0) offers = [...named, ...offers.slice(0, 20), ...others];
   if (token?.kind === 'issue') [offers, isLoading] = [issues, true];
   if (token?.kind === 'command') {
     isLoading = !commands;
     const theirs = new Set(commands?.map(({ name }) => name));
+    // A preset of that name is meant first, as behind "@".
+    const called = commands?.filter(({ from, name }) => from !== 'ours' || !presets.some(({ slug }) => slug === name)) ?? [];
     const ours = own.filter(({ name }) => !theirs.has(name)).map(({ name, note, run }) => ({ id: `own ${name}`, name, note, of: agent, run }));
-    const all = [...ours.map((one) => ({ ...one, make: (): Offer => one })), ...(commands ?? []).map((one) => ({ ...one, make: () => offerOf(one, agent) }))];
+    const all = [...ours.map((one) => ({ ...one, make: (): Offer => one })), ...called.map((one) => ({ ...one, make: () => offerOf(one, agent) }))];
     offers = matching(all, token.wanted).map(({ make }) => make());
     if (!token.wanted) offers = byOrigin(offers, agent);
   }

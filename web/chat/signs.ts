@@ -1,4 +1,5 @@
-import { placesOf, type Named } from '../../protocol/preset-names.ts';
+import { namedSkills } from '../../protocol/goals.ts';
+import { codeFence as fence, codeSpan as inline, placesOf, skillPlacesOf, type Named } from '../../protocol/preset-names.ts';
 
 /** A stretch of a message being typed. `command`: what it calls; `mention`: what it names behind "@"; `sign`: what makes a line a list, a quote or a heading; `code`: words an agent takes literally. */
 export interface Stretch {
@@ -14,9 +15,9 @@ export const commandIn = (text: string): string | null => command.exec(text)?.[0
 /** A file, or the title of another chat or a goal, as the list behind "@" writes them. */
 // shortcut: told by its form, so a file without a folder or an ending ("@Makefile") stays plain. Ask for the names of the files once that disturbs.
 const written = /(?<![^\s(])@(?:"[^"\n]+"|“[^”\n]+”|[^\s"“@]*(?:\/[^\s"“@]*[\p{L}\p{N}_-]|\/|\.[\p{L}\p{N}]+))/gu;
-/** A text in pieces: plain words, and what they name. Of a preset only a name that its agent is told of. */
+/** A text in pieces: plain words, and what they name. Of a preset only a name that its agent is told of, and our skills. */
 export function mentionsIn(text: string, presets: readonly Named[]): { text: string; isMention: boolean }[] {
-  const places = [...placesOf(text, presets), ...[...text.matchAll(written)].map((one) => ({ from: one.index, to: one.index + one[0].length }))].sort((a, b) => a.from - b.from || b.to - a.to);
+  const places = [...placesOf(text, presets), ...skillPlacesOf(text, namedSkills), ...[...text.matchAll(written)].map((one) => ({ from: one.index, to: one.index + one[0].length }))].sort((a, b) => a.from - b.from || b.to - a.to);
   const all: { text: string; isMention: boolean }[] = [];
   let at = 0;
   for (const { from, to } of places) {
@@ -27,9 +28,7 @@ export function mentionsIn(text: string, presets: readonly Named[]): { text: str
   return [...all, { text: text.slice(at), isMention: false }].filter((one) => one.text);
 }
 
-const fence = /^ {0,3}(`{3,}|~{3,})/;
 const sign = /^(\s*)([-*+]|\d{1,9}[.)]|>|#{1,6})(?=\s)/;
-const inline = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g;
 /** Longer ones are marked no more: every key would read them all. */
 const mostRead = 20_000;
 
