@@ -793,6 +793,47 @@ test('on a phone the tools under an answer begin where its words do, and leave t
   }
 });
 
+test('the sign of an act, a plan and a question stand on one line down the work', { timeout: 60_000 }, async () => {
+  const context = await safari.newContext({ viewport: { width: 1000, height: 6000 } });
+  try {
+    const it = await context.newPage();
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=states`);
+    await it.waitForSelector('.act-line[data-tone="live"]');
+    await settled(it);
+    const middles = (of: string) => it.locator(of).evaluateAll((all) => all.map((one) => { const { left, width } = one.getBoundingClientRect(); return left + width / 2; }));
+    const [acts, plans, asked] = [await middles('[data-rail] > .act-row > .act-line > :first-child'), await middles('[data-rail] > .steps-row > .act-line > :first-child'), await middles('[data-rail] .mark-line > svg')];
+    for (const some of [acts, plans, asked]) expect(some.length).toBeGreaterThan(0);
+    for (const middle of [...acts, ...plans, ...asked]) expect(Math.abs(middle - acts[0]!)).toBeLessThanOrEqual(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('small pictures that come late, very wide or very high, move nothing', { timeout: 60_000 }, async () => {
+  const context = await safari.newContext({ viewport: { width: 760, height: 900 } });
+  try {
+    const it = await context.newPage();
+    const sizes = [[3000, 90], [90, 3000], [390, 844]] as const;
+    let asked = 0;
+    let letCome = () => {};
+    const mayCome = new Promise<void>((done) => { letCome = done; });
+    await it.route((url) => url.pathname.endsWith('/files/bytes'), async (route) => {
+      const [width, height] = sizes[asked++ % sizes.length]!;
+      await mayCome;
+      await route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>` });
+    });
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=close`, { waitUntil: 'domcontentloaded' });
+    await it.waitForSelector('.made[data-small]');
+    const boxes = () => it.locator('.made[data-small] > button').evaluateAll((all) => all.map((one) => { const { width, height } = one.getBoundingClientRect(); return [width, height]; }));
+    const before = await boxes();
+    letCome();
+    await it.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.made[data-small] img')].every(({ naturalWidth }) => naturalWidth > 0));
+    expect(await boxes()).toEqual(before);
+  } finally {
+    await context.close();
+  }
+});
+
 // Only the rows in view are in the page. A row as high as its neighbour makes it changes with the window, the window with it, and the page is drawn without end.
 test('a row is as high with its neighbours in the page as without them', { timeout: 60_000 }, async () => {
   const browser = await chromium.launch({ channel: 'chrome' });

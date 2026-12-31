@@ -1017,6 +1017,28 @@ test('what an agent does and says until it answers hangs on one line, and the an
   expect(rails()).toEqual(['begins', 'ends', undefined]);
 });
 
+test('while it runs, all that was said after its steps hangs on the line, however many times it spoke', () => {
+  const it = writer();
+  it.turn({ how: 'running' });
+  it.asks('Fix it');
+  it.does({ kind: 'run', command: 'npm test' }, 'ok');
+  it.says('It is mended.');
+  it.says('One thing is left.');
+  shows(it.rows);
+  expect([...document.querySelectorAll<HTMLElement>('[data-kind="words"][data-rail]')].map(({ dataset }) => dataset.rail)).toEqual(['', 'ends']);
+});
+
+test('a command of one long word is there whole once its line is open', async () => {
+  const command = 'a'.repeat(48);
+  const it = writer();
+  it.turn({ how: 'running' });
+  it.asks('Run it');
+  it.does({ kind: 'run', command }, 'ok');
+  shows(it.rows);
+  fireEvent.click(document.querySelector('.act-line')!);
+  await waitFor(() => expect(document.querySelector('.act-row pre')?.textContent).toContain(command));
+});
+
 test('words alone hang on no line, also while they are written', () => {
   const it = writer();
   it.turn({ how: 'running' });

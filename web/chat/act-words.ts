@@ -21,6 +21,8 @@ export interface ActLine {
   isCode: boolean;
   /** It tells of something that failed or was refused. */
   isWrong?: boolean;
+  /** The end of `after` that says in which folder a command ran. */
+  where?: string;
 }
 /** What a sentence is made from: a row of the talk, or an act of the flow. */
 export interface Told { body: Pick<ActRow['body'], 'act' | 'state' | 'output'> }
@@ -50,21 +52,23 @@ export function codeOf(act: Act): { text: string; language: string } | null {
 /** Such a tool starts at home, so what it is given begins with the way into the project, which says nothing. */
 const firstStep = (code: string): string => code.replace(/^\s*cd (?:"[^"\n]*"|'[^'\n]*'|\S+?)\s*(?:&&|;|\n)\s*/, '');
 
-/** `waits`: it has not begun, the person has to say yes first. Then the tool and all it was given are named as they are. `isShort`: a command is said by what it runs. */
-export function lineOf({ body: { act: called, state } }: Told, waits = false, isShort = false): ActLine {
+/** `waits`: it has not begun, the person has to say yes first. Then the tool and all it was given are named as they are. `inTalk`: a command is said by what it runs, and where, if that is not the `folder` of the project. */
+export function lineOf({ body: { act: called, state } }: Told, waits = false, inTalk?: { folder: string | undefined }): ActLine {
   const code = waits ? null : codeOf(called);
   const act: Act = code ? { kind: 'run', command: firstStep(code.text) } : called;
   const tool = ownOf(act);
   if (tool) return { before: waits ? withMore(t('act.waits'), lowerFirst(ownSentence(tool, 'running'))) : ownSentence(tool, state), what: '', after: '', isCode: false };
   const tense = waits ? 'asks' : tenses[state];
-  const [what, isCode] = isShort && !waits && act.kind === 'run' ? [shortOf(act.command), true] as const : aboutOf(act);
+  const short = inTalk && !waits && act.kind === 'run' ? shortOf(act.command, inTalk.folder, state === 'failed') : null;
+  const [what, isCode] = short ? [short.said, true] as const : aboutOf(act);
   // The agent is still writing down what it wants to do.
   if (!what && state === 'running') return { before: t('act.arriving'), what: '', after: '', isCode: false };
   const [before, behind] = around(verbOf(act, tense), 'what');
   const others = act.kind === 'change' ? act.files.length - 1 : 0;
-  const after = others > 0 ? t('act.andMore', { what: '', count: others }) + behind : behind;
+  const where = short?.where ? ` ${t('act.in', { where: visible(short.where) })}` : '';
+  const after = (others > 0 ? t('act.andMore', { what: '', count: others }) + behind : behind) + where;
   // Of an address or a command no sign is left out.
-  return { before, what: isCode || act.kind === 'fetch' ? visible(what) : what, after, isCode };
+  return { before, what: isCode || act.kind === 'fetch' ? visible(what) : what, after, isCode, ...(where && { where }) };
 }
 
 function verbOf(act: Act, tense: Tense): WordKey {
@@ -128,10 +132,10 @@ function placeOf(act: Act): string | undefined {
 }
 
 /** "npm test failed". One of our own tools has a sentence and no name. */
-export function wrongLine(row: Told): ActLine {
-  const line = lineOf(row, false, true);
+export function wrongLine(row: Told, folder?: string): ActLine {
+  const line = lineOf(row, false, { folder });
   const how = t(row.body.state === 'refused' ? 'act.isRefused' : 'act.failed');
-  return { ...(line.what ? { ...line, before: '', after: ` ${how}` } : { ...line, before: lowerFirst(facts(line.before, how)) }), isWrong: true };
+  return { ...(line.what ? { ...line, before: '', after: `${line.where ?? ''} ${how}` } : { ...line, before: lowerFirst(facts(line.before, how)) }), isWrong: true };
 }
 
 /** So many files that were read are named; the others are counted. */
@@ -145,7 +149,7 @@ const mostNamed = 2;
 export function sumOf(acts: Told[], folder: string | undefined): ActLine[] {
   const failed = stillFailed(acts);
   const wrong = failed.find(({ body }) => body.state === 'failed') ?? failed[0];
-  if (acts.length === 1 && !wrong && acts[0]!.body.act.kind !== 'change') return [lineOf(acts[0]!, false, true)];
+  if (acts.length === 1 && !wrong && acts[0]!.body.act.kind !== 'change') return [lineOf(acts[0]!, false, { folder })];
   const cut = acts.findLast(({ body }) => body.state === 'lost');
   const well = acts.filter(({ body }) => body.state === 'ok');
   const files = filesOf(well.flatMap(({ body: { act } }) => (act.kind === 'change' ? act.files : [])));
@@ -166,15 +170,15 @@ export function sumOf(acts: Told[], folder: string | undefined): ActLine[] {
       isCode,
     })));
   };
-  if (wrong) lines.push(wrongLine(wrong));
-  if (cut) lines.push(lineOf(cut, false, true));
+  if (wrong) lines.push(wrongLine(wrong, folder));
+  if (cut) lines.push(lineOf(cut, false, { folder }));
   name('act.outside', out.map(({ path }) => nameOf(path)), true);
   if (within.length > 0) lines.push(lineOf({ body: { act: { kind: 'change', files: within.map(({ path, how }) => ({ path, how })) }, state: 'ok' } }));
   if (own) lines.push(lineOf(own));
   name('act.did.read', read, true);
-  if (ran.length > 0) lines.push(ran.length === 1 ? lineOf(ran[0]!, false, true) : { before: t('act.ran', { count: ran.length }), what: '', after: '', isCode: false });
+  if (ran.length > 0) lines.push(ran.length === 1 ? lineOf(ran[0]!, false, { folder }) : { before: t('act.ran', { count: ran.length }), what: '', after: '', isCode: false });
   name('act.did.fetch', placesOf('fetch'), false);
   name('act.did.unknown', placesOf('other'), false);
-  if (lines.length === 0) lines.push(lineOf(acts.at(-1)!, false, true));
+  if (lines.length === 0) lines.push(lineOf(acts.at(-1)!, false, { folder }));
   return lines.map((line, index) => ({ ...line, before: index === 0 ? upperFirst(line.before) : lowerFirst(line.before) }));
 }

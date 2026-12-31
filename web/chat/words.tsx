@@ -263,7 +263,7 @@ export const Answer = memo(function Answer({ item, grows }: { item: Words; grows
   return <><Prose ref={words} text={item.body.text} grows={grows} />{!grows && <NamedPictures itemId={item.itemId} text={item.body.text} words={words} />}</>;
 });
 
-/** What an agent thought, whole. A sign and quieter words tell it from what the agent says, and the name does for who listens. */
+/** What an agent thought, whole. Its stop on the line of the turn, or its sign where there is none, tells it from what the agent says, and the name does for who listens. */
 export const Thought = memo(function Thought({ item, grows }: { item: ItemOf<'thought'>; grows: boolean }) {
   return <div className="thought" role="group" aria-label={t(grows ? 'chat.thinking' : 'chat.thought')}><Brain aria-hidden /><Prose text={item.body.text} grows={grows} /></div>;
 });

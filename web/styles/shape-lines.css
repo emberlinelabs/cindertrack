@@ -11,6 +11,7 @@
     .button:not([data-kind="bare"], [data-tool]), .field > span, .surface-mention > a > .go { border: 1px solid ButtonBorder; }
     .composer, .ask-card, .surface-mention, .asks-over li { border: 1px solid CanvasText; }
     .ask-card:focus, .composer[data-over] { outline: 2px solid Highlight; }
+    [data-rail] .act-line > :first-child:not(.logo, .said-of) { border: 1px solid CanvasText; }
     .switch > input { outline: 1px solid CanvasText; &::before { background: CanvasText; } }
   }
 }

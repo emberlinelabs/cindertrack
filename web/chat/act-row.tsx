@@ -43,9 +43,10 @@ export function ActLine(props: { icon: ReactNode; children: ReactNode; end?: Rea
 /** An act that began, with what is being done, was done or was tried, in words. */
 function Sentence({ row, waits = false, inRun = false }: { row: ActRow; waits?: boolean; inRun?: boolean }) {
   const { act, state } = row.body;
-  const { before, what, after, isCode } = lineOf(row, waits, !inRun);
+  const { folder } = useChatPlace();
+  const { before, what, after, isCode, where } = lineOf(row, waits, inRun ? undefined : { folder });
   // The sign before it says that it is a command, and what stands behind it how it ended.
-  if (what && (act.kind === 'run' || codeOf(act)) && !waits && state !== 'running' && (inRun || state !== 'ok')) return <code dir="ltr">{what}</code>;
+  if (what && (act.kind === 'run' || codeOf(act)) && !waits && state !== 'running' && (inRun || state !== 'ok')) return <><code dir="ltr">{what}</code>{where && <span className="gist">{where}</span>}</>;
   return (
     <>
       {waits ? <span className="waits">{before}</span> : before}
@@ -133,7 +134,7 @@ function Made({ acts, isSmall = false }: { acts: ActRow[]; isSmall?: boolean }) 
     <div className="made" data-small={isSmall || undefined}>
       {seen.map((picture, index) => (
         <button key={picture.src} type="button" aria-label={picture.name} onClick={() => place.openPicture(pictures, index)}>
-          <img src={picture.src} alt="" loading="lazy" decoding="async" />
+          <img src={picture.src} alt={picture.name} loading="lazy" decoding="async" />
         </button>
       ))}
       {seen.length < pictures.length && <button type="button" onClick={() => place.openPicture(pictures, seen.length)}><bdi dir="ltr">+{number(pictures.length - seen.length)}</bdi></button>}
@@ -171,7 +172,7 @@ function Inside({ row }: { row: ActRow }) {
         <>
           {act.note && <p className="note"><bdi>{act.note}</bdi></p>}
           {/* A short one stands whole in the line over this, unless that says it in our words. */}
-          {act.command.length > 60 || shortOf(act.command) !== act.command.trim() || ownOf(act) || act.command.includes('\n') ? <CodeBlock text={act.command} language="bash" isCommand /> : act.command && <CopyButton text={act.command} label={t('chat.copyCommand')} />}
+          {act.command.length > 40 || shortOf(act.command).said !== act.command.trim() || ownOf(act) || act.command.includes('\n') ? <CodeBlock text={act.command} language="bash" isCommand /> : act.command && <CopyButton text={act.command} label={t('chat.copyCommand')} />}
           {act.folder && act.folder !== folder && <p className="note">{t('act.in', { where: within(act.folder, folder) })}</p>}
           <Output itemId={row.itemId} output={output} isLive={isLive} isWell={state === 'ok'} />
         </>

@@ -12,7 +12,7 @@ type Words = ItemOf<'words'>;
 
 /** One thing on the page. `folds`: it stands behind the line of its finished turn. */
 export type Part = { id: string; folds: boolean } & (
-  /** `isOnWay`: the agent said or thought it on the way to its answer, or to what it says now. It stands there in a quieter ink. */
+  /** `isOnWay`: the agent said or thought it on the way to its answer, or to what it says now. It stands on the line of the turn. */
   | { kind: 'row'; item: Item; isOnWay: boolean }
   /** Several acts in a row, with the answered permissions between them. */
   | {

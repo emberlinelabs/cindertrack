@@ -54,19 +54,19 @@
     & [data-rail] {
       --hang: 28px; --stop: 8px;
       position: relative; padding-inline-start: calc(var(--hang) + var(--in, 0px));
-      &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--stop) - 0.75px); width: 1.5px; background: var(--rail-line, var(--line)); }
+      &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--stop) - 0.75px); border-inline-start: 1.5px solid var(--line); }
       &[data-rail~="begins"]::before { inset-block-start: 16px; }
       &[data-rail~="ends"]::before { inset-block-end: auto; height: 16px; }
       &[data-rail="begins ends"]::before { content: none; }
     }
-    & [data-rail]:is([data-kind="words"], [data-kind="thought"]) > :first-child {
+    & [data-rail]:not([data-depth]):is([data-kind="words"], [data-kind="thought"]) > :first-child {
       position: relative; color: var(--ink);
-      &::after { content: ""; position: absolute; inset-block-start: calc(0.5lh - 3.5px); inset-inline-start: calc(var(--stop) - var(--hang) - 3.5px); box-sizing: border-box; width: 7px; height: 7px; border-radius: 50%; background: var(--soft); box-shadow: 0 0 0 4px var(--ground); }
+      &::after { content: ""; position: absolute; inset-block-start: calc(0.5lh - 3.5px); inset-inline-start: calc(var(--stop) - var(--hang) - 3.5px); box-sizing: border-box; width: 7px; height: 7px; border: 3.5px solid var(--soft); border-radius: 50%; background: var(--soft); box-shadow: 0 0 0 4px var(--ground); }
     }
     /* what it thought is told from what it said by its stop */
-    & [data-rail][data-kind="thought"] > .thought { display: block; > .lucide { display: none; } &::after { border: 1.5px solid var(--soft); background: var(--ground); } }
+    & [data-rail]:not([data-depth])[data-kind="thought"] > .thought { display: block; > .lucide { display: none; } &::after { border-width: 1.5px; background: var(--ground); } }
     /* the sign of an act is its stop: it stands out of the line of words, and so out of the frame a shape gives that */
-    & [data-rail]:not([data-in-run], [data-depth]) > :is(.act-row, .ask-row) > .act-line {
+    & [data-rail]:not([data-in-run], [data-depth]) > :is(.act-row, .ask-row, .steps-row) > .act-line {
       position: relative; grid-template-columns: minmax(0, max-content);
       > :first-child {
         position: absolute; inset-block-start: 50%; inset-inline-start: calc(var(--stop) - var(--hang) - 10px); translate: 0 -50%; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong), 0 0 0 4px var(--ground); color: var(--soft);
@@ -78,7 +78,7 @@
     }
     & [data-rail]:not([data-in-run], [data-depth]) > .act-row > :is(.inside, .made, .why-line, .opened-pages) { margin-inline-start: 0; }
     /* a question and its answer have their sign on the line too */
-    & [data-rail] > .ask-row > .mark-line { margin-inline-start: calc(-1 * var(--hang)); column-gap: calc(var(--hang) - 16px); > svg { position: relative; background: var(--ground); box-shadow: 0 0 0 4px var(--ground); } }
+    & [data-rail] > .ask-row > .mark-line, & [data-rail] > .mark-line { margin-inline-start: calc(-1 * var(--hang)); column-gap: calc(var(--hang) - 16px); > svg { position: relative; background: var(--ground); box-shadow: 0 0 0 4px var(--ground); } }
     & [data-rail] > .ask-row > :is(.answer, .prose) { margin-inline-start: 0; }
 
     & .older { min-height: 1px; color: var(--faint); font-size: var(--size-small); text-align: center; }
