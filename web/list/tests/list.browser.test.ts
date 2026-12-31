@@ -62,7 +62,7 @@ test.each(['inline', 'beside'])('in %s 14 chats stand in 900 px, and no line is 
 
 test.each(['desk', 'phone'] as const)('on a %s the arrow of a chat stands over the marks of its helpers, however long their times are', { timeout: 60_000 }, async (on) => {
   const it = await open('layout=inline&more', on);
-  await it.evaluate(() => window.changeChat('Write tests for the new table', { changedAt: Date.now() - 30 * 3_600_000 }));
+  await it.evaluate(() => window.changeChat('Write tests for the new table', { changedAt: new Date().setDate(new Date().getDate() - 1) }));
   const parent = it.locator('.chat-line').filter({ hasText: 'Merge the two' });
   await parent.locator('.crew-fold[aria-expanded="true"]').waitFor();
   await it.locator('.list-helpers').first().click();
