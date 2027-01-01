@@ -122,6 +122,9 @@ for (const [name, launch] of [['Chrome', () => chromium.launch({ channel: 'chrom
       await page.waitForFunction(() => 'isNewer' in window);
       cut(false);
       copyFileSync(`${index}.before`, index);
+      // With the core on the same computer the first opening after a change is the changed page, not the kept one.
+      await page.goto(`${address}${chat}`);
+      assert.equal(await page.evaluate(() => 'isNewer' in window), false);
 
       // Signed out from elsewhere: at the first word of the core all of it goes.
       for (const { id } of house.store.devices.list()) await house.ports.devices.remove(id);

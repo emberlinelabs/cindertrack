@@ -120,4 +120,25 @@ test('an address the browser threw away is renewed', async () => {
   await waitFor(() => expect(told).toEqual(['https://push.example/2']));
 });
 
+test.each([
+  ['127.0.0.1', 'new', 'old'], ['localhost', 'new', 'old'], ['[::1]', 'new', 'old'], ['desk.example', 'old', 'old'],
+])('at %s the page opens as the %s one, and without the core or while it has none as the %s one', async (hostname, there, alone) => {
+  const origin = `http://${hostname}:3010`;
+  vi.stubGlobal('location', { origin, hostname });
+  const { happens } = await startWorker();
+  const box = { match: async () => new Response('old'), addAll: async () => {}, put: async () => {} };
+  Object.assign(self.caches, { keys: async () => ['app /assets/old.js'], open: async () => box });
+  const open = async () => {
+    let answer: Promise<Response> | undefined;
+    await happens('fetch', { request: { method: 'GET', mode: 'navigate', url: `${origin}/chat/c1` }, respondWith: (its: Promise<Response>) => (answer = its) });
+    return (await answer!).text();
+  };
+  vi.stubGlobal('fetch', async () => new Response('new'));
+  expect(await open()).toBe(there);
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('no core')));
+  expect(await open()).toBe(alone);
+  vi.stubGlobal('fetch', async () => new Response('not built', { status: 404 }));
+  expect(await open()).toBe(alone);
+});
+
 beforeEach(() => void vi.resetModules());

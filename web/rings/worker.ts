@@ -113,6 +113,8 @@ async function fileOf(request: Request): Promise<Response> {
   return answer;
 }
 
+/** The core is on this computer, as in the desktop app: asked first it costs no time, and after an update its page is the new one at once. */
+const isNear = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 scope.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
@@ -123,7 +125,7 @@ scope.addEventListener('fetch', (event) => {
   event.respondWith(whole().then((its) => {
     if (!its) return fetch(request);
     event.waitUntil(renewApp().catch(() => {}));
-    return its.page;
+    return isNear ? fetch(request).then((answer) => (answer.ok ? answer : its.page), () => its.page) : its.page;
   }));
 });
 /** From the page: `keep` names files it has loaded beside those it begins with, `renew` wants to know when the newest are here. */

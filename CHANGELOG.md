@@ -5,6 +5,7 @@ What a person can do with each release. The newest stands first.
 ## Next
 
 - In the desktop app and in Chrome, **Cancel** at the setup of **Plan and delegate** and an answer under **Always** at a permission no longer end in "This page could not be drawn".
+- After an update, the desktop app and a browser on the same computer open with the new version at once, not with the one from before and a notice to reload. The update that brings this may still show the old one a last time.
 
 ## 0.2.8 (2027-01-02)
 
