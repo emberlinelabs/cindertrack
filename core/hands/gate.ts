@@ -13,7 +13,7 @@ function needsFolder(action: Action): boolean {
     case 'folders': return action.folders.length > 0;
     case 'go-back': return action.files === true;
     case 'terminal': return action.on;
-    case 'take-over': case 'move': case 'files-back': return true;
+    case 'take-over': case 'move': case 'files-back': case 'workflow': return true;
     default: return false;
   }
 }

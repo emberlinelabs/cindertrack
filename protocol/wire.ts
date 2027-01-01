@@ -7,6 +7,7 @@ import { CursorSchema, ItemSchema } from './items.ts';
 import { HowShownSchema, ShowSchema } from './screen.ts';
 import { surfaceActions, surfaceFrame, SurfaceLineSchema } from './surfaces.ts';
 import { typed } from './tagged.ts';
+import { WorkflowSchema } from './workflows.ts';
 
 /** A helper's course. A chat that has ended goes on as any other when a person writes in it: then its own `state` says what it does. */
 export const HelperLineSchema = z.object({
@@ -137,8 +138,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
     compared: z.object({ id: z.string().regex(/^[a-z0-9]{12}$/), name: z.string().trim().min(1).max(60) }).optional(),
     /** How much checking its goals get; left out: as much as its project's. */
     level: LevelSchema.exclude(['own']).optional(),
-    /** In its place the id of one of the person's own workflows. */
-    workflow: z.string().max(40).optional(),
+    /** In its place the id of one of the person's own workflows, or a whole one that is for this chat alone. */
+    workflow: z.union([z.string().max(40), WorkflowSchema]).optional(),
     /** Its message is a goal, and stands under the same id. A chat to which nothing is added goes up to the first level that asks for tests. */
     goal: z.literal(true).optional() }),
   /** `goal`: as in `chat-begin`. Refused while the agent works, and while the chat has a goal that is not over. */
@@ -244,6 +245,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   typed('terminal', { chatId: z.string(), on: z.boolean() }),
   /** Once the limit of the plan that holds this chat is over, it goes on by itself, this once; or no longer. `goOnAfterLimit` of the settings says so for all. */
   typed('go-on-after-limit', { chatId: z.string(), on: z.boolean() }),
+  /** The way the goals of this chat take from now on, a workflow or a level, also the one that is open. The person's own workflows stay as they are. */
+  typed('workflow', { chatId: z.string(), workflow: z.union([LevelSchema.exclude(['own', 'plain']), WorkflowSchema]) }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
 export type ActionType = Action['type'];

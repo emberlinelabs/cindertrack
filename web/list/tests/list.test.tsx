@@ -606,7 +606,7 @@ test('the menu of the open chat: what is done often, under a finger without keys
   const often = names();
   expect(often).toEqual(['Find in this chat…', 'Rename', 'Pin', 'Mark as unread', 'Notifications…', 'Snooze…', 'Archive', 'More…', 'Delete for good…']);
   await userEvent.click(screen.getByRole('menuitem', { name: 'More…' }));
-  expect(names()).toEqual(['More', 'Ask a side question…', 'Branch into a new chat', 'Branch into a folder of its own', 'Let the agent name it', 'Tie to an issue…', 'Move to another project…', 'Further folders…', 'Quick commands…', 'Copy link', ...(matchMedia('(hover: hover)').matches ? ['Open in another window'] : []), 'Copy the agent\'s session id', 'Save to a file…', 'Read a chat from a file…']);
+  expect(names()).toEqual(['More', 'Workflow for this chat…', 'Ask a side question…', 'Branch into a new chat', 'Branch into a folder of its own', 'Let the agent name it', 'Tie to an issue…', 'Move to another project…', 'Further folders…', 'Quick commands…', 'Copy link', ...(matchMedia('(hover: hover)').matches ? ['Open in another window'] : []), 'Copy the agent\'s session id', 'Save to a file…', 'Read a chat from a file…']);
   expect(document.querySelectorAll('.over hr'), 'four groups').toHaveLength(3);
 });
 

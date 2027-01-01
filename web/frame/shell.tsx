@@ -31,7 +31,7 @@ import { fetchAhead, Piece } from './pieces.tsx';
 import { openLink } from './open-file.ts';
 import { KeysSheet } from './keys-sheet.tsx';
 import { hearShow, panelStandsAt, shut, type ShowFrame } from './shown.ts';
-import { cameBackFrom, closeOne, focusOn, go, goBack, goUp, isTalk, settingsPage, standsAt, takeLinks, talkOf, useBoth, usePlace, type Place } from './place.ts';
+import { cameBackFrom, closeOne, focusOn, go, goBack, goUp, isTalk, ofChat, settingsPage, standsAt, takeLinks, talkBehind, talkOf, useBoth, usePlace, type Place } from './place.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { keepApp } from '../rings/rings.ts';
 import { OthersWait, WaitsLine } from './waits-line.tsx';
@@ -127,6 +127,7 @@ function upOf(place: Place, chatId: string | null): Place | null {
   if (place.view === 'goal' && chatId) return { view: 'goals', chatId };
   if (place.view === 'settings' && place.page) {
     const { page, thing } = settingsPage(place.page);
+    if (page === 'work' && thing?.startsWith(ofChat)) return talkBehind(thing.slice(ofChat.length));
     // From one thing of a page to that page, and from there to the list of pages.
     return { view: 'settings', ...(thing !== undefined && { page }), ...(place.project && { project: place.project }) };
   }

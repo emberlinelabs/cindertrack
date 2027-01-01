@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { LevelSchema, type GoalLine } from '../../protocol/goals.ts';
 import { askersByGoal } from '../crew/state.ts';
-import { addressOf, usePlace } from '../frame/place.ts';
+import { addressOf, usePlace, workflowOf } from '../frame/place.ts';
+import { useHasWorkflow } from '../live/machines.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
@@ -21,11 +22,12 @@ const SpentSchema = z.object({ level: LevelSchema, workflow: z.string().optional
 
 function Spent({ chatId, stamp }: { chatId: string; stamp: string }) {
   const { value } = useAsked(SpentSchema, `/api/chats/${encodeURIComponent(chatId)}/goals`, stamp);
+  const isOwn = useHasWorkflow(chatId);
   if (!value) return null;
   const { level, workflow, used, cap, paid } = value;
   return (
     <>
-      <a href={addressOf({ view: 'settings', page: 'work' })}>{t('goal.level', { level: workflow ?? t(`settings.levels.${level}`) })}</a>
+      <a href={addressOf(isOwn ? workflowOf(chatId) : { view: 'settings', page: 'work' })}>{t('goal.level', { level: workflow ?? t(`settings.levels.${level}`) })}</a>
       {used !== null && <span>{cap === null ? t('goal.share', { share: share(used) }) : t('goal.stopsAt', { share: share(used), cap: share(cap) })}</span>}
       {paid != null && <span>{t('goal.paid', { price: moneyOf(paid) })}</span>}
     </>
@@ -57,7 +59,7 @@ export function ChatGoals({ chatId }: { chatId: string }) {
       <header>
         <h2>{t('goal.count', { count })}</h2>
         {/* The level and the week are about what the app checks and counts. */}
-        {groups.some(({ goals }) => goals.length > 0) && <Spent chatId={chatId} stamp={groups.flatMap((group) => group.goals.map(({ used }) => used)).join()} />}
+        {groups.some(({ goals }) => goals.length > 0) && <Spent chatId={chatId} stamp={groups.flatMap((group) => group.goals.map(({ used, changedAt }) => `${used} ${changedAt}`)).join()} />}
       </header>
       {groups.map((group) => (
         group.name === 'done' ? <Done key="done" group={group} row={row} own={own} openId={openId} /> : <Open key={group.name} group={group} row={row} own={own} />

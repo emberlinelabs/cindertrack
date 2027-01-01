@@ -81,6 +81,7 @@ export interface ActPorts {
   onWritten(chatId: string): void;
   /** Several goals at once. */
   onGoals(action: Extract<Action, { type: 'goals-land' }>): Promise<void>;
+  onWorkflow(chatId: string, to: Of<'workflow'>['workflow']): Promise<void>;
   /** Takes back what an answer allowed from then on. */
   undoRule(chatId: string, askId: string): Promise<void>;
   /** True: the question was one of the core itself, and is answered. */
@@ -120,7 +121,7 @@ const isSurface = (action: Action): action is SurfaceAction => action.type.start
  * Everything a person can do. It comes back once it is on disk, and never waits for an agent, but where only the agent can say if it could be
  * done. The same action a second time, after a line broke, does nothing more and is no error.
  */
-export function actOn({ store, settings, chats, files, home, grounds, now, abilitiesOf, settled = (_, __, options) => options, labelOf, terminals, shared, onGoal, onWritten, onGoals, undoRule, answerOwn, onSurface, makeFolder, findFolder, newFolders, turnFiles, takeOver, bring, remove, news }: ActPorts) {
+export function actOn({ store, settings, chats, files, home, grounds, now, abilitiesOf, settled = (_, __, options) => options, labelOf, terminals, shared, onGoal, onWritten, onGoals, onWorkflow, undoRule, answerOwn, onSurface, makeFolder, findFolder, newFolders, turnFiles, takeOver, bring, remove, news }: ActPorts) {
   const { queue, questions } = chats;
   const move = movingOn({ store, chats });
   const wayAgain = wayAgainOn({ store, chats, turnFiles, now });
@@ -154,7 +155,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     checkId(chatId);
     const first = messageOf(chatId, message);
     const there = store.chats.get(chatId);
-    const its = there || workflow === undefined ? undefined : (settings.workflows().find(({ id }) => id === workflow) ?? refuse('cannot', noWorkflow));
+    const its = there || workflow === undefined ? undefined : typeof workflow === 'object' ? workflow : (settings.workflows().find(({ id }) => id === workflow) ?? refuse('cannot', noWorkflow));
     // Models that are compared were each chosen for that.
     const agent = goal && !there && !compared ? (its ?? (level === undefined ? settings.of(projectId).workflow : null))?.agent : undefined;
     const { adapter, options: wished } = there ?? (agent ? await asIts(agent, chosen) : chosen);
@@ -484,6 +485,9 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
           });
         });
       }
+      case 'workflow':
+        if (chat.parentChatId !== null) refuse('cannot', 'This agent cannot do that.');
+        return onWorkflow(chatId, action.workflow);
       case 'folders': {
         const further = furtherIn(action.folders);
         return store.inOne(() => setFurther(chatId, further));

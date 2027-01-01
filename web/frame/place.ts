@@ -44,6 +44,15 @@ export function settingsPage(page: string): { page: string; thing?: string } {
 
 /** The thing of the page `work` under which the models of "Plan and delegate" are chosen. */
 export const settingUp = 'set-up';
+/** Before the chat whose own workflow is laid on the page `work`; a new one by the name of its draft. */
+export const ofChat = 'chat:';
+export const workflowOf = (chatId: string): Place => ({ view: 'settings', page: `work:${ofChat}${chatId}` });
+
+/** From there back to the chat, or to the new one. */
+export function talkBehind(chatId: string): Place {
+  const projectId = projectOfNew(chatId);
+  return projectId === null ? { view: 'chat', chatId } : { view: 'new', projectId };
+}
 
 /** Two chats that stand side by side, in their order. The one the path is about has the focus. */
 export type Both = readonly [string, string];

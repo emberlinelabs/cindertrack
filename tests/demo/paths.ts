@@ -326,6 +326,47 @@ onBoth('"Plan and delegate" from a new chat: it asks for the models first, is th
   await world.ask('/api/settings', { set: { workflows: [] } });
 });
 
+onBoth('the workflow of one chat is changed before it begins and while it is there, outlives the core, and the project keeps its own', async (page) => {
+  const workflow = { id: 'laid', name: 'Ask before it lands', uses: [], steps: [{ kind: 'run', id: 'a', command: 'node --test' }, { kind: 'ask', id: 'b', question: 'Good?' }, { kind: 'land', id: 'c', how: 'merge' }] };
+  await world.ask('/api/settings', { set: { workflows: [workflow], workflow } });
+  const ofChat = async (id: string) => (await world.ask<{ workflow: { name: string; steps: { kind: string }[] } }>(`/api/chats/${id}/workflow`)).workflow;
+  const card = (name: string) => page.locator('.workflow-steps .workflow-card', { hasText: name }).filter({ visible: true });
+  const drop = async (name: string) => {
+    await card(name).first().click();
+    await page.getByRole('button', { name: 'Remove', exact: true }).filter({ visible: true }).click();
+    await card(name).waitFor({ state: 'detached' });
+  };
+  const use = page.getByRole('button', { name: 'Use for this chat' });
+  await page.getByRole('button', { name: 'New chat', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'harbour-board' }).click();
+  await page.locator('.pick:has(.lucide-gauge)').filter({ visible: true }).first().click();
+  await page.getByText('Workflow for this chat…').filter({ visible: true }).click();
+  await use.waitFor();
+  assert.equal(await use.isDisabled(), true);
+  await drop('Good?');
+  await use.click();
+  await page.waitForURL(/\/new/);
+  await send(page, 'Say that you are here');
+  await page.waitForURL(/\/chat\/\w+/);
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  assert.deepEqual((await ofChat(id)).steps.map(({ kind }) => kind), ['run', 'land']);
+
+  await page.goto(`${world.address}/settings/work:chat:${id}`);
+  await page.getByRole('button', { name: /^Workflow: / }).click();
+  await page.getByRole('menuitemradio', { name: 'Thorough' }).click();
+  await drop('Tries to break it');
+  await use.click();
+  await page.waitForURL(new RegExp(`/chat/${id}`));
+  await world.kill('SIGKILL');
+  await world.begin();
+  const now = await ofChat(id);
+  assert.deepEqual([now.name, ...now.steps.map(({ kind }) => kind)], ['Thorough', 'run', 'check', 'land']);
+  const { values } = await world.ask<{ values: { workflow: { steps: object[] }; workflows: object[] } }>('/api/settings');
+  assert.deepEqual([values.workflow.steps.length, values.workflows.length], [3, 1], 'what stands in the settings is as it was');
+  await world.ask('/api/settings', { set: { level: 'balanced' } });
+  await world.ask('/api/settings', { set: { workflows: [] } });
+});
+
 test('a workflow is laid with the mouse: a step onto the line between two others, a preset as one, and all of it is kept (desk)', limit, async () => open('desk', await world.linkTo('/settings/work'), async (page) => {
   const kept = async () => (await world.ask<{ values: { workflows: { uses: string[]; steps: { kind: string; who?: string }[] }[] } }>('/api/settings')).values.workflows[0]!;
   await world.ask('/api/agents/presets', { name: 'Careful reader', note: '', adapter: 'claude', model: null, effort: null, permission: 'ask' });

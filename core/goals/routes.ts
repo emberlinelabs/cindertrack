@@ -60,6 +60,16 @@ export function goalRoutes({ goal: opened, goals, home, lately }: Pick<Core, 'go
     { method: 'GET', path: '/api/chats/:id/home', for: 'device', run: async ({ params }) => ({ body: await home.of(params.id!) }) },
     {
       method: 'GET',
+      path: '/api/chats/:id/workflow',
+      for: 'device',
+      run({ params }) {
+        const body = goals.wayOf(params.id!);
+        if (!body) throw new Refusal(404, 'not-found', 'There is no such chat.');
+        return { body };
+      },
+    },
+    {
+      method: 'GET',
       path: '/api/chats/:id/goals',
       for: 'device',
       run({ params }) {

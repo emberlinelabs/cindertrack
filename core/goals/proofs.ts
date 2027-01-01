@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { abouts } from '../../adapters/index.ts';
 import type { Fence, Permission } from '../../protocol/commands.ts';
 import { mostProofPictures, type Proof, type ProofKind, type ProofPicture } from '../../protocol/goals.ts';
 import { type Taken, wayThrough } from '../../protocol/way-through.ts';
-import { allSteps, type Land, showsPictures, type StepAgent, type WayShown } from '../../protocol/workflows.ts';
+import { allSteps, type Land, showsPictures, type StepAgent, type WayShown, type Workflow } from '../../protocol/workflows.ts';
 import { newId } from '../../protocol/ids.ts';
 import { agentsIn } from '../../protocol/services.ts';
 import { refusedBy } from '../permissions/judge.ts';
@@ -301,6 +302,15 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
     agreeTo: (goalId: string, stepId: string): void => keep(goalId, { agreed: [...saidTo(book.get(goalId)).agreed, stepId] }),
     /** The person wants it to go on: what has failed so far counts no more. */
     forgive: (goalId: string): void => { if (workflowOf(book.get(goalId))) keep(goalId, { since: now() }); },
+    /** Its workflow is another one now. What the person and the commands said holds only for the steps that are still the same. */
+    follow(goalId: string, had: Workflow | null): void {
+      if (!store.settings.get(goalId, onWay)) return;
+      const partsOf = (its: Workflow | null) => new Map(allSteps(its?.steps ?? []).flatMap((step): [string, unknown][] => (step.kind === 'branch' ? step.cases.map(({ id, when }) => [id, when]) : [[step.id, step]])));
+      const [before, after] = [partsOf(had), partsOf(workflowOf(book.get(goalId)))];
+      const isSame = (id: string) => after.has(id) && isDeepStrictEqual(before.get(id), after.get(id));
+      const { agreed, said } = saidTo(book.get(goalId));
+      keep(goalId, { agreed: agreed.filter(isSame), said: Object.fromEntries(Object.entries(said).filter(([id]) => isSame(id))) });
+    },
     /** It is ready by this way: how that lands. Null: it has no workflow. `asItIs`: the person wants to see it, whatever way it took. */
     landsBy(goalId: string, sight: Sight, asItIs = false): Lands | null {
       const its = onItsWay(book.get(goalId), sight);

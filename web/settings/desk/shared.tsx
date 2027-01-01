@@ -2,7 +2,7 @@ import { Check, ChevronLeft, Minus } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { z } from 'zod';
 import type { SideName } from '../../../protocol/agent-files.ts';
-import { addressOf, go, goUp } from '../../frame/place.ts';
+import { addressOf, go, goUp, type Place } from '../../frame/place.ts';
 import { tell } from '../../list/way-back.ts';
 import { Button } from '../../parts/button.tsx';
 import { Fold } from '../../parts/fold.tsx';
@@ -23,10 +23,11 @@ export const hrefOf = (page: string, thing: string): string => addressOf({ view:
 export const open = (page: string, thing: string): void => go({ view: 'settings', page: pageOf(page, thing) });
 
 /** One thing of a list, with the way back to it. */
-export function Inner({ page, back, name, note, children }: { page: string; back: string; name: ReactNode; note?: ReactNode; children: ReactNode }) {
+/** `up`: where it leads back to, if not to `page` of the settings. */
+export function Inner({ page = '', up = { view: 'settings', page }, back, name, note, children }: { page?: string; up?: Place; back: string; name: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
     <div className="desk">
-      <Leaf lead={<span className="crumb"><Button kind="bare" icon={ChevronLeft} hint={back} onPress={() => goUp({ view: 'settings', page })} /></span>} name={<bdi>{name}</bdi>} note={note}>{children}</Leaf>
+      <Leaf lead={<span className="crumb"><Button kind="bare" icon={ChevronLeft} hint={back} onPress={() => goUp(up)} /></span>} name={<bdi>{name}</bdi>} note={note}>{children}</Leaf>
     </div>
   );
 }

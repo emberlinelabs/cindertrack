@@ -25,6 +25,8 @@ const lateness: Record<ActionType, 'waits' | 'again' | 'now'> = {
   'go-on-after-limit': 'now',
   // The terminal of a chat that runs now.
   terminal: 'now',
+  // For the goal as it stands.
+  workflow: 'now',
   // Said again by the page itself, as long as it is so.
   'queue-hold': 'now',
   // For the round, the question or the changes that stood there.

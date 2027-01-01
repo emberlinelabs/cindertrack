@@ -518,7 +518,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     return its !== undefined;
   };
   const act = actOn({
-    store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten: goals.written, onGoals: ({ goals: all }) => landings.pressAll(all), undoRule: rules.undo, answerOwn, onSurface: surfaces.act, settled: accounts.settled, makeFolder: worktreeFor, findFolder: worktreeAt, newFolders, turnFiles, takeOver: outside.takeOver, bring, remove: deleting.delete, news: services.news,
+    store, settings, chats, files, home, grounds, now, abilitiesOf, labelOf, terminals, shared, onGoal, onWritten: goals.written, onGoals: ({ goals: all }) => landings.pressAll(all), onWorkflow: goals.follow, undoRule: rules.undo, answerOwn, onSurface: surfaces.act, settled: accounts.settled, makeFolder: worktreeFor, findFolder: worktreeAt, newFolders, turnFiles, takeOver: outside.takeOver, bring, remove: deleting.delete, news: services.news,
   });
   const rounds = createRounds({
     store, settings, goals, chats, clock, moment, environment, language, mayOpen: grounds.has, isTight: room.isTight, ...roundPorts,

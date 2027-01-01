@@ -18,6 +18,7 @@ export const orders = {
   conflict: `Landing this goal met a conflict: {into} changed the same places in {files}. Merge {into} into your branch here and bring both together. ${mend}`,
   red: `This goal was merged with {into} here in your branch, and then the tests were red:\n\n{said}\n\nFind out why and mend it. ${mend}`,
   reminded: 'You ended your turn, but the goal "{title}" is not ready, and nobody works on it now. {wanted} If only the person can decide what comes next, ask them with goal_ask. You are reminded of this once.',
+  workflow: 'The person has changed the workflow of the goal "{title}". From now on this one holds, in the place of the one before. {wanted}',
   goOn: 'The person wants you to go on with the goal "{title}". {wanted}',
   noHelpers: 'The person does not want other agents to work here. Do what you wanted to hand over yourself.',
   helperGoOn: 'You were stopped, and the person lets you go on now. Go on with your task where you were.',

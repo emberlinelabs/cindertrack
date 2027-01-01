@@ -2,7 +2,7 @@
   /* The flow takes the room there is, and its name over it is as wide: the acts then have room in one line with it. */
   .leaf:has(> .workflow) {
     max-inline-size: 90rem;
-    @container leaf (inline-size >= 48rem) { > .leaf-part > .leaf-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-24); > .leaf-acts { border: 0; } } }
+    @container leaf (inline-size >= 48rem) { > .leaf-part > .leaf-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-24); > .leaf-acts, > .leaf-line { border: 0; } } }
   }
 
   /*
@@ -240,20 +240,47 @@
     .leaf-acts { display: flex; flex-wrap: wrap; gap: var(--space-6); padding-block: var(--space-8); }
   }
 
-  /* "Plan and delegate" before its models are chosen: the flow lies at the head of the card that asks for them. */
+  /* "Plan and delegate" before its models are chosen: the flow is the form, each card asks for its own model. */
   .plan-setup {
     scroll-margin-block: var(--space-16);
-    .workflow { margin: 0 calc(-1 * var(--in)); border: 0; border-block-end: 1px solid var(--line); border-radius: 0; }
-    /* the page is narrower than that of a workflow: two rows, so that a review can be added without rolling */
-    .workflow[data-way="across"] {
-      .workflow-rolls { border: 0; }
-      .workflow-sheet { display: block; inline-size: auto; padding-inline: var(--space-4) var(--space-24); }
-      .workflow-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-16); > li:first-child { padding-inline-start: 2rem; } }
-      .workflow-place { inline-size: 2rem; }
-      .workflow-drag { flex: 1; inline-size: auto; min-inline-size: 0; max-inline-size: none; }
+    .workflow { margin: 0; padding-block: var(--space-20); }
+    .workflow .workflow-place {
+      min-block-size: 24px;
+      /* the way it goes */
+      &::after { content: ""; position: absolute; inset-block-end: 2px; inset-inline-start: calc(50% - 4px); inline-size: 8px; block-size: 8px; border: solid var(--line-strong); border-width: 0 var(--wire) var(--wire) 0; rotate: 45deg; }
+      li[data-on] > &::after { border-color: var(--ink); }
     }
-    .workflow[data-way="down"] { padding-block: var(--space-16); }
-    .model-pick[data-unchosen] { border: 1px dashed var(--edge); }
+    .workflow-drag { position: relative; > :not(.workflow-card) .button { position: absolute; inset-block-start: var(--at); inset-inline-end: var(--space-4); translate: 0 -50%; } &[data-goes] .workflow-head { padding-inline-end: var(--space-24); } }
+    .workflow-shows { justify-items: stretch; }
+    .model-pick { inline-size: 100%; border: 1px solid var(--line-strong); &[data-unchosen] { border: 1px dashed var(--edge); } }
+    /* the line that parts to them and the one they come back to, both drawn by the same halves over and under each */
+    .workflow-place:has(+ .plan-builds, + .plan-more)::after { display: none; }
+    /* on the line, yet no step of it */
+    .plan-more > .button { border-color: var(--line-strong); }
+    .workflow .workflow-place:has(+ .plan-more) { min-block-size: 12px; }
+    .plan-builds {
+      display: grid; gap: var(--space-12); inline-size: min(340px, 100%); margin: 0; padding: var(--space-12); border: var(--wire) solid var(--ink); border-radius: var(--bend); list-style: none;
+      > li { position: relative; display: flex; flex-direction: column; align-items: center; }
+      > li > .workflow-drag { flex: 1; inline-size: 100%; }
+      > li::before, > li::after { content: ""; position: absolute; border: 0 solid var(--ink); pointer-events: none; }
+      &:not([data-beside]) > li {
+        > .workflow-place { display: none; }
+        &::before, &::after { inset-block-start: var(--at); inline-size: var(--space-12); border-block-start-width: var(--wire); }
+        &::before { inset-inline-end: 100%; }
+        &::after { inset-inline-start: 100%; }
+      }
+      &[data-beside] {
+        grid-auto-flow: column; grid-auto-columns: minmax(0, 220px); justify-content: center; gap: 0; inline-size: 100%; padding: 0; border: 0;
+        > li {
+          padding-inline: var(--space-6);
+          > .workflow-drag + .workflow-place::after { display: none; }
+          &::before, &::after { inset-block: 0; border-block-width: var(--wire); }
+          &::before { inset-inline: 0 calc(50% - var(--wire) / 2); }
+          &::after { inset-inline: calc(50% - var(--wire) / 2) 0; }
+          &:first-child::before, &:last-child::after { display: none; }
+        }
+      }
+    }
   }
   .workflow-panel .model-pick[data-unchosen], .workflow-set .model-pick[data-unchosen] { border: 1px dashed var(--edge); }
   /* chosen, but not in use yet */

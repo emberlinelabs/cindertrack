@@ -10,6 +10,7 @@ import { FakeSocket, openFake } from '../../live/tests/help.ts';
 import { setLanguage } from '../../words/words.ts';
 import { HowItWorks } from '../how-it-works.tsx';
 import { wayThrough } from '../../../protocol/way-through.ts';
+import { draftOf } from '../../chat/draft.ts';
 import { change, copyOf, fits, freeName, main, move, newStep, next, plannedWith, put, samples, take, trialsOf, use } from '../workflow-tree.ts';
 import { agent, agentsOf, coreOf, keepsSettings, settings, values } from './help.ts';
 
@@ -377,6 +378,21 @@ test('"Plan and delegate" is used only once whoever plans, writes and reviews ea
   expect((row as HTMLInputElement).checked).toBe(true);
 });
 
+test('each who builds has a card of its own, up to five, and the keys go on where one was added or taken away', async () => {
+  const user = userEvent.setup();
+  coreOf({ ...keepsSettings(), ...desk, '/api/agents': two });
+  render(<HowItWorks at="set-up" />);
+  const add = () => screen.queryByRole('button', { name: 'Add a model' });
+  await screen.findByRole('button', { name: 'Build: Choose a model' });
+  for (let count = 2; count <= 5; count++) {
+    await user.click(add()!);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: `Build ${count}: Choose a model` }));
+  }
+  expect(add(), 'five are the most').toBeNull();
+  await user.click(screen.getByRole('button', { name: /Remove.*Build 5/ }));
+  expect(document.activeElement).toBe(add());
+});
+
 test('a press on "Plan and delegate" before its models are chosen changes nothing, and asks for them', async () => {
   const sent = coreOf({ ...keepsSettings(), ...desk, '/api/agents': two });
   render(<HowItWorks />);
@@ -442,4 +458,35 @@ test('at a step the person chooses agents, each with its model, and may keep the
   await waitFor(() => expect(now().agent).toEqual({ adapter: 'a', model: null, effort: null }));
   await user.click(within(screen.getByRole('region', { name: 'Agent works' })).getByRole('radio', { name: 'As in the chat' }));
   await waitFor(() => expect(now().agent).toBeUndefined());
+});
+
+test('the workflow of a chat is laid apart from those in the settings, and holds only once it is pressed', async () => {
+  withRoom();
+  const user = userEvent.setup();
+  const mine = { id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'run', id: 'a', command: 'npm test', fails: 'back', times: 3 }, { kind: 'land', id: 'z', how: null }] } satisfies Workflow;
+  const sent = coreOf({ '/api/settings?project=p': settings({ values: { ...values, workflow: mine, workflows: [mine] } }), ...desk, '/api/agents': two });
+  render(<HowItWorks at="chat:new:p" />);
+  const use = await screen.findByRole('button', { name: 'Use for this chat' });
+  expect(use.getAttribute('aria-disabled') ?? (use as HTMLButtonElement).disabled).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Workflow: Mine' }));
+  await user.click((await screen.findAllByRole('menuitemradio', { name: /^Thorough/ })).at(-1)!);
+  expect(draftOf('new:p').workflow, 'nothing before the press').toBeUndefined();
+  await user.click(use);
+  await waitFor(() => expect(draftOf('new:p').level, 'as it is drawn it is the level itself').toBe('thorough'));
+  expect(location.pathname).toBe('/new');
+
+  cleanup();
+  const again = render(<HowItWorks at="chat:new:p" />);
+  await user.click(await screen.findByRole('button', { name: 'Workflow: Thorough' }));
+  await user.click((await screen.findAllByRole('menuitemradio', { name: /^Mine/ })).at(-1)!);
+  await user.click(await screen.findByRole('button', { name: /^Run a command/, pressed: false }));
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  // The page is left and comes back: what was laid is still there.
+  again.unmount();
+  render(<HowItWorks at="chat:new:p" />);
+  await user.click(await screen.findByRole('button', { name: 'Use for this chat' }));
+  await waitFor(() => expect(draftOf('new:p')).toMatchObject({ level: undefined, workflow: { name: 'Mine', steps: [{ kind: 'land' }] } }));
+  expect((draftOf('new:p').workflow as Workflow).id, 'it is another than the one in the settings').not.toBe('w');
+  expect(localStorage.getItem('cindertrack.draft.new:p'), 'a reload keeps it, also without a word written').toContain('Mine');
+  expect(sent, 'the settings stay as they are').toEqual([]);
 });

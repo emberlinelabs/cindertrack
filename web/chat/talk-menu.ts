@@ -1,11 +1,12 @@
-import { FileCode, FileDiff, FileDown, FileJson, FileText, Folder, FolderInput, FoldVertical, MessageCircleQuestion, Search, SquareTerminal } from 'lucide-react';
+import { FileCode, FileDiff, FileDown, FileJson, FileText, Folder, FolderInput, FoldVertical, MessageCircleQuestion, Search, SquareTerminal, Workflow } from 'lucide-react';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { keyFact, keyOf } from '../frame/keys.ts';
 import { late } from '../frame/late.ts';
-import { go } from '../frame/place.ts';
+import { go, workflowOf } from '../frame/place.ts';
 import { useWidth } from '../frame/width.ts';
 import { openPage } from '../list/pages-of.ts';
 import { tell } from '../list/way-back.ts';
+import { useHasWorkflow } from '../live/machines.ts';
 import { useChat } from '../live/use-store.ts';
 import type { MenuItem } from '../parts/menu.tsx';
 import { logos } from '../parts/logos/index.ts';
@@ -50,6 +51,7 @@ export function useTalkItems(chatId: string): { often: (MenuItem | 'line')[]; re
   const ask = useAskBeside(chatId);
   const isPhone = useWidth() === 'phone';
   const canFold = useAgents(chat?.projectId ?? '')?.agents.find(({ id }) => id === chat?.adapter)?.abilities.fold ?? false;
+  const hasWorkflow = useHasWorkflow(chatId);
   if (!chat) return { often: [], rest: [], last: [] };
   // A phone has no panel beside the talk, and no other way there than this.
   const pages = isPhone ? ([['changes', FileDiff], ['files', Folder], ['terminal', SquareTerminal]] as const).map(([view, icon]) => ({ label: t(`frame.${view}`), icon, onPress: () => go({ view, chatId }) })) : [];
@@ -58,6 +60,7 @@ export function useTalkItems(chatId: string): { often: (MenuItem | 'line')[]; re
     ...pages, ...(isPhone ? ['line' as const] : []),
     { label: t('chat.find.menu'), icon: Search, ...keyFact(keyOf('keys.does.findHere')), onPress: () => setFinding(true) },
   ], rest: [
+    ...(hasWorkflow ? [{ label: `${t('settings.flow.forChat')}…`, icon: Workflow, onPress: () => go(workflowOf(chatId)) }] : []),
     { label: t('chat.aside.menu'), icon: MessageCircleQuestion, onPress: () => ask() },
     ...(canFold && full !== null ? [{ label: t('box.fold'), icon: FoldVertical, fact: t('box.full', { share: full }), off: isAtWork(chat) && t('box.foldLater'), onPress: () => openPage(chatId, 'fold') }] : []),
   ], last: [

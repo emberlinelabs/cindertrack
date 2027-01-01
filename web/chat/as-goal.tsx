@@ -23,7 +23,7 @@ export function AsGoal({ name, chatId, projectId, again, onBack }: { /** Of the 
   const ofProject = useAnswer(SettingsSchema, chatId ? null : `/api/settings?project=${encodeURIComponent(projectId)}`).value?.values;
   const ofChat = useAsked(OfChatSchema, chatId && `/api/chats/${encodeURIComponent(chatId)}/goals`).value;
   const level = chatId ? ofChat?.level : (chosen ?? ofProject?.level);
-  const its = chatId ? null : chosenFlow ? ofProject?.workflows.find(({ id }) => id === chosenFlow) : chosen ? undefined : ofProject?.workflow;
+  const its = chatId ? null : typeof chosenFlow === 'object' ? chosenFlow : chosenFlow ? ofProject?.workflows.find(({ id }) => id === chosenFlow) : chosen ? undefined : ofProject?.workflow;
   const [flow, agent] = chatId ? [ofChat?.workflow, ofChat?.agent] : [its?.name, its?.agent];
   const agents = useAnswer(AgentsSchema, agent && !again ? '/api/agents' : null).value?.agents;
   // What was chosen in the box gives way to it, so it is said before the words go.

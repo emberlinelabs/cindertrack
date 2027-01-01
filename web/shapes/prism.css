@@ -186,6 +186,7 @@
     .workflow-card { --node-corner: 14px; row-gap: 0; padding: var(--space-4); }
     .workflow-shows { order: -1; align-content: center; justify-items: center; min-block-size: 4rem; padding: var(--space-10); border-radius: calc(var(--node-corner) - var(--space-4)); background: var(--pit); text-align: center; .workflow-command { justify-self: center; padding: 0; background: none; text-align: start; } .workflow-team { text-align: start; } .workflow-answers, .workflow-uses { justify-content: center; } }
     .workflow-head { padding: calc(var(--at) - 0.5lh - 1px - var(--space-4)) var(--space-8); }
+    .plan-setup .workflow-drag > :not(.workflow-card) .button { inset-block: auto var(--at); translate: 0 50%; }
     /* where the reader brings their own colours a shadow is painted away */
     @media (forced-colors: active) { .turn-files, .surface-mention, .background, .leaf-rows, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
     .turn-files > header { border-block-end: 1px solid var(--line); }

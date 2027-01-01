@@ -6,6 +6,7 @@ import type { Level } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
 import { replyIn, withReply, type Reply } from '../../protocol/reply.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
+import type { Workflow } from '../../protocol/workflows.ts';
 import { tell } from '../list/way-back.ts';
 import { act } from '../live/act.ts';
 import { Refused } from '../live/connection.ts';
@@ -19,8 +20,8 @@ export interface Draft {
   choice?: { adapter: string; options: Partial<AgentOptions> } | undefined;
   /** How much checking its goals get, chosen for this chat alone. It lives as long as `choice`. */
   level?: Exclude<Level, 'own'> | undefined;
-  /** One of the person's own workflows in its place, by its id. */
-  workflow?: string | undefined;
+  /** One of the person's own workflows in its place, by its id, or a whole one for this chat alone. */
+  workflow?: string | Workflow | undefined;
   /** Sent, it becomes a goal. In a chat that has begun this stays in this browser: the core keeps the words alone. */
   goal?: true | undefined;
   /** Sent, it begins the next round of this goal, which is done. It stays here too, and never stands beside `goal`. */
@@ -54,7 +55,7 @@ export const isEmpty = ({ text, files }: Draft): boolean => text.trim() === '' &
 function keep(name: string, next: Kept): void {
   drafts.set(name, next);
   try {
-    if ((next.isAhead || isMore(next)) && !(isLocal(name) && isEmpty(next))) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, workflow: next.workflow, goal: next.goal, again: next.again, reply: next.reply, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
+    if ((next.isAhead || isMore(next)) && !(isLocal(name) && isEmpty(next) && typeof next.workflow !== 'object')) localStorage.setItem(storedAs + name, JSON.stringify({ text: next.text, files: next.files, choice: next.choice, level: next.level, workflow: next.workflow, goal: next.goal, again: next.again, reply: next.reply, isAhead: next.isAhead, over: next.over, by: next.by, at: next.at }));
     else localStorage.removeItem(storedAs + name);
   } catch {
     // Full or forbidden: then it lives as long as the page, and in the core a moment later.

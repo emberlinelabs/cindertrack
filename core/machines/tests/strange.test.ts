@@ -113,6 +113,13 @@ test('a draft put aside over there has its id and its project over there, and is
   assert.deepEqual((await pass(route('/api/asides/:id/take', 'POST'), ask({ params: { id: far.id }, body: {} }), null))!.body, far);
 });
 
+test('the workflow of a chat over there is read by its page', async (t) => {
+  const { machine } = await strangeMachine(t, { http: { '/api/chats/c/workflow': json({ level: 'saver', workflow: null }) } });
+  const pass = passOn(() => machine, async () => null);
+  const pieces = await ((await pass(route('/api/chats/:id/workflow'), ask({ params: { id: `${id}~c` } }), null))!.body as Readable).toArray();
+  assert.deepEqual(JSON.parse(Buffer.concat(pieces).toString()), { level: 'saver', workflow: null });
+});
+
 test('an agent over there is signed in for somebody who sits here, in a terminal of that computer', async (t) => {
   const terminal = { id: 'shellshellsh', projectId: null, name: 'Codex' };
   const got: Record<string, unknown> = {};

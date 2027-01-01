@@ -123,6 +123,16 @@ export function settingsOn(rows: Rows) {
   /** The person's own workflows. One that an older or newer version wrote and nobody here can read is passed by. */
   const workflows = (): Workflow[] => ((rows.get('all', 'workflows') ?? []) as unknown[]).flatMap((one) => { const read = WorkflowSchema.safeParse(one); return read.success ? [read.data] : []; });
 
+  /**
+   * Who may help a chat: what the person said for it alone, or else what holds for its project now, so that switching them off ends it everywhere at once.
+   * How many at a time and who answers for them is never said for one chat, so that is always the project's.
+   */
+  function helpersOf(chatId: string, projectId: string): Way['delegation'] {
+    const { delegation } = of(projectId);
+    const mine = rows.get(chatId, ownHelpers) === true ? own(chatId).delegation : undefined;
+    return mine ? { ...mine, atOnce: delegation.atOnce, parentAllows: delegation.parentAllows } : delegation;
+  }
+
   return {
     workflows,
     /** The settings of a project; `all` gives the general ones. */
@@ -154,6 +164,13 @@ export function settingsOn(rows: Rows) {
       rows.set(chatId, 'moreTools', moreOf(projectId));
       if (chosen) rows.set(chatId, ownHelpers, true);
     },
+    /** From now on the goals of this chat take this way. Whom it may call changes with that for itself alone. */
+    follow(chatId: string, projectId: string, to: Workflow | Level): void {
+      const delegation = helpersOf(chatId, projectId);
+      const { way } = changeWay({ ...of(projectId), ...own(chatId), delegation }, typeof to === 'string' ? { level: to } : { workflow: to });
+      rows.set(chatId, 'way', { ...own(chatId), ...pick(way, [...switches]) });
+      if (way.delegation.how !== delegation.how) rows.set(chatId, ownHelpers, true);
+    },
     /** The person lets one chat have these helpers. One of a level that has none goes up to the first that has some. */
     allowHelpers(chatId: string, projectId: string, delegation: Way['delegation']): void {
       const { way } = changeWay({ ...of(projectId), ...own(chatId) }, { delegation });
@@ -173,15 +190,7 @@ export function settingsOn(rows: Rows) {
       rows.set(chatId, 'way', { ...own(chatId), ...pick(next, [...switches]) });
       if (isPlain) rows.set(chatId, ownHelpers, true);
     },
-    /**
-     * Who may help a chat: what the person said for it alone, or else what holds for its project now, so that switching them off ends it everywhere at once.
-     * How many at a time and who answers for them is never said for one chat, so that is always the project's.
-     */
-    helpersOf(chatId: string, projectId: string): Way['delegation'] {
-      const { delegation } = of(projectId);
-      const mine = rows.get(chatId, ownHelpers) === true ? own(chatId).delegation : undefined;
-      return mine ? { ...mine, atOnce: delegation.atOnce, parentAllows: delegation.parentAllows } : delegation;
-    },
+    helpersOf,
     /** The switches a chat began with, and everything else as it is now. */
     ofChat: (chatId: string, projectId: string): Way => ({ ...of(projectId), ...own(chatId), ...without(projectId) }),
     /** The tools beside those of the goals, for `all` or a project. */

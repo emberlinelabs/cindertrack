@@ -41,7 +41,7 @@ Which of these the button does is set for each project under **Settings**, **Pro
 | **Thorough** | Also a review of every change, and an agent that tries to break it |
 | **Plan and delegate** | Tests pass, and models you chose wrote the code |
 
-Choose it under **Settings**, **Workflow**, or for one chat over the words of its first message. More checking uses more of your plan.
+Choose it under **Settings**, **Workflow**, or for one chat above its first message, later in its menu. More checking uses more of your plan.
 
 Or lay your own with **New workflow**. **Screens** shows you pictures.
 

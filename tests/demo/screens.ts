@@ -100,6 +100,7 @@ export const scenes = ['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'w
 export const screens: Record<string, Screen> = {
   list: { at: () => '/', waits: '.chat-line' },
   new: { at: ({ project }) => `/new?in=${project('harbour-board')}`, waits: '.composer' },
+  'new-workflow': { at: ({ project }) => `/new?in=${project('harbour-board')}`, waits: '.composer', then: press('.pick:has(.lucide-gauge)') },
   'new-plain': plain('seed-ledger'),
   'new-goal': plain('paper-kites', true),
   working: { at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript table' },
@@ -204,10 +205,17 @@ export const screens: Record<string, Screen> = {
       await page.locator('.model-sheet [role="tab"]').nth(1).click();
       await page.locator('.model-sheet [role="menuitemradio"]').first().click();
       await page.keyboard.press('Escape');
-      await press('.plan-setup .workflow-card:is(button)')(page);
-      await press('.plan-setup .leaf-acts .button:has(> .lucide-plus)')(page);
+      await press('.plan-setup .plan-build > .plan-more .button')(page);
+      await press('.plan-setup li:not(.plan-build) > .plan-more .button')(page);
     },
   },
+  // More than have room beside each other.
+  'settings-plan-many': {
+    ...settings('work:set-up'), waits: '.plan-setup .workflow-card',
+    async then(page) { for (let more = 0; more < 4; more++) await press('.plan-setup .plan-build > .plan-more .button')(page); },
+  },
+  /** That of one chat alone. */
+  'chat-workflow': { at: ({ chat }) => `/settings/work:chat:${chat('A quicker board')}`, waits: '.workflow-card', isTall: true },
   'settings-workflow': workflow(),
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
   'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),

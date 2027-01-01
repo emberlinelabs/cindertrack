@@ -133,7 +133,9 @@ async function listenAll(asker: Side, other: Filled): Promise<string> {
   ];
   for (const frame of frames) page.send(frame);
   for (const option of ActionSchema.options) {
-    const action = ActionSchema.parse(sampleOf(option, '', other)) as Action;
+    const sample = sampleOf(option, '', other) as Action;
+    // No row of samples ends with a landing, and without one it would be refused for that.
+    const action = ActionSchema.parse(sample.type === 'workflow' ? { ...sample, workflow: { id: 'w', name: 'x', uses: [], steps: [{ kind: 'land', id: 'z', how: null }] } } : sample) as Action;
     const did = await page.do(action);
     assert.ok(did.error || ['draft', 'seen'].includes(action.type), `${action.type} on what is somebody else's was done`);
   }

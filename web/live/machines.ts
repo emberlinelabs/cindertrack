@@ -1,7 +1,7 @@
 import { machineOf, MachinesSchema, type Machine } from '../../protocol/machines.ts';
 import { useAnswer } from './answers.ts';
 import type { LineState } from './connection.ts';
-import { useLineState } from './use-store.ts';
+import { useChat, useLineState } from './use-store.ts';
 
 const nobody: Machine[] = [];
 export const useMachines = (): Machine[] => useAnswer(MachinesSchema, '/api/machines').value?.machines ?? nobody;
@@ -17,6 +17,12 @@ export function useMachineOf(id: string): Machine | null {
 export function useOverSsh(id: string): Machine | null {
   const machine = useMachineOf(id);
   return machine?.way === 'ssh' ? machine : null;
+}
+
+/** Whether this chat has a workflow the person can change: a subagent goes by that of its parent, and over ssh there are no goals. */
+export function useHasWorkflow(chatId: string): boolean {
+  const chat = useChat(chatId);
+  return useOverSsh(chatId) === null && chat?.parentChatId === null;
 }
 
 /** The machine on which the agents of a project run. Null: this one, also where the project lies on another that is reached over ssh alone. */

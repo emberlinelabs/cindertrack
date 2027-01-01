@@ -1,11 +1,11 @@
-import { FileDiff, Folder, FolderGit2, Folders, Gauge, GitBranch, Monitor, ShieldCheck, SquareTerminal } from 'lucide-react';
+import { FileDiff, Folder, FolderGit2, Folders, Gauge, GitBranch, Monitor, ShieldCheck, SquarePen, SquareTerminal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import type { Level } from '../../protocol/goals.ts';
 import type { PullList } from '../../protocol/pulls.ts';
 import { HouseSchema, ProjectsSchema, ProjectStateSchema, SettingsChangedSchema, SettingsSchema } from '../../protocol/services.ts';
 import { Piece } from '../frame/pieces.tsx';
-import { go, settingUp } from '../frame/place.ts';
+import { go, settingUp, workflowOf } from '../frame/place.ts';
 import { Talk } from '../frame/shell.tsx';
 import { useDevice } from '../frame/device.ts';
 import { useKept } from '../frame/kept.ts';
@@ -253,10 +253,11 @@ function LevelMenu({ projectId }: { projectId: string }) {
   const isGoal = useIsGoal(name);
   if (!value) return null;
   const { values: { level: its, workflow: itsFlow, workflows, caps } } = value;
-  const flow = chosenFlow ? workflows.find(({ id }) => id === chosenFlow) : chosen ? null : itsFlow;
+  const isChanged = typeof chosenFlow === 'object';
+  const flow = isChanged ? chosenFlow : chosenFlow ? workflows.find(({ id }) => id === chosenFlow) : chosen ? null : itsFlow;
   // As the core will have it: what a person sets as a goal has to be tested.
   const level = isGoal && (chosen ?? its) === 'plain' ? 'saver' : (chosen ?? its);
-  const isOther = flow ? flow.id !== itsFlow?.id : level !== its || itsFlow !== null;
+  const isOther = isChanged || (flow ? flow.id !== itsFlow?.id : level !== its || itsFlow !== null);
   // One that was deleted meanwhile: the core will refuse it, so no level is shown in its place.
   const isGone = chosenFlow !== undefined && !flow;
   const label = flow?.name ?? (isGone ? t('settings.flow.one') : t(`frame.levels.${level}`));
@@ -280,7 +281,8 @@ function LevelMenu({ projectId }: { projectId: string }) {
         hint: t(`settings.work.does.${one}`),
       })), ...(isUnset ? [{ value: settingUp, label: `${t('settings.flow.planned')}…`, isOn: false, hint: t('settings.flow.plannedDoes') }] : [])], workflows.map((one) => ({ value: `flow:${one.id}` as const, label: one.name, isOn: one.id === flow?.id, hint: facts(...(one.builders ? [t('settings.flow.plan'), t('settings.flow.build')] : []), ...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`))) }))]}
       foot={<>
-        {isOther && !isGone && !isLoose(projectId) && <div className="for-new"><span>{t('box.ofThisChat')}</span><Button kind="bare" label={t('frame.levelForProject')} onPress={keep} /></div>}
+        {isOther && !isGone && (isChanged || !isLoose(projectId)) && <div className="for-new"><span>{t('box.ofThisChat')}</span>{!isChanged && <Button kind="bare" label={t('frame.levelForProject')} onPress={keep} />}</div>}
+        {!isGone && <Button kind="bare" icon={SquarePen} label={`${t('settings.flow.forChat')}…`} onPress={() => go(workflowOf(name))} />}
         {caps.goal !== null && <p>{upperFirst(t('frame.levelStops', { share: share(caps.goal) }))}</p>}
       </>}
       onPick={choose}

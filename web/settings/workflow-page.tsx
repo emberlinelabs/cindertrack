@@ -109,7 +109,7 @@ export function WorkflowPage({ id }: { id: string }) {
 const work = 'work';
 const build = 'build';
 /** From here on the ways have room beside each other; under it they hang under each other, as on a phone. */
-export const across = 620;
+const across = 620;
 const zooms = { least: 0.4, plain: 1, most: 1.2, step: 0.1, /** Smaller than this nobody reads the cards, so it goes there only when asked. */ read: 0.85 };
 
 /** How wide it is, and whether the steps stand in a row. */
@@ -150,7 +150,7 @@ function useStepsGlide(flow: RefObject<HTMLElement | null>): void {
   });
 }
 
-function Laying({ its, keep }: { its: Workflow; keep: (to: Workflow) => Promise<boolean> }) {
+export function Laying({ its, keep }: { its: Workflow; keep: (to: Workflow) => Promise<boolean> }) {
   const trials = trialsOf(its);
   const [trialId, setTrial] = useState('small');
   const trial = trials.find(({ id }) => id === trialId) ?? trials[0]!;

@@ -111,11 +111,11 @@ export function NamedPick({ of, agents, one, onChange }: { of: string; agents: A
   );
 }
 
-/** Those who write the code, a line for each; null: its model is still to be chosen. `keepsOne`: the last one with a model cannot be taken away. */
-export function BuilderLines({ builders, keepsOne = false, onChange }: { builders: (Builder | null)[]; keepsOne?: boolean; onChange: (builders: (Builder | null)[]) => void }) {
+/** Those who write the code, a line for each; null: its model is still to be chosen. The last one with a model cannot be taken away. */
+function BuilderLines({ builders, onChange }: { builders: (Builder | null)[]; onChange: (builders: (Builder | null)[]) => void }) {
   const { value } = useAgents();
   const acts = useRef<HTMLDivElement>(null);
-  const isLast = (one: Builder | null) => keepsOne && one !== null && builders.filter((other) => other !== null).length === 1;
+  const isLast = (one: Builder | null) => one !== null && builders.filter((other) => other !== null).length === 1;
   /** Its button goes with it, and the focus to where another one is added. */
   const remove = (at: number) => {
     flushSync(() => onChange(builders.toSpliced(at, 1)));
@@ -144,7 +144,7 @@ export function BuildSettings({ hand: { its, keep } }: { hand: Laid }): ReactNod
   const named = (some: typeof draft) => some.filter((one) => one !== null);
   const isSame = (some: Builder[]) => some.length === kept.length && some.every(({ adapter, model, effort }, at) => adapter === kept[at]!.adapter && model === kept[at]!.model && effort === kept[at]!.effort);
   // Each line stays where it is while its model is chosen. What was changed elsewhere, or undone, takes the place of the draft.
-  return <div><BuilderLines keepsOne builders={isSame(named(draft)) ? draft : kept} onChange={(next) => {
+  return <div><BuilderLines builders={isSame(named(draft)) ? draft : kept} onChange={(next) => {
     const some = named(next);
     setDraft(next);
     if (!isSame(some)) void keep({ ...its, builders: some });
@@ -196,7 +196,7 @@ function Who({ hand, step }: { hand: Laid; step: Extract<Step, { kind: 'check' }
 }
 
 /** One of a few, as a line with a menu. */
-function Pick<T extends string>({ name, note, value, options, onPick }: { name: string; note?: string | undefined; value: T; options: { value: T; label: string; about?: string }[]; onPick: (value: T) => void }) {
+export function Pick<T extends string>({ name, note, value, options, onPick }: { name: string; note?: string | undefined; value: T; options: { value: T; label: string; about?: string }[]; onPick: (value: T) => void }) {
   const items: MenuItem[] = options.map(({ value: its, ...one }) => ({ ...one, on: its === value, onPress: () => onPick(its) }));
   return <Line name={name} note={note}><Menu button={<Button opens label={options.find((one) => one.value === value)?.label ?? value} name={`${name}: ${options.find((one) => one.value === value)?.label ?? value}`} />} items={items} /></Line>;
 }

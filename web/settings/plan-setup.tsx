@@ -2,17 +2,18 @@ import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { newId } from '../../protocol/ids.ts';
-import type { Builder, Workflow } from '../../protocol/workflows.ts';
+import type { Agent } from '../../protocol/services.ts';
+import { mostAgents, type Builder, type Workflow } from '../../protocol/workflows.ts';
 import { goUp } from '../frame/place.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Notice } from '../parts/notice.tsx';
-import { t } from '../words/words.ts';
+import { number, t } from '../words/words.ts';
 import { useAgents, useSettings, type SettingsHere } from './ask.ts';
-import { Line, Part, useScope } from './pieces.tsx';
-import { Builders, Card, type Face } from './workflow-card.tsx';
-import { across, buildIcon, checks, icons, Parts, planIcon, useRoom } from './workflow-page.tsx';
-import { BuilderLines, NamedPick } from './workflow-step.tsx';
+import { Part, useScope } from './pieces.tsx';
+import { Card, type Face } from './workflow-card.tsx';
+import { buildIcon, checks, icons, Parts, planIcon, useRoom } from './workflow-page.tsx';
+import { NamedPick } from './workflow-step.tsx';
 import { freeName, plannedWith } from './workflow-tree.ts';
 import './workflow.css';
 
@@ -40,24 +41,20 @@ export function PlanSetup({ here, namesTaken }: { here: SettingsHere; namesTaken
     });
     if (isKept && await here.change({ set: { workflow: its } })) leave();
   };
-  /** What was pressed is gone with the press, so the focus goes on to what came in its place. */
-  const turnReview = (to: null | undefined) => {
-    flushSync(() => setReview(to));
-    [...top.current!.querySelectorAll<HTMLElement>(to === null ? '.model-pick' : 'button.workflow-card')].at(-1)?.focus();
+  /** What was pressed is gone with the press or has moved on, so the focus goes to what came in its place. */
+  const then = (change: () => void, next: string) => {
+    flushSync(change);
+    [...top.current!.querySelectorAll<HTMLElement>(next)].at(-1)?.focus();
   };
-  const reviews = t('settings.flow.does.read');
   return (
     <div ref={top} className="plan-setup">
       <Part name={t('settings.flow.planned')}>
-        <Flow plan={plan} builders={builders} review={review} agents={agents} onReview={() => turnReview(null)} />
-        <Line name={t('settings.flow.plan')} note={t('settings.flow.planDoes')}><NamedPick of={t('settings.flow.plan')} agents={agents} one={plan} onChange={setPlan} /></Line>
-        <BuilderLines builders={builders} onChange={setBuilders} />
-        {review !== undefined && (
-          <Line name={reviews} note={t('settings.flow.reviewDoes')}>
-            <NamedPick of={reviews} agents={agents} one={review} onChange={setReview} />
-            <Button kind="bare" icon={X} hint={t('box.remove', { name: reviews })} onPress={() => turnReview(undefined)} />
-          </Line>
-        )}
+        <Flow
+          plan={plan} builders={builders} review={review} agents={agents} onPlan={setPlan} onBuilders={setBuilders} onReview={setReview}
+          onAdd={() => then(() => setBuilders([...builders, null]), '.plan-build .model-pick')}
+          onRemove={(at) => then(() => setBuilders(builders.toSpliced(at, 1)), '.plan-build > .plan-more button')}
+          onTurnReview={(to) => then(() => setReview(to), to === null ? '.model-pick' : '.plan-more button')}
+        />
         <div className="leaf-acts">
           <p className="leaf-words" role="status">{missing > 0 && t('settings.flow.toChoose', { count: missing })}</p>
           <Button kind="bare" label={t('desk.cancel')} onPress={leave} />
@@ -69,31 +66,44 @@ export function PlanSetup({ here, namesTaken }: { here: SettingsHere; namesTaken
   );
 }
 
-/** The way a goal will take, as its page draws it. What has no model yet stands out from the rest by its frame. */
-function Flow({ plan, builders, review, agents, onReview }: { plan: Builder | null; builders: (Builder | null)[]; review: Builder | null | undefined; agents: Parameters<typeof Builders>[0]['agents']; onReview: () => void }) {
-  const flow = useRef<HTMLDivElement>(null);
-  const isAcross = useRoom(flow) >= across;
-  const who = (name: string, icon: Face['icon'], some: (Builder | null)[]) => (
-    <div className="workflow-drag" data-unchosen={some.includes(null) || undefined}><Card isStill icon={icon} name={name} by={null}><Builders builders={some} agents={agents} /></Card></div>
+/** So much room a card needs beside another one. */
+const beside = 168;
+
+/** Who does what for a goal, from the top down, and in each card the model it still wants. One who builds stands on the line like the rest; several stand beside each other while there is room, else under each other between the same two lines. */
+function Flow({ plan, builders, review, agents, onPlan, onBuilders, onReview, onAdd, onRemove, onTurnReview }: {
+  plan: Builder | null; builders: (Builder | null)[]; review: Builder | null | undefined; agents: Agent[];
+  onPlan: (one: Builder) => void; onBuilders: (builders: (Builder | null)[]) => void; onReview: (one: Builder) => void;
+  onAdd: () => void; onRemove: (at: number) => void; onTurnReview: (to: null | undefined) => void;
+}) {
+  const flow = useRef<HTMLOListElement>(null);
+  const room = useRoom(flow);
+  const isBeside = room >= builders.length * beside;
+  const who = (name: string, icon: Face['icon'], one: Builder | null, onChange: (one: Builder) => void, note?: string, onGone?: () => void) => (
+    <div className="workflow-drag" data-unchosen={one === null || undefined} data-goes={onGone && true}>
+      <Card isStill icon={icon} name={name} by={null}>{note && <small>{note}</small>}<NamedPick of={name} agents={agents} one={one} onChange={onChange} /></Card>
+      {onGone && <Button kind="bare" icon={X} hint={t('box.remove', { name })} onPress={onGone} />}
+    </div>
   );
   const line = <div className="workflow-place" />;
+  const more = (label: string, onPress: () => void) => <>{line}<div className="plan-more"><Button kind="bare" icon={Plus} label={label} onPress={onPress} /></div></>;
+  const build = t('settings.flow.build');
   return (
-    <div ref={flow} className="workflow" data-way={isAcross ? 'across' : 'down'}>
-      <div className="workflow-rolls">
-        <div className="workflow-sheet">
-          <ol className="workflow-steps">
-            <li data-on>{who(t('settings.flow.plan'), planIcon, [plan])}</li>
-            <li data-on>{line}{who(t('settings.flow.build'), buildIcon, builders)}</li>
-            <li data-on>{line}<Parts planner={plan} /></li>
-            <li data-on>{line}<div className="workflow-drag"><Card isStill icon={icons.run} name={t('settings.flow.does.run')} by="app" /></div></li>
-            <li data-on={review !== undefined || undefined}>
-              {line}
-              {review === undefined ? <div className="workflow-drag"><Card icon={Plus} name={t('settings.flow.addReview')} by={null} onPress={onReview} /></div> : who(t('settings.flow.does.read'), checks.read, [review])}
-            </li>
-            <li data-on>{line}<div className="workflow-drag"><Card isStill icon={icons.land} name={t('settings.flow.kind.land')} by={null} /></div></li>
-          </ol>
-        </div>
-      </div>
+    <div className="workflow" data-way="down">
+      <ol ref={flow} className="workflow-steps">
+        <li data-on>{who(t('settings.flow.plan'), planIcon, plan, onPlan, t('settings.flow.planDoes'))}</li>
+        <li data-on className="plan-build">
+          {line}
+          {builders.length === 1 ? who(build, buildIcon, builders[0] ?? null, (next) => onBuilders([next])) : (
+            <ol className="plan-builds" data-beside={isBeside || undefined}>
+              {builders.map((one, at) => <li key={at} data-on>{line}{who(`${build} ${number(at + 1)}`, buildIcon, one, (next) => onBuilders(builders.with(at, next)), undefined, () => onRemove(at))}{line}</li>)}
+            </ol>
+          )}
+          {builders.length < mostAgents && more(t('settings.flow.addModel'), onAdd)}
+        </li>
+        <li data-on>{line}<Parts planner={plan} />{review === undefined && more(t('settings.flow.addReview'), () => onTurnReview(null))}</li>
+        {review !== undefined && <li data-on>{line}{who(t('settings.flow.does.read'), checks.read, review, onReview, t('settings.flow.reviewDoes'), () => onTurnReview(undefined))}</li>}
+        <li data-on>{line}<div className="workflow-drag"><Card isStill icon={icons.land} name={t('settings.flow.kind.land')} by={null}><small>{t('settings.flow.testsFirst')}</small></Card></div></li>
+      </ol>
     </div>
   );
 }

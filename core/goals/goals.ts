@@ -1,9 +1,10 @@
+import { isDeepStrictEqual } from 'node:util';
 import { payerOf } from '../../protocol/accounts.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
 import type { Goal, GoalLine, Landing, Level, ProofKind, ProofPicture } from '../../protocol/goals.ts';
 import type { LandingStep } from '../../protocol/landing.ts';
 import { movedOn, workedIn } from '../../protocol/worked.ts';
-import type { StepAgent } from '../../protocol/workflows.ts';
+import type { StepAgent, Workflow } from '../../protocol/workflows.ts';
 import { newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
 import { emptyTree, readDiff } from '../git/diff.ts';
@@ -23,7 +24,7 @@ import { capsOn } from './caps.ts';
 import { climbOn } from './climb.ts';
 import { clockOn, goesOnFrom } from './clock.ts';
 import { carriesOn, stillWanted } from './levels.ts';
-import type { Standing } from './on-way.ts';
+import { usesOf, type Standing } from './on-way.ts';
 import { holdsOn } from './holds.ts';
 import { shownAs, type Note } from './land.ts';
 import { backIn, placeIn } from './line-up.ts';
@@ -32,6 +33,7 @@ import { allowedOnce, built, onWay, proofsOn, type Claim } from './proofs.ts';
 import { move, Refused } from './states.ts';
 import { type Out, stillOut } from './still-out.ts';
 import { refuse } from '../chats/refuse.ts';
+import { lookedAtAnew } from '../chats/start.ts';
 import { groundOfGoal, type Sight, sightOf } from './sight.ts';
 import { branchOf, headOf, look, marksOf, topOf } from './tree.ts';
 
@@ -384,8 +386,8 @@ export function createGoals(ports: Ports) {
     }));
   }
 
-  /** `isFault`: the work was not good enough, and not only something was wanted otherwise. */
-  function sendBack(goalId: string, text: string, theirs = isTheirs(goalId), isFault = true): void {
+  /** `isFault`: the work was not good enough, and not only something was wanted otherwise. `text` may be made once the new round has begun. */
+  function sendBack(goalId: string, text: string | (() => string), theirs = isTheirs(goalId), isFault = true): void {
     const { state, round, leadChatId } = book.get(goalId);
     store.inOne(() => {
       // Only from `ready`: the other way to `working` is an answer.
@@ -395,7 +397,7 @@ export function createGoals(ports: Ports) {
       store.settings.set(goalId, 'backAt', now());
       store.goalChats.add({ goalId, chatId: leadChatId, round: round + 1, role: 'maker' });
       if (isFault) climb.fact(goalId, { id: `back:${round + 1}`, why: 'sent-back' });
-      send(leadChatId, text, theirs);
+      send(leadChatId, typeof text === 'string' ? text : text(), theirs);
     });
     refusals.delete(goalId);
   }
@@ -480,6 +482,47 @@ export function createGoals(ports: Ports) {
     ports.say(id, 'info', book.say()(isOther ? 'goal.agentStays' : 'goal.asWorkflow'));
   }
 
+  /** The person gives this chat another way, and its agent hears of it at once: else it would learn only from a goal_ready that is refused. */
+  async function follow(chatId: string, to: Workflow | Level): Promise<void> {
+    const { projectId } = store.chats.get(chatId)!;
+    const leads = () => store.goals.openOf([chatId]).find(({ leadChatId }) => leadChatId === chatId);
+    const seen = leads();
+    const sight = seen && await proofs.see(seen.id);
+    const its = () => { const { goals, skills } = settings.ofChat(chatId, projectId); return { goals, skills, calls: settings.helpersOf(chatId, projectId).how !== 'off' }; };
+    store.inOne(() => {
+      const open = leads();
+      const goal = open && book.get(open.id);
+      const asks = goal?.question?.about;
+      const about = asks?.kind === 'drop' ? asks.back.about : asks;
+      // One that began while the files were looked at has to be looked at itself; a landing that stopped goes on by the way it was proven.
+      if (goal?.state === 'landing' || about?.kind === 'landing' || goal?.id !== seen?.id) throw new Refused('goal-state', 'The goal has moved on meanwhile, so this cannot be done any more.');
+      const [had, tools] = [settings.ofChat(chatId, projectId), its()];
+      if (typeof to === 'string' ? had.level === to : isDeepStrictEqual(had.workflow, to)) return;
+      settings.follow(chatId, projectId, to);
+      // What this goal had to show of tests it still has to.
+      if (goal && had.wants.includes('tests')) settings.askForTests(chatId, projectId);
+      const { start, runOver } = store.chats.get(chatId)!;
+      // The tools and skills it needs come with its next process.
+      if (!isDeepStrictEqual(tools, its())) store.chats.change(chatId, { start: lookedAtAnew(start), runStale: !runOver });
+      if (!goal) return;
+      const way = settings.ofChat(chatId, projectId);
+      proofs.follow(goal.id, had.workflow);
+      if (!isDeepStrictEqual(had.workflow?.agent, way.workflow?.agent)) asItsWorkflowSays(store.chats.get(chatId)!);
+      const words = () => order('workflow', { title: goal.title, wanted: [usesOf(way), proofs.wanted(goal.id, sight!).says].filter(Boolean).join(' ') });
+      if (goal.state === 'ready') return sendBack(goal.id, words, false, false);
+      // Stopped at its budget: only a yes to more sets its agent going again, and then goal_ready tells it.
+      if (about?.kind === 'cap') return;
+      mayGoOn(chatId);
+      // What the way before has asked is not asked by this one.
+      if (about && ['step', 'left', 'lost', 'not-ready'].includes(about.kind)) {
+        book.go(goal.id, 'working');
+        proofs.forgive(goal.id);
+      }
+      send(chatId, words());
+    });
+    if (seen) refusals.delete(seen.id);
+  }
+
   return {
     /** `along`: what changes with it, all or nothing. */
     async open({ id = newId(), chatId, title, wish, target, byKey = null, cap, how }: Opening, along?: () => void): ReturnType<typeof page> {
@@ -540,6 +583,14 @@ export function createGoals(ports: Ports) {
     landsNow: proofs.landsNow,
     passed: proofs.passed,
     isOwn: proofs.isOwn,
+    follow,
+    /** The way the goals of this chat take. */
+    wayOf(chatId: string): { level: Level; workflow: Workflow | null } | null {
+      const chat = store.chats.get(chatId);
+      if (!chat) return null;
+      const { level, workflow } = settings.ofChat(chatId, chat.projectId);
+      return { level, workflow };
+    },
     isDecided: (goalId: string, questionId: string): boolean => decidedIn(store, goalId).some(({ id }) => id === questionId),
     decideAnew,
     slept: time.slept,

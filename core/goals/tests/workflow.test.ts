@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import type { Preset } from '../../../protocol/services.ts';
 import type { Step, Workflow } from '../../../protocol/workflows.ts';
+import { orderIn } from '../../../protocol/orders.ts';
 import { lookedAt } from '../proofs.ts';
 import { world } from './help.ts';
 
@@ -319,4 +320,94 @@ test('a goal that is over still tells the way it took', async (t) => {
   goals.landing(id);
   goals.done(id);
   assert.deepEqual((await goals.page(id)).workflow?.steps.map(({ kind, state }) => `${kind} ${state}`), ['run done', 'land done']);
+});
+
+test('another workflow for one chat holds for its open goal at once, its agent is told, and nobody else gets it', async (t) => {
+  const { goals, open, sent, settings, makes } = using(t, workflow(run('one', 'true')));
+  const { id } = await open();
+  makes('a.txt', 'two\n');
+  const other = { ...workflow(run('one', 'true'), run('two', 'exit 0')), uses: ['lean'] };
+  await goals.follow('maker', other);
+  const told = orderIn(sent.at(-1)!.text);
+  assert.equal(told?.key, 'workflow');
+  assert.match(told!.values.wanted!, /lean[^]*exit 0/);
+  await goals.prove(id, { kind: 'tests', command: 'true' }, 'maker');
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: false, missing: ['tests'] }, 'the new step is asked for');
+  assert.deepEqual(goals.wayOf('maker'), { level: 'own', workflow: other });
+  assert.equal(settings.of('p').workflow, null);
+  const count = sent.length;
+  await goals.follow('maker', structuredClone(other));
+  assert.equal(sent.length, count, 'the same again is no news');
+});
+
+test('a goal that waits for the person goes back to its agent with the new workflow, one that lands keeps its own', async (t) => {
+  const { goals, open, sent, makes, store, row } = using(t, workflow(run('one', 'true')));
+  const { id } = await open();
+  makes('a.txt', 'two\n');
+  await goals.prove(id, { kind: 'tests', command: 'true' }, 'maker');
+  await goals.ready(id, 'maker');
+  await goals.follow('maker', workflow(run('two', 'exit 0')));
+  assert.deepEqual([row(id).state, row(id).round, orderIn(sent.at(-1)!.text)?.key], ['working', 2, 'workflow']);
+  await goals.prove(id, { kind: 'tests', command: 'exit 0' }, 'maker');
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: true });
+  store.goals.change(id, { state: 'landing' });
+  await assert.rejects(goals.follow('maker', workflow(run('three', 'true'))), /moved on/);
+  assert.equal(goals.wayOf('maker')!.workflow!.steps[0]!.id, 'two');
+});
+
+test('a question of the workflow before goes with it, and a yes holds only for a step that stayed as it was', async (t) => {
+  const good = (question: string): Step => ({ kind: 'ask', id: 'sure', question });
+  const { goals, open, sent, makes, row } = using(t, workflow(good('Good?')));
+  const { id } = await open();
+  makes('a.txt', 'two\n');
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: false, missing: [], asks: true });
+  await goals.follow('maker', workflow(good('Really good?')));
+  assert.deepEqual([row(id).state, goals.lines()[0]!.question], ['working', null]);
+  await goals.ready(id, 'maker');
+  assert.equal(goals.lines()[0]!.question!.text, 'Really good?');
+  await goals.answer(id, 'Go on');
+  assert.equal(row(id).state, 'ready');
+  // The yes was to other words, so it is asked again.
+  await goals.follow('maker', workflow(run('two', 'exit 0'), good('Good for everybody?')));
+  assert.match(orderIn(sent.at(-1)!.text)!.values.wanted!, /exit 0/, 'its agent hears what the new round has to show');
+  await goals.prove(id, { kind: 'tests', command: 'exit 0' }, 'maker');
+  await goals.ready(id, 'maker');
+  assert.equal(goals.lines()[0]!.question!.text, 'Good for everybody?');
+});
+
+test('a goal that stopped at its budget or in its landing is not set going by another workflow', async (t) => {
+  const { goals, open, sent, store, settings, row } = using(t, workflow(run('one', 'true')));
+  const { id } = await open();
+  const asks = (about: object) => store.goals.change(id, { state: 'needs-you', question: { id: 'q', text: 'Go on?', options: ['Yes', 'No'], about } as never });
+  asks({ kind: 'cap', of: 'goal', next: 0.2 });
+  await goals.follow('maker', workflow(run('two', 'exit 0')));
+  assert.deepEqual([row(id).state, sent.length, goals.wayOf('maker')!.workflow!.steps[0]!.id], ['needs-you', 0, 'two']);
+  for (const about of [{ kind: 'landing', why: 'conflict' }, { kind: 'drop', back: { text: 'x', options: [], about: { kind: 'landing', why: 'conflict' } } }]) {
+    asks(about);
+    await assert.rejects(goals.follow('maker', workflow(run('three', 'true'))), /moved on/);
+  }
+  assert.equal(settings.ofChat('maker', 'p').workflow!.steps[0]!.id, 'two');
+});
+
+test('a level is taken as itself, tests stay asked for, and the tools of the agent come with its next process', async (t) => {
+  const { goals, settings, store, open } = world(t);
+  settings.change('all', { level: 'balanced' });
+  settings.fix('maker', 'p');
+  await goals.follow('maker', 'saver');
+  assert.deepEqual([goals.wayOf('maker'), settings.helpersOf('maker', 'p').how, settings.of('p').delegation.how], [{ level: 'saver', workflow: null }, 'off', 'any']);
+  const start = { toolNames: ['goal_open'], program: 'x' } as never;
+  store.chats.change('maker', { start });
+  await goals.follow('maker', 'balanced');
+  assert.deepEqual(store.chats.get('maker')!.start?.toolNames, [], 'looked at anew');
+  const { id } = await open();
+  await goals.follow('maker', workflow());
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: false, missing: ['tests'] });
+});
+
+test('a chat that may call nobody gets helpers for itself once its workflow needs them', async (t) => {
+  const { goals, settings } = world(t);
+  settings.change('all', { delegation: { ...settings.of('all').delegation, how: 'off' } });
+  settings.fix('maker', 'p');
+  await goals.follow('maker', workflow({ kind: 'check', id: 'look', does: 'read', who: null, uses: [], fails: 'back', times: 3 }));
+  assert.deepEqual([settings.helpersOf('maker', 'p').how, settings.of('p').delegation.how], ['same', 'off']);
 });
