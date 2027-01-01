@@ -12,6 +12,9 @@ export const asksPerson = (chat: Asking): boolean => chat.state === 'asking' && 
 export const isUnderWay = ({ helper }: Pick<ChatLine, 'helper'>): boolean => helper !== undefined && helper.state !== 'ended';
 export const isAtWork = (chat: ChatLine): boolean => chat.state === 'working' || chat.isBeginning === true || asksParent(chat) || chat.background.length > 0 || isUnderWay(chat);
 
+/** It was stopped and nothing of it works, so it can be told to go on. */
+export const canGoOn = (chat: ChatLine): boolean => chat.helper?.how === 'stopped' && chat.archivedAt === null && !isAtWork(chat);
+
 /** Since when it is at what it does now. */
 export const atItSince = (chat: ChatLine): number => (chat.state === 'resting' ? chat.helper?.beganAt : chat.since) ?? chat.changedAt;
 

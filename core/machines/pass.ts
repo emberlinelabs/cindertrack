@@ -35,6 +35,7 @@ const mayPass = new Map<string, Mark | null>([
   ['POST /api/asides/:id/take', aside],
   ['GET /api/chats/:id/helpers', (machine, { helpers }) => ({ helpers: helpers.map((one: any) => ({ ...one, id: farId(machine, one.id) })) })],
   ['POST /api/chats/:id/helpers/stop', null],
+  ['POST /api/helpers/:id/go-on', null],
   ['POST /api/helpers/:id/remove-folder', null],
   ['GET /api/chats/:id/terminal', (machine, body) => ({ shell: body.shell && shell(machine, body.shell) })],
   ['GET /api/surfaces/:id/versions', null],

@@ -16,8 +16,9 @@ import { useChat, useIsAbsent } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { facts, said, t, took } from '../words/words.ts';
 import { FolderLeft } from './folder-left.tsx';
+import { GoOnHelper } from './go-on.tsx';
 import { useHelper, type HelperPage } from './helpers.ts';
-import { asksParent, asksPerson, atItSince, isAtWork, isUnderWay, markOf, stateOf } from './state.ts';
+import { asksParent, asksPerson, atItSince, canGoOn, isAtWork, isUnderWay, markOf, stateOf } from './state.ts';
 import { placeOfChat } from './where.ts';
 import './helper-chat.css';
 
@@ -45,7 +46,7 @@ export const HelperChat = memo(function HelperChat({ helperId, wanted, inGroup, 
       look="line" inGroup={inGroup} href={addressOf(placeOfChat(chat))}
       mark={markOf(chat)} logo={chat.adapter} title={title} gist={runsOn(chat, nameOf)} isWrong={isFailed} isOpen={isOpen} onOpen={onOpen}
       now={!isInTray && <HelperNow chat={chat} result={firstLine(last?.words) || (last?.trouble && said(last.trouble)) || undefined} />} end={!isInTray && <HelperSince chat={chat} last={last} />}
-      acts={!isInTray && isUnderWay(chat) && <StopHelper id={helperId} />}
+      acts={isUnderWay(chat) ? !isInTray && <StopHelper id={helperId} /> : canGoOn(chat) && <GoOnHelper id={helperId} />}
       wish={page?.task}
     >
       <Report chat={chat} page={page} />

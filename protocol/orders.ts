@@ -20,6 +20,7 @@ export const orders = {
   reminded: 'You ended your turn, but the goal "{title}" is not ready, and nobody works on it now. {wanted} If only the person can decide what comes next, ask them with goal_ask. You are reminded of this once.',
   goOn: 'The person wants you to go on with the goal "{title}". {wanted}',
   noHelpers: 'The person does not want other agents to work here. Do what you wanted to hand over yourself.',
+  helperGoOn: 'You were stopped, and the person lets you go on now. Go on with your task where you were.',
   limitOver: 'The usage limit that stopped you is over. Go on where you were.',
   otherPay: 'The usage limit of the plan is reached, and the person pays for this chat in another way now. Go on where you were.',
   nextPart: 'You were stopped for a moment between two parts of the budget. Go on where you were.',

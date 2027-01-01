@@ -353,6 +353,31 @@ onBoth('a subagent opened beside its chat: one of the agent’s own is read, one
   assert.deepEqual(await Promise.all([its.id, id].map(async (one) => (await kept(one)).words.includes(`person: ${asked.round}`))), [true, false]);
 });
 
+onBoth('a subagent that was stopped goes on with one press, also after the core was killed, and its chat hears of its end', async (page, device) => {
+  const name = device === 'desk' ? 'odd-days' : 'edited-file';
+  const its = () => world.chats().find((chat) => chat.helper?.name === name)!;
+  const parent = its().parentChatId!;
+  // It is signed in.
+  await page.getByRole('button', { name: 'New chat', exact: true }).waitFor();
+  await page.goto(new URL(`/chat/${parent}`, page.url()).href);
+  await page.locator('.background .helper-row').filter({ hasText: name }).getByRole('button', { name: 'Stop', exact: true }).click();
+  await until('it is stopped', () => its().helper!.how === 'stopped');
+  const goOn = page.locator('.act-row.helper-row').filter({ hasText: name }).getByRole('button', { name: 'Go on', exact: true });
+  await goOn.waitFor();
+  await pictured(page, `stopped-${device}`);
+  if (device === 'desk') {
+    await world.kill('SIGKILL');
+    await world.begin();
+  }
+  await goOn.dblclick();
+  await until('it is through', () => its().helper!.how === 'done');
+  await goOn.waitFor({ state: 'hidden' });
+  await pictured(page, `went-on-${device}`);
+  const { words } = await kept(its().id);
+  assert.equal(words.filter((text) => text.includes('You were stopped, and the person')).length >= 1, true, words.join('\n'));
+  await until('its chat hears', async () => (await kept(parent)).words.some((text) => text.includes(`your helper "${name}"`) && !text.includes('the person has stopped')));
+});
+
 onBoth('a preset named in a message, which two subagents then work by', async (page, device) => {
   const one = { adapter: 'claude', model: null, effort: null, permission: 'read' };
   // The second device finds it there.

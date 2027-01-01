@@ -11,6 +11,7 @@ import { ChatGoals } from '../../goals/panel.tsx';
 import { closeLive, openLive } from '../../live/here.ts';
 import { chatLine, FakeSocket, openFake, row } from '../../live/tests/help.ts';
 import { setLanguage, t } from '../../words/words.ts';
+import { CrewLine } from '../crew-line.tsx';
 import { helpersTold, toldAs } from '../told-as.ts';
 import { Told } from '../told.tsx';
 
@@ -89,6 +90,23 @@ test('what a helper is at stands once, in the tray; where it was begun stands th
   pages = [page(fox, { last: { how: 'done', took: 1, trouble: null, words: 'x' }, ownFolder: true })];
   await userEvent.click(screen.getByRole('button', { name: 'Remove its folder…' }));
   await waitFor(() => expect(screen.queryByText(/Its folder still has/)).toBeNull());
+});
+
+test('a helper that was stopped has a button to go on, where it was begun and in its own chat, and no longer once it works', async () => {
+  const posted: string[] = [];
+  const all = globalThis.fetch;
+  vi.stubGlobal('fetch', async (address: string, how?: RequestInit) => (how?.method === 'POST' ? (posted.push(address), Response.json({})) : all(address)));
+  const stopped: Partial<HelperLine> = { state: 'ended', how: 'stopped', endedAt: 9 };
+  parent(helper(fox, stopped), helper(owl, { state: 'ended', how: 'done', endedAt: 9 }));
+  await userEvent.click(screen.getAllByRole('button', { name: 'Go on' })[0]!);
+  const { unmount } = render(<CrewLine chatId={fox} />);
+  const own = document.querySelector<HTMLElement>('.crew-line')!;
+  expect(own.textContent).toContain('stopped');
+  await userEvent.click(within(own).getByRole('button', { name: 'Go on' }));
+  expect(posted).toEqual([`/api/helpers/${fox}/go-on`, `/api/helpers/${fox}/go-on`]);
+  changed(helper(fox, {}, { state: 'working', since: 1 }));
+  expect(screen.queryByRole('button', { name: 'Go on' })).toBeNull();
+  unmount();
 });
 
 test('so does one without a chat: at work it is in the tray, ended its line says what came of it, and one line of many how many failed', async () => {

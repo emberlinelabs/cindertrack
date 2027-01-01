@@ -11,7 +11,7 @@ import { leftIn } from './folders.ts';
 const RemoveSchema = z.object({ agreed: z.string().optional() }).default({});
 
 /** What a screen shows of the helpers of a chat beyond their lines. */
-export function helperRoutes({ store, crew }: { store: Store; crew: Pick<Crew, 'stopAll' | 'removeFolder'> }): Route[] {
+export function helperRoutes({ store, crew }: { store: Store; crew: Pick<Crew, 'goOn' | 'stopAll' | 'removeFolder'> }): Route[] {
   const chatOf = (id: string) => store.chats.get(id) ?? refuse();
   return [
     {
@@ -38,19 +38,28 @@ export function helperRoutes({ store, crew }: { store: Store; crew: Pick<Crew, '
     },
     {
       method: 'POST',
+      path: '/api/helpers/:id/go-on',
+      for: 'device',
+      async run({ params }) {
+        await crew.goOn(params.id!).catch(refusal);
+        return {};
+      },
+    },
+    {
+      method: 'POST',
       path: '/api/helpers/:id/remove-folder',
       for: 'device',
       async run({ params, body }) {
         const { agreed } = check(RemoveSchema, body);
-        try {
-          return { body: await crew.removeFolder(params.id!, agreed) };
-        } catch (error) {
-          if (error instanceof Refused) throw new Refusal(error.code === 'no-chat' ? 404 : 409, error.code, error.text);
-          throw error;
-        }
+        return { body: await crew.removeFolder(params.id!, agreed).catch(refusal) };
       },
     },
   ];
+}
+
+function refusal(error: unknown): never {
+  if (error instanceof Refused) throw new Refusal(error.code === 'no-chat' ? 404 : 409, error.code, error.text);
+  throw error;
 }
 
 function refuse(): never {

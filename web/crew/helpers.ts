@@ -72,6 +72,8 @@ export const useAsker = (goalId: string): ChatLine | undefined => askersByGoal(u
 
 export const stopHelpers = (parentId: string): Promise<unknown> => ask(z.object({}), `/api/chats/${encodeURIComponent(parentId)}/helpers/stop`, { method: 'POST' });
 
+export const goOn = (helperId: string): Promise<unknown> => ask(z.object({}), `/api/helpers/${encodeURIComponent(helperId)}/go-on`, { method: 'POST' });
+
 /** Null: it is gone. Else it is still there, and this is what would go with it: `agreed` is the token of just this loss. */
 export async function removeFolder(helperId: string, agreed?: string): Promise<Loss | null> {
   const { loss } = await ask(RemovedSchema, `/api/helpers/${encodeURIComponent(helperId)}/remove-folder`, { method: 'POST', body: agreed === undefined ? {} : { agreed } });

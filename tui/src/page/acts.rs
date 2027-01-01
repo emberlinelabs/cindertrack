@@ -71,6 +71,9 @@ impl App {
         let mut items = Vec::new();
         if list::is_at_work(&line) {
             items.push(item(t!("chat.stop"), does(json!({ "type": "stop", "chatId": id }))));
+        } else if line.helper.as_ref().is_some_and(|helper| helper.how == Some(HowEnded::Stopped)) {
+            let id = id.to_string();
+            items.push(item(t!("crew.goOn"), move |app| app.post(format!("/api/helpers/{id}/go-on"), json!({}), |app, answer: Result<Json, _>| if let Err(why) = answer { app.failed(&why) })));
         }
         if self.may_share_terminal(&line) {
             items.push(item(t!(if line.in_terminal { "list.quiet.shareClose" } else { "list.quiet.shareOpen" }), of(App::share_terminal)));

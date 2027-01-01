@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import type { Step } from '../../../adapters/testkit/scripted.ts';
 import type { AgentEvent } from '../../../protocol/events.ts';
+import { order } from '../../../protocol/orders.ts';
 import { helperIn, unbegunIn } from '../../../protocol/tool-answers.ts';
 import { until } from '../../chats/tests/world.ts';
 import { put, sh } from '../../git/tests/repositories.ts';
@@ -620,6 +621,95 @@ test('a helper the person stopped, with messages of theirs waiting, is not sent 
   const { ok, text } = await c.call(chatId, 'helper_start', { to: 'fox', task: 'and this' });
   assert.deepEqual([ok, c.row(id).run, w.line(id).queueHeld], [false, 1, true]);
   assert.match(text, /person has stopped "fox"/);
+});
+
+test('a helper the person stopped goes on when they say so, in its chat and with its task, and its parent hears of its end', async (t) => {
+  const c = await crewWorld(t);
+  const { w } = c;
+  const chatId = await c.lead();
+  const id = await c.start(chatId, { task: 'long', name: 'fox' });
+  await until('it works', () => w.chat(id).turnId);
+  await w.core.crew.goOn(id);
+  assert.equal(c.row(id).run, 1, 'one at work is left alone');
+  await w.act({ type: 'stop', chatId: id });
+  assert.equal((await c.ended(id)).how, 'stopped');
+  await Promise.all([w.core.crew.goOn(id), w.core.crew.goOn(id)]);
+  assert.equal((await c.ended(id)).how, 'done');
+  assert.deepEqual([c.row(id).run, c.row(id).task, w.line(id).queueHeld], [2, 'long', false]);
+  assert.equal(w.said(id).filter((text) => text.startsWith('> ')).at(-1), `> ${order('helperGoOn')}`);
+  await w.core.crew.goOn(id);
+  assert.equal(c.row(id).run, 2, 'a late press begins nothing that is done');
+  c.go('lead');
+  await until('the parent hears', () => c.told(chatId).some((text) => /helper "fox" \(\w+\) (?!.*stopped)/.test(text)));
+});
+
+test('a helper stopped before it had begun gets its task when it goes on; one put away or without its folder does not go on', async (t) => {
+  const c = await crewWorld(t);
+  const { w } = c;
+  w.core.settings.change('all', { delegation: { ...w.core.settings.of('all').delegation, atOnce: 1 } });
+  const chatId = await c.lead();
+  const fox = await c.start(chatId, { task: 'long', name: 'fox' });
+  const owl = await c.start(chatId, { task: 'quick', name: 'owl', ownFolder: true });
+  await until('the first works', () => w.chat(fox).turnId);
+  await w.act({ type: 'stop', chatId: owl });
+  // Written to by the person since, and stopped there: their queue is let go too.
+  w.store.outbox.hold(owl, 'person');
+  w.store.outbox.add(owl, { id: 'theirs', text: 'hello', files: [] }, 1);
+  await w.core.crew.goOn(owl);
+  assert.equal(c.row(owl).state, 'waiting');
+  c.go('long');
+  assert.equal((await c.ended(owl)).how, 'done');
+  assert.deepEqual(w.said(owl).filter((text) => text.startsWith('> ')), ['> hello', '> quick']);
+
+  w.store.helpers.change(owl, { how: 'stopped' });
+  assert.ok((await w.core.crew.removeFolder(owl, undefined)).gone);
+  await assert.rejects(w.core.crew.goOn(owl), /folder of this chat is gone/);
+  await w.act({ type: 'archive', chatId: owl, archived: true });
+  await assert.rejects(w.core.crew.goOn(owl), /archived/);
+  await assert.rejects(w.core.crew.goOn('nobody'), /no such subagent/);
+});
+
+test('told to go on at once, its parent hears nothing of the stop; stopped and told again while it begins, it begins once more', async (t) => {
+  const c = await crewWorld(t);
+  const { w } = c;
+  const chatId = await c.lead();
+  const id = await c.start(chatId, { task: 'long', name: 'fox', ownFolder: true });
+  // While its folder is made.
+  assert.equal(c.row(id).state, 'starting');
+  for (const _ of ['once', 'twice']) {
+    await w.act({ type: 'stop', chatId: id });
+    await w.core.crew.goOn(id);
+  }
+  await until('it works', () => c.row(id).state === 'running' && w.said(id).length > 0);
+  assert.deepEqual([c.row(id).run, w.said(id)], [3, ['> long']]);
+  w.store.outbox.add(id, { id: 'theirs', text: 'quick', files: [] }, 1);
+  await w.act({ type: 'stop', chatId: id });
+  await c.ended(id);
+  await w.core.crew.goOn(id);
+  assert.equal((await c.ended(id)).how, 'done');
+  assert.deepEqual(w.said(id).filter((text) => text.startsWith('> ')), ['> long', '> quick', `> ${order('helperGoOn')}`], 'what the person wrote goes first');
+  c.go('lead');
+  await w.turns(chatId, 2);
+  assert.deepEqual(c.told(chatId).filter((text) => text.includes('has stopped')), []);
+});
+
+test('a check that was stopped looks at all of it when it goes on, and not at all while its goal lands', async (t) => {
+  const c = await crewWorld(t, { script: { '*': [began, person, { step: 'go', file: '$SIGNALS/read' }, over] } });
+  const { w } = c;
+  const chatId = await c.lead();
+  await c.call(chatId, 'goal_open', { title: 'A goal', wish: 'x' });
+  const goal = w.store.goals.list()[0]!;
+  const id = await c.start(chatId, { task: 'the whole', role: 'reader' });
+  await until('it works', () => w.chat(id).turnId);
+  await w.act({ type: 'stop', chatId: id });
+  await c.ended(id);
+  w.store.goals.change(goal.id, { state: 'landing' });
+  await assert.rejects(w.core.crew.goOn(id), /just landing/);
+  w.store.goals.change(goal.id, { state: 'working' });
+  await w.core.crew.goOn(id);
+  await until('it is asked again', () => w.said(id).filter((text) => text.startsWith('> ')).length === 2);
+  const [first, second] = w.said(id).filter((text) => text.startsWith('> '));
+  assert.equal(second, first);
 });
 
 test('a helper gets no helpers, a call from a turn that is over is refused, and no goal is ready while one works', async (t) => {

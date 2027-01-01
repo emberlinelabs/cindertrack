@@ -5,6 +5,7 @@ import { idBeside } from '../../protocol/machines.ts';
 import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
 import type { Action } from '../../protocol/wire.ts';
 import { workedIn } from '../../protocol/worked.ts';
+import { order } from '../../protocol/orders.ts';
 import { goalOf, listOfPresets, type Answer, type Helpers, type NamedPreset } from '../agent-tools/tools.ts';
 import type { Chats } from '../chats/chats.ts';
 import { folderIsNew } from '../chats/new-folder.ts';
@@ -242,13 +243,18 @@ export function createCrew(ports: CrewPorts) {
     if (launching.has(id)) return;
     launching.add(id);
     // Alone with the chat: its folder may still be taken away from the last time. This begins after the transaction it is called in.
+    const { run } = rows.get(id)!;
     const work = chats.alone(id, (endRunner) => begin(id, endRunner)).catch(async (error) => {
       const row = rows.get(id)!;
-      if (isClosed || row.state !== 'starting') return;
+      if (isClosed || row.state !== 'starting' || row.run !== run) return;
       end(row, 'failed', `it could not be begun: ${(error as Error).message}`);
       await unmake(rows.get(id)!);
     });
-    meanwhile(`Beginning helper ${id}`, work.finally(() => launching.delete(id)));
+    meanwhile(`Beginning helper ${id}`, work.finally(() => {
+      launching.delete(id);
+      // Stopped and told to go on while this one was being begun: that is another run.
+      if (!isClosed && rows.get(id)?.state === 'starting') launch(id);
+    }));
   }
 
   async function begin(id: string, endRunner: () => Promise<void>): Promise<void> {
@@ -268,7 +274,8 @@ export function createCrew(ports: CrewPorts) {
     const { permissions } = await abilitiesOf(store.chats.get(id)!.adapter);
     const isBegun = store.inOne(() => {
       // Stop may have come while the folder was made.
-      if (rows.get(id)!.state !== 'starting') return false;
+      const current = rows.get(id)!;
+      if (current.state !== 'starting' || current.run !== row.run) return false;
       const chat = store.chats.get(id)!;
       // As the parent may now: that may have changed since it asked.
       const permission = modeFor(narrower(chat.options.permission, store.chats.get(parent.id)!.options.permission), permissions);
@@ -280,7 +287,12 @@ export function createCrew(ports: CrewPorts) {
       }
       rows.change(id, { state: 'running', beganAt: now(), beganSeq: chat.seq, ...(folder && { made: madeOf(folder) }) });
       const goal = row.goalId ? store.goals.get(row.goalId) : null;
-      const text = row.role ? checkText(row.role, goal!, row.task, { ...seen!, own: goals.ownFiles(goal!.id) }) : row.task;
+      const goesOn = isGoneOn(row);
+      // Who begins it was asked after any Stop: a queue the person holds refuses everybody but their own "Go on".
+      outbox.hold(id, false);
+      // An earlier order may still wait there unread, and the same comes again.
+      if (row.role && goesOn) for (let run = 1; run < row.run; run++) outbox.takeBack(id, `${id}-${run}`);
+      const text = row.role ? checkText(row.role, goal!, row.task, { ...seen!, own: goals.ownFiles(goal!.id) }) : goesOn ? order('helperGoOn') : row.task;
       chats.queue.follow(id, { id: `${id}-${row.run}`, text, files: [], from: 'app' });
       return true;
     });
@@ -308,14 +320,16 @@ export function createCrew(ports: CrewPorts) {
   /** A fresh copy of the maker's files, in the same place as the last one: an agent takes its session up only where it began it. */
   async function copyFor(row: HelperRow, from: string): Promise<{ folder: NewFolder; seen: Seen }> {
     const goal = goals.get(row.goalId!);
-    const before = row.made?.tree ?? null;
+    // One that was stopped has not seen all of it, or nothing: it looks as if for the first time.
+    const again = row.run > 1 && !isGoneOn(row) && store.chats.get(row.id)!.seq > 0;
+    const before = again ? (row.made?.tree ?? null) : null;
     // Looked at first: if the maker writes meanwhile, the proof is at worst taken for older than it is.
     const { tree } = await look(goal.folder, goal.base);
     const folder = await madeUnder(row, from, () => makeCopy);
     store.settings.set(row.id, lookedAt, tree);
     const files = before && folder.tree ? [...(await between(folder.folder, before, folder.tree)).keys()] : null;
     const pictures = row.role === 'breaker' && (await goals.wantsPictures(goal.id, row.id));
-    return { folder, seen: { again: row.run > 1, since: files && { tree: before!, files }, missing: folder.missing, pictures } };
+    return { folder, seen: { again, since: files && { tree: before!, files }, missing: folder.missing, pictures } };
   }
 
   // ---- Ending
@@ -471,10 +485,13 @@ export function createCrew(ports: CrewPorts) {
     if (row.ownFolder && !(await spotOf(chat.folder).catch(() => null))) return no(`The folder of "${row.name}" is gone, so it cannot go on. Begin a new helper.`);
     const other = isOther ? await otherModel(parent, chat, input) : null;
     return store.inOne(() => {
-      if (rows.get(row.id)!.state === 'ended') {
+      const current = rows.get(row.id)!;
+      if (chats.queue.isHeldByPerson(row.id)) return no(`The person has stopped "${row.name}". It goes on only when they say so. Ask them, or begin a new helper.`);
+      if (current.state === 'ended') {
         if (other) store.chats.change(row.id, { options: { ...store.chats.get(row.id)!.options, ...other }, runStale: true });
-        nextRun(row, note);
-      }
+        nextRun(current, note);
+      // The person let it go on meanwhile, with the task it had.
+      } else if (current.asked !== asked) return no(`The person has stopped "${row.name}" and let it go on just now, with the task it had. Your task was not given: tell it once it works.`);
       return yes(standing(rows.get(row.id)!));
     });
   }
@@ -511,6 +528,33 @@ export function createCrew(ports: CrewPorts) {
       const note = { task: '', asked: '', askedIn: null };
       if (!row) add(parent, chosen!, { ...note, name: nameFor(parent.id, undefined, role), role, goalId, ownFolder: false });
       else if (row.state === 'ended') nextRun(row, note);
+    });
+  }
+
+  /** The run in which a helper goes on with a task it had been given before the person stopped it. */
+  const goneOn = 'gone-on';
+  const isGoneOn = ({ id, run }: HelperRow) => store.settings.get(id, goneOn) === run;
+  /** "Go on" at a helper that was stopped: the next run of the same task. A second or late press changes nothing. */
+  async function goOnStopped(helperId: string): Promise<void> {
+    await ports.recovered;
+    const isStopped = () => { const row = rows.get(helperId); return row?.state === 'ended' && row.how === 'stopped'; };
+    const row = rows.get(helperId) ?? refuse('no-chat', 'There is no such subagent.');
+    if (!isStopped()) return;
+    const chat = store.chats.get(helperId)!;
+    if (chat.archivedAt !== null || store.chats.get(row.parentChatId)!.archivedAt !== null) refuse('cannot', 'This chat is archived.');
+    const goal = row.role && store.goals.get(row.goalId!)!;
+    if (goal && (goal.endedAt !== null || goal.state === 'landing')) refuse('moved-on', 'This goal is over or just landing: there is nothing to look at any more.');
+    if (isAtWork(chat)) refuse('busy', 'The agent is at work. Stop it first, or wait for its end.');
+    if (row.ownFolder && !(await spotOf(chat.folder).catch(() => null))) refuse('cannot', `The folder of this chat is gone: ${chat.folder}`);
+    store.inOne(() => {
+      if (!isStopped()) return;
+      const stopped = rows.get(helperId)!;
+      const { run, beganSeq, task, asked, askedIn } = stopped;
+      // Told now that it was stopped, its parent would do the work itself.
+      if (rows.news(`${helperId}.${run}`)?.told === 'no') rows.changeNews(`${helperId}.${run}`, { told: 'yes' });
+      // One that never began has not read its task yet.
+      if (beganSeq !== null || isGoneOn(stopped)) store.settings.set(helperId, goneOn, run + 1);
+      nextRun(stopped, { task, asked, askedIn });
     });
   }
 
@@ -724,6 +768,7 @@ export function createCrew(ports: CrewPorts) {
     /** The names of those that an agent has at work. */
     atWork: (parentId: string): string[] => atWork(parentId).filter((row) => row.askedIn !== null).map((row) => row.name),
     check,
+    goOn: goOnStopped,
     stopAll,
     removeFolder,
     around,
