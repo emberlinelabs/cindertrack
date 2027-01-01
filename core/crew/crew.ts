@@ -10,6 +10,7 @@ import { goalOf, listOfPresets, type Answer, type Helpers, type NamedPreset } fr
 import type { Chats } from '../chats/chats.ts';
 import { folderIsNew } from '../chats/new-folder.ts';
 import type { Clock } from '../chats/clock.ts';
+import { takeCall } from '../chats/named-presets.ts';
 import type { Files } from '../chats/files.ts';
 import { refuse } from '../chats/refuse.ts';
 import { commitOf, spotOf } from '../git/look.ts';
@@ -447,7 +448,8 @@ export function createCrew(ports: CrewPorts) {
       const its = { role, goalId, ownFolder: ownFolder && !role, task, asked, askedIn: parent.turnId ?? '' };
       const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, step && role ? undefined : name, role, given)], []);
       // Together also where some of them might begin at once: the person decides about the whole.
-      if (all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
+      const isCalled = takeCall(store, parent.id, preset && slugOf(preset));
+      if (!isCalled && all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
       return standings(all.map(({ chosen }, at) => add(parent, chosen, { ...its, name: names[at]! })));
     });
   }

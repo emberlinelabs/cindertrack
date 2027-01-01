@@ -7,7 +7,7 @@ import { helperIn, unbegunIn } from '../../../protocol/tool-answers.ts';
 import { until } from '../../chats/tests/world.ts';
 import { levels } from '../../goals/levels.ts';
 import { widened } from '../asking.ts';
-import { crewWorld } from './world.ts';
+import { began, crewWorld, over, person } from './world.ts';
 
 const { delegation: off } = levels.saver;
 
@@ -75,6 +75,32 @@ test('the several agents of a preset are one question, and one yes begins them a
   await c.say('yes');
   assert.deepEqual(c.helpers(c.chatId).map(({ name, id }) => [name, c.w.chat(id).options.model]).sort(), [['review', 'small'], ['review-2', 'big']]);
   c.go('lead');
+});
+
+test('a preset the person names begins without a question also where helpers are off, once, and only that one', async (t) => {
+  const c = await crewWorld(t, { script: { '@review this': [began, person, { step: 'go', file: '$SIGNALS/second' }, over] } });
+  c.w.core.settings.change('all', { level: 'plain', delegation: off });
+  const its = { adapter: 'scripted', model: 'small', effort: null, permission: 'ask' as const };
+  c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', ...its, others: [{ ...its, model: 'big' }] }, { id: 'p2', name: 'Other', note: '', ...its }]);
+  const chatId = await c.lead();
+  const has = () => c.w.chat(chatId).start!.toolNames.includes('helper_start');
+  assert.equal(has(), false, 'nothing is added to a chat that names none');
+
+  // Into the turn that runs: its agent cannot get the tool any more, so the message waits for the next one.
+  await c.w.act({ type: 'steer', chatId, message: { id: 'mmmmmmmmmmmm', text: '@review this', files: [] } });
+  assert.equal(c.w.store.outbox.next(chatId)?.id, 'mmmmmmmmmmmm');
+  c.go('lead');
+  await until('the next process has the tool', has);
+  await until('the message is there', () => c.w.of(chatId, 'words').some(({ body }) => body.who === 'person' && body.text === '@review this'));
+
+  await until('its turn', () => c.w.chat(chatId).turnId);
+  assert.match((await c.call(chatId, 'helper_start', { task: 'quick', name: 'other' })).text, /the person is asked first/);
+  assert.equal(c.helpers(chatId).length, 0);
+  await c.start(chatId, { task: 'quick', name: 'review' });
+  assert.deepEqual(c.helpers(chatId).map(({ name }) => name).sort(), ['review', 'review-2']);
+  assert.equal(c.w.core.settings.helpersOf(chatId, 'p').how, 'off', 'the setting stays');
+  assert.match((await c.call(chatId, 'helper_start', { task: 'again', name: 'review' })).text, /the person is asked first/);
+  c.go('second');
 });
 
 test('a yes that was meant for fewer helpers than are wanted by now lets none begin', async (t) => {

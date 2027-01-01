@@ -328,6 +328,8 @@ export function createChats(ports: ChatsPorts) {
     await closeFiles(chatId);
     if ((hasEnded || store.outbox.next(chatId) !== null) && (await isAtWorkThere(chatId))) return;
     const inTerminal = (await ports.terminal?.wants(chatId)) ?? false;
+    const next = store.outbox.next(chatId);
+    if (next) store.inOne(() => void ports.calls?.(chatId, next));
     // Only now: while the files were looked at, it may have been changed.
     const chat = store.chats.get(chatId);
     if (!chat) return;

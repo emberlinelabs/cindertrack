@@ -43,6 +43,8 @@ export function sayOn({ store, now, language }: Voice) {
 const isCommand = ({ text }: Outgoing) => text.startsWith('/');
 
 export interface Hearers {
+  /** A message is about to go. True: the process that runs cannot do what it asks for, and the next one can. Not there: each can. */
+  calls?(chatId: string, message: Outgoing): boolean;
   /** What has to go along with a message that is given now, within that transaction (`answered.ts`). Not there: nothing has. */
   fill?(chatId: string, message: Outgoing): Outgoing;
   /**
@@ -59,7 +61,7 @@ export type Queue = ReturnType<typeof queueOn>;
  * What a person writes to an agent, on its way there. Everything here is written down before anybody acts on it, and what is done with it
  * follows from what is written down alone, so that a core may end at any moment.
  */
-export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTakenBack'>) {
+export function queueOn(voice: Voice & Pick<Hearers, 'calls' | 'fill' | 'onGiven' | 'onTakenBack'>) {
   const { store, now, language } = voice;
   const { outbox, chats } = store;
   const say = sayOn(voice);
@@ -108,7 +110,7 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
       notWhileChanged(chatId, message.id);
       const isNew = outbox.add(chatId, message, now());
       const { turnId } = chats.get(chatId)!;
-      const isMoved = canSteer && turnId ? give(chatId, message.id, 'steer') : !isNew && outbox.move(chatId, message.id, 0);
+      const isMoved = canSteer && turnId && !voice.calls?.(chatId, message) ? give(chatId, message.id, 'steer') : !isNew && outbox.move(chatId, message.id, 0);
       if (isNew || isMoved) goOn(chatId);
       if (isUrgent && turnId && outbox.isAway(chatId, message.id)) outbox.command(chatId, { type: 'now', messageId: message.id }, now());
       return isNew;

@@ -7,6 +7,7 @@ import { withSlugs } from '../presets.ts';
 import type { Store } from '../store/open.ts';
 import type { Files } from './files.ts';
 import { keepOutline } from './mention.ts';
+import { lookedAtAnew } from './start.ts';
 
 /** The presets that a text names, such as "@review-safe" or "@Review safe". */
 export function namedIn(text: string, presets: Preset[]): Preset[] {
@@ -41,4 +42,32 @@ export const presetsNamedOn = ({ store, files, presets }: { store: Store; files:
   const others = message.files.filter((file) => !isOurs(file));
   // Also beyond the most a person may attach: left out, nobody would know that the name says nothing to the agent.
   return its.length === 0 && others.length === message.files.length ? message : { ...message, files: [...others, ...its] };
+};
+
+/** Under this name stand with a chat the presets its person has called and no helper was begun for yet. Once there, it stays, and with it the tool. */
+const calledAs = 'called-presets';
+export const calledIn = (store: Store, chatId: string): string[] | null => store.settings.get(chatId, calledAs) as string[] | null;
+/** True: the person has called this one, which is their yes, for once. */
+export function takeCall(store: Store, chatId: string, slug: string | undefined): boolean {
+  const called = calledIn(store, chatId);
+  if (slug === undefined || !called?.includes(slug)) return false;
+  store.settings.set(chatId, calledAs, called.filter((one) => one !== slug));
+  return true;
+}
+
+/**
+ * Delegation that is off keeps an agent from calling others by itself, not the person from having it done. So a chat whose message names a preset gets
+ * the tool for it, which comes with the next process of its agent. True: the one that runs has not got it, and the message has to wait for the next.
+ * shortcut: with work still running behind its turn a process is not ended, and the message goes to it without the tool, until such a message can wait.
+ */
+export const callsOn = ({ store, presets }: { store: Store; presets(): Preset[] }) => (chatId: string, message: Outgoing): boolean => {
+  const { start, runOver, parentChatId } = store.chats.get(chatId)!;
+  if (message.from === 'app' || parentChatId !== null) return false;
+  const named = namedIn(wordsOf(message.text), presets()).map(({ slug }) => slug!);
+  if (named.length === 0) return false;
+  // What a program or a schedule sends gets the tool too, but the person is still asked.
+  store.settings.set(chatId, calledAs, message.from === 'person' ? named : (calledIn(store, chatId) ?? []));
+  if (!start || start.toolNames.includes('helper_start')) return false;
+  if (start.program !== '') store.chats.change(chatId, { start: lookedAtAnew(start), runStale: !runOver });
+  return !runOver;
 };
