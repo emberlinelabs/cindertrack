@@ -49,8 +49,10 @@ impl App {
     pub fn ask_beside(&mut self) {
         let Some(line) = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).cloned() else { return };
         let has = |one: Permission| self.agent().is_some_and(|agent| agent.abilities.permissions.contains(&one));
+        // Behind a fence it may only read there, and any other mode would lead out.
+        let is_fenced = line.options.permission == Permission::Fenced;
         // Beside a turn that runs nothing may be changed unasked. The core says so too.
-        if matches!(line.state, ChatState::Working | ChatState::Asking) && ![Permission::Read, Permission::Ask, Permission::Plan].into_iter().any(has) {
+        if matches!(line.state, ChatState::Working | ChatState::Asking) && !is_fenced && ![Permission::Read, Permission::Ask, Permission::Plan].into_iter().any(has) {
             return self.say(t!("chat.aside.busy"), false);
         }
         let may_read = has(Permission::Read);
@@ -63,7 +65,7 @@ impl App {
                 let title = t!("chat.aside.title", question = question.chars().take(80).collect::<String>());
                 app.act(json!({ "type": "name", "chatId": chat, "title": title }));
                 let send = { let (chat, question) = (chat.clone(), question.clone()); on(move |app: &mut App| app.send_beside(&chat, &[], &question)) };
-                if may_read { app.act_then(json!({ "type": "change", "chatId": chat, "options": { "permission": "read" } }), send) } else { send.go(app) }
+                if may_read && !is_fenced { app.act_then(json!({ "type": "change", "chatId": chat, "options": { "permission": "read" } }), send) } else { send.go(app) }
             }));
         }) });
     }
@@ -84,42 +86,56 @@ impl App {
         let mut sheet = Sheet::new(t!("chat.aside.name"));
         let wide = columns.min(markdown::MEASURE);
         let agent = self.agent_name(chat);
-        let state = self.store.chats.get(chat).map_or(ChatState::Working, |line| line.state);
-        let (mut is_over, mut text) = (false, String::new());
-        for (message, question) in asked {
+        let line = self.store.chats.get(chat).cloned();
+        let state = line.as_ref().map_or(ChatState::Working, |line| line.state);
+        let is_at_rest = !matches!(state, ChatState::Working | ChatState::Asking);
+        // Behind a Stop, for the plan, or because its agent could not begin: it is asked still, and goes on as in any chat.
+        let held = line.clone().filter(|line| is_at_rest && (line.goes_on_at.is_some() || (line.queue_held && !line.queue.is_empty())));
+        let is_beside = line.as_ref().is_some_and(|line| line.is_beside);
+        let mut is_over = false;
+        let mut all = String::new();
+        for (at, (message, question)) in asked.iter().enumerate() {
             sheet.rows.extend(lines(&clean::text(question), INK.with(BOLD), wide).into_iter().map(|row| row.indent(2)));
             sheet.rows.push(Row::default());
-            let turn = self.store.view(chat).and_then(|view| view.rows.values().find_map(|row| if let Body::Words(body) = &row.body { (body.message_id.as_deref() == Some(message)).then(|| row.turn.clone())? } else { None }));
-            text = self.store.view(chat).filter(|_| turn.is_some()).map(|view| {
-                view.rows.values().filter(|row| row.turn == turn && row.parent.is_none()).filter_map(|row| if let Body::Words(body) = &row.body { (body.who == Who::Agent).then(|| body.text.trim().to_string()) } else { None }).collect::<Vec<_>>().join("\n\n")
-            }).unwrap_or_default();
-            is_over = turn.is_some() && !matches!(state, ChatState::Working | ChatState::Asking);
+            let (is_there, text, why) = self.answer_beside(chat, message, asked.get(at + 1).map(|(next, _)| next));
+            is_over = is_there && is_at_rest && held.is_none();
             if !text.is_empty() {
                 sheet.rows.extend(markdown::rows(&text, wide).into_iter().map(|row| row.indent(2)));
             } else if is_over {
-                sheet.rows.push(Row::one(t!("chat.aside.nothing"), SOFT).indent(2));
+                sheet.rows.extend(lines(&why.unwrap_or_else(|| t!("chat.aside.nothing")), SOFT, wide).into_iter().map(|row| row.indent(2)));
             }
             sheet.rows.push(Row::default());
+            let both = [question.trim(), &text].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n\n");
+            all += &(both.lines().map(|line| format!("> {line}").trim_end().to_string()).collect::<Vec<_>>().join("\n") + "\n\n");
         }
-        if !is_over {
+        if let Some(line) = &held {
+            let text = line.goes_on_at.map_or_else(|| t!("box.held"), |at| t!("box.limitGoesOn", agent = agent, time = words::moment(at as i64, self.now)));
+            sheet.rows.extend(lines(&text, SOFT, wide).into_iter().map(|row| row.indent(2)));
+            sheet.rows.push(Row::default());
+            if line.goes_on_at.is_none() {
+                let own = chat.to_string();
+                sheet.rows.push(Row::one(t!("box.goOn"), INK).indent(2).press(on(move |app| _ = app.act(json!({ "type": "queue-go-on", "chatId": own })))));
+            }
+        } else if !is_over {
             sheet.rows.push(Row::one(if state == ChatState::Asking { t!("chat.aside.waits", agent = agent) } else { t!("chat.aside.works", agent = agent) }, FAINT).indent(2));
             sheet.rows.push(Row::default());
-        } else if self.store.chats.get(chat).is_some_and(|line| line.archived_at.is_none()) && self.beside_over.insert(chat.into()) {
+        } else if is_beside && line.is_some_and(|line| line.archived_at.is_none()) && self.beside_over.insert(chat.into()) {
             // It has answered: out of the list, where it was only while it worked.
             self.act(json!({ "type": "seen", "chatId": chat }));
             self.act(json!({ "type": "archive", "chatId": chat, "archived": true }));
         }
-        if is_over {
+        // Somebody who goes on in it as in any chat has made it one.
+        if is_over && is_beside {
             let (own, asked) = (chat.to_string(), asked.to_vec());
             sheet.rows.push(Row::one(t!("chat.aside.more"), INK).indent(2).press(on(move |app| {
                 let (own, asked) = (own.clone(), asked.clone());
                 app.open_menu(Menu { tall: 4, ..Menu::prompt(t!("chat.aside.name"), "", t!("chat.aside.more"), move |app, question| app.send_beside(&own, &asked, question.trim())) });
             })));
         }
-        if is_over && !text.is_empty() {
+        if is_over {
             sheet.rows.push(Row::one(t!("chat.aside.take"), INK).indent(2).press(on(move |app| {
                 let name = app.box_name();
-                app.put_behind(&name, &text);
+                app.put_behind(&name, &all);
                 app.close_page();
             })));
         }
@@ -128,7 +144,25 @@ impl App {
             app.act(json!({ "type": "archive", "chatId": own, "archived": false }));
             app.go_to_chat(&own, None);
         })));
+        if is_beside && (is_over || held.is_some()) {
+            let own = chat.to_string();
+            sheet.rows.push(Row::one(t!("chat.aside.drop"), INK).indent(2).press(on(move |app| {
+                let gone = own.clone();
+                app.act_then(json!({ "type": "archive", "chatId": own, "archived": true }), on(move |app| _ = app.act(json!({ "type": "delete", "chatId": gone }))));
+                app.close_page();
+            })));
+        }
         sheet
+    }
+    /// Whether the agent has read this question, all it said until the next one, for after the limit of a plan it goes on in a turn of its own, and what went wrong.
+    fn answer_beside(&self, chat: &str, message: &str, next: Option<&Id>) -> (bool, String, Option<String>) {
+        let Some(view) = self.store.view(chat) else { return (false, String::new(), None) };
+        let is = |row: &crate::shapes::Item, id: &str| matches!(&row.body, Body::Words(body) if body.message_id.as_deref() == Some(id));
+        let mut rows = view.rows.values().skip_while(|row| !is(row, message)).peekable();
+        let turn = rows.peek().and_then(|row| row.turn.clone());
+        let why = view.rows.values().find_map(|row| if let Body::Turn(body) = &row.body { (Some(&row.id) == turn.as_ref()).then(|| body.error.as_ref().map(|error| clean::text(&error.text)))? } else { None });
+        let said = rows.take_while(|row| next.is_none_or(|next| !is(row, next))).filter(|row| row.parent.is_none());
+        (turn.is_some(), said.filter_map(|row| if let Body::Words(body) = &row.body { (body.who == Who::Agent).then(|| body.text.trim().to_string()) } else { None }).collect::<Vec<_>>().join("\n\n"), why)
     }
 
     pub fn rules_sheet(&mut self, agent: &str, columns: usize) -> Sheet {

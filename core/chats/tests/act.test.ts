@@ -570,6 +570,65 @@ test('a question beside a chat that the core was killed in, or that nobody waite
   assert.deepEqual([w.line(side).isBeside, w.chat(side).turnId], [true, null]);
 });
 
+/** A question beside a chat that rests, which hangs. */
+async function askBeside(w: World, text = 'hang', more: object = { beside: true }): Promise<string> {
+  const chatId = await w.begin('one');
+  await w.turns(chatId, 1);
+  const side = newId();
+  await w.act({ type: 'branch', chatId, itemId: null, newChatId: side, beside: true });
+  await w.act({ type: 'send', chatId: side, message: message(text), ...more });
+  return side;
+}
+const stopped = async (w: World, side: string) => {
+  await w.act({ type: 'stop', chatId: side });
+  await until('it has stopped', () => w.chat(side).turnId === null && !w.store.outbox.awaitsTurn(side));
+};
+
+test('a question beside a chat is a chat of its own for good once somebody writes there, steers it or takes it out of the archive, also while it answers', async (t) => {
+  const w = await openWorld(t, hangs);
+  const uses: ((side: string) => Promise<void>)[] = [
+    (side) => w.send(side, 'from another device'),
+    (side) => w.act({ type: 'steer', chatId: side, message: message('into it') }),
+    (side) => w.act({ type: 'archive', chatId: side, archived: false }),
+  ];
+  for (const use of uses) {
+    const side = await askBeside(w);
+    await until('it is at work', () => w.chat(side).turnId);
+    await use(side);
+    assert.equal(w.line(side).isBeside, undefined);
+    await stopped(w, side);
+    await w.act({ type: 'send', chatId: side, message: message('And then?'), beside: true });
+    await until('the answer', () => w.said(side).includes('And then?') && w.chat(side).turnId === null);
+    assert.equal(w.chat(side).archivedAt, null, 'nobody puts away what somebody uses');
+  }
+});
+
+test('the first question of a page from before is one beside the chat, though it does not say so, and is so when it comes twice', async (t) => {
+  const w = await openWorld(t, {});
+  const first = message('And this?');
+  const side = await askBeside(w, '', { message: first });
+  await w.act({ type: 'send', chatId: side, message: first });
+  await until('it is put away', () => w.said(side).at(-1) === 'And this?' && w.chat(side).archivedAt !== null);
+  assert.equal(w.line(side).isBeside, true);
+});
+
+test('a question beside a chat that waits is not put away: behind a Stop, or for the plan', async (t) => {
+  const limit: AgentEvent = { type: 'limits', limits: [{ id: 'five_hour', share: 1, resetsAt: Date.now() + 3_600_000, blocked: true }] };
+  const w = await openWorld(t, { ...hangs, full: [began, person, limit, { type: 'turn-over', turnId: 't{n}', how: 'failed', error: { code: 'limit', text: 'Limit' } }] });
+  const side = await askBeside(w);
+  await until('it is at work', () => w.chat(side).turnId);
+  await w.act({ type: 'send', chatId: side, message: message('Second'), beside: true });
+  await stopped(w, side);
+  assert.deepEqual([w.chat(side).archivedAt, w.line(side).queue.map(({ text }) => text), w.line(side).queueHeld], [null, ['Second'], true]);
+  await w.act({ type: 'queue-go-on', chatId: side });
+  await until('it was sent on, and is put away then', () => w.said(side).at(-1) === 'Second' && w.chat(side).archivedAt !== null);
+  assert.equal(w.line(side).isBeside, true);
+
+  const other = await askBeside(w, 'full');
+  await until('the limit ended it', () => w.of(other, 'turn').at(-1)?.body.how === 'failed');
+  assert.deepEqual([w.chat(other).archivedAt, w.chat(other).goesOnAt !== null], [null, true]);
+});
+
 test('in a turn no other agent comes, a helper keeps its own, and the same one again is no change', async (t) => {
   const w = await openWorld(t, hangs);
   const { to } = withOther(w);

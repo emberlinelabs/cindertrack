@@ -1,5 +1,5 @@
-/** The names under which this browser keeps what a person has written: messages without an answer, drafts, half answers, remarks on a change, words for a commit. */
-const written = ['unanswered', 'draft', 'changing', 'remarks', 'commit', 'rewrite', 'unsent'].map((name) => `cindertrack.${name}.`);
+/** The names under which this browser keeps what a person has written: messages without an answer, drafts, half answers, remarks on a change, words for a commit, questions beside a chat. */
+const written = ['unanswered', 'draft', 'changing', 'remarks', 'commit', 'rewrite', 'unsent', 'aside'].map((name) => `cindertrack.${name}.`);
 
 /** The next person at this browser must neither see it nor send it. */
 export function forgetWritten(): void {

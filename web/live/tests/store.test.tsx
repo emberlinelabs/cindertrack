@@ -316,7 +316,7 @@ test('without a line a message waits, and what would be wrong later is refused a
 });
 
 test('signed out: nothing of the chats stays in the page, nor in the browser what the person has written', async () => {
-  for (const name of ['draft.new:p', 'changing.c', 'remarks./p', 'commit./p', 'unanswered.of-another-window', 'begun']) localStorage.setItem(`cindertrack.${name}`, '{}');
+  for (const name of ['draft.new:p', 'changing.c', 'remarks./p', 'commit./p', 'unanswered.of-another-window', 'aside.c', 'draft.aside:c', 'begun']) localStorage.setItem(`cindertrack.${name}`, '{}');
   sessionStorage.setItem('cindertrack.unsent.c/1', '1');
   inReact(() => void act({ type: 'send', chatId: 'c', message: message('m1') }).catch(() => {}));
   const { result } = renderHook(() => ({ line: useLineState(), lists: useLists(), rows: useChatRows('c').rows }));

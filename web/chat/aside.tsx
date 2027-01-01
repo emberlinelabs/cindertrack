@@ -1,23 +1,24 @@
 import { CornerDownLeft, ExternalLink, Trash2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react';
 import type { ItemOf } from '../../protocol/items.ts';
+import type { ChatLine } from '../../protocol/wire.ts';
 import { newId } from '../../protocol/ids.ts';
 import { confirmsWord, sendsWords } from '../files/match.ts';
 import { go } from '../frame/place.ts';
-import { act } from '../live/act.ts';
-import { useChat, useChatRows, useIsAbsent } from '../live/use-store.ts';
+import { act, dropWaiting } from '../live/act.ts';
+import { useChat, useChatRows, useIsAbsent, useWaiting } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { Fuse } from '../parts/fuse.tsx';
 import { Notice } from '../parts/notice.tsx';
-import { t } from '../words/words.ts';
+import { moment, t } from '../words/words.ts';
 import { useAgentsAsked } from './asked.ts';
-import { besideBox, useAside, type KeptAside } from './asides.ts';
+import { asideNow, besideBox, keepAside, takeOut, useAside, type KeptAside } from './asides.ts';
 import { AddFiles, Attachments } from './attachments.tsx';
 import { Clock } from './clock.tsx';
-import { isEmpty, putBehind, useDraft, writeDraft } from './draft.ts';
+import { isEmpty, putBehind, useDraft, writeDraft, type Draft } from './draft.ts';
 import { Prose } from './markdown.tsx';
 import { quoted } from './quote.tsx';
-import { addFiles, useUploads } from './uploads.ts';
+import { addFiles, dropUploads, useUploads } from './uploads.ts';
 import { Attached } from './words.tsx';
 import './aside.css';
 
@@ -43,18 +44,31 @@ export function Aside({ chatId, agent }: { chatId: string; agent: string }) {
   return kept && chat ? <SideChat key={kept.chatId} from={chatId} kept={kept} keep={keep} agent={agent} /> : null;
 }
 
+/** The core has the question: only what went with it is taken out of the field, and a quote only if no other came meanwhile. */
+function went(from: string, going: NonNullable<KeptAside['going']>, sent: Draft, about = apart(going.text).about): void {
+  const now = asideNow(from);
+  // Closed in between.
+  if (now?.going?.id !== going.id) return;
+  takeOut(besideBox(from), sent);
+  keepAside(from, { ...now, asked: going, going: null, about: now.about === about ? '' : now.about });
+}
+
+/** What this page is sending now. One that is not here and not with the core either never went. */
+const sending = new Set<string>();
+
 function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; keep(next: KeptAside | null): void; agent: string }) {
-  const { chatId, about, asked } = kept;
+  const { chatId, about, asked, going = null } = kept;
   const main = useChat(from)!;
   const side = useChat(chatId);
-  const isGone = useIsAbsent(chatId);
-  const talk = useSideTalk(chatId);
+  // With all lists here the store says so of every chat.
+  const isGone = useIsAbsent(chatId) && !side;
+  const { talk, why, isLoaded, older, loadOlder } = useSideTalk(chatId);
+  const unanswered = useWaiting(chatId);
   const box = besideBox(from);
   const draft = useDraft(box);
   const isUploading = useUploads(box).length > 0;
   const { value: agents, error, again } = useAgentsAsked(main.projectId);
   const abilities = agents?.agents.find(({ id }) => id === main.adapter)?.abilities;
-  const [isGoing, setGoing] = useState(false);
   const [isLeaving, setLeaving] = useState(false);
   const [isOver, setOver] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -66,45 +80,64 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
     keep({ ...kept, isCalled: undefined });
   }, [kept.isCalled]);
 
+  const isThere = (id: string) => talk.some(({ ids }) => ids.includes(id)) || side?.queue.some((one) => one.id === id) || unanswered.some(({ action, state }) => action.message.id === id && state !== 'refused');
+  const isGoing = going !== null && sending.has(going.id);
+  // The page was loaded anew while it went out: it has arrived, or its words are in the field still.
+  const arrived = going === null || isGoing ? null : isThere(going.id) ? true : isGone || (side && isLoaded) ? false : null;
+  useEffect(() => {
+    if (arrived === true) went(from, going!, draft);
+    else if (arrived === false) keep({ ...kept, going: null });
+  }, [arrived]);
+
   const last = talk.at(-1);
-  const isOnItsWay = asked !== null && !talk.some(({ ids }) => ids.includes(asked.id));
+  const newest = going ?? asked;
+  const isOnItsWay = newest !== null && !talk.some(({ ids }) => ids.includes(newest.id));
   const isAtRest = side !== undefined && side.state !== 'working' && side.state !== 'asking' && !side.isBeginning;
-  // Stop, or an agent that could not begin, leaves the question in the queue.
-  const isHeld = isOnItsWay && isAtRest && side.queueHeld && side.queue.some(({ id }) => id === asked.id);
-  const isAnswered = asked !== null && (isHeld || (isAtRest && !isOnItsWay && last?.turn.body.how !== 'running'));
+  // Behind a Stop, for the plan, or because its agent could not begin: it is asked still, and goes on as in any chat.
+  const isHeld = asked !== null && going === null && isAtRest && (side.goesOnAt !== undefined || (side.queueHeld && side.queue.length > 0));
+  const isAnswered = asked !== null && going === null && !isHeld && isAtRest && !isOnItsWay && last?.turn.body.how !== 'running';
 
   // It has answered: out of the list, where it was only while it worked. The core does so itself, but not that of an older version on another machine.
   useEffect(() => {
-    if (!isAnswered || isLeaving || side?.archivedAt !== null) return;
+    if (!isAnswered || isLeaving || !side?.isBeside || side.archivedAt !== null) return;
     void act({ type: 'seen', chatId }).catch(() => {});
     void act({ type: 'archive', chatId, archived: true }).catch(() => {});
-  }, [isAnswered, isLeaving, chatId, side?.archivedAt]);
+  }, [isAnswered, isLeaving, chatId, side?.isBeside, side?.archivedAt]);
+  // Somebody goes on in it elsewhere, as in any chat: then it is no longer for this place to end it.
+  const isOwn = asked !== null && side !== undefined && !side.isBeside;
+  useEffect(() => { if (isOwn) keep(null); }, [isOwn]);
 
   const mayRead = abilities?.permissions.includes('read');
+  const isFenced = main.options.permission === 'fenced';
   // Beside a turn that runs nothing may be changed unasked. The core says so too.
-  const isHarmless = abilities?.permissions.some((one) => one === 'read' || one === 'ask' || one === 'plan');
+  const isHarmless = isFenced || abilities?.permissions.some((one) => one === 'read' || one === 'ask' || one === 'plan');
   const isBlocked = (main.state === 'working' || main.state === 'asking') && isHarmless === false;
-  const canAsk = !isEmpty(draft) && !isUploading && !isGoing && !isLeaving && !isBlocked && mayRead !== undefined && (asked === null || isAnswered);
+  const canAsk = !isEmpty(draft) && !isUploading && going === null && !isLeaving && !isBlocked && mayRead !== undefined && (asked === null || isAnswered);
 
   async function send(): Promise<void> {
     if (!canAsk) return;
-    setGoing(true);
     setTrouble(null);
     const question = draft.text.trim();
     const message = { id: newId(), text: (about ? quoted(about) : '') + question, files: draft.files };
+    const now = { id: message.id, text: message.text };
+    sending.add(now.id);
+    keep({ ...kept, going: now });
     try {
       if (asked === null) {
         await act({ type: 'branch', chatId: from, itemId: null, newChatId: chatId, beside: true });
         await act({ type: 'name', chatId, title: t('chat.aside.title', { question: (question || draft.files[0]!.name).slice(0, 80) }) });
-        if (mayRead) await act({ type: 'change', chatId, options: { permission: 'read' } });
+        // Behind a fence it may only read there, and any other mode would lead out.
+        if (mayRead && !isFenced) await act({ type: 'change', chatId, options: { permission: 'read' } });
       }
       await act({ type: 'send', chatId, message, beside: true });
-      keep({ chatId, about: '', asked: { id: message.id, text: message.text } });
-      writeDraft(box, () => ({ text: '', files: [] }));
+      went(from, now, draft, about);
     } catch (error) {
+      dropWaiting(chatId, now.id);
       setTrouble((error as Error).message);
+      const then = asideNow(from);
+      if (then?.going?.id === now.id) keep({ ...then, going: null });
     }
-    setGoing(false);
+    sending.delete(now.id);
   }
 
   const attempt = async (work: () => Promise<void>) => {
@@ -116,19 +149,21 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
     }
   };
   const close = () => {
+    dropUploads(box);
     writeDraft(box, () => ({ text: '', files: [] }));
     keep(null);
   };
-  const drop = () =>
-    attempt(async () => {
-      if (isGone || (asked === null && !side)) return close();
-      setLeaving(true);
-      // One that works can go only when it has stopped.
-      if (asked !== null && !isAnswered) await act({ type: 'stop', chatId });
-    });
+  const drop = () => (isGone || (newest === null && !side) ? close() : setLeaving(true));
+  // One that is on its way, or works, can go only when it has stopped.
+  const mayGo = going === null && (asked === null || isAnswered || isHeld);
   useEffect(() => {
-    if (isLeaving && (asked === null || isAnswered)) void attempt(async () => { await goes(chatId); close(); });
-  }, [isLeaving, isAnswered]);
+    if (!isLeaving || going !== null) return;
+    void attempt(async () => {
+      if (!mayGo) return act({ type: 'stop', chatId });
+      if (side) await goes(chatId);
+      close();
+    });
+  }, [isLeaving, mayGo, going]);
   const take = () =>
     attempt(async () => {
       putBehind(from, talk.map(({ text, answer }) => quoted([apart(text).question, answer].filter(Boolean).join('\n\n'))).join(''));
@@ -151,7 +186,7 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
     event.preventDefault();
     addFiles(box, from, files);
   }
-  const label = t(asked ? 'chat.aside.more' : 'chat.aside.field');
+  const label = t(newest ? 'chat.aside.more' : 'chat.aside.field');
   return (
     <section
       // A file dropped here is not for the chat below.
@@ -163,16 +198,17 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
         if (event.key !== 'Escape') return;
         event.stopPropagation();
         // A slip of the finger takes no words away, nor does the key that ends a word of an input method. The cross does.
-        if (!confirmsWord(event.nativeEvent) && asked === null && isEmpty(draft) && !isUploading) void drop();
+        if (!confirmsWord(event.nativeEvent) && newest === null && isEmpty(draft) && !isUploading) drop();
       }}
     >
       <header>
         <h2>{t('chat.aside.name')}</h2>
         <Button icon={X} hint={t('chat.close')} onPress={drop} />
       </header>
-      {asked && (
-        <Said key={chatId} asked={isOnItsWay ? asked : null} talk={talk} isAnswered={isAnswered}>
-          {!isAnswered && !isGone && <p className="works">{t(side?.state === 'asking' ? 'chat.aside.waits' : 'chat.aside.works', { agent })} {!isOnItsWay && last && <Clock since={last.turn.at} />}</p>}
+      {newest && (
+        <Said asked={isOnItsWay ? newest : null} talk={talk} isAnswered={isAnswered || isHeld}>
+          {isHeld ? <Held chat={side} why={why} agent={agent} /> : !isAnswered && !isGone && <p className="works">{t(side?.state === 'asking' ? 'chat.aside.waits' : 'chat.aside.works', { agent })} {!isOnItsWay && last && <Clock since={last.turn.at} />}</p>}
+          {older === 'failed' && <Notice level="trouble">{t('chat.olderFailed')} <Button kind="bare" label={t('state.tryAgain')} onPress={() => loadOlder()} /></Notice>}
         </Said>
       )}
       {about && <blockquote dir="auto">{about}</blockquote>}
@@ -180,7 +216,7 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
       <form onSubmit={(event) => { event.preventDefault(); void send(); }}>
         <AddFiles name={box} chatId={from} />
         <textarea
-          ref={field} rows={asked ? 1 : 2} value={draft.text} readOnly={isGoing} aria-label={label} placeholder={isOver ? t('box.drop') : label} dir="auto"
+          ref={field} rows={newest ? 1 : 2} value={draft.text} readOnly={isGoing} aria-label={label} placeholder={isOver ? t('box.drop') : label} dir="auto"
           onChange={(event) => { const text = event.target.value; writeDraft(box, (now) => ({ ...now, text })); }} onPaste={onPaste}
           onKeyDown={(event) => { if (sendsWords(event.nativeEvent)) { event.preventDefault(); void send(); } }}
         />
@@ -188,37 +224,57 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
       </form>
       {error && !agents
         ? <Notice level="trouble">{t('chat.couldNot', { why: error.message })} <Button kind="bare" label={t('state.tryAgain')} onPress={again} /></Notice>
-        : (asked === null || isBlocked) && <p>{t(isBlocked ? 'chat.aside.busy' : mayRead === undefined ? 'desk.looking' : mayRead ? 'chat.aside.note' : 'chat.aside.noteMay')}</p>}
+        : (newest === null || isBlocked) && <p>{t(isBlocked ? 'chat.aside.busy' : mayRead === undefined ? 'desk.looking' : mayRead ? 'chat.aside.note' : 'chat.aside.noteMay')}</p>}
       {trouble && <Notice level="trouble" onClose={() => setTrouble(null)}>{t('chat.couldNot', { why: trouble })}</Notice>}
-      {asked && (
+      {newest && (
         <footer>
           <Button label={t('chat.aside.take')} off={!isAnswered || !last?.answer} onPress={take} />
-          <Button kind="bare" icon={ExternalLink} label={t('chat.aside.keep')} off={isGone} onPress={open} />
+          <Button kind="bare" icon={ExternalLink} label={t('chat.aside.keep')} off={isGone || going !== null} onPress={open} />
           <Button kind="bare" icon={Trash2} label={t('chat.aside.drop')} busy={isLeaving && t('chat.aside.dropping')} onPress={drop} />
         </footer>
       )}
-      {asked && !isAnswered && !isGone && <Fuse working />}
+      {newest && !isAnswered && !isHeld && !isGone && <Fuse working />}
     </section>
   );
 }
 
+/** Why it waits, as the message box of a chat says it, with what lets it go. */
+function Held({ chat: { id: chatId, goesOnAt }, why, agent }: { chat: ChatLine; why: string | null; agent: string }) {
+  return (
+    <>
+      {why && <p>{why}</p>}
+      {goesOnAt !== undefined
+        ? <p>{t('box.limitGoesOn', { agent, time: moment(goesOnAt) })}</p>
+        : <p>{t('box.held')} <Button onPress={() => act({ type: 'queue-go-on', chatId })} label={t('box.goOn')} /></p>}
+    </>
+  );
+}
+
 interface Exchange { turn: ItemOf<'turn'>; /** Of the messages that asked. */ ids: string[]; text: string; files: ItemOf<'words'>['body']['files']; answer: string }
-/** What was asked here and answered, without what came along from the chat it stands beside. */
-function useSideTalk(chatId: string): Exchange[] {
+/** What was asked here and answered, without what came along from the chat it stands beside. `why`: what was said last of a question that did not go. */
+function useSideTalk(chatId: string) {
   const from = useChat(chatId)?.cameFrom?.itemId;
-  const { rows, isComplete, loadOlder } = useChatRows(chatId);
+  const { rows, isLoaded, isComplete, older, loadOlder } = useChatRows(chatId);
   const began = from ? rows.findIndex(({ itemId }) => itemId === from) : -1;
   // An answer for which many files were read has pushed the earlier ones out of the first page.
-  useEffect(() => { if (from && rows.length > 0 && began < 0 && !isComplete) loadOlder(); }, [from, rows, began, isComplete]);
-  return useMemo(() => {
-    if (from === undefined) return [];
+  useEffect(() => { if (from && rows.length > 0 && began < 0 && !isComplete && older === 'idle') loadOlder(); }, [from, rows, began, isComplete, older]);
+  const told = useMemo(() => {
+    if (from === undefined) return { talk: [], why: null };
     const own = rows.slice(began + 1);
     const words = (turn: string, who: 'person' | 'agent') => own.filter((row): row is ItemOf<'words'> => row.kind === 'words' && row.turnId === turn && row.parent === null && row.body.who === who);
-    return own.filter((row) => row.kind === 'turn').map((turn) => {
-      const asked = words(turn.itemId, 'person');
-      return { turn, ids: asked.flatMap(({ itemId, body }) => [itemId, body.messageId ?? itemId]), text: asked.map(({ body }) => body.text).join('\n\n'), files: asked.flatMap(({ body }) => body.files), answer: words(turn.itemId, 'agent').map(({ body }) => body.text.trim()).join('\n\n') };
-    });
+    const talk: Exchange[] = [];
+    for (const turn of own.filter((row) => row.kind === 'turn')) {
+      const asked = words(turn.itemId, 'person').filter(({ body }) => body.from !== 'app');
+      const answer = words(turn.itemId, 'agent').map(({ body }) => body.text.trim()).join('\n\n');
+      const before = talk.at(-1);
+      // It goes on with the same question, as after the limit of a plan.
+      if (asked.length === 0 && before) talk[talk.length - 1] = { ...before, turn, answer: [before.answer, answer].filter(Boolean).join('\n\n') };
+      else talk.push({ turn, ids: asked.flatMap(({ itemId, body }) => [itemId, body.messageId ?? itemId]), text: asked.map(({ body }) => body.text).join('\n\n'), files: asked.flatMap(({ body }) => body.files), answer });
+    }
+    const end = own.at(-1);
+    return { talk, why: end?.kind === 'said' && end.body.level === 'warning' ? end.body.text : null };
   }, [rows, from, began]);
+  return { ...told, isLoaded, older, loadOlder };
 }
 
 function Said({ asked, talk, isAnswered, children }: { asked: KeptAside['asked']; talk: Exchange[]; isAnswered: boolean; children: ReactNode }) {
@@ -244,7 +300,7 @@ function Said({ asked, talk, isAnswered, children }: { asked: KeptAside['asked']
           </article>
         );
       })}
-      {asked && <article><Question text={asked.text} />{isAnswered && <p>{t('chat.aside.nothing')}</p>}</article>}
+      {asked && <article><Question text={asked.text} /></article>}
       {children}
     </div>
   );

@@ -3,7 +3,7 @@ import type { AgentEvent } from '../../protocol/events.ts';
 import { newId } from '../../protocol/ids.ts';
 import { order } from '../../protocol/orders.ts';
 import { replyIn } from '../../protocol/reply.ts';
-import { askedBeside, type Chat } from '../store/chats.ts';
+import type { Chat } from '../store/chats.ts';
 import { foldsOnly } from './early-fold.ts';
 import type { Store } from '../store/open.ts';
 import { mostAttached } from '../../protocol/events.ts';
@@ -86,7 +86,6 @@ export function queueOn(voice: Voice & Pick<Hearers, 'fill' | 'onGiven' | 'onTak
   function goOn(chatId: string): void {
     store.inOne(() => {
       outbox.hold(chatId, false);
-      if (chats.get(chatId)?.archivedAt) store.settings.set(chatId, askedBeside, null);
       chats.change(chatId, { goesOnAt: null, goesOnTries: 0, sleepsUntil: null, archivedAt: null });
     });
   }

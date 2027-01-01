@@ -87,6 +87,9 @@ export function dropUpload(name: string, id: string): void {
   running.delete(id);
 }
 
+/** The box is gone, and what is still on its way to it. */
+export const dropUploads = (name: string): void => { for (const { id } of of(name)) dropUpload(name, id); };
+
 async function handOver(chatId: string, file: File, begun: (request: XMLHttpRequest) => void = () => {}): Promise<Attachment> {
   const request = await sendToCore(`/api/chats/${chatId}/files?${new URLSearchParams({ name: file.name, mime: file.type })}`, file, begun);
   if (request.status === 0) throw new Refused(noLine);

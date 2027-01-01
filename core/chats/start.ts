@@ -8,7 +8,7 @@ import { machineOf } from '../../protocol/machines.ts';
 import { fenceWords } from '../fence.ts';
 import type { OwnAgent } from '../agent-files/own-agents.ts';
 import type { startsWith } from '../agent-tools/start.ts';
-import { insist, type Grounds } from '../files/grounds.ts';
+import { insist, realOf, type Grounds } from '../files/grounds.ts';
 import { insistOnHands } from '../hands/gate.ts';
 import { askedBeside, type Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
@@ -16,7 +16,7 @@ import { programAt } from '../programs.ts';
 import type { Files } from './files.ts';
 import { furtherOf } from './move.ts';
 import { hasHeard, toldOf } from './other-agent.ts';
-import { onlyAnswer } from './beside.ts';
+import { onlyAnswer, onlyReading, standsBeside } from './beside.ts';
 import { refuse } from './refuse.ts';
 
 /** The setting that lets an agent say what the person may want to write next. */
@@ -115,7 +115,8 @@ export function startFor({ store, now: time, files, grounds, environment, starts
   // Only those the chat began with or an update brought: another list would throw its prompt cache away.
   const offers = now.offers.filter(({ name }) => toolNames.includes(name));
   const moreFolders = [...new Set([...fixed.moreFolders, ...furtherOf(store, id)])];
-  const fence = options.permission === 'fenced' ? fenceFor?.({ projectId: chat.projectId, folder, moreFolders }) : undefined;
+  const whole = options.permission === 'fenced' ? fenceFor?.({ projectId: chat.projectId, folder, moreFolders }) : undefined;
+  const fence = whole && standsBeside(store, id) ? onlyReading(whole, realOf(files.folderOf(id))) : whole;
   if (options.permission === 'fenced' && !fence) throw Object.assign(new Error('No fence could be put around the agent, so it was not started.'), { code: 'no-fence' });
   // Each session hears of it once; the name of a new one nobody knows before its next start.
   const heard = store.settings.get(id, 'fence-told');

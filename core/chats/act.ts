@@ -15,7 +15,7 @@ import { askedBeside, cameFrom, furtherFolders, issueOf, muted, noSession, type 
 import type { Store } from '../store/open.ts';
 import { clearChat, isOfThisSession } from './afresh.ts';
 import { changeOptions, sound } from './change.ts';
-import { besideMode } from './beside.ts';
+import { becomesOwn, besideMode, isFirstAsked } from './beside.ts';
 import type { Chats } from './chats.ts';
 import { takeDraft, type DraftPorts } from './drafts.ts';
 import { keep } from './early-fold.ts';
@@ -351,7 +351,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     if (archived && (turnId || background.length > 0)) refuse('busy', 'The agent is at work. Stop it first.');
     store.inOne(() => {
       if (archived) queue.goOnAfterLimit(id, false);
-      else store.settings.set(id, askedBeside, null);
+      else becomesOwn(store, id);
       store.chats.change(id, { archivedAt: archived ? now() : null });
     });
   }
@@ -401,7 +401,8 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     if (action.type !== 'queue-hold') store.chats.change(chatId, { touchedAt: now() });
     if (['go-back', 'branch', 'move', 'change-agent'].includes(action.type)) await bring?.(chatId);
     switch (action.type) {
-      case 'send':
+      case 'send': {
+        const staysBeside = action.beside || isFirstAsked(chat, now());
         if ((action.goal && !store.goals.get(action.message.id)) || (action.again && !hasBegun(store, action.message.id, action.again))) {
           // One in a terminal has its process already, and would never hear of it.
           if (chat.parentChatId !== null || (await abilitiesFor(chat.adapter)).seen === 'terminal') refuse('cannot', 'This agent cannot do that.');
@@ -409,21 +410,27 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
           // Its model and effort alone change when the goal opens.
           const isFree = store.goals.openOf([chatId]).every(({ leadChatId }) => leadChatId !== chatId);
           if (agent && agent.adapter !== chat.adapter && isFree) await changeAgent({ type: 'change-agent', chatId, ...(await asIts(agent, chat)) });
-          return chats.alone(chatId, () => sendGoal(chatId, messageOf(chatId, action.message), ready!, action.again));
+          await chats.alone(chatId, () => sendGoal(chatId, messageOf(chatId, action.message), ready!, action.again));
+          return becomesOwn(store, chatId);
         }
         if (terminals.holds(chatId) || (await abilitiesOf(chat.adapter).then(({ seen }) => seen === 'terminal', () => false))) {
           await terminals.send(chatId, messageOf(chatId, action.message));
+          if (!staysBeside) becomesOwn(store, chatId);
           return onWritten(chatId);
         }
         return written(chatId, action.message, () => {
-          const isBeside = action.beside && store.settings.get(chatId, askedBeside) === true;
           const isNew = queue.send(chatId, messageOf(chatId, action.message));
-          if (isBeside) store.settings.set(chatId, askedBeside, true);
+          if (isNew && !staysBeside) becomesOwn(store, chatId);
           return isNew;
         });
+      }
       case 'steer': {
         const abilities = await abilitiesFor(chat.adapter);
-        return written(chatId, action.message, () => queue.steer(chatId, messageOf(chatId, action.message), abilities.steer, action.now && abilities.now));
+        return written(chatId, action.message, () => {
+          const isNew = queue.steer(chatId, messageOf(chatId, action.message), abilities.steer, action.now && abilities.now);
+          becomesOwn(store, chatId);
+          return isNew;
+        });
       }
       case 'stop':
         // Asked of nobody: a chat can be stopped also when its agent is no longer known.
@@ -439,10 +446,15 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
         return questions.answer(chatId, action.askId, action.answer, by);
       case 'rule-undo':
         return undoRule(chatId, action.askId);
-      case 'change':
-        return change(chat, action.options);
+      case 'change': {
+        const { permission, ...others } = action.options;
+        // An older page asks for one that only reads, which would leave the fence.
+        const isHeld = permission !== undefined && chat.options.permission === 'fenced' && store.settings.get(chatId, askedBeside) === true;
+        return isHeld && Object.keys(others).length === 0 ? undefined : change(chat, isHeld ? others : action.options);
+      }
       case 'change-agent':
-        return changeAgent(action);
+        await changeAgent(action);
+        return becomesOwn(store, chatId);
       case 'fold':
         if (!(await abilitiesFor(chat.adapter)).fold) refuse('cannot', 'This agent cannot compact its context.');
         if (chats.isBusy(chatId)) refuse('busy', 'The agent is at work. Stop it first, or wait for its end.');

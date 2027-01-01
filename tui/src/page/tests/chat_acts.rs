@@ -101,7 +101,7 @@ fn a_question_beside_a_chat_at_work_can_be_followed_by_another_one() {
     assert_eq!((&first["chatId"], &first["beside"]), (&json!(side), &json!(true)));
 
     let mut all = some_chats();
-    all.push(chat(&side, "Beside: Why so?", json!({ "archivedAt": now() })));
+    all.push(chat(&side, "Beside: Why so?", json!({ "archivedAt": now(), "isBeside": true })));
     lists(&mut app, all);
     let person = row(3, "words", json!({ "who": "person", "text": "Why so?", "files": [], "messageId": first["message"]["id"] }));
     let turn = row(2, "turn", json!({ "woken": false, "endedAt": now(), "how": "done", "used": { "input": 1, "cacheRead": 1, "cacheWritten": 1, "output": 1 } }));
@@ -112,6 +112,50 @@ fn a_question_beside_a_chat_at_work_can_be_followed_by_another_one() {
     let screen = drawn(&mut app, 120, 40).join("\n");
     assert!(screen.contains("Because of the wind.") && screen.contains("And now?"), "{screen}");
     assert_eq!((told(&app, "send").len(), told(&app, "branch").len()), (2, 1));
+
+    // Behind a Stop it waits, and is not at work.
+    let second = told(&app, "send")[1]["message"].clone();
+    let stands = |app: &mut App, more: Json| {
+        let mut all = some_chats();
+        all.push(chat(&side, "Beside: Why so?", more));
+        lists(app, all);
+        drawn(app, 120, 40).join("\n")
+    };
+    let screen = stands(&mut app, json!({ "isBeside": true, "queueHeld": true, "queue": [second] }));
+    assert!(screen.contains(&t!("box.held")) && screen.contains(&t!("box.goOn")) && screen.contains(&t!("chat.aside.drop")) && !screen.contains("is answering"), "{screen}");
+    let screen = stands(&mut app, json!({ "isBeside": true, "queueHeld": true, "goesOnAt": now() + 60 * MINUTE }));
+    assert!(screen.contains("goes on by itself at"), "{screen}");
+    assert!(told(&app, "archive").is_empty(), "one that waits is not put away");
+
+    // All that was asked and answered goes into the message, as in the web.
+    let turn = json!({ "woken": false, "endedAt": now(), "how": "done", "used": { "input": 1, "cacheRead": 1, "cacheWritten": 1, "output": 1 } });
+    let items = [row(5, "turn", turn), row(6, "words", json!({ "who": "person", "text": "And now?", "files": [], "messageId": second["id"] })), row(7, "words", json!({ "who": "agent", "text": "It is calm.", "files": [] }))];
+    hear(&mut app, json!({ "type": "rows", "chatId": side, "cursor": { "epoch": 0, "seq": 7 }, "reset": false, "items": items }));
+    let screen = stands(&mut app, json!({ "isBeside": true, "archivedAt": now() }));
+    assert!(screen.contains("It is calm."), "{screen}");
+    let words = t!("chat.aside.take");
+    let (x, y) = drawn(&mut app, 120, 40).iter().zip(0..).find_map(|(line, y)| Some((crate::screen::width(line.split_once(&words)?.0) as u16, y))).expect("it can be taken");
+    [Hand::Press, Hand::Release].into_iter().for_each(|hand| app.input(Input::Mouse { hand, x, y }));
+    assert_eq!(app.draft().field.text.trim(), "> Why so?\n>\n> Because of the wind.\n\n> And now?\n>\n> It is calm.");
+}
+
+#[test]
+fn a_question_beside_a_chat_behind_a_fence_asks_for_no_other_mode() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    let options = json!({ "model": "opus", "effort": "medium", "permission": "fenced", "fast": false });
+    lists(&mut app, vec![chat("work", "Captions", json!({ "state": "working", "options": options }))]);
+    open(&mut app, "work", vec![]);
+    let abilities = Abilities { permissions: vec![Permission::Free, Permission::Read, Permission::Fenced], ..Abilities::default() };
+    app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), abilities, installed: true, state: "ready".into(), ..Agent::default() }], ..Agents::default() });
+    app.ask_beside();
+    "Why?".chars().for_each(|sign| press(&mut app, Code::Char(sign)));
+    press(&mut app, Code::Enter);
+    for kind in ["branch", "send"] {
+        let id = app.store.out.iter().rfind(|one| one["action"]["type"] == kind).unwrap()["id"].clone();
+        hear(&mut app, json!({ "type": "did", "id": id }));
+    }
+    assert_eq!((told(&app, "change").len(), told(&app, "send").len()), (0, 1));
 }
 
 fn ready_goal(known: Json) -> Json {

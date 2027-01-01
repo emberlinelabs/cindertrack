@@ -1,7 +1,7 @@
 @layer screens {
   .aside {
     position: absolute; inset-block-end: var(--space-12); inset-inline-end: var(--space-12); z-index: 2; display: flex; flex-direction: column; gap: var(--space-8); width: min(420px, 100% - 2 * var(--space-12)); max-height: min(560px, 100% - 2 * var(--space-12));
-    padding: var(--space-12) var(--space-16); border-radius: var(--corner-tray); background: var(--over); box-shadow: var(--over-shadow); overflow: clip;
+    padding: var(--space-12) var(--space-16); border-radius: var(--corner-tray); background: var(--over); box-shadow: var(--over-shadow); overflow: clip auto; overscroll-behavior: contain;
 
     & > * { flex: none; }
     & header { display: flex; align-items: center; justify-content: space-between; margin-block: calc(-1 * var(--space-4)); margin-inline-end: calc(-1 * var(--space-8)); }
@@ -12,7 +12,7 @@
     &[data-over] textarea { border-color: var(--fire-text); }
     & textarea { flex: 1; min-width: 0; max-height: 160px; resize: none; field-sizing: content; padding: var(--space-6) var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: none; }
     & > p, & .works { color: var(--faint); font-size: var(--size-small); }
-    /* All else keeps its height: with the keyboard of a phone open only this gives way. */
+    /* All else keeps its height: with the keyboard of a phone open this gives way first, and then the whole scrolls. */
     & .says { display: grid; gap: var(--space-16); flex: 0 1 auto; min-height: 0; margin-block-end: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
     & article { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
     & .prose { font-size: var(--size-app); line-height: var(--lead-app); }

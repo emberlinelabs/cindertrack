@@ -159,6 +159,7 @@ In **Behind a fence** an agent asks nothing, and your operating system keeps it 
 - Temporary files go to a folder of the project's own in CinderTrack's data, not to `/tmp`. So do the caches of npm, pip, Go and Cargo: what one project puts there no other one runs.
 - A program that brings a fence of its own, such as some browsers and Swift's builds, does not run inside. Choose **Ask first** for such work.
 - A folder that holds your home or CinderTrack's data can have no fence.
+- A **side question** beside a chat behind a fence is answered behind it too, and there nothing can be written in the project: only in the folder of its own files and the one for temporary files. So it is with a subagent of it that stands behind the fence. Once you open it as a chat or write to it as one, it may write where the fence lets it.
 
 ## What a folder brings along
 

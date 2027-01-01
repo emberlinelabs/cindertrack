@@ -45,7 +45,7 @@ const lines = (...chats: ReturnType<typeof chatLine>[]) => acts(() => void FakeS
 
 function Host() {
   const ask = useAskBeside(chat);
-  return <><button onClick={() => ask('the clock')}>open</button><Aside chatId={chat} agent="Claude" /></>;
+  return <><button onClick={() => ask('the clock')}>open</button><button onClick={() => ask('another quote')}>quote</button><Aside chatId={chat} agent="Claude" /></>;
 }
 /** A branch of this chat as the core tells it: with what was said before. */
 function besides(side: string) {
@@ -53,7 +53,7 @@ function besides(side: string) {
   it.turn();
   it.asks('Before');
   const shared = it.says('An answer of the chat itself');
-  return { it, line: (more: Parameters<typeof chatLine>[1]) => chatLine(side, { ...more, cameFrom: { chatId: chat, title: 'Main', itemId: shared.itemId } }) };
+  return { it, line: (more: Parameters<typeof chatLine>[1]) => chatLine(side, { isBeside: true, ...more, cameFrom: { chatId: chat, title: 'Main', itemId: shared.itemId } }) };
 }
 /** The row of the message that the page sent as its `index`th act: it has the id of that. */
 function asksAs(it: ReturnType<typeof writer>, index: number): void {
@@ -215,4 +215,145 @@ test('beside an agent at work that nothing holds back nothing is asked, and it s
   expect(await screen.findByText(/The agent is at work/)).toBeTruthy();
   await user.keyboard('{Enter}');
   expect(doing()).toHaveLength(0);
+});
+
+/** The first question is on its way, or answered with `answer`. */
+async function begun(answer?: string) {
+  const its = agent('scripted', 'Scripted');
+  coreOf({ [agentsAt]: agentsOf({ ...its, abilities: { ...its.abilities, permissions: ['read', 'free'] } }) });
+  const user = await asked('working');
+  await screen.findByText(/It may only read/);
+  await user.keyboard('{Enter}');
+  const side = (doing()[0]!.action as { newChatId: string }).newChatId;
+  const { it, line } = besides(side);
+  const gives = () => acts(() => void FakeSocket.last.says({ type: 'rows', chatId: side, cursor: { epoch: 0, seq: 99 }, reset: true, items: it.rows }));
+  if (answer !== undefined) {
+    await yes();
+    it.turn();
+    asksAs(it, 3);
+    it.says(answer);
+    lines(line({ state: 'resting', archivedAt: 1 }));
+    gives();
+  }
+  return { user, side, it, line, gives };
+}
+const kinds = () => doing().map(({ action }) => action.type);
+
+test('one that became a chat of its own elsewhere is not put away from here, nor deleted: the small chat closes', async () => {
+  const { side, line } = await begun('It ticks.');
+  const before = kinds().length;
+  lines(line({ state: 'resting', archivedAt: null, isBeside: undefined }));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Side question' })).toBeNull());
+  expect(doing().slice(before).filter(({ action }) => 'chatId' in action && action.chatId === side)).toEqual([]);
+});
+
+test('a question that waits is not called answered: it says why, can be sent on or dropped, and no other one goes before it', async () => {
+  const { user, side, line, gives, it } = await begun('It ticks.');
+  const field = screen.getByRole<HTMLTextAreaElement>('textbox');
+  await user.type(field, 'And why?{Enter}');
+  await yes();
+  const { message } = doing().at(-1)!.action as unknown as { message: { id: string; text: string; files: [] } };
+  lines(line({ state: 'resting', archivedAt: null, queueHeld: true, queue: [message] }));
+  gives();
+  expect(screen.queryByText('The agent answered nothing')).toBeNull();
+  expect(screen.getByText(/Held back/)).toBeTruthy();
+  await user.type(field, 'Third{Enter}');
+  expect(kinds().filter((kind) => kind === 'send')).toHaveLength(2);
+  expect(kinds()).not.toContain('archive');
+  await user.click(screen.getByRole('button', { name: 'Send them' }));
+  expect(doing().at(-1)!.action).toEqual({ type: 'queue-go-on', chatId: side });
+  await yes();
+
+  const turn = it.turn({ how: 'failed', error: { code: 'limit', text: 'Limit' } });
+  it.asks(message.text).itemId = message.id;
+  lines(line({ state: 'resting', archivedAt: null, queueHeld: true, queue: [], goesOnAt: Date.now() + 3_600_000 }));
+  gives();
+  expect(turn.body.how).toBe('failed');
+  expect(screen.getByText(/This chat goes on by itself at/)).toBeTruthy();
+  expect(kinds()).not.toContain('archive');
+  await user.click(screen.getByRole('button', { name: 'Drop' }));
+  await yes();
+  expect(kinds()).toContain('delete');
+});
+
+test('what is added while a question is on its way stays for the next one, and an upload that ends after closing writes nothing', async () => {
+  const { user, side } = await begun();
+  const box = besideBox(chat);
+  const picture = { path: '/files/late.png', name: 'late.png', mime: 'image/png', bytes: 3 };
+  await acts(async () => writeDraft(box, (now) => ({ ...now, files: [...now.files, picture] })));
+  await user.click(screen.getByRole('button', { name: 'quote' }));
+  await yes();
+  expect(draftOf(box)).toMatchObject({ text: '', files: [picture] });
+  expect(screen.getByText('another quote')).toBeTruthy();
+
+  let ends!: () => void;
+  vi.stubGlobal('XMLHttpRequest', class {
+    upload = {}; status = 200; responseText = JSON.stringify(picture);
+    addEventListener(_: string, done: () => void) { ends = done; }
+    open() {} setRequestHeader() {} send() {} abort() {}
+  });
+  fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [new File(['x'], 'b.txt', { type: 'text/plain' })], getData: () => '' } });
+  await waitFor(() => expect(ends).toBeTypeOf('function'));
+  lines(chatLine(side, { isBeside: true, state: 'resting', cameFrom: { chatId: chat, title: 'Main', itemId: null }, archivedAt: 1 }));
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await yes();
+  lines(chatLine(side, { isBeside: true, state: 'resting', cameFrom: { chatId: chat, title: 'Main', itemId: null }, archivedAt: null, queueHeld: true, queue: [(doing().find(({ action }) => action.type === 'send')!.action as unknown as { message: never }).message] }));
+  await yes();
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Side question' })).toBeNull());
+  await acts(async () => ends());
+  expect(draftOf(box)).toMatchObject({ text: '', files: [] });
+});
+
+test('a page that is loaded anew while the question goes out knows of it, and gives the words back where it never went', async () => {
+  await begun();
+  const stored = JSON.parse(localStorage.getItem(`cindertrack.aside.${chat}`)!);
+  expect(stored).toMatchObject({ asked: null, going: { text: '> the clock\n\nWhat is it?' } });
+  expect(draftOf(besideBox(chat)).text).toBe('What is it?');
+  await acts(async () => FakeSocket.last.says({ type: 'did', id: doing()[0]!.id, error: { code: 'cannot', text: 'No room' } }));
+  await screen.findByText(/No room/);
+  expect(JSON.parse(localStorage.getItem(`cindertrack.aside.${chat}`)!)).toMatchObject({ asked: null, going: null, about: 'the clock' });
+  expect(draftOf(besideBox(chat)).text).toBe('What is it?');
+});
+
+test('a question that never went out before the page was loaded anew is in the field again, and one that arrived is not asked twice', async () => {
+  const going = { id: 'sent-before', text: 'Did it go?' };
+  const kept = (name: string) => localStorage.setItem(`cindertrack.aside.${name}`, JSON.stringify({ about: '', chatId: `side-of-${name}`, asked: null, going }));
+  kept(chat);
+  writeDraft(besideBox(chat), () => ({ text: 'Did it go?', files: [] }));
+  FakeSocket.last.greets([chatLine(chat)]);
+  const first = render(<Host />);
+  await waitFor(() => expect(JSON.parse(localStorage.getItem(`cindertrack.aside.${chat}`)!).going).toBeNull());
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('Did it go?');
+  first.unmount();
+
+  chat = `main-${++count}`;
+  kept(chat);
+  writeDraft(besideBox(chat), () => ({ text: 'Did it go?', files: [] }));
+  const { it, line } = besides(`side-of-${chat}`);
+  lines(chatLine(chat), line({ state: 'working' }));
+  render(<Host />);
+  it.turn({ how: 'running' });
+  it.asks(going.text).itemId = going.id;
+  await acts(async () => void FakeSocket.last.says({ type: 'rows', chatId: `side-of-${chat}`, cursor: { epoch: 0, seq: 9 }, reset: true, items: it.rows }));
+  await waitFor(() => expect(JSON.parse(localStorage.getItem(`cindertrack.aside.${chat}`)!)).toMatchObject({ asked: going, going: null }));
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('');
+  expect(kinds()).not.toContain('send');
+});
+
+test('older rows that cannot be loaded are asked for once, and then by hand', async () => {
+  closeLive();
+  const page = vi.fn(async () => { throw new Error('no'); });
+  openLive({ open: openFake, page });
+  const { user, side, it, line } = await begun();
+  await yes();
+  it.rows.splice(0, 3);
+  it.turn();
+  asksAs(it, 3);
+  it.says('It ticks.');
+  lines(line({ state: 'resting', archivedAt: 1 }));
+  acts(() => void FakeSocket.last.says({ type: 'rows', chatId: side, cursor: { epoch: 0, seq: 99 }, reset: true, items: it.rows }));
+  expect(await screen.findByText('Older messages could not be loaded')).toBeTruthy();
+  expect(page).toHaveBeenCalledTimes(1);
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  await waitFor(() => expect(page).toHaveBeenCalledTimes(2));
 });

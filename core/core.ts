@@ -35,7 +35,7 @@ import { earlyFoldOn, foldsOnly } from './chats/early-fold.ts';
 import { newestOf, newFoldersOn } from './chats/new-folder.ts';
 import { deletingOn } from './chats/delete.ts';
 import { filesIn } from './chats/files.ts';
-import { putsBesideAway } from './chats/beside.ts';
+import { onlyReading, putsBesideAway, standsBeside } from './chats/beside.ts';
 import { tidyOn } from './chats/tidy.ts';
 import { createOutside } from './chats/outside.ts';
 import { namesOn } from './chats/names.ts';
@@ -45,7 +45,7 @@ import { lookedAtAnew, type StartPorts } from './chats/start.ts';
 import { issuesOn } from './chats/issues.ts';
 import { turnFilesOn } from './chats/turn-files.ts';
 import { renewSearch } from './find.ts';
-import { groundsOfOwner, insist, type Grounds } from './files/grounds.ts';
+import { realOf, groundsOfOwner, insist, type Grounds } from './files/grounds.ts';
 import { pointAt } from './files/find.ts';
 import { createPlaces, within } from './files/places.ts';
 import { createCredits, isAboutCredits } from './credits/credits.ts';
@@ -214,7 +214,9 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   }
   const fenceOfChat = (chatId: string, folder: string) => {
     const chat = store.chats.get(chatId)!;
-    return chat.options.permission === 'fenced' ? fence({ projectId: chat.projectId, folder, moreFolders: [chat.folder, files.folderOf(chatId), ...furtherOf(store, chatId)] }) : undefined;
+    if (chat.options.permission !== 'fenced') return undefined;
+    const whole = fence({ projectId: chat.projectId, folder, moreFolders: [chat.folder, files.folderOf(chatId), ...furtherOf(store, chatId)] });
+    return standsBeside(store, chatId) ? onlyReading(whole, realOf(files.folderOf(chatId))) : whole;
   };
   const goals = createGoals({
     store, settings, environment, fence: fenceOfChat, holdsIn: path.join(home, 'holds'), language, now,

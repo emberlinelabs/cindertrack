@@ -93,7 +93,7 @@ shape! {
     ChatLine {
         id: Id, project_id: Id, title: String, adapter: String, options: Options, state: ChatState, parent_chat_id: Option<Id>, doing: Option<Doing>, writing: bool, since: Option<f64>, background: Vec<Background>, warm_until: Option<f64>,
         context: Option<Room>, queue: Vec<Outgoing>, queue_held: bool, draft: Option<Draft>, unread: bool, pinned: bool, sleeps_until: Option<f64>, archived_at: Option<f64>, folder: String, branch: Option<String>, cursor: Cursor,
-        stuck: Option<Stuck>, created_at: f64, changed_at: f64, helper: Option<HelperLine>, given: Vec<Id>, went_back: Option<WentBack>, issue: Option<IssueOfChat>, muted: bool, in_terminal: bool, is_beginning: bool, own_goal: Option<OwnGoal>, is_up: bool, goes_on_at: Option<f64>,
+        stuck: Option<Stuck>, created_at: f64, changed_at: f64, helper: Option<HelperLine>, given: Vec<Id>, went_back: Option<WentBack>, issue: Option<IssueOfChat>, muted: bool, in_terminal: bool, is_beginning: bool, own_goal: Option<OwnGoal>, is_up: bool, goes_on_at: Option<f64>, is_beside: bool,
     }
     /// A goal its agent keeps by itself (`/goal`): the app proves and lands nothing of it.
     OwnGoal { text: String, stands: Stands, reason: Option<String>, used: Option<f64>, cap: Option<f64> }

@@ -477,19 +477,13 @@ onBoth('questions beside a chat at work: a second one knows the first, a picture
   world.holdAgain('killed-1', 'killed-2');
   const id = await begin(page, asked.killed);
   await says(page, 'Six forty, Gull Island.');
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press('a');
-  const aside = page.getByRole('region', { name: 'Side question' });
-  const ask = async (words: string) => {
-    await aside.getByRole('textbox').fill(words);
-    await aside.getByRole('button', { name: 'Ask', exact: true }).click();
-  };
+  const { aside, ask } = await openAside(page);
   await aside.locator('input[type="file"]').setInputFiles('docs/pictures/control-night.webp');
   await aside.locator('.attachments img').waitFor();
   await ask('Which pier is that?');
   await aside.locator('.prose', { hasText: 'Which pier is that?' }).waitFor();
   await aside.locator('.with-words img').waitFor();
-  const sides = () => world.chats().filter((chat) => chat.cameFrom?.chatId === id);
+  const sides = () => sidesOf(id);
   await until('it is out of the list', () => sides().length === 1 && sides()[0]!.archivedAt !== null);
   assert.deepEqual(sides().map(({ isBeside, options }) => [isBeside, options.permission]), [[true, 'read']]);
   await ask(asked.killed);
@@ -508,6 +502,108 @@ onBoth('questions beside a chat at work: a second one knows the first, a picture
   await aside.getByRole('button', { name: 'Drop' }).click();
   await aside.waitFor({ state: 'detached' });
 });
+
+/** Opens the small chat beside the open one. */
+async function openAside(page: Page) {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('a');
+  const aside = page.getByRole('region', { name: 'Side question' });
+  return {
+    aside,
+    async ask(words: string) {
+      await aside.getByRole('textbox').fill(words);
+      await aside.getByRole('button', { name: 'Ask', exact: true }).click();
+    },
+  };
+}
+const sidesOf = (id: string) => world.chats().filter((chat) => chat.cameFrom?.chatId === id);
+
+test('the small chat beside a chat, with the keyboard of a phone open: a quote, a picture and a long text leave its field and its buttons in reach (phone)', limit, async () => open('phone', await world.linkTo(), async (page) => {
+  const id = await begin(page, asked.hello);
+  await world.atRest(id);
+  const { aside, ask } = await openAside(page);
+  await ask('Which pier is that?');
+  await aside.locator('.prose', { hasText: 'Which pier is that?' }).waitFor();
+  // A quote as the menu over marked words puts it there.
+  await page.evaluate((chat) => {
+    const name = `cindertrack.aside.${chat}`;
+    localStorage.setItem(name, JSON.stringify({ ...JSON.parse(localStorage.getItem(name)!), about: 'The boat to Gull Island leaves at 06:40 from pier A. '.repeat(8) }));
+  }, id);
+  await page.reload();
+  await aside.locator('input[type="file"]').setInputFiles('docs/pictures/control-night.webp');
+  await aside.locator('.attachments img').waitFor();
+  await aside.getByRole('textbox').fill('A line of a long question\n'.repeat(12));
+  await page.setViewportSize({ width: 390, height: 430 });
+  // What one writes comes into view by itself.
+  await aside.getByRole('textbox').press('End');
+  await page.keyboard.type('and more');
+  await page.screenshot({ path: path.join(tmpdir(), 'ct-aside-keyboard.png') });
+  const outer = (await aside.boundingBox())!;
+  for (const button of await aside.getByRole('button').filter({ visible: true }).all()) {
+    await button.scrollIntoViewIfNeeded();
+    const its = (await button.boundingBox())!;
+    assert.ok(its.y >= outer.y && its.y + its.height <= outer.y + outer.height, `${await button.getAttribute('aria-label') ?? await button.textContent()} is cut off`);
+  }
+}));
+
+onBoth('a question beside a chat that cannot be sent keeps its words and its picture, and goes once the core is back', async (page) => {
+  const id = await begin(page, asked.hello);
+  await world.atRest(id);
+  const { aside, ask } = await openAside(page);
+  await aside.locator('input[type="file"]').setInputFiles('docs/pictures/control-night.webp');
+  await aside.locator('.attachments img').waitFor();
+  await world.kill('SIGKILL');
+  await page.getByText(/No connection/).filter({ visible: true }).first().waitFor();
+  await ask('Which pier is that?');
+  await aside.getByRole('alert').or(aside.locator('.notice')).first().waitFor();
+  assert.equal(await aside.getByRole('textbox').inputValue(), 'Which pier is that?');
+  assert.equal(await aside.locator('.attachments li').count(), 1);
+  await world.begin();
+  await page.getByText(/No connection/).filter({ visible: true }).first().waitFor({ state: 'detached' });
+  await aside.getByRole('button', { name: 'Ask', exact: true }).click();
+  await aside.locator('.prose', { hasText: 'Which pier is that?' }).waitFor();
+  await aside.locator('.with-words img').waitFor();
+  assert.equal(await aside.getByRole('textbox').inputValue(), '');
+  assert.equal(sidesOf(id).length, 1);
+});
+
+onBoth('a question beside a chat that the plan holds says so, is in the list still, and is answered when the chat goes on', async (page) => {
+  await world.ask('/api/settings', { set: { goOnAfterLimit: true } });
+  const id = await begin(page, asked.hello);
+  await world.atRest(id);
+  const { aside, ask } = await openAside(page);
+  await ask(asked.full);
+  await aside.getByText(/This chat goes on by itself at/).waitFor();
+  assert.equal(await aside.getByText('The agent answered nothing').count(), 0);
+  assert.equal(sidesOf(id)[0]!.archivedAt, null);
+  await world.kill('SIGKILL');
+  world.pass(2.5);
+  await world.begin();
+  await aside.getByText('Four thousand boats leave in a year.').waitFor();
+  await until('it is put away', () => sidesOf(id).every(({ archivedAt }) => archivedAt !== null));
+  await aside.getByRole('button', { name: 'Drop' }).click();
+  await aside.waitFor({ state: 'detached' });
+  await world.ask('/api/settings', { set: { goOnAfterLimit: false } });
+});
+
+test('a question beside a chat that somebody writes to on another device is theirs: it stays, and the small chat closes', limit, async () => open('desk', await world.linkTo(), async (page) => {
+  world.holdAgain('killed-1', 'killed-2');
+  const id = await begin(page, asked.hello);
+  await world.atRest(id);
+  const { aside, ask } = await openAside(page);
+  await ask(asked.killed);
+  await aside.getByText('Six forty, Gull Island.').waitFor();
+  const side = sidesOf(id)[0]!.id;
+  await open('phone', await world.linkTo(`/chat/${side}`), async (phone) => {
+    await says(phone, 'Six forty, Gull Island.');
+    await box(phone).fill('And the boat after that?');
+    await phone.getByRole('button', { name: 'Send into this turn', exact: true }).click();
+    await aside.waitFor({ state: 'detached' });
+    await world.act({ type: 'stop', chatId: side });
+    await until('it has stopped', () => !['working', 'asking'].includes(sidesOf(id)[0]!.state));
+  });
+  assert.deepEqual(sidesOf(id).map(({ archivedAt, isBeside }) => [archivedAt, isBeside]), [[null, undefined]]);
+}));
 
 onBoth('a plan that is used up: the chat goes on then once somebody says so, also when the core was killed meanwhile', async (page) => {
   const id = await begin(page, asked.full);
