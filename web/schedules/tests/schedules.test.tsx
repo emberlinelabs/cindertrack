@@ -115,7 +115,7 @@ test('what an agent proposes does nothing until the person agrees, and cannot be
   expect(screen.queryByRole('button', { name: 'Run it now' })).toBe(null);
   expect(screen.queryByRole('switch')).toBe(null);
   await userEvent.click(await button('Agree'));
-  expect(sent[0]).toEqual({ method: 'POST', where: '/api/rounds/a/proposal', body: { agreed: true } });
+  expect(sent[0]).toEqual({ method: 'POST', where: '/api/rounds/a/proposal', body: { agreed: true, at: 1 } });
 });
 
 test('deleting asks first', async () => {

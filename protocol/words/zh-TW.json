@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "只有任務的輪次才能以目標值作為結束條件。",
     "thisTimeHasPassed": "這個時間已經過了。",
     "anAgentProposedThisAgreeTo": "這是 Agent 提議的。請先同意。",
+    "theAgentHasChangedItsProposal": "Agent 更改了提議，請重新查看。",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack 正在關閉。請在它恢復後再試一次。",
     "theLastRunIsStillAt": "上一次執行還沒有結束。",
     "nobodyProposesAnythingHere": "這裡沒有任何提議。",

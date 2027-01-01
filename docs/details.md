@@ -154,6 +154,8 @@ Under **Settings**, **Devices and people**, you can invite somebody to a CinderT
 
 A schedule starts an agent at a set time, when a check of a pull request fails, when somebody asks you for a review, or when a program calls it. If a command you put before it fails, no agent starts and nothing is spent. Schedules run only while CinderTrack runs and the computer is awake.
 
+You can also ask an agent for one, such as "remind me tomorrow at 9". It proposes the schedule, and nothing runs until you agree. Agents can do so in every chat where goals or delegation are on, not as subagents and not on a computer that is worked on over ssh alone.
+
 ## Screens that agents build
 
 An agent can show you a table, a chart, a form or a small page inside the app instead of describing it. With Claude you see it grow while it is still being written. It can refresh itself from a command after the agent has finished; you allow each command once, word for word.

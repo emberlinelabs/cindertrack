@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "רק סבבים של משימה יכולים להסתיים לפי מדידה.",
     "thisTimeHasPassed": "המועד הזה כבר עבר.",
     "anAgentProposedThisAgreeTo": "סוכן הציע את זה. קודם צריך לאשר.",
+    "theAgentHasChangedItsProposal": "הסוכן שינה את ההצעה שלו. יש לקרוא אותה שוב.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack נסגר. אפשר לנסות שוב כשהוא יחזור.",
     "theLastRunIsStillAt": "ההרצה הקודמת עדיין עובדת.",
     "nobodyProposesAnythingHere": "אין כאן שום הצעה.",

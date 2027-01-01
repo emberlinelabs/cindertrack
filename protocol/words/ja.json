@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "目標値で終了できるのは、タスクのラウンドだけです。",
     "thisTimeHasPassed": "この時刻は過ぎています。",
     "anAgentProposedThisAgreeTo": "エージェントからの提案です。先に承認してください。",
+    "theAgentHasChangedItsProposal": "エージェントが提案を変更しました。もう一度お読みください。",
     "cindertrackIsClosingTryAgainWhen": "CinderTrackが終了中です。再び起動してから、もう一度お試しください。",
     "theLastRunIsStillAt": "前回の実行がまだ続いています。",
     "nobodyProposesAnythingHere": "ここに提案はありません。",

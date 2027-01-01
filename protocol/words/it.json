@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Solo i giri di un'attività possono finire al raggiungimento di una misura.",
     "thisTimeHasPassed": "Questo orario è già passato.",
     "anAgentProposedThisAgreeTo": "L'ha proposta un agente. Prima accettala.",
+    "theAgentHasChangedItsProposal": "L’agente ha cambiato la proposta. Rileggila.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack si sta chiudendo. Riprova quando riparte.",
     "theLastRunIsStillAt": "L'ultima esecuzione è ancora in corso.",
     "nobodyProposesAnythingHere": "Qui non c'è nessuna proposta.",

@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Nur die Runden einer Aufgabe können mit einem Messziel enden.",
     "thisTimeHasPassed": "Diese Zeit ist vorbei.",
     "anAgentProposedThisAgreeTo": "Das hat ein Agent vorgeschlagen. Stimme zuerst zu.",
+    "theAgentHasChangedItsProposal": "Der Agent hat seinen Vorschlag geändert. Lies ihn noch einmal.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack wird beendet. Versuche es noch einmal, wenn es wieder da ist.",
     "theLastRunIsStillAt": "Der letzte Lauf ist noch nicht fertig.",
     "nobodyProposesAnythingHere": "Hier schlägt niemand etwas vor.",

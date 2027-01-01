@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Seules les passes d’une tâche peuvent se terminer par un objectif mesuré.",
     "thisTimeHasPassed": "Ce moment est passé.",
     "anAgentProposedThisAgreeTo": "C’est la proposition d’un agent. Acceptez-la d’abord.",
+    "theAgentHasChangedItsProposal": "L’agent a modifié sa proposition. Relisez-la.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack se ferme. Réessayez à son retour.",
     "theLastRunIsStillAt": "L’exécution précédente est encore en cours.",
     "nobodyProposesAnythingHere": "Personne ne propose rien ici.",

@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Hanya putaran sebuah tugas yang bisa berakhir dengan pengukuran.",
     "thisTimeHasPassed": "Waktu ini sudah lewat.",
     "anAgentProposedThisAgreeTo": "Ini diusulkan agen. Setujui dulu.",
+    "theAgentHasChangedItsProposal": "Agen telah mengubah usulannya. Baca lagi.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack sedang ditutup. Coba lagi saat sudah kembali.",
     "theLastRunIsStillAt": "Eksekusi terakhir masih berjalan.",
     "nobodyProposesAnythingHere": "Tidak ada usulan di sini.",

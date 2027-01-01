@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Naměřenou hodnotou můžou končit jen kola úkolu.",
     "thisTimeHasPassed": "Tento čas už minul.",
     "anAgentProposedThisAgreeTo": "Navrhl to agent. Nejdřív s tím vyslovte souhlas.",
+    "theAgentHasChangedItsProposal": "Agent změnil svůj návrh. Přečtěte si ho znovu.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack se ukončuje. Zkuste to, až zase poběží.",
     "theLastRunIsStillAt": "Předchozí běh ještě pracuje.",
     "nobodyProposesAnythingHere": "Nikdo tu nic nenavrhuje.",

@@ -77,7 +77,7 @@ export function SchedulePage({ schedule }: { schedule: Schedule }) {
 
 /** What somebody has to say yes to, or should know, before it goes on. */
 function Waits({ schedule: { id, proposal, paused, isOver, isOn, trouble }, attempt }: { schedule: Schedule; attempt: Attempt }) {
-  const answer = (agreed: boolean) => attempt(async () => { if (!(await send(addressOfOne(id, '/proposal'), { agreed }))) goUp({ view: 'schedules' }); });
+  const answer = (agreed: boolean) => attempt(async () => { if (!(await send(addressOfOne(id, '/proposal'), { agreed, at: proposal?.at }))) goUp({ view: 'schedules' }); });
   return (
     <>
       {proposal && (

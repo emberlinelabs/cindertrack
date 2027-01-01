@@ -135,14 +135,20 @@ test('what gh says of pull requests: red checks by their commit, reviews by thei
   assert.match(JSON.stringify(await askGithub(folder, 'checks')), /not signed in/);
 });
 
-test('with the tool for schedules the tools of a chat stay under 1200 tokens together; where helpers fill them it is left out', async (t) => {
+test('a chat has the tool for schedules with goals, with helpers or with both, and its tools stay under 1200 tokens, with helpers under 1500', async (t) => {
   const world = await roundsWorld(t);
   const size = (tools: object[]) => JSON.stringify(tools).length / 3.6;
-  const names = (chatId: string) => world.core.desk.tools(chatId).map(({ name }) => name);
-  const alone = await world.begin('hello');
-  const all = size(world.core.desk.tools(alone));
-  t.diagnostic(`schedule: ${Math.round(size(roundTools(world.core.rounds).map(listed)))} tokens, all: ${Math.round(all)}`);
-  assert.ok(names(alone).includes('schedule') && all < 1200, `${all} tokens`);
-  world.core.settings.change('all', levels.balanced);
-  assert.ok(!names(await world.begin('hello')).includes('schedule'));
+  const { saver, balanced, plain } = levels;
+  for (const [what, level, most] of [['goals', saver, 1200], ['goals and helpers', balanced, 1500], ['helpers', { ...plain, delegation: balanced.delegation }, 1500]] as const) {
+    world.core.settings.change('all', level);
+    const tools = world.core.desk.tools(await world.begin('hello'));
+    t.diagnostic(`${what}: ${Math.round(size(tools))} tokens, schedule: ${Math.round(size(roundTools(world.core.rounds).map(listed)))}`);
+    assert.ok(tools.some(({ name }) => name === 'schedule'), what);
+    assert.ok(size(tools) < most, `${what}: ${size(tools)} tokens`);
+  }
+  const maker = world.core.store.chats.get(await world.begin('hello'))!;
+  world.core.store.chats.add({ ...maker, id: 'helper', parentChatId: maker.id });
+  assert.ok(!world.core.desk.tools('helper').some(({ name }) => name === 'schedule'), 'a subagent');
+  world.core.settings.change('all', plain);
+  assert.ok(!world.core.desk.tools(await world.begin('hello')).some(({ name }) => name === 'schedule'));
 });

@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Solo las rondas de una tarea pueden terminar al alcanzar un valor.",
     "thisTimeHasPassed": "Esta hora ya pasó.",
     "anAgentProposedThisAgreeTo": "Esto lo propuso un agente. Acéptalo primero.",
+    "theAgentHasChangedItsProposal": "El agente ha cambiado su propuesta. Léela de nuevo.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack se está cerrando. Inténtalo de nuevo cuando vuelva.",
     "theLastRunIsStillAt": "La última ejecución sigue en marcha.",
     "nobodyProposesAnythingHere": "Aquí nadie propone nada.",

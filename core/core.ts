@@ -261,10 +261,10 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const outsideWords = outsideWordsOn({ store, isTight: room.isTight, adapters: outsideOf, environment: environment(), now, zone: () => stats.zone(), onChange: outside.onChange });
   const stats = createStats({ store, now, older: () => outsideWords.soFar(true) });
   const names = namesOn({ store, agents: services.agents, environment, accountFor: accounts.forNew });
-  // With those for helpers the tools of a chat fill their 1000 tokens already.
+  /** Where goals and helpers are both off, an agent is to have nothing of ours that it was not given by a switch. */
   const mayPropose = ({ id, projectId, parentChatId }: Chat) => {
     const { goals, delegation } = settings.ofChat(id, projectId);
-    return parentChatId === null && goals && delegation.how === 'off';
+    return parentChatId === null && (goals || delegation.how !== 'off');
   };
   const letters = createLetters({
     store, now, language, abilitiesOf, bring, valueOf: services.valueOf,

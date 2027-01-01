@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Chỉ các lượt của một việc mới kết thúc bằng số đo được.",
     "thisTimeHasPassed": "Thời điểm này đã qua.",
     "anAgentProposedThisAgreeTo": "Lịch này do một agent đề nghị. Hãy đồng ý trước.",
+    "theAgentHasChangedItsProposal": "Agent vừa đổi đề nghị này. Hãy đọc lại.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack đang tắt. Hãy thử lại khi nó mở lại.",
     "theLastRunIsStillAt": "Lần chạy trước vẫn đang làm.",
     "nobodyProposesAnythingHere": "Ở đây không có đề nghị nào.",

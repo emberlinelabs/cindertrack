@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "목표 수치로 끝낼 수 있는 것은 작업의 라운드뿐이에요.",
     "thisTimeHasPassed": "이미 지난 시간이에요.",
     "anAgentProposedThisAgreeTo": "에이전트가 제안한 예약이에요. 먼저 승인하세요.",
+    "theAgentHasChangedItsProposal": "에이전트가 제안을 바꿨어요. 다시 읽어 보세요.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack이 종료되는 중이에요. 다시 켜지면 시도하세요.",
     "theLastRunIsStillAt": "지난 실행이 아직 진행 중이에요.",
     "nobodyProposesAnythingHere": "여기에는 제안이 없어요.",

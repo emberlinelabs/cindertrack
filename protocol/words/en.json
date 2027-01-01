@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Only the rounds of a goal can end with a measure.",
     "thisTimeHasPassed": "This time has passed.",
     "anAgentProposedThisAgreeTo": "An agent proposed this. Agree to it first.",
+    "theAgentHasChangedItsProposal": "The agent has changed its proposal. Read it again.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack is closing. Try again when it is back.",
     "theLastRunIsStillAt": "The last run is still at work.",
     "nobodyProposesAnythingHere": "Nobody proposes anything here.",

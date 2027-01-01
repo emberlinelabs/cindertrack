@@ -345,10 +345,11 @@ export function createRounds(ports: RoundsPorts) {
     look();
   }
 
-  /** A person says yes or no to what an agent wants. */
-  async function decide(id: string, agreed: boolean): Promise<void> {
+  /** A person says yes or no to what an agent wants. `at`: which proposal they read, for an agent may put another in its place meanwhile. */
+  async function decide(id: string, agreed: boolean, at?: number): Promise<void> {
     const { proposal } = get(id);
     if (!proposal) throw new Refusal(409, 'no-proposal', 'Nobody proposes anything here.');
+    if (at !== undefined && at !== proposal.at) throw new Refusal(409, 'replaced', 'The agent has changed its proposal. Read it again.');
     if (!agreed && !proposal.change) return remove(id);
     if (agreed && proposal.change) await change(id, proposal.change);
     schedules.change(id, { proposal: null });

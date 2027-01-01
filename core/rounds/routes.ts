@@ -66,8 +66,8 @@ export function roundRoutes(rounds: Rounds): Route[] {
       path: `${one}/proposal`,
       for: 'device',
       async run({ params, body }) {
-        const { agreed } = check(ProposalWishSchema, body);
-        await rounds.decide(params.id!, agreed);
+        const { agreed, at } = check(ProposalWishSchema, body);
+        await rounds.decide(params.id!, agreed, at);
         return { body: { schedule: rounds.lines().find(({ id }) => id === params.id) ?? null } };
       },
     },

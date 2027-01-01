@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "По достижении значения могут заканчиваться только круги задачи.",
     "thisTimeHasPassed": "Это время уже прошло.",
     "anAgentProposedThisAgreeTo": "Это предложил агент. Сначала согласитесь.",
+    "theAgentHasChangedItsProposal": "Агент изменил предложение. Прочтите его ещё раз.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack завершает работу. Повторите, когда он вернётся.",
     "theLastRunIsStillAt": "Прошлый запуск ещё работает.",
     "nobodyProposesAnythingHere": "Здесь никто ничего не предлагает.",

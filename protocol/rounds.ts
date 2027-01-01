@@ -193,7 +193,8 @@ export const TimesSchema = z.object({ next: z.array(z.number()) });
 
 /** `POST /api/rounds/:id/switch` and `POST /api/rounds/:id/proposal`, both answered with `{ schedule }`; a proposal that was refused may leave none. */
 export const SwitchWishSchema = z.object({ isOn: z.boolean() });
-export const ProposalWishSchema = z.object({ agreed: z.boolean() });
+/** `at` is that of the proposal the person read; left out by a page older than this. */
+export const ProposalWishSchema = z.object({ agreed: z.boolean(), at: z.number().optional() });
 
 /**
  * `GET /api/rounds/:id/key`, only for one that is called; `POST` makes a new key, and the old one ends at once.

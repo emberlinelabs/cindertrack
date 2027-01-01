@@ -14,7 +14,7 @@ Where two of these pull apart, the upper one wins.
 2. **The person decides, and sees what they decide on.** An agent asks before it acts, until they say otherwise. A yes counts only for what was shown whole. No agent presses for them, unless they have switched just that on.
 3. **"Done" is shown, not said.** The app runs the check itself and keeps what came out. What nobody has checked is said as plainly, and a proof ends when its files change.
 4. **Never more than is so.** No state, time or promise that may not hold, and no claim of what was not tried. Where something cannot be known, that is what stands there.
-5. **An agent runs as its maker made it.** A new installation adds no goals, skills or reminders; only subagents and screens are there from the beginning. What costs tokens in every chat has a switch and says how many. What would throw away the cache of a running chat waits.
+5. **An agent runs as its maker made it.** A new installation adds no goals, skills or reminders; only subagents, screens and the proposal of a schedule are there from the beginning. What costs tokens in every chat has a switch and says how many. What would throw away the cache of a running chat waits.
 6. **Attention is spent once.** What waits for the person comes first, with its reason, and can be answered where it stands. Nothing rings twice, and the phone stays quiet while they sit at the computer.
 7. **Nobody is left out.** What works for one agent works for all others, or is done for each by itself, or is said to be missing. The same holds for the phone, `ct`, every layout, style and language.
 8. **It stays on their computer.** No server of ours, no account, no usage data.

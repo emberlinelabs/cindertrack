@@ -663,6 +663,7 @@
     "onlyTheRoundsOfAGoal": "Yalnızca bir görevin yinelemeleri bir ölçüme ulaşınca bitebilir.",
     "thisTimeHasPassed": "Bu zaman geçti.",
     "anAgentProposedThisAgreeTo": "Bunu bir ajan önerdi. Önce onaylayın.",
+    "theAgentHasChangedItsProposal": "Ajan önerisini değiştirdi. Yeniden okuyun.",
     "cindertrackIsClosingTryAgainWhen": "CinderTrack kapanıyor. Yeniden açıldığında tekrar deneyin.",
     "theLastRunIsStillAt": "Son çalıştırma hâlâ sürüyor.",
     "nobodyProposesAnythingHere": "Burada bir öneri yok.",

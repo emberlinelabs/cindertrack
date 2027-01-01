@@ -361,7 +361,12 @@ test('an agent proposes, and nothing holds before the person agrees', async (t) 
   await world.core.rounds.decide(id, false);
   assert.deepEqual([world.shown(id).prompt, world.shown(id).proposal], ['work', null]);
   await call({ id, prompt: 'better' });
-  await world.core.rounds.decide(id, true);
-  assert.deepEqual([world.shown(id).prompt, world.shown(id).isOn], ['better', true]);
+  const read = world.shown(id).proposal!.at;
+  world.clock.jump(1000);
+  await call({ id, prompt: 'best' });
+  await assert.rejects(world.core.rounds.decide(id, true, read), refusedAs('replaced'), 'a yes to what was read is none to what came after it');
+  assert.equal(world.shown(id).prompt, 'work');
+  await world.core.rounds.decide(id, true, world.shown(id).proposal!.at);
+  assert.deepEqual([world.shown(id).prompt, world.shown(id).isOn], ['best', true]);
   assert.match((await call({})).text, new RegExp(`${id} "Look": 0 9 \\* \\* \\*.*next`));
 });
