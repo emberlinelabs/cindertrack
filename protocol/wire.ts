@@ -192,6 +192,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
     /** Who commits, this once; left out: as the project has it. */
     commits: CommitterSchema.optional() }),
   typed('goal-drop', { goalId: z.string(), round: z.number().int().optional() }),
+  /** Over as it is, without a landing. */
+  typed('goal-end', { goalId: z.string(), round: z.number().int() }),
   /** Null: as soon as its turn comes. */
   typed('queue-later', { chatId: z.string(), messageId: z.string(), later: OutgoingSchema.shape.later.unwrap().nullable() }),
   /** Into the message before it, with its files. */

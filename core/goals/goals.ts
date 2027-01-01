@@ -225,6 +225,12 @@ export function createGoals(ports: Ports) {
     refusals.delete(goalId);
   }
 
+  /** It went back to work only because files changed, perhaps by another chat, and nothing came of it since. */
+  function wasReady(goalId: string): boolean {
+    const { state, changedAt } = book.get(goalId);
+    return state === 'working' && store.settings.get(goalId, 'wasReady') === changedAt;
+  }
+
   /** The question that stands makes room for this one. */
   function askInstead(goalId: string, question: Omit<Question, 'id'>): void {
     store.inOne(() => {
@@ -408,7 +414,7 @@ export function createGoals(ports: Ports) {
       if (state !== 'done' && state !== 'working') throw new Refused('goal-state', 'No other round of this goal can begin as it stands now.');
       const round = goal.round + 1;
       book.again(goalId, { round, leadChatId: chatId, folder, branch, ...start, capShare: cap ?? settings.of(projectId).caps.goal });
-      for (const name of ['landing', 'landed', 'stuck', 'large', 'files', 'stuckBack', 'landedAlone', 'proven', 'also', 'bring', 'beside', 'endedFirst', 'since', 'backAt', 'decided', 'climb', 'efforts', allowedOnce, onWay]) store.settings.set(goalId, name, null);
+      for (const name of ['landing', 'landed', 'stuck', 'large', 'files', 'stuckBack', 'landedAlone', 'proven', 'also', 'bring', 'beside', 'endedFirst', 'asIs', 'since', 'backAt', 'decided', 'climb', 'efforts', allowedOnce, onWay]) store.settings.set(goalId, name, null);
       store.settings.set(goalId, 'before', before);
       store.goalChats.add({ goalId, chatId, round, role: 'maker' });
       climb.begin(goalId);
@@ -645,31 +651,57 @@ export function createGoals(ports: Ports) {
     filesChanged: async (goalId: string): Promise<Goal['files'] | null> => leftIn(await sightOf(store, book.get(goalId))),
     nothing,
     /**
-     * Its agent says that the person is content. Ends it without a landing, or says what speaks against that: whether the words mean yes is for the
-     * agent to judge, all else is looked at here.
+     * Its agent says that the person is content. Ends it without a landing. What speaks against that is told once, and then it is for the agent to
+     * judge, as is whether the words mean yes: open files may be the work of another chat.
      */
     async end(goalId: string, fromChat: string): Promise<End> {
-      const { round, changedAt } = book.ofMaker(goalId, fromChat);
+      const { id, round, changedAt } = book.ofMaker(goalId, fromChat);
       // One that is done could land again, but it cannot end again.
-      const insist = () => { if (book.get(goalId).state !== 'ready') throw new Refused('goal-state', 'The goal has moved on meanwhile, so this cannot be done any more.'); };
+      const insist = () => { if (book.get(goalId).state !== 'ready' && !wasReady(goalId)) throw new Refused('goal-state', 'The goal has moved on meanwhile, so this cannot be done any more.'); };
       insist();
       const shownAt = store.proofs.ofGoal(goalId).filter((proof) => proof.round === round).at(-1)?.at ?? changedAt;
-      if (!store.personSince(fromChat, shownAt)) return { ok: false, why: 'word' };
+      // The person has pressed to land it: that goes first.
+      const isPressed = () => commitsFirst(store, { id, round }) || Object.keys(placeIn(store, goalId, now())).length > 0;
+      if (isPressed() || !store.personSince(fromChat, shownAt)) return { ok: false, why: 'word' };
       const sight = await proofs.see(goalId);
       const left = leftIn(sight);
-      if (left === null) return { ok: false, why: 'blind' };
-      const { missing } = proofs.wanted(goalId, sight);
-      if (missing.length > 0) return { ok: false, why: 'missing', missing };
-      const out = await stillOut(store, book.get(goalId), left);
-      if (out.length > 0) return { ok: false, why: 'out', out };
+      // Each time it becomes ready, or falls back from that, it is told anew.
+      const wasTold = store.settings.get(goalId, 'toldOpen') === book.get(goalId).changedAt;
+      if (!wasTold) {
+        const told = <T extends End>(end: T): T => { store.settings.set(goalId, 'toldOpen', book.get(goalId).changedAt); return end; };
+        if (left === null) return told({ ok: false, why: 'blind' });
+        const { missing } = proofs.wanted(goalId, sight);
+        if (missing.length > 0) return told({ ok: false, why: 'missing', missing });
+        const out = await stillOut(store, book.get(goalId), left);
+        if (out.length > 0) return told({ ok: false, why: 'out', out });
+      }
       store.inOne(() => {
         // The person may have pressed while the files were looked at.
         book.stillIn(goalId, round);
         insist();
-        nothing(goalId, left);
+        if (isPressed()) throw new Refused('goal-state', 'The goal has moved on meanwhile, so this cannot be done any more.');
+        nothing(goalId, left ?? []);
+        if (wasTold) store.settings.set(goalId, 'asIs', true);
         ports.say(fromChat, 'info', book.say()('goal.agreedEnd'), endLine(store, fromChat, goalId, round));
       });
       return { ok: true };
+    },
+    wasReady,
+    /** Its files for `endAsIs`. Looked at without a word of it; where the folder is gone there are none. */
+    filesNow: async (goalId: string): Promise<Goal['files']> => (await sightOf(store, book.get(goalId)).then(leftIn, () => null)) ?? [],
+    /** The person ends it as it is: nothing is committed, merged or taken away, whatever is open. */
+    endAsIs(goalId: string, files: Goal['files']): void {
+      store.inOne(() => {
+        const { state, round, leadChatId } = book.get(goalId);
+        if (state === 'landing' || state === 'done' || state === 'dropped') throw new Refused('goal-state', 'The goal has moved on meanwhile, so this cannot be done any more.');
+        if (state === 'needs-you') book.go(goalId, 'working');
+        nothing(goalId, files);
+        store.settings.set(goalId, 'asIs', true);
+        store.settings.set(goalId, 'stuck', null);
+        ports.say(leadChatId, 'info', book.say()('goal.youEnded'), endLine(store, leadChatId, goalId, round));
+      });
+      proofs.stop(goalId);
+      refusals.delete(goalId);
     },
     /** What these chats used since then. */
     spentBy(chatIds: Set<string>, since: number): { share: number | null; tokens: number } {

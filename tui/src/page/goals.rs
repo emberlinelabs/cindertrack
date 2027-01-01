@@ -662,6 +662,10 @@ impl App {
             }
             _ => {}
         }
+        if rank(now.state) < 3 && now.state != GoalState::Landing {
+            let action = json!({ "type": "goal-end", "goalId": id, "round": now.round });
+            sheet.letter('e', t!("goal.end"), move |app| _ = app.act(action.clone()));
+        }
         if rank(now.state) < 3 {
             let (goal_id, title) = (id.to_string(), clean::line(&now.title));
             sheet.letter('x', t!("goal.dropMore").trim_end_matches('…'), move |app| {

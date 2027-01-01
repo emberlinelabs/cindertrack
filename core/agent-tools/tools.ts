@@ -222,11 +222,19 @@ const goalTools: Tool[] = [
       if (!goal) return noGoal(store, chat);
       if (goal.state === 'ready' && goal.leadChatId === chat.id) {
         const answer = await goals.end(goal.id, chat.id);
-        return answer.ok || answer.why !== 'missing' ? ended(goal, answer) : no(`Not ended: files have changed since you showed it. ${(await goals.wanted(goal.id)).says}`);
+        return answer.ok || answer.why !== 'missing' ? ended(goal, answer) : changedSinceShown((await goals.wanted(goal.id)).says);
       }
       if (goal.state !== 'working') return waits(goal);
       const atWork = helpers.atWork(chat.id);
       if (atWork.length > 0) return no(`Not ready: your helpers still work: ${atWork.join(', ')}. Wait for them with helper_wait, or end your turn: their ends come as messages.`);
+      // Before `ready`, which counts each try. What was shown anew is called ready anew.
+      if (goal.leadChatId === chat.id && goals.wasReady(goal.id)) {
+        const { missing, says } = await goals.wanted(goal.id);
+        const end = missing.length > 0 ? await goals.end(goal.id, chat.id) : null;
+        if (end?.ok) return ended(goal, end);
+        if (end?.why === 'missing') return changedSinceShown(says);
+        if (end?.why === 'blind') return ended(goal, end);
+      }
       const answer = await goals.ready(goal.id, chat.id);
       if (answer.ok) return yes('The goal is ready, and the person looks at it now. End your turn with a short summary. Once they have said in this chat that they are content, and all of it is merged, call goal_ready again: that ends the goal.');
       if (answer.asks) return yes('What comes before it is shown, so the person is asked now whether the goal goes on. End your turn: the answer comes as a message.');
@@ -399,7 +407,7 @@ function goalsOf(store: Store, chat: Chat): GoalRow[] {
 function noGoal(store: Store, chat: Chat): Answer {
   const [last] = goalsOf(store, chat);
   // Said before the way to open one, or a late call brings back what the person has just dropped.
-  if (last) return no(`The goal "${last.title}" is over: ${last.state === 'dropped' ? 'the person dropped it. Do not go on with it' : 'it has landed'}.`);
+  if (last) return no(`The goal "${last.title}" is over: ${last.state === 'dropped' ? 'the person dropped it. Do not go on with it' : 'it is done'}.`);
   return no(chat.parentChatId === null ? 'This chat has no goal. Open one with goal_open first.' : 'This chat has no goal to show anything for. Put it into your last message.');
 }
 
@@ -409,15 +417,19 @@ function waits({ state }: GoalRow): Answer {
   return no('CinderTrack is landing the goal. Leave its files alone and end your turn.');
 }
 
+/** Told once; what is open is for the agent to judge (`goals.end`). */
+const anyway = 'If the person wants it over as it is, or what is open is not of this goal, call goal_ready once more: that ends it.';
+const changedSinceShown = (says: string): Answer => no(`Not ended: files have changed since you showed it. ${says} ${anyway}`);
+
 /** What came of `goal_ready` for a goal that was ready already. */
 function ended(goal: GoalRow, answer: Exclude<End, { why: 'missing' }>): Answer {
   if (answer.ok) return yes('The goal is over.');
   switch (answer.why) {
     case 'word': return waits(goal);
-    case 'blind': return no('Only the person can end this goal: without Git nobody can tell what is merged. End your turn.');
+    case 'blind': return no(`Not ended: without Git nobody can tell what is merged. ${anyway}`);
     case 'out': {
       const names = answer.out.map(({ branch, folder, files, lacks }) => `${branch ?? folder} (${[lacks && `not in ${lacks}`, files.length > 0 && `not committed: ${files.slice(0, 5).join(', ')}${files.length > 5 ? ` and ${files.length - 5} more` : ''}`].filter(Boolean).join('; ')})`);
-      return no(`Not ended: not all of it is merged yet: ${names.join(', ')}. Tell the person: the button of the goal lands what is in its own folder.`);
+      return no(`Not ended: not all of it is merged yet: ${names.join(', ')}. Files that another chat left open there are not yours to commit. ${anyway} If work of this goal is left, tell the person: the button of the goal lands what is in its own folder.`);
     }
   }
 }

@@ -38,7 +38,8 @@
     "agentStays": "Postup práce tohoto úkolu určuje jiného agenta. Tento už pracoval, a tak pokračuje.",
     "climbed": { "red": "Testy dvakrát selhaly, odteď se tedy pokračuje s vyšším úsilím: {effort}", "not-ready": "Úkol nebyl ani po několika pokusech hotový, odteď se tedy pokračuje s vyšším úsilím: {effort}", "stopped": "Agent skončil dřív, než byl úkol hotový, odteď se tedy pokračuje s vyšším úsilím: {effort}", "faults": "Po kontrole dvakrát zůstaly chyby, odteď se tedy pokračuje s vyšším úsilím: {effort}", "sent-back": "Úkol jste vrátili, odteď se tedy pokračuje s vyšším úsilím: {effort}" },
     "efforts": { "low": "Nízké", "medium": "Střední", "high": "Vysoké", "xhigh": "Velmi vysoké", "max": "Maximální" },
-    "agreedEnd": "Úkol je u konce: tady jste s ním souhlasili a všechno je sloučené.",
+    "agreedEnd": "Úkol je u konce: tady jste s ním souhlasili.",
+    "youEnded": "Úkol je u konce: ukončili jste ho.",
     "step": { "yes": "Pokračovat", "no": "Takhle ne", "tooOften": "Neprošlo víckrát, než váš postup dovoluje: {step}. Jak pokračovat?", "cannotTell": "Podmínku vašeho postupu nešlo ověřit, protože její příkaz nešel spustit: {command}. Pro jistotu se jde touto cestou." }
   },
   "landing": {

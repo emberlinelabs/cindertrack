@@ -37,7 +37,7 @@ export function homeOn({ store, settings, goals, landings, language, now, isBusy
   async function asGoal(chatId: string, id: string, how: Landing['how']): Promise<GoalNow | null> {
     const chat = store.chats.get(chatId);
     if (!chat || chat.branch === null || chat.cutFrom === null || chat.parentChatId !== null || !existsSync(chat.folder)) return null;
-    if (store.goals.list().some(({ leadChatId, folder, branch, state }) => (leadChatId === chatId || folder === chat.folder) && branch === chat.branch && state !== 'dropped')) return null;
+    if (store.goals.list().some(({ id: itsId, leadChatId, folder, branch, state }) => (leadChatId === chatId || folder === chat.folder) && branch === chat.branch && state !== 'dropped' && !(state === 'done' && store.settings.get(itsId, 'asIs')))) return null;
     const base = await git(chat.folder, ['merge-base', 'HEAD', `refs/heads/${chat.cutFrom}`]).then(line, () => '');
     if (!base) return null;
     const first = store.firstWords(chatId);

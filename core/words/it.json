@@ -37,7 +37,8 @@
     "agentStays": "Il flusso di lavoro di questa attività indica un altro agente. Questo era già al lavoro, quindi continua.",
     "climbed": { "red": "I test sono falliti due volte, quindi da qui si continua con più ragionamento: {effort}", "not-ready": "L’attività non era pronta dopo vari tentativi, quindi da qui si continua con più ragionamento: {effort}", "stopped": "L’agente si è fermato prima che l’attività fosse pronta, quindi da qui si continua con più ragionamento: {effort}", "faults": "Dopo la revisione sono rimasti errori due volte, quindi da qui si continua con più ragionamento: {effort}", "sent-back": "Hai rimandato indietro l’attività, quindi da qui si continua con più ragionamento: {effort}" },
     "efforts": { "low": "Basso", "medium": "Medio", "high": "Alto", "xhigh": "Molto alto", "max": "Massimo" },
-    "agreedEnd": "L'attività è conclusa: hai dato l'ok qui e tutto è stato unito.",
+    "agreedEnd": "L'attività è conclusa: hai dato l'ok qui.",
+    "youEnded": "L'attività è conclusa: l'hai conclusa tu.",
     "step": { "yes": "Continua", "no": "Non così", "tooOften": "Non riuscito più volte di quante ne ammetta il tuo flusso di lavoro: {step}. Come si continua?", "cannotTell": "Una condizione del tuo flusso di lavoro non si è potuta controllare, perché il suo comando non è partito: {command}. Per sicurezza si prende quella strada." }
   },
   "landing": {

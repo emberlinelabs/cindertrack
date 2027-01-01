@@ -1,4 +1,4 @@
-// The person says in the chat that they are content: the goal ends without a press, once all of it is merged.
+// The person says in the chat that they are content, or presses: the goal ends without a landing.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
@@ -33,7 +33,7 @@ test('the person agreed after all was shown and nothing is left: it is over, and
   w.writes();
   assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: true });
   assert.equal(w.state(), 'done');
-  assert.deepEqual(w.said, ['maker info: The goal is over: you agreed to it here, and all of it is merged.']);
+  assert.deepEqual(w.said, ['maker info: The goal is over: you agreed to it here.']);
 });
 
 test('a word from before it was called ready counts, when all was shown by then', async (t) => {
@@ -58,7 +58,7 @@ test('without a word of the person it stays ready: none at all, one from before 
   assert.deepEqual([w.state(), early.state(), w.said], ['ready', 'ready', []]);
 });
 
-test('what is not merged is named, and it stays ready', async (t) => {
+test('what is not merged is named once, then its agent decides, and no file is touched', async (t) => {
   const w = await ready(t);
   w.makes('a.txt', 'two\n');
   await w.goals.prove(w.id, { kind: 'tests', command: 'true' }, 'maker');
@@ -69,21 +69,45 @@ test('what is not merged is named, and it stays ready', async (t) => {
   assert.ok(!answer.ok && answer.why === 'out');
   assert.deepEqual(answer.out.map(({ branch, files, lacks }) => ({ branch, files, lacks })), [{ branch, files: ['a.txt'], lacks: null }]);
   assert.equal(w.state(), 'ready');
+  w.makes('a.txt', 'three\n');
+  assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: false, why: 'missing', missing: ['tests'] }, 'what it did since is told too');
+  assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: true });
+  assert.deepEqual([w.state(), sh(w.folder, 'status', '--porcelain').trim()], ['done', 'M a.txt']);
+  assert.deepEqual(w.store.stats.unnoted(), [], 'it counts as no landing');
 });
 
-test('files that changed since they were shown have to be shown again', async (t) => {
+test('files that changed since they were shown are told once', async (t) => {
   const w = await ready(t);
   await w.becomes();
   w.writes();
   w.makes('a.txt', 'three\n');
   assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: false, why: 'missing', missing: ['tests'] });
+  assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: true });
 });
 
-test('without Git nobody can tell what is merged', async (t) => {
+test('without Git nobody can tell what is merged, which is told once', async (t) => {
   const w = await ready(t, { git: false });
   await w.becomes();
   w.writes();
   assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: false, why: 'blind' });
+  assert.deepEqual(await w.goals.end(w.id, 'maker'), { ok: true });
+});
+
+test('the person ends it as it is, ready, asking or at work, with open files and without a word in the chat, and only once', async (t) => {
+  const w = await ready(t);
+  w.makes('a.txt', 'two\n');
+  await w.goals.prove(w.id, { kind: 'tests', command: 'true' }, 'maker');
+  await w.becomes();
+  w.goals.endAsIs(w.id, []);
+  assert.deepEqual([w.state(), sh(w.folder, 'status', '--porcelain').trim(), w.said], ['done', 'M a.txt', ['maker info: The goal is over: you ended it.']]);
+  assert.throws(() => w.goals.endAsIs(w.id, []), (error: Refused) => error.code === 'goal-state');
+  const asking = await ready(t);
+  asking.goals.ask(asking.id, { text: 'Red?', options: ['Yes'] }, 'maker');
+  asking.goals.endAsIs(asking.id, []);
+  assert.equal(asking.state(), 'done');
+  const working = await ready(t);
+  working.goals.endAsIs(working.id, []);
+  assert.equal(working.state(), 'done');
 });
 
 test('only its own agent can say it, and only once', async (t) => {

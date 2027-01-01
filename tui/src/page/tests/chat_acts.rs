@@ -160,6 +160,15 @@ fn who_commits_is_said_over_the_button_of_a_goal_and_goes_with_the_press() {
 }
 
 #[test]
+fn a_goal_that_is_ready_is_ended_as_it_is() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = goal_open(json!([]), some_chats());
+    drawn(&mut app, 100, 30);
+    press(&mut app, Code::Char('e'));
+    let sent = told(&app, "goal-end");
+    assert_eq!((&sent[0]["goalId"], &sent[0]["round"]), (&json!("g"), &json!(app.store.goals["g"].round)), "{sent:?}");
+}
+#[test]
 fn a_goal_that_is_done_is_reopened_with_what_is_still_missing() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let done = |more: Json, others: Vec<Json>| {

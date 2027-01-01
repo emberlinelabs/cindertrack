@@ -189,7 +189,7 @@ export function statsOf(base: Base) {
         SELECT goals.id AS goalId, round, ended_at AS at, coalesce((SELECT value ->> '$.commits' FROM settings WHERE scope = goals.id AND name = 'landed'), 0) AS commits,
           count(file.value) AS files, total(file.value ->> '$.added') AS added, total(file.value ->> '$.removed') AS removed
         FROM goals LEFT JOIN json_each((SELECT value FROM settings WHERE scope = goals.id AND name = 'files')) AS file
-        WHERE state = 'done' AND NOT EXISTS (SELECT 1 FROM landed_rounds WHERE goal_id = goals.id AND landed_rounds.round = goals.round) GROUP BY goals.id
+        WHERE state = 'done' AND NOT EXISTS (SELECT 1 FROM settings WHERE scope = goals.id AND name = 'asIs') AND NOT EXISTS (SELECT 1 FROM landed_rounds WHERE goal_id = goals.id AND landed_rounds.round = goals.round) GROUP BY goals.id
       `).all() as unknown as Omit<LandedRound, 'day'>[];
     },
     note({ goalId, round, day, at, commits, files, added, removed }: LandedRound): void {

@@ -292,3 +292,16 @@ test('one press for several does not ask an agent in whose chat Stop holds messa
   await assert.rejects(g.w.act({ type: 'goals-land', goals: [{ goalId: g.goalId, seen }] }), { code: 'goal-moved' });
   assert.deepEqual([g.state(g.goalId).commitsFirst, g.w.line(g.chatId).queue.map(({ id }) => id)], [undefined, ['held']]);
 });
+
+test('ended while its agent commits: nothing lands after it, and its agent cannot end over a press', async (t) => {
+  const g = await goalOf(t, whenAsked([began, person]));
+  await g.press(g.goalId);
+  await until('its turn', () => g.asked().length > 0 || null);
+  assert.deepEqual(await g.w.core.goals.end(g.goalId, g.chatId), { ok: false, why: 'word' });
+  await g.w.act({ type: 'goal-end', goalId: g.goalId, round: 1 });
+  await g.w.act({ type: 'stop', chatId: g.chatId });
+  await g.w.turns(g.chatId, 2);
+  assert.deepEqual([g.state(g.goalId).state, g.state(g.goalId).commitsFirst, log(g.folder).includes('the goal')], ['done', undefined, false]);
+  // Nothing is lost: the folder of the chat can still be brought home.
+  assert.equal((await g.w.core.home.of(g.chatId)).ways[0]!.how, 'merge');
+});

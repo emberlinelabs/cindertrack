@@ -37,7 +37,8 @@
     "agentStays": "Bu görevin iş akışında başka bir ajan yazıyor. Bu ajan zaten çalışıyordu, bu yüzden devam ediyor.",
     "climbed": { "red": "Testler iki kez başarısız oldu, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "not-ready": "Görev birkaç denemeden sonra hazır olmadı, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "stopped": "Ajan görev hazır olmadan durdu, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "faults": "İncelemeden sonra iki kez hata kaldı, bundan sonra daha fazla düşünerek devam ediliyor: {effort}", "sent-back": "Görevi geri gönderdiniz, bundan sonra daha fazla düşünerek devam ediliyor: {effort}" },
     "efforts": { "low": "Düşük", "medium": "Orta", "high": "Yüksek", "xhigh": "Çok yüksek", "max": "En yüksek" },
-    "agreedEnd": "Görev bitti: burada onayladınız ve her şey birleştirildi.",
+    "agreedEnd": "Görev bitti: burada onayladınız.",
+    "youEnded": "Görev bitti: onu siz bitirdiniz.",
     "step": { "yes": "Devam et", "no": "Böyle değil", "tooOften": "İş akışınızın izin verdiğinden fazla kez başarısız oldu: {step}. Nasıl devam edilsin?", "cannotTell": "İş akışınızdaki bir koşul denetlenemedi, çünkü komutu çalıştırılamadı: {command}. Güvenli olsun diye bu yol seçildi." }
   },
   "landing": {

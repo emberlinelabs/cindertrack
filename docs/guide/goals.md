@@ -25,7 +25,7 @@ When it is ready, the chat stands under **Awaiting decision**, and **All goals**
 
 - Not right yet? Press **Request changes…** and say what is missing.
 - Right? Press the filled button. It says what it will do: commit, merge, push, or open a pull request. The agent commits its own work first; the arrow lets CinderTrack do it instead.
-- All merged already? Tell the agent that you are content, and it ends the goal.
+- End it without landing? Tell the agent, or press **End the goal** under the dots.
 - Something is missing after all? Press **Reopen goal** where the chat says that it ended, and write what.
 - Changed your mind later? Open the goal again, and **Take back…** undoes what came with it.
 

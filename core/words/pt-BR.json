@@ -37,7 +37,8 @@
     "agentStays": "O fluxo de trabalho desta tarefa indica outro agente. Este já estava trabalhando, então continua.",
     "climbed": { "red": "Os testes falharam duas vezes, então daqui em diante continua com mais esforço: {effort}", "not-ready": "A tarefa não ficou pronta após várias tentativas, então daqui em diante continua com mais esforço: {effort}", "stopped": "O agente parou antes de a tarefa ficar pronta, então daqui em diante continua com mais esforço: {effort}", "faults": "Sobraram falhas duas vezes após a revisão, então daqui em diante continua com mais esforço: {effort}", "sent-back": "Você devolveu a tarefa, então daqui em diante continua com mais esforço: {effort}" },
     "efforts": { "low": "Baixo", "medium": "Médio", "high": "Alto", "xhigh": "Muito alto", "max": "Máximo" },
-    "agreedEnd": "A tarefa terminou: você concordou aqui, e tudo já foi mesclado.",
+    "agreedEnd": "A tarefa terminou: você concordou aqui.",
+    "youEnded": "A tarefa terminou: você a encerrou.",
     "step": { "yes": "Continuar", "no": "Assim não", "tooOften": "Falhou mais vezes do que o seu fluxo de trabalho permite: {step}. Como continuar?", "cannotTell": "Não foi possível verificar uma condição do seu fluxo de trabalho, porque o comando dela não pôde ser executado: {command}. Por segurança, esse caminho é seguido." }
   },
   "landing": {

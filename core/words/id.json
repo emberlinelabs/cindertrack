@@ -36,7 +36,8 @@
     "agentStays": "Alur kerja tugas ini menyebut agen lain. Agen ini sudah bekerja, jadi ia melanjutkan.",
     "climbed": { "red": "Tes gagal dua kali, jadi mulai dari sini dilanjutkan dengan daya pikir lebih tinggi: {effort}", "not-ready": "Tugas belum siap setelah beberapa percobaan, jadi mulai dari sini dilanjutkan dengan daya pikir lebih tinggi: {effort}", "stopped": "Agen berhenti sebelum tugas siap, jadi mulai dari sini dilanjutkan dengan daya pikir lebih tinggi: {effort}", "faults": "Dua kali masih ada kesalahan setelah ditinjau, jadi mulai dari sini dilanjutkan dengan daya pikir lebih tinggi: {effort}", "sent-back": "Anda mengembalikan tugas ini, jadi mulai dari sini dilanjutkan dengan daya pikir lebih tinggi: {effort}" },
     "efforts": { "low": "Rendah", "medium": "Sedang", "high": "Tinggi", "xhigh": "Sangat tinggi", "max": "Maksimal" },
-    "agreedEnd": "Tugas selesai: Anda sudah menyetujuinya di sini, dan semuanya sudah di-merge.",
+    "agreedEnd": "Tugas selesai: Anda sudah menyetujuinya di sini.",
+    "youEnded": "Tugas selesai: Anda mengakhirinya.",
     "step": { "yes": "Lanjutkan", "no": "Bukan begini", "tooOften": "Gagal lebih sering dari yang diizinkan alur kerja Anda: {step}. Bagaimana melanjutkannya?", "cannotTell": "Satu syarat alur kerja Anda tidak bisa diperiksa, karena perintahnya tidak bisa dijalankan: {command}. Demi aman, jalur itu yang diambil." }
   },
   "landing": {

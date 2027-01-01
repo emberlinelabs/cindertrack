@@ -124,21 +124,42 @@ test('called again once the person is content it ends the goal, or says what spe
   const shows = async () => { await call('goal_prove', { kind: 'tests', command: 'true' }); writes(); assert.ok((await call('goal_ready')).ok); };
   await shows();
   const { ok, text } = await call('goal_ready');
-  assert.deepEqual([ok, /^Not ended: not all of it is merged yet: \S+ \(not committed: a\.txt\)\. Tell the person/.test(text)], [false, true], text);
+  assert.deepEqual([ok, /^Not ended: not all of it is merged yet: \S+ \(not committed: a\.txt\)\..*call goal_ready once more: that ends it/.test(text)], [false, true], text);
   makes('a.txt', 'one\n');
   await shows();
   const ended = await call('goal_ready');
   assert.deepEqual([ended.ok, ended.text, goals.lines()[0]!.state], [true, 'The goal is over.', 'done']);
 });
 
-test('without Git only the person can end it', async (t) => {
-  const { call, openGoal, store, clock } = deskWorld(t, {}, { git: false });
+test('changed after it was shown, perhaps by another chat: that is told once, then its agent decides', async (t) => {
+  const { call, openGoal, goals, store, makes, clock } = deskWorld(t);
+  await openGoal();
+  makes('a.txt', 'two\n');
+  await call('goal_prove', { kind: 'tests', command: 'true' });
+  await call('goal_ready');
+  makes('a.txt', 'three\n');
+  // A look at its page is enough to send it back to work.
+  await goals.see(goals.lines()[0]!.id);
+  assert.equal(goals.lines()[0]!.state, 'working');
+  assert.doesNotMatch((await call('goal_ready')).text, /once more/, 'the person has said nothing yet');
+  store.beginRun('maker', 'talk');
+  store.foldEvents('maker', 0, [{ seq: 1, at: (clock.now += 10), event: { type: 'words', itemId: 'w', who: 'person', full: 'End it' } }]);
+  assert.match((await call('goal_ready')).text, /^Not ended: files have changed.*once more: that ends it/);
+  assert.deepEqual([(await call('goal_ready')).text, goals.lines()[0]!.state], ['The goal is over.', 'done']);
+});
+
+test('without Git it is told once that nobody can tell what is merged, then it ends', async (t) => {
+  const { call, openGoal, goals, makes, store, clock } = deskWorld(t, {}, { git: false });
   await openGoal();
   await call('goal_prove', { kind: 'tests', command: 'true' });
   await call('goal_ready');
   store.beginRun('maker', 'talk');
   store.foldEvents('maker', 0, [{ seq: 1, at: (clock.now += 10), event: { type: 'words', itemId: 'w', who: 'person', full: 'End it' } }]);
-  assert.match((await call('goal_ready')).text, /^Only the person can end this goal: without Git nobody can tell/);
+  makes('a.txt', 'three\n');
+  await goals.see(goals.lines()[0]!.id);
+  assert.equal(goals.lines()[0]!.state, 'working');
+  assert.match((await call('goal_ready')).text, /^Not ended: without Git nobody can tell.*once more/);
+  assert.equal((await call('goal_ready')).text, 'The goal is over.');
 });
 
 test('what an agent reads of goal_ready before it calls it stays as it is: another text would cost every open chat its cache', (t) => {

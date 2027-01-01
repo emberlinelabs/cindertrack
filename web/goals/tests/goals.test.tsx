@@ -490,6 +490,15 @@ test('sending back takes words; dropping asks first', async () => {
   ]);
 });
 
+test('a goal that is ready is ended as it is, with one press', async () => {
+  page.core([]);
+  page.shows([goalLine('ready', { state: 'ready', round: 2 })]);
+  render(<GoalMenu goalId="ready" />);
+  await press('More about this goal');
+  await userEvent.click(screen.getByRole('menuitem', { name: 'End the goal' }));
+  expect(page.actions()).toEqual([{ type: 'goal-end', goalId: 'ready', round: 2 }]);
+});
+
 test('a goal can be done every week, also one that is done; one that is leads to its schedule', async () => {
   const done = goalLine('done', { state: 'done', title: 'Move to the new package', adapter: 'claude' });
   page.core([], { '/api/rounds': { schedules: [] } });

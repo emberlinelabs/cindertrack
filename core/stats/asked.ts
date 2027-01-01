@@ -38,7 +38,7 @@ export function named(command: string): { what: string; rule: boolean } {
 export function askedOf(store: Store, { from, to, projectId }: { from: number; to: number; projectId: string | null }): Asked {
   const isOf = (its: string) => projectId === null || its === projectId;
   const goals = store.goals.list().filter((goal) => isOf(goal.projectId));
-  const landed = goals.filter(({ state, endedAt }) => state === 'done' && endedAt !== null && endedAt >= from && endedAt < to);
+  const landed = goals.filter(({ id, state, endedAt }) => state === 'done' && !store.settings.get(id, 'asIs') && endedAt !== null && endedAt >= from && endedAt < to);
   const oldest = Math.min(from, ...landed.map(({ createdAt }) => createdAt));
 
   const all: One[] = [

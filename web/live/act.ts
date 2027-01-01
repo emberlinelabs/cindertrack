@@ -28,7 +28,7 @@ const lateness: Record<ActionType, 'waits' | 'again' | 'now'> = {
   // Said again by the page itself, as long as it is so.
   'queue-hold': 'now',
   // For the round, the question or the changes that stood there.
-  'goal-answer': 'now', 'goal-send-back': 'now', 'goal-check': 'now', 'goal-land': 'now', 'goal-home': 'now', 'goal-drop': 'now',
+  'goal-answer': 'now', 'goal-send-back': 'now', 'goal-check': 'now', 'goal-land': 'now', 'goal-home': 'now', 'goal-drop': 'now', 'goal-end': 'now',
   'goals-land': 'now', 'goal-not-yet': 'now', 'goal-take-back': 'now', 'goal-wait': 'now', 'goal-decide-anew': 'now',
   // Seen stays seen.
   'goal-seen': 'waits',

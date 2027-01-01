@@ -421,6 +421,14 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
       case 'goal-drop':
         if (action.round !== undefined) goals.stillIn(goalId, action.round);
         return goals.drop(goalId);
+      case 'goal-end': {
+        goals.stillIn(goalId, action.round);
+        const files = await goals.filesNow(goalId);
+        goals.stillIn(goalId, action.round);
+        // The agent may have been asked to commit for a landing.
+        landings.notYet(goalId);
+        return goals.endAsIs(goalId, files);
+      }
       case 'goal-home':
         return homeward.bring(action);
       case 'goal-land':

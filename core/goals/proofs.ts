@@ -133,6 +133,7 @@ export function proofsOn(ports: Ports, book: Book, beginning: Pick<ReturnType<ty
       store.settings.set(goalId, 'proven', asProven(sight));
       if (state !== 'ready') return;
       book.go(goalId, 'working');
+      store.settings.set(goalId, 'wasReady', book.get(goalId).changedAt);
       // `['']`: nobody can name them.
       const say = book.say();
       ports.say(leadChatId, 'warning', changed[0] ? say('goal.notReadyAnyMore', { files: someOf(say, changed, 5) }) : say('goal.notReadySomewhere'));

@@ -47,7 +47,7 @@ export function endedIn(store: Store): Ended[] {
   return store.goals.list().flatMap((goal): Ended[] => {
     const its = parts.get(goal.id) ?? [];
     const [first] = its;
-    if (goal.state !== 'done' || !first || its.some(({ byKey, adapter, model }) => byKey || adapter !== first.adapter || model !== first.model)) return [];
+    if (goal.state !== 'done' || store.settings.get(goal.id, 'asIs') || !first || its.some(({ byKey, adapter, model }) => byKey || adapter !== first.adapter || model !== first.model)) return [];
     const climbed = store.settings.get(goal.id, 'efforts') as Climbed[] | null;
     return [{
       by: JSON.stringify([first.adapter, first.model]), effort: store.chats.get(goal.leadChatId)!.options.effort, climbed,

@@ -477,7 +477,7 @@ export function createApiGoals({ store, settings, clock, keys, agents, repositor
     async sendBack(key: ApiKey, goalId: string, text: string): Promise<void> {
       // Only the person takes a landing back, and works on it again.
       const row = begun(key, goalId);
-      if (store.goals.get(goalId)!.state === 'done') throw new Refusal(409, 'goal-state', 'This goal has landed, so it cannot be sent back.');
+      if (store.goals.get(goalId)!.state === 'done') throw new Refusal(409, 'goal-state', 'This goal is over, so it cannot be sent back.');
       const bar = barToGoal(key, row);
       if (bar) throw bar;
       await act({ type: 'goal-send-back', goalId, round: store.goals.get(goalId)!.round, text: asWords(text) }, key.name);
