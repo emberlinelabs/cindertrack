@@ -39,6 +39,8 @@ interface Found {
 const mostOthers = 3;
 /** As much room as the list has round its lines. */
 const rim = 4;
+/** Two lines, also with less room than that: on the home page one scrolls up to them, in a chat they lie over its head. */
+const leastTall = 96;
 /** So long nobody types on, and GitHub is asked. */
 const settled = 300;
 
@@ -211,6 +213,19 @@ function Name({ name, wanted }: { name: string; wanted: string | null }): ReactN
 /** `wanted`: what was typed of a command, null for all else. */
 function List({ id, name, offers, at, wanted, empty, onTake }: { id: string; name: string; offers: Offer[]; at: number; wanted: string | null; empty: string; onTake(offer: Offer): void }): ReactNode {
   const list = useRef<HTMLDivElement>(null);
+  // `dvh` knows nothing of the keyboard of an iPhone, and what stands over the upper edge of the page is cut off and out of reach.
+  useEffect(() => {
+    const box = list.current;
+    const page = box?.closest('.talk, .panel')?.querySelector('.talk-body, .panel-body');
+    if (!box || !page) return;
+    const measure = () => box.style.setProperty('--free', `${Math.max(leastTall, Math.floor(box.getBoundingClientRect().bottom - page.getBoundingClientRect().top) - rim)}px`);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(page);
+    watch.observe(box.parentElement!);
+    page.addEventListener('scroll', measure, { passive: true });
+    return () => { watch.disconnect(); page.removeEventListener('scroll', measure); };
+  }, [offers]);
   useEffect(() => {
     const box = list.current;
     const line = box?.querySelector<HTMLElement>('[aria-selected="true"]');

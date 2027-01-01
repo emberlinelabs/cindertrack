@@ -1,7 +1,7 @@
 /* Over the box, as wide as it; the field keeps the focus. Names stand on one edge and what they do on another; only the line that is chosen says all of it. */
 @layer screens {
   .suggestions {
-    position: absolute; z-index: 2; inset-inline: 0; inset-block-end: calc(100% + var(--space-6)); max-height: min(21rem, 40dvh); padding: var(--space-4); overflow: hidden auto; overscroll-behavior: contain;
+    position: absolute; z-index: 2; inset-inline: 0; inset-block-end: calc(100% + var(--space-6)); max-height: min(21rem, 40dvh, var(--free, 100dvh)); padding: var(--space-4); overflow: hidden auto; overscroll-behavior: contain;
     border-radius: var(--corner-tray); background: var(--over); box-shadow: var(--over-shadow);
     .of-all {
       position: sticky; inset-block-start: calc(-1 * var(--space-4)); z-index: 1; padding: var(--space-6) var(--space-8) var(--space-4); overflow: hidden; background: var(--over); color: var(--faint);

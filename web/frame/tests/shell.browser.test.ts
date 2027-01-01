@@ -281,6 +281,38 @@ test('the box of a new chat is seen whole over the keyboard of an iPhone', { tim
   await page.context().close();
 });
 
+test('over the keyboard of an iPhone the first of what the box offers is in sight and takes a press', { timeout: 60_000 }, async () => {
+  for (const at of ['/new', '/chat/pay']) {
+    const page = await open(safari, at, phone);
+    await page.locator('.composer textarea').focus();
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => 400 });
+      visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await page.locator('.composer textarea').fill('/');
+    const first = page.locator('.suggestions .line').first();
+    await first.waitFor();
+    const isInReach = () => first.evaluate((line) => {
+      const { top, left, height } = line.getBoundingClientRect();
+      return top >= document.querySelector('.talk-body')!.getBoundingClientRect().top && line.contains(document.elementFromPoint(left + 20, top + height / 2));
+    });
+    await expect.poll(isInReach, { message: at }).toBe(true);
+    // The home page goes on under the list: it is opened further up, and then the page is scrolled to its end.
+    const body = page.locator('.talk-body');
+    await page.locator('.composer textarea').fill('');
+    await body.evaluate((it) => { it.scrollTop = 0; });
+    await page.locator('.composer textarea').fill('/');
+    // Twice: what it offers may come late, and then it is measured anew for that reason alone.
+    for (const time of [1, 2]) {
+      await body.evaluate((it) => { it.scrollTop = 0; });
+      await expect.poll(() => page.locator('.suggestions').evaluate((list) => list.clientHeight), { message: `${at} takes the room there is, ${time}` }).toBeGreaterThan(200);
+      await body.evaluate((it) => { it.scrollTop = it.scrollHeight; });
+      await expect.poll(isInReach, { message: `${at} scrolled, ${time}` }).toBe(true);
+    }
+    await page.context().close();
+  }
+});
+
 test('N leads to what has waited longest, J and K from goal to goal, but not while one writes', { timeout: 60_000 }, async () => {
   const page = await open(chrome, '/chat/pay', desk, 'beside');
   await page.keyboard.press('n');
