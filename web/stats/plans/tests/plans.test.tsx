@@ -104,6 +104,16 @@ test('a week: where it leads, each day by pointer and keys, where it was set bac
   expect(screen.getByText(/^50 tokens of models without a known price/)).toBeTruthy();
 });
 
+test('a month that is reckoned from the credits the person named says so, and is not taken for the word of the provider', async () => {
+  const copilot = { ...agent('copilot', 'GitHub Copilot', meter('month', 'month', 0.2113)), plan: 'Copilot Enterprise' };
+  const history = { meters: [line('month', null, [period(0, 0.2113)], { span: 'month' })], windows: [] };
+  show([copilot], { copilot: history }, 'copilot', [{ adapter: 'copilot', on: true, at: null, trouble: null, credits: { month: 3900, used: 824.04 } }]);
+  expect(await screen.findByText('824 of 3,900 credits, reckoned from your chats here')).toBeTruthy();
+  await userEvent.click(await screen.findByRole('button', { name: 'How this is measured' }));
+  expect(screen.getByText(/^824 used this month by your chats here/)).toBeTruthy();
+  expect(screen.queryByText(/own numbers/)).toBeNull();
+});
+
 test('a plan that ends too soon says when; where nobody can say whether it lasts, it is said why', async () => {
   const running = period(0, 0.8);
   show([claude], { claude: { meters: [line('seven_day', null, [running], { ahead: { at: running.to - 47 * hour, share: 1 }, why: null })], windows: [] } });

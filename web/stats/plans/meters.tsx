@@ -5,7 +5,7 @@ import { clockOf } from '../../list/times.ts';
 import { putAnswer } from '../../live/answers.ts';
 import { ask } from '../../live/ask.ts';
 import { Button } from '../../parts/button.tsx';
-import { facts, share, t, until, upperFirst } from '../../words/words.ts';
+import { facts, number, share, t, until, upperFirst } from '../../words/words.ts';
 
 /** The core asks no provider again before that (`core/plan.ts`). */
 const freshFor = 5 * 60_000;
@@ -21,11 +21,18 @@ export function nameOfMeter({ span, only, id }: Pick<Meter, 'span' | 'only' | 'i
   return hasParts && only === null ? facts(time, t('stats.plan.allModels')) : time;
 }
 
+/** What the chats here used of the credits the person named, where the month is reckoned from that; null: the provider says it itself. */
+export function creditsIn(asked: NonNullable<Plan['asked']>[number] | undefined): { used: string; credits: string } | null {
+  const { month, used } = asked?.credits ?? {};
+  return month ? { used: number(Math.round(used! * 10) / 10), credits: number(month) } : null;
+}
+
 /** What the provider says now. `pool`: of a plan that is all pools, the one that is looked at. */
 export function Meters({ agent, asked, pool, now }: { agent: AgentPlan; asked: NonNullable<Plan['asked']>[number] | undefined; pool: string | null; now: number }) {
   const heard = heardOf(agent, now).filter(({ only }) => pool === null || only === pool).toSorted((a, b) => (a.span === b.span ? Number(a.only !== null) - Number(b.only !== null) : 0));
   const readAt = Math.max(...agent.meters.map(({ at }) => at));
   const mayAsk = readAt + freshFor <= now;
+  const reckoned = creditsIn(asked);
   // Switching it on, which it is, also ends the rest after a refusal.
   const again = async () => putAnswer('/api/plan', await ask(PlanSchema, `/api/plan/${agent.adapter}`, { method: 'POST', body: { on: true } }));
   return (
@@ -34,7 +41,7 @@ export function Meters({ agent, asked, pool, now }: { agent: AgentPlan; asked: N
         <h2>{t('stats.plan.name')}</h2>
         {agent.plan && <bdi>{agent.plan}</bdi>}
       </header>
-      <p>{t('stats.plan.whose', { agent: agent.label })}</p>
+      <p>{reckoned ? t('stats.plan.reckoned', reckoned) : t('stats.plan.whose', { agent: agent.label })}</p>
       <div className="plan-read">
         <span>{t('stats.plan.readAt', { time: clockOf(readAt, now) })}</span>
         {asked?.on && <Button kind="bare" icon={RotateCw} off={!mayAsk} hint={mayAsk ? t('stats.plan.readAnew') : t('stats.plan.readLater', { time: clockOf(readAt + freshFor, now) })} onPress={again} />}

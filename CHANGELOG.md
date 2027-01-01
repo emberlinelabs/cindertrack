@@ -14,6 +14,8 @@ What a person can do with each release. The newest stands first.
 - The flap board beside the subagents in a chat stands clear of the edges of its frame and of the marks of the agents.
 - On a phone, **Go to the end** works while the page still swings from your finger, also in a chat that is at work.
 - GitHub Copilot has been tried and works like the other agents: it plans, hears you in the middle of a turn, shows what its subagents do, and goes on with chats you began in its own program. **Usage** shows how much of the month is used and when it starts anew, and each turn has its tokens, the model that “Auto” took, and its cost by Copilot's own count (a credit is a cent). It was tried with Copilot Free; what only the paid plans have is made from its maker's documents.
+- With Copilot from your company, where GitHub names no limit for you, enter how many credits you have at **Credits a month**, on the page of GitHub Copilot in the settings. What your chats here use is then shown as a share of it, from the first of the month.
+- **Usage** shows what was used on the first day of a month of 31 days, also when the month before is not known.
 
 ## 0.2.7 (2027-01-01)
 

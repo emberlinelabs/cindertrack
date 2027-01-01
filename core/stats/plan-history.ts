@@ -1,6 +1,6 @@
 import { abouts } from '../../adapters/index.ts';
 import type { Period, PlanHistory, Spent } from '../../protocol/plan-history.ts';
-import { meterOf } from '../plan.ts';
+import { meterOf, withOneMonth } from '../plan.ts';
 import { day, dayOf, hour } from '../rounds/clock.ts';
 import type { Store } from '../store/open.ts';
 import type { SpentDay, SpentTurn, UsedByChat } from '../store/plan-spent.ts';
@@ -105,15 +105,24 @@ const isIn = (pool: string, model: string) => (pool.toLowerCase().match(/[\p{L}\
 /** The meters of an agent that count a week or longer, or a few hours, each with its last word. */
 const metersOf = (store: Pick<Store, 'planReadings'>, adapter: string) => {
   const its = abouts().find(({ id }) => id === adapter)?.meters;
-  return store.planReadings.newest(adapter).map((newest) => ({ newest, ...meterOf(newest.id, its) }));
+  return withOneMonth(store.planReadings.newest(adapter)).map((newest) => ({ newest, ...meterOf(newest.id, its) }));
 };
+
+/** Where the month of the calendar began that ends then; null: none does. */
+function beginOfMonth(end: number): number | null {
+  const on = new Date(end);
+  return end % day === 0 && on.getUTCDate() === 1 ? Date.UTC(on.getUTCFullYear(), on.getUTCMonth() - 1) : null;
+}
 
 /** The last weeks or months of one meter, the newest first. `until`: where the next one began, if that was before its end, and never later than now. */
 function periodsOf(store: Pick<Store, 'planReadings'>, adapter: string, meter: string, span: keyof typeof lengths, now: number): (Window & { until: number })[] {
   const length = lengths[span];
   const windows = windowsOf(store.planReadings.of(adapter, meter, now - (mostPeriods + 1) * length), length).slice(0, mostPeriods);
-  // A month of the calendar is not 30 days: where the one before ended is known.
-  if (span === 'month') windows.forEach((window, index) => { const before = windows[index + 1]?.to; if (before !== undefined && Math.abs(window.from - before) <= 3 * day) window.from = before; });
+  // A month of the calendar is not 30 days: where the one before ended is known, or it ends with the calendar's.
+  if (span === 'month') windows.forEach((window, index) => {
+    const before = [windows[index + 1]?.to, beginOfMonth(window.to)].find((one) => typeof one === 'number' && Math.abs(window.from - one) <= 3 * day);
+    if (before) window.from = before;
+  });
   return windows.map((window, index) => ({ ...window, until: Math.min(window.to, windows[index - 1]?.from ?? Infinity, now + 1) }));
 }
 

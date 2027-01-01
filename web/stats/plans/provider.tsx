@@ -16,7 +16,7 @@ import { partOf, tokensOf } from '../numbers.ts';
 import { nameOf, periodOf } from '../periods.ts';
 import { useSame } from '../use-same.ts';
 import { History, spanOf, type View } from './history.tsx';
-import { exact, Meters } from './meters.tsx';
+import { creditsIn, exact, Meters } from './meters.tsx';
 import { measureOf, type Measure } from './models.ts';
 import './plans.css';
 
@@ -67,7 +67,7 @@ export function OfProvider({ agent, asked }: { agent: AgentPlan; asked: Paramete
       </div>
       {/* The days are not told apart by account: without a period of its plan it would show what all of them used. */}
       {history && (agent.who === undefined || period) && <UsedIn key={pool} label={label} query={query} stamp={isRunning ? now : 0} when={when} hasOthers={(main?.periods.length ?? 0) > 1} />}
-      {history && <How measure={measure} isHours={view === 'hour'} />}
+      {history && <How measure={measure} isHours={view === 'hour'} reckoned={creditsIn(asked)} />}
     </div>
   );
 }
@@ -90,12 +90,12 @@ function UsedIn({ label, query, stamp, when, hasOthers }: { label: string; query
 }
 
 /** What of all this the provider says, what was counted, and what is only reckoned. */
-function How({ measure, isHours }: { measure: Measure | undefined; isHours: boolean }) {
+function How({ measure, isHours, reckoned }: { measure: Measure | undefined; isHours: boolean; reckoned: ReturnType<typeof creditsIn> }) {
   const [isOpen, setOpen] = useKept('stats how', false);
   return (
     <div className="how-counted">
       <Fold name={t('stats.plan.how')} open={isOpen} onOpen={setOpen}>
-        <p>{t('stats.plan.howMeters')}{measure && !isHours && ` ${t('stats.plan.howLine')}`}</p>
+        <p>{reckoned ? t('settings.limits.creditsUsed', { used: reckoned.used }) : t('stats.plan.howMeters')}{measure && !isHours && ` ${t('stats.plan.howLine')}`}</p>
         <p>{t('stats.howText')}</p>
         {measure && !measure.isPriced && <p>{t('stats.plan.howCount')}</p>}
         {measure && measure.missing > 0 && <p>{t('stats.plan.howMissing', { tokens: short(measure.missing) })}</p>}

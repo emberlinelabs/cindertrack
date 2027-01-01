@@ -11,6 +11,7 @@ import type { Goals } from '../goals/goals.ts';
 import { Refused } from '../goals/states.ts';
 import { refusedBy, type Judge, type Ruled } from '../permissions/judge.ts';
 import { plain } from '../plain.ts';
+import { withOneMonth } from '../plan.ts';
 import { Refusal } from '../refusal.ts';
 import type { Store } from '../store/open.ts';
 import type { BindingRow, SurfaceRow, SurfaceVersion } from '../store/surfaces.ts';
@@ -167,7 +168,7 @@ export function createSurfaces(ports: Ports) {
       const adapters = new Set(lines.filter((chat) => chat.projectId === projectId).map(({ adapter }) => adapter));
       // Of an agent with several accounts only the one of this chat, without a word of others.
       const payer = (adapter: string) => (mine?.adapter === adapter ? payerOf(adapter, mine.options.account) : adapter);
-      return [...adapters].flatMap((adapter) => store.planReadings.newest(payer(adapter)).map(({ id, share, resetsAt }) => ({ adapter, meter: id, share, resetsAt })));
+      return [...adapters].flatMap((adapter) => withOneMonth(store.planReadings.newest(payer(adapter))).map(({ id, share, resetsAt }) => ({ adapter, meter: id, share, resetsAt })));
     }
     const family = new Set([rows.get(surfaceId)!.chatId]);
     for (const one of family) for (const { id, parentChatId } of lines) if (one !== null && parentChatId === one) family.add(id);

@@ -21,7 +21,7 @@ export function copilotLimits({ quotaSnapshots, meters }: Fields): Limit[] {
   const snapshots = fieldsOf(quotaSnapshots);
   const meter = (name: string, id: string): Limit[] => {
     const { data } = SnapshotSchema.safeParse(snapshots[name]);
-    if (!data || data.isUnlimitedEntitlement || data.hasQuota === false || data.entitlementRequests === 0) return [];
+    if (!data || data.isUnlimitedEntitlement || data.hasQuota === false || data.entitlementRequests === 0 || data.entitlementRequests === -1) return [];
     // At its end it may go on, and cost more.
     return limitOf(id, (100 - data.remainingPercentage) / 100, whenOf(data.resetDate)).map((limit) => ({ ...limit, blocked: limit.blocked && !data.overageAllowedWithExhaustedQuota }));
   };
@@ -35,12 +35,20 @@ export function copilotLimits({ quotaSnapshots, meters }: Fields): Limit[] {
   return [...(shorter.length > 0 ? shorter : [...meter('session', 'session'), ...meter('weekly', '7d')]), ...(month.length > 0 ? month : meter('chat', '30d'))];
 }
 
+/** The month of who pays has no limit: an enterprise without a budget for each person. Seen in samples of its own program alone. */
+export const hasNoMonth = (quotaSnapshots: unknown): boolean => {
+  const { isUnlimitedEntitlement, entitlementRequests } = fieldsOf(fieldsOf(quotaSnapshots).premium_interactions);
+  return isUnlimitedEntitlement === true || entitlementRequests === -1;
+};
+
 const count = z.number().nullish().transform((value) => value ?? 0);
 const CallSchema = z.object({
   model: z.string().optional(), inputTokens: count, cacheReadTokens: count, cacheWriteTokens: count, outputTokens: count, cacheTtlSeconds: z.number().nullish(), isByok: z.boolean().nullish(),
   aiCreditsStatus: z.string().nullish(), copilotUsage: z.object({ totalNanoAiu: z.number().nullish() }).nullish(),
 });
 
+/** What one costs in US dollars. */
+export const credit = 0.01;
 /** A credit is a cent, and it counts them in billionths. */
 const dollarsOf = (nanoCredits: number) => nanoCredits / 1e11;
 

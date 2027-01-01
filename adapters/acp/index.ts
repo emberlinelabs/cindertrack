@@ -22,7 +22,7 @@ export function acpAdapter(profile: Profile, times: Times = usual): Adapter {
       openOutside: openOf(profile),
     })),
     ...((profile.files || profile.outside) && { outsidePage: (chat: OutsideChat, before: number | null) => pageOf(profile, abilities, chat, before) }),
-    ...(profile.limits && { readLimits: profile.limits.read, ...(profile.limits.at && { limitsAt: profile.limits.at }) }),
+    ...(profile.limits && { readLimits: profile.limits.read, ...(profile.limits.at && { limitsAt: profile.limits.at }), ...(profile.limits.credit && { credit: profile.limits.credit }) }),
     ...((profile.files || profile.past) && { readsPastInFiles: true }),
     // Whether it can is known only when it is asked.
     readOutside: (chat, quietly) => readAcp(profile, abilities, chat, quietly),

@@ -62,8 +62,8 @@ export interface Profile extends Omit<About, 'install'> {
   signedIn?:
     | { words: string[]; read(exitCode: number, said: string): boolean | 'free' | null; /** As whom, where it says so. */ who?(said: string): string | null }
     | { ask(environment: NodeJS.ProcessEnv): Promise<{ how: boolean | 'free' | null; who: string | null }> };
-  /** `Adapter.readLimits` and `limitsAt`. */
-  limits?: { read(environment: NodeJS.ProcessEnv): Promise<PlanSaid>; at?: string };
+  /** `Adapter.readLimits`, `limitsAt` and `credit`. */
+  limits?: { read(environment: NodeJS.ProcessEnv): Promise<PlanSaid>; at?: string; credit?: number };
   /** Older ones cannot be used. */
   oldest?: string;
   /** False: starting it only to ask what it can does harm. */

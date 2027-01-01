@@ -8,7 +8,7 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
 /** A heading of these stands there only at times, or says nothing to look for: with one agent, one key, one server or one skill open, or once something was archived. What is always there for somebody is no exception. */
 const atTimes = [
-  'settings.newer.out', 'settings.newer.app', 'settings.newer.byItself', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.command', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends',
+  'settings.newer.out', 'settings.newer.app', 'settings.newer.byItself', 'settings.newer.before', 'settings.habits.name', 'settings.webhooks.key', 'settings.agent.before', 'settings.agent.command', 'settings.credits.bound', 'settings.credits.given', 'settings.credits.ends', 'settings.limits.credits',
   'desk.copies.would', 'desk.helpers.on', 'settings.scope', 'desk.field.for', 'desk.servers.of', 'desk.whoHas', 'desk.servers.folder', 'desk.skills.of', 'desk.leftBehind', 'desk.prompts.send', 'desk.where', 'desk.words',
   'settings.api.projects', 'settings.api.made', 'settings.people.gone', 'schedule.agent', 'settings.space.clearedName', 'settings.credits.how',
   // Rows of what one fills in to add something, there only while it is open.

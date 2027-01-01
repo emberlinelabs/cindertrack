@@ -72,6 +72,16 @@ On Antigravity's page in the settings, **Add…** beside **Account** makes anoth
 
 Not on Windows, and for no other agent yet.
 
+## Copilot credits from your company
+
+When a company gives you Copilot without a budget for each person, GitHub only says that there is no limit, so **Usage** has no share to show. Open **GitHub Copilot** in the settings and enter how many credits you have at **Credits a month**. The field is there once GitHub has said so, for which **Ask how much is used** above it has to be on.
+
+- From then on the month stands at the foot of the list and under **Usage**, like any other limit. It begins anew on the first of each month, at midnight UTC. The days before you entered it count too.
+- What counts is what your chats in CinderTrack used, by Copilot's own count. What you use in an editor, on github.com or in `copilot` itself is missing, and so is what a chat used that you deleted for good.
+- At 100% nothing stops. That is for your company and GitHub to decide.
+- Where GitHub names a limit of the month itself, that one counts, and the field is not there.
+- Empty the field, and the month is gone again.
+
 ## Agents go on without the app
 
 Each chat has a process of its own. Close the window, stop CinderTrack or update it, and the agent finishes its turn; the next start picks up everything it wrote in the meantime. When your browser or phone loses its connection, what you send waits there and goes out once the connection is back.

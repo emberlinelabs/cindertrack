@@ -7,7 +7,7 @@ import { endWithAllBelow } from '../../processes.ts';
 import { trouble } from '../profile.ts';
 import { lookFor } from '../programs.ts';
 import { hideKeys } from '../wire.ts';
-import { copilotLimits } from './copilot-usage.ts';
+import { copilotLimits, hasNoMonth } from './copilot-usage.ts';
 
 /**
  * What Copilot tells of the account and its models, which it does not over ACP, or not without a session: its program is started as the server that its maker's own SDK speaks with
@@ -99,7 +99,8 @@ export async function readCopilot(environment: NodeJS.ProcessEnv): Promise<PlanS
   const said = await askServer(environment, async (request) => {
     const account = await accountOf(request);
     if (!account) return null;
-    return { limits: copilotLimits(QuotaSchema.parse(await request('account.getQuota'))), plan: planOf(account.copilotUser ?? {}) };
+    const quota = QuotaSchema.parse(await request('account.getQuota'));
+    return { limits: copilotLimits(quota), plan: planOf(account.copilotUser ?? {}), ...(hasNoMonth(quota.quotaSnapshots) && { noMonth: true as const }) };
   });
   return said ?? { limits: [] };
 }

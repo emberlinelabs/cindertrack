@@ -193,6 +193,8 @@ export type Limit = Extract<AgentEvent, { type: 'limits' }>['limits'][number];
 export interface PlanSaid {
   limits: Limit[];
   plan?: string;
+  /** It says itself that the month has no limit: not that it said nothing of one. */
+  noMonth?: true;
 }
 
 /** Which of the provider's limits is which, by the ids under which `limits` tells them. */
@@ -267,6 +269,8 @@ export interface Adapter extends About {
   readLimits?(environment: NodeJS.ProcessEnv): Promise<PlanSaid>;
   /** Whom we ask for them ourselves, with the agent's own key; left out: the agent's program asks. */
   limitsAt?: string;
+  /** What a credit of its plan costs in US dollars, where its maker may not say how many there are in a month: then the person does, and what turns cost here is held against that. */
+  credit?: number;
   /** What a person can type after "/" in this folder. Not there: the agent has nothing of the kind, or does not tell. */
   commands?(environment: NodeJS.ProcessEnv, folder: string): Promise<AgentCommand[]>;
   /** As which agents a chat can begin that need no file of the person's, as the program itself tells them. Not there: it has none, or does not tell. */

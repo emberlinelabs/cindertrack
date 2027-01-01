@@ -655,11 +655,15 @@ export const PlanSchema = z.object({
    * Agents whose provider can be asked without a turn. That is done when somebody asks for this answer and the last reading is older than five minutes; the
    * new one follows, told by `changed`. `at`: whom we ask ourselves, with the agent's own key; null: the agent's program does. `trouble`: why the last try failed.
    */
-  asked: z.array(z.object({ adapter: z.string(), on: z.boolean(), at: z.string().nullable(), trouble: z.string().nullable() })).optional(),
+  asked: z.array(z.object({
+    adapter: z.string(), on: z.boolean(), at: z.string().nullable(), trouble: z.string().nullable(),
+    /** Only where the plan is reckoned in credits and its provider names no limit of the month: how many the person says there are, null until then, and how many the chats here used since it began. */
+    credits: z.object({ month: z.number().nullable(), used: z.number() }).optional(),
+  })).optional(),
 });
 export type Plan = z.infer<typeof PlanSchema>;
-/** `POST /api/plan/:agent`: whether it is asked by itself. Answers like `GET`. */
-export const PlanAskWishSchema = z.object({ on: z.boolean() });
+/** `POST /api/plan/:agent`: whether it is asked by itself, and how many credits there are in a month; null: nobody knows. What is left out stays. Answers like `GET`. */
+export const PlanAskWishSchema = z.object({ on: z.boolean().optional(), credits: z.number().int().min(1).max(100_000_000).nullable().optional() });
 
 /* Who wants in from outside */
 

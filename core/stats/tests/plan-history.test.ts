@@ -105,6 +105,10 @@ test('pools with a model each, months from one end to the next, one reading alon
   assert.deepEqual((await history('codex')).meters[0]!.periods.map(({ share }) => share), [0]);
   const { meters: [month], windows } = await history('opencode');
   assert.deepEqual(month!.periods.map(({ from: begins, days }) => [begins, days.length]), [[Date.UTC(2026, 9, 1), 28], [Date.UTC(2026, 8, 1), 30]]);
+  store.planReadings.add('copilot', [{ id: '30d', share: 0.2, resetsAt: Date.UTC(2026, 10, 1), blocked: false }], Date.UTC(2026, 9, 1, 3));
+  assert.deepEqual((await history('copilot')).meters[0]!.periods.map(({ from: begins, days }) => [begins, days[0]]), [[Date.UTC(2026, 9, 1), 0.2]], 'a month of 31 days has its first day, also where the one before is not known');
+  store.planReadings.add('copilot', [{ id: '30d', share: 0.1, resetsAt: Date.UTC(2026, 8, 1), blocked: false }], Date.UTC(2026, 7, 9));
+  assert.deepEqual((await history('copilot')).meters[0]!.periods.map(({ from: begins }) => begins), [Date.UTC(2026, 9, 1), Date.UTC(2026, 7, 1)], 'nor by one that is longer ago');
   assert.deepEqual(windows.map(({ last }) => last.map(({ share }) => share)), [[0.9, 0.2]]);
   assert.deepEqual(await history('nobody'), { meters: [], windows: [] });
 });

@@ -34,7 +34,7 @@ test('the meters: the month of who pays or of Copilot Free, the week and the ses
   assert.deepEqual(copilotLimits({ quotaSnapshots: paid, meters }), [week, { id: 'Session', share: 0.5, resetsAt: null, blocked: false }, month], 'as versions after this one tell it');
   const over = (isAllowed: boolean) => copilotLimits({ quotaSnapshots: { premium_interactions: { entitlementRequests: 1500, remainingPercentage: 0, overageAllowedWithExhaustedQuota: isAllowed } } });
   assert.deepEqual([over(true), over(false)].map(([one]) => [one!.share, one!.resetsAt, one!.blocked]), [[1, null, false], [1, null, true]], 'who lets it cost more may go on');
-  for (const other of [undefined, {}, { chat: null }, { chat: 'soon' }, { chat: { entitlementRequests: 200 } }]) assert.deepEqual(copilotLimits({ quotaSnapshots: other }), []);
+  for (const other of [undefined, {}, { premium_interactions: { entitlementRequests: -1, remainingPercentage: 100 } }, { chat: null }, { chat: 'soon' }, { chat: { entitlementRequests: 200 } }]) assert.deepEqual(copilotLimits({ quotaSnapshots: other }), []);
 });
 
 test('what a request used: each token once, with its price in dollars; a part of a price is none, and the key of another provider pays for itself', () => {
@@ -179,6 +179,9 @@ test('its own program is asked for the plan and the account: signed out is no pl
   assert.deepEqual([await readCopilot(out), await copilotAccount(out)], [{ limits: [] }, { how: false, who: null }]);
   assert.deepEqual(await copilotAccount({ ...out, COPILOT_PROVIDER_BASE_URL: 'http://127.0.0.1:9' }), { how: null, who: null }, 'another provider needs no account');
   assert.deepEqual(await readCopilot({ PATH: '/nowhere' }), { limits: [] });
+  const company = { authInfo: { login: 'somebody', copilotUser: { copilot_plan: 'enterprise', access_type_sku: 'copilot_enterprise_seat' } } };
+  const open = { premium_interactions: { isUnlimitedEntitlement: true, entitlementRequests: -1, remainingPercentage: 100 } };
+  assert.deepEqual(await readCopilot(program(t, { 'account.getCurrentAuth': company, 'account.getQuota': { quotaSnapshots: open } })), { limits: [], plan: 'Copilot Enterprise', noMonth: true });
   await assert.rejects(readCopilot(program(t, signedIn({ 'account.getQuota': { error: 'No leave for ghu_abcdefghijklmnop' } }))), { message: 'No leave for ghu_…' });
   await assert.rejects(readCopilot(program(t, signedIn({}))), { message: 'copilot ended with 4' });
 });

@@ -38,6 +38,10 @@ export function planReadingsOf({ sql, inOne }: Base) {
         }
       });
     },
+    /** What was said of one meter since then is forgotten. */
+    forget(adapter: string, meter: string, since: number): void {
+      sql('DELETE FROM plan_readings WHERE adapter = ? AND meter = ? AND at >= ?').run(adapter, meter, since);
+    },
     /** The last word on each meter. Beside max() SQLite gives the other columns of the same row. */
     newest(adapter: string): PlanReading[] {
       return read(sql('SELECT meter, share, resets_at, blocked, max(at) AS at FROM plan_readings WHERE adapter = ? GROUP BY meter').all(adapter));

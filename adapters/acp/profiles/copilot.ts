@@ -6,6 +6,7 @@ import { copilotPlaces } from '../places/copilot.ts';
 import { fieldsOf, type Profile } from '../profile.ts';
 import { its, mended, newsOf, wanted } from './copilot-news.ts';
 import { copilotAccount, copilotModels, label, readCopilot, signIn } from './copilot-server.ts';
+import { credit } from './copilot-usage.ts';
 
 const mode = (name: string) => `https://agentclientprotocol.com/protocol/session-modes#${name}`;
 
@@ -42,7 +43,8 @@ export const copilot: Profile = {
   signIn,
   signInAway: `${signIn} --device-code`,
   signedIn: { ask: copilotAccount },
-  limits: { read: readCopilot },
+  // Of an account of an enterprise without a budget for each person it says only that there is no limit.
+  limits: { read: readCopilot, credit },
   // A session nobody writes in leaves a folder in its home, and over ACP none can be deleted.
   mayProbe: false,
   models: copilotModels,
