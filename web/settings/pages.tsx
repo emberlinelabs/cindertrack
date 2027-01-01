@@ -82,7 +82,7 @@ export const pages: SettingsPage[] = [
   {
     id: 'chat', group: 'app', name: 'settings.chat.name', tab: 'settings.homes.general', icon: MessageSquare, Page: ChatSettings,
     called: [{ names: 'settings.also.archive', rows: ['tidy.after', 'tidy.landed'] }],
-    holds: ['settings.chat.box', 'settings.chat.sendWith', 'settings.chat.suggest', 'settings.chat.vim', 'settings.chat.working', 'settings.chat.thoughts', 'settings.chat.goOn', 'early.setting', 'early.from', 'settings.chat.names.name', 'settings.chat.names.on', 'settings.chat.names.by', 'tidy.name', 'tidy.after', 'tidy.landed', 'settings.chat.files', 'settings.chat.openIn', 'settings.chat.htmlIn'],
+    holds: ['settings.chat.box', 'settings.chat.sendWith', 'settings.chat.suggest', 'settings.chat.vim', 'settings.chat.working', 'settings.chat.thoughts', 'settings.chat.goOn', 'early.setting', 'early.from', 'early.ahead', 'settings.chat.names.name', 'settings.chat.names.on', 'settings.chat.names.by', 'tidy.name', 'tidy.after', 'tidy.landed', 'settings.chat.files', 'settings.chat.openIn', 'settings.chat.htmlIn'],
   },
   {
     id: 'presets', group: 'app', name: 'box.presets.name', icon: Bookmark, Page: Presets,
