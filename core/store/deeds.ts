@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import type { Writer } from '../../protocol/git.ts';
+import { askedBeside } from './chats.ts';
 import type { Base } from './open.ts';
 
 /** A file that an act of an agent changed. `helper`: what the helper of that chat was called for that did it. */
@@ -54,12 +55,12 @@ export const deedsSinceOf = ({ sql }: Base) => (since: number, chatId?: string):
 export const madeOf = ({ sql, inOne }: Base) => (chatId: string, turnId: string, paths: string[], at: number): void =>
   inOne(() => paths.forEach((one) => sql('INSERT OR IGNORE INTO made_files VALUES (?, ?, ?, ?)').run(chatId, turnId, one, at)));
 
-/** The folders in which other chats had a turn since then, or still have something running. */
+/** The folders in which other chats had a turn since then, or still have something running. A question beside a chat that may only read changes nothing there. */
 export const othersAtWorkOf = ({ sql }: Base) => (chatId: string, since: number): string[] =>
   sql(`
     SELECT DISTINCT folder FROM chats WHERE id <> ?1 AND (background <> '[]' OR id IN (
       SELECT chat_id FROM items WHERE kind = 'turn' AND (json_extract(body, '$.endedAt') > ?2 OR json_extract(body, '$.endedAt') IS NULL)
-    ))
+    )) AND NOT (options ->> '$.permission' = 'read' AND EXISTS (SELECT 1 FROM settings WHERE scope = chats.id AND name = '${askedBeside}'))
   `).all(chatId, since).map((row) => row.folder as string);
 
 /** An edit an agent made, as far as its diff was kept. */

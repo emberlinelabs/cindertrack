@@ -48,57 +48,74 @@ struct OwnRule {
 impl App {
     pub fn ask_beside(&mut self) {
         let Some(line) = self.chat.as_ref().and_then(|chat| self.store.chats.get(chat)).cloned() else { return };
-        if matches!(line.state, ChatState::Working | ChatState::Asking) {
+        let has = |one: Permission| self.agent().is_some_and(|agent| agent.abilities.permissions.contains(&one));
+        // Beside a turn that runs nothing may be changed unasked. The core says so too.
+        if matches!(line.state, ChatState::Working | ChatState::Asking) && ![Permission::Read, Permission::Ask, Permission::Plan].into_iter().any(has) {
             return self.say(t!("chat.aside.busy"), false);
         }
-        let may_read = self.agent().is_some_and(|agent| agent.abilities.permissions.contains(&Permission::Read));
+        let may_read = has(Permission::Read);
         let note = lines(&t!(if may_read { "chat.aside.note" } else { "chat.aside.noteMay" }), SOFT, 64);
         let from = line.id.clone();
         self.open_menu(Menu { text: note, tall: 4, ..Menu::prompt(t!("chat.aside.name"), "", t!("chat.aside.field"), move |app, question| {
             let (question, chat, from) = (question.trim().to_string(), id_beside(&from, &new_id()), from.clone());
             // One after the other: each needs what the one before has made.
-            app.act_then(json!({ "type": "branch", "chatId": from, "itemId": null, "newChatId": chat }), on(move |app| {
+            app.act_then(json!({ "type": "branch", "chatId": from, "itemId": null, "newChatId": chat, "beside": true }), on(move |app| {
                 let title = t!("chat.aside.title", question = question.chars().take(80).collect::<String>());
                 app.act(json!({ "type": "name", "chatId": chat, "title": title }));
-                let message = Outgoing { id: new_id(), text: question.clone(), ..Outgoing::default() };
-                let send = json!({ "type": "send", "chatId": chat, "message": message });
-                let id = message.id.clone();
-                let asked = question.clone();
-                let begin = { let chat = chat.clone(); on(move |app: &mut App| {
-                    app.act(send.clone());
-                    let now = app.now;
-                    app.store.watch(&chat, now);
-                    app.open_page(Page::Beside { chat: chat.clone(), message: id.clone(), question: asked.clone() });
-                }) };
-                if may_read { app.act_then(json!({ "type": "change", "chatId": chat, "options": { "permission": "read" } }), begin) } else { begin.go(app) }
+                let send = { let (chat, question) = (chat.clone(), question.clone()); on(move |app: &mut App| app.send_beside(&chat, &[], &question)) };
+                if may_read { app.act_then(json!({ "type": "change", "chatId": chat, "options": { "permission": "read" } }), send) } else { send.go(app) }
             }));
         }) });
     }
-    pub fn beside_sheet(&mut self, chat: &str, message: &str, question: &str, columns: usize) -> Sheet {
+    /// `asked`: what was asked there before, each by the id of its message.
+    pub(super) fn send_beside(&mut self, chat: &str, asked: &[(Id, String)], question: &str) {
+        let message = Outgoing { id: new_id(), text: question.into(), ..Outgoing::default() };
+        let asked = [asked, &[(message.id.clone(), question.to_string())]].concat();
+        self.act(json!({ "type": "send", "chatId": chat, "message": message, "beside": true }));
+        let now = self.now;
+        self.store.watch(chat, now);
+        self.beside_over.remove(chat);
+        if asked.len() > 1 {
+            self.close_page();
+        }
+        self.open_page(Page::Beside { chat: chat.into(), asked });
+    }
+    pub fn beside_sheet(&mut self, chat: &str, asked: &[(Id, String)], columns: usize) -> Sheet {
         let mut sheet = Sheet::new(t!("chat.aside.name"));
         let wide = columns.min(markdown::MEASURE);
-        sheet.rows.extend(lines(&clean::text(question), INK.with(BOLD), wide).into_iter().map(|row| row.indent(2)));
-        sheet.rows.push(Row::default());
         let agent = self.agent_name(chat);
-        let turn = self.store.view(chat).and_then(|view| view.rows.values().find_map(|row| if let Body::Words(body) = &row.body { (body.message_id.as_deref() == Some(message)).then(|| row.turn.clone())? } else { None }));
-        let text = self.store.view(chat).filter(|_| turn.is_some()).map(|view| {
-            view.rows.values().filter(|row| row.turn == turn && row.parent.is_none()).filter_map(|row| if let Body::Words(body) = &row.body { (body.who == Who::Agent).then(|| body.text.trim().to_string()) } else { None }).collect::<Vec<_>>().join("\n\n")
-        }).unwrap_or_default();
         let state = self.store.chats.get(chat).map_or(ChatState::Working, |line| line.state);
-        let is_over = turn.is_some() && !matches!(state, ChatState::Working | ChatState::Asking);
-        if !text.is_empty() {
-            sheet.rows.extend(markdown::rows(&text, wide).into_iter().map(|row| row.indent(2)));
-        } else if is_over {
-            sheet.rows.push(Row::one(t!("chat.aside.nothing"), SOFT).indent(2));
+        let (mut is_over, mut text) = (false, String::new());
+        for (message, question) in asked {
+            sheet.rows.extend(lines(&clean::text(question), INK.with(BOLD), wide).into_iter().map(|row| row.indent(2)));
+            sheet.rows.push(Row::default());
+            let turn = self.store.view(chat).and_then(|view| view.rows.values().find_map(|row| if let Body::Words(body) = &row.body { (body.message_id.as_deref() == Some(message)).then(|| row.turn.clone())? } else { None }));
+            text = self.store.view(chat).filter(|_| turn.is_some()).map(|view| {
+                view.rows.values().filter(|row| row.turn == turn && row.parent.is_none()).filter_map(|row| if let Body::Words(body) = &row.body { (body.who == Who::Agent).then(|| body.text.trim().to_string()) } else { None }).collect::<Vec<_>>().join("\n\n")
+            }).unwrap_or_default();
+            is_over = turn.is_some() && !matches!(state, ChatState::Working | ChatState::Asking);
+            if !text.is_empty() {
+                sheet.rows.extend(markdown::rows(&text, wide).into_iter().map(|row| row.indent(2)));
+            } else if is_over {
+                sheet.rows.push(Row::one(t!("chat.aside.nothing"), SOFT).indent(2));
+            }
+            sheet.rows.push(Row::default());
         }
         if !is_over {
             sheet.rows.push(Row::one(if state == ChatState::Asking { t!("chat.aside.waits", agent = agent) } else { t!("chat.aside.works", agent = agent) }, FAINT).indent(2));
+            sheet.rows.push(Row::default());
         } else if self.store.chats.get(chat).is_some_and(|line| line.archived_at.is_none()) && self.beside_over.insert(chat.into()) {
             // It has answered: out of the list, where it was only while it worked.
             self.act(json!({ "type": "seen", "chatId": chat }));
             self.act(json!({ "type": "archive", "chatId": chat, "archived": true }));
         }
-        sheet.rows.push(Row::default());
+        if is_over {
+            let (own, asked) = (chat.to_string(), asked.to_vec());
+            sheet.rows.push(Row::one(t!("chat.aside.more"), INK).indent(2).press(on(move |app| {
+                let (own, asked) = (own.clone(), asked.clone());
+                app.open_menu(Menu { tall: 4, ..Menu::prompt(t!("chat.aside.name"), "", t!("chat.aside.more"), move |app, question| app.send_beside(&own, &asked, question.trim())) });
+            })));
+        }
         if is_over && !text.is_empty() {
             sheet.rows.push(Row::one(t!("chat.aside.take"), INK).indent(2).press(on(move |app| {
                 let name = app.box_name();

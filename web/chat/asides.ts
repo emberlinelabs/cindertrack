@@ -1,5 +1,8 @@
+import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
 
+import { newId } from '../../protocol/ids.ts';
+import { idBeside } from '../../protocol/machines.ts';
 import { AsideSchema, AsidesSchema, type Aside } from '../../protocol/services.ts';
 import { useKept } from '../frame/kept.ts';
 import { answersChanged, useAnswer } from '../live/answers.ts';
@@ -39,13 +42,43 @@ export async function takeUp(name: string, { id, text, files }: Aside): Promise<
   }
 }
 
-/** A question asked beside a chat (`aside.tsx`). */
+/** A small chat beside a chat (`aside.tsx`). What is written in its field is the draft `besideBox(…)`. */
 export interface KeptAside {
-  /** Words of the chat it is about. */
+  /** Words of the chat the next question is about. */
   about: string;
-  question: string;
-  /** The branch that answers; null until it was asked. */
-  chatId: string | null;
+  /** The branch that answers. It is there from the first question on. */
+  chatId: string;
+  /** The last question that went to it; null before the first. */
+  asked: { id: string; text: string } | null;
+  /** Just called for: the field takes the focus, once. */
+  isCalled?: boolean | undefined;
 }
-/** The question beside a chat, if one is open. It stays when the chat is left. */
-export const useAside = (chatId: string) => useKept<KeptAside | null>(`aside:${chatId}`, null);
+export const besideBox = (chatId: string): string => `aside:${chatId}`;
+const storedAs = (chatId: string) => `cindertrack.aside.${chatId}`;
+function stored(chatId: string): KeptAside | null {
+  try {
+    return JSON.parse(localStorage.getItem(storedAs(chatId)) ?? 'null') as KeptAside | null;
+  } catch {
+    return null;
+  }
+}
+/** The small chat beside a chat, if one is open. It stays when the chat is left, and when the page is loaded anew. */
+export function useAside(chatId: string): [KeptAside | null, (next: KeptAside | null) => void] {
+  const first = useMemo(() => stored(chatId), [chatId]);
+  const [kept, set] = useKept<KeptAside | null>(`aside:${chatId}`, first);
+  const keep = useCallback((next: KeptAside | null) => {
+    set(next);
+    try {
+      if (next) localStorage.setItem(storedAs(chatId), JSON.stringify(next));
+      else localStorage.removeItem(storedAs(chatId));
+    } catch {
+      // Full or forbidden: then it holds as long as the page.
+    }
+  }, [set, chatId]);
+  return [kept, keep];
+}
+/** Opens it, or goes on in the one that is open. `about`: words of the chat to ask about. */
+export function useAskBeside(chatId: string): (about?: string) => void {
+  const [kept, keep] = useAside(chatId);
+  return (about = '') => keep({ chatId: idBeside(chatId, newId()), asked: null, ...kept, about: about || (kept?.about ?? ''), isCalled: true });
+}

@@ -42,8 +42,8 @@ pub enum Page {
     Schedule(Id),
     ScheduleForm,
     Stats,
-    /// A side question and its answer.
-    Beside { chat: Id, message: Id, question: String },
+    /// Side questions and their answers, in one place; `asked` has the message of each.
+    Beside { chat: Id, asked: Vec<(Id, String)> },
     /// What was allowed an agent for good.
     Rules(Id),
     /// A pull request before it is made.
@@ -158,7 +158,7 @@ impl App {
             Page::Request => self.request_sheet(columns),
             Page::Asides => self.asides_sheet(columns),
             Page::Trees => self.trees_sheet(columns),
-            Page::Beside { chat, message, question } => self.beside_sheet(chat, message, question, columns),
+            Page::Beside { chat, asked } => self.beside_sheet(chat, asked, columns),
             Page::Rules(agent) => self.rules_sheet(agent, columns),
             Page::Stats => self.stats_sheet(columns),
             Page::ScheduleForm => self.schedule_form(columns),

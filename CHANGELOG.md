@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- **Ask a side question…** is a small chat now. It can be asked while the agent works, and the turn goes on untouched: the side chat is told what was said, and only answers. Ask on after an answer, paste or drop pictures into its field, and find it again after the page was loaded anew. Beside an agent at work that cannot be held to reading or asking first, it still waits for the end of the turn. In `ct` you can ask on too, without pictures.
 - A goal can be ended as it is, without landing: **End the goal** under its three dots, also while files are open. An agent you told that you are content is no longer held back by open files of another chat.
 - A subagent you stopped has **Go on**, at its line in the chat and in its own chat: it takes its task up where it was, and the agent it works for hears of its end.
 - A new version is told in a card in the top corner. It is downloaded there, shows how far it is, and **Restart to update** or **Update** is pressed there too. All of it stays under **System** as well.

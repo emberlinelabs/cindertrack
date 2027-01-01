@@ -144,7 +144,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   /** `goal`: as in `chat-begin`. Refused while the agent works, and while the chat has a goal that is not over. */
   typed('send', { chatId: z.string(), message: OutgoingSchema, goal: z.literal(true).optional(),
     /** Beside `goal`, never with it: the message begins the next round of this goal, which is done. `round`: the one the person had before them. */
-    again: z.object({ goalId: z.string(), round: z.number().int() }).optional() }),
+    again: z.object({ goalId: z.string(), round: z.number().int() }).optional(),
+    /** One more question to a chat that was begun to ask beside another one: it stays one. */
+    beside: z.literal(true).optional() }),
   /** `now`: read at once, also one that was steered before, where the agent can (`abilities.now`). */
   typed('steer', { chatId: z.string(), message: OutgoingSchema, now: z.literal(true).optional() }),
   /** `since`: that of the chat as the person saw it. Refused when what ran then is over: it would stop something else. */

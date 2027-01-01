@@ -15,6 +15,7 @@ import { askedBeside, cameFrom, furtherFolders, issueOf, muted, noSession, type 
 import type { Store } from '../store/open.ts';
 import { clearChat, isOfThisSession } from './afresh.ts';
 import { changeOptions, sound } from './change.ts';
+import { besideMode } from './beside.ts';
 import type { Chats } from './chats.ts';
 import { takeDraft, type DraftPorts } from './drafts.ts';
 import { keep } from './early-fold.ts';
@@ -281,17 +282,23 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     // One after the other: pressed twice, it makes one folder.
     await chats.alone(newChatId, async () => {
       if (store.chats.get(newChatId)) return;
-      insistOnRest(chat.id);
+      const mode = beside ? besideMode(chat.options.permission, abilities.permissions) : null;
+      // It takes nothing of the turn that runs but what was said. One that could change files would do so under the feet of that turn.
+      const mayRunOn = mode !== null && !ownFolder;
+      if (!mayRunOn) insistOnRest(chat.id);
       insistOnRow(chat.id, itemId);
       // One that works on a branch of its own goes on from there.
       const place = ownFolder && (await makeFolder(projectOf(chat.projectId), chat.title, chat.branch ? `refs/heads/${chat.branch}` : undefined));
       const laid = place && itemId !== null ? await turnFiles.layOut(chat.id, itemId, place.folder).catch((error) => (console.error(`The files of chat ${chat.id} could not be laid into ${place.folder}:`, error), null)) : undefined;
       try {
         store.inOne(() => {
-          copyInto(newChatId, chat.id, itemId, abilities, place);
+          copyInto(newChatId, chat.id, itemId, abilities, place, mayRunOn);
           if (laid) chats.say(newChatId, 'info', (say) => (laid.left.length > 0 ? say('chat.filesAsThenBut', { files: someOf(say, laid.left) }) : say('chat.filesAsThen')));
           else if (laid === null) chats.say(newChatId, 'warning', (say) => say('chat.filesOfCommit'));
-          if (beside) store.settings.set(newChatId, askedBeside, true);
+          if (!beside) return;
+          store.settings.set(newChatId, askedBeside, true);
+          // In no list before it is asked: should all end in between, nobody finds an empty chat.
+          store.chats.change(newChatId, { archivedAt: now(), ...(mode && { options: { ...chat.options, permission: mode } }) });
         });
       } catch (error) {
         // Such as an agent that began to work while the folder was made: then nobody works in it.
@@ -306,12 +313,13 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
   const insistOnRow = (chatId: string, itemId: string | null) => {
     if (itemId !== null && store.rowsOf(chatId, [itemId]).length === 0) refuse('no-row', 'This message is not in the chat.');
   };
-  /** `place`: a folder of its own. No session goes on there: its agent begins anew, with what was said. */
-  function copyInto(newChatId: string, chatId: string, itemId: string | null, abilities: Abilities, place: Awaited<ReturnType<typeof makeFolder>> | undefined): void {
+  /** `place`: a folder of its own. No session goes on there: its agent begins anew, with what was said. So it does out of a turn that runs (`mayRunOn`): no agent promises that a session can be copied while it is written. */
+  function copyInto(newChatId: string, chatId: string, itemId: string | null, abilities: Abilities, place: Awaited<ReturnType<typeof makeFolder>> | undefined, mayRunOn = false): void {
     const { id, projectId, title, adapter, options, folder, branch: gitBranch, cutFrom, start, model, agentSession, resumeFrom } = store.chats.get(chatId)!;
     insistOnRow(id, itemId);
-    insistOnRest(id);
-    const own = start && !place ? { ...start, moreFolders: [...start.moreFolders, files.folderOf(newChatId)] } : null;
+    if (!mayRunOn) insistOnRest(id);
+    const isAtWork = chats.isBusy(id);
+    const own = start && !place ? { ...(isAtWork ? lookedAtAnew(start)! : start), moreFolders: [...start.moreFolders, files.folderOf(newChatId)] } : null;
     const from = store.settings.get(id, cameFrom) as { name: string; of: string } | null;
     // The branch of a branch is called by the first of them, unless a person has renamed it.
     const of = from?.name === title ? from.of : title;
@@ -323,7 +331,7 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
     for (const kept of ['way', issueOf]) store.settings.set(newChatId, kept, store.settings.get(id, kept));
     if (place) store.settings.set(newChatId, movedFrom, [folder]);
     store.copyRows(id, newChatId, itemId);
-    const session = place ? null : (resumeFrom?.agentSession ?? agentSession);
+    const session = place || isAtWork ? null : (resumeFrom?.agentSession ?? agentSession);
     const last = itemId === null ? undefined : store.lastBefore(id, itemId);
     const shared = last === undefined ? store.olderRows(id, null, 1).items[0]?.itemId : last?.itemId;
     store.settings.set(newChatId, cameFrom, { chatId: id, itemId: shared ?? null, name, of });
@@ -407,7 +415,12 @@ export function actOn({ store, settings, chats, files, home, grounds, now, abili
           await terminals.send(chatId, messageOf(chatId, action.message));
           return onWritten(chatId);
         }
-        return written(chatId, action.message, () => queue.send(chatId, messageOf(chatId, action.message)));
+        return written(chatId, action.message, () => {
+          const isBeside = action.beside && store.settings.get(chatId, askedBeside) === true;
+          const isNew = queue.send(chatId, messageOf(chatId, action.message));
+          if (isBeside) store.settings.set(chatId, askedBeside, true);
+          return isNew;
+        });
       case 'steer': {
         const abilities = await abilitiesFor(chat.adapter);
         return written(chatId, action.message, () => queue.steer(chatId, messageOf(chatId, action.message), abilities.steer, action.now && abilities.now));

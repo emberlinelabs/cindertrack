@@ -69,6 +69,51 @@ fn a_level_holds_for_the_new_chat_alone_until_it_is_given_to_the_project() {
     assert!(drawn(&mut app, 100, 30).join("\n").contains(&t!("frame.levels.balanced")));
 }
 
+#[test]
+fn a_question_beside_a_chat_at_work_can_be_followed_by_another_one() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    let knows = |app: &mut App, permissions: Vec<Permission>| {
+        let abilities = Abilities { permissions, ..Abilities::default() };
+        app.known.agents.insert("p".into(), Agents { agents: vec![Agent { id: "claude".into(), abilities, installed: true, state: "ready".into(), ..Agent::default() }], ..Agents::default() });
+    };
+    let yes = |app: &mut App, kind: &str| {
+        let id = app.store.out.iter().rfind(|one| one["action"]["type"] == kind).unwrap()["id"].clone();
+        hear(app, json!({ "type": "did", "id": id }));
+    };
+    let asks = |app: &mut App, question: &str| { question.chars().for_each(|sign| press(app, Code::Char(sign))); press(app, Code::Enter); };
+    lists(&mut app, some_chats());
+    open(&mut app, "work", vec![]);
+    knows(&mut app, vec![Permission::Free]);
+    app.ask_beside();
+    assert!(app.over.is_empty() && app.said.is_some(), "nothing would hold it back beside that turn");
+
+    knows(&mut app, vec![Permission::Free, Permission::Read]);
+    app.ask_beside();
+    asks(&mut app, "Why so?");
+    let branch = told(&app, "branch")[0].clone();
+    assert_eq!(branch["beside"], true);
+    yes(&mut app, "branch");
+    assert!(told(&app, "send").is_empty(), "first it may only read");
+    yes(&mut app, "change");
+    let side = branch["newChatId"].as_str().unwrap().to_string();
+    let first = told(&app, "send")[0].clone();
+    assert_eq!((&first["chatId"], &first["beside"]), (&json!(side), &json!(true)));
+
+    let mut all = some_chats();
+    all.push(chat(&side, "Beside: Why so?", json!({ "archivedAt": now() })));
+    lists(&mut app, all);
+    let person = row(3, "words", json!({ "who": "person", "text": "Why so?", "files": [], "messageId": first["message"]["id"] }));
+    let turn = row(2, "turn", json!({ "woken": false, "endedAt": now(), "how": "done", "used": { "input": 1, "cacheRead": 1, "cacheWritten": 1, "output": 1 } }));
+    hear(&mut app, json!({ "type": "rows", "chatId": side, "cursor": { "epoch": 0, "seq": 4 }, "reset": true, "items": [turn, person, row(4, "words", json!({ "who": "agent", "text": "Because of the wind.", "files": [] }))] }));
+    let screen = drawn(&mut app, 120, 40).join("\n");
+    assert!(screen.contains("Because of the wind.") && screen.contains(&t!("chat.aside.more")), "{screen}");
+    app.send_beside(&side, &[(first["message"]["id"].as_str().unwrap().into(), "Why so?".into())], "And now?");
+    let screen = drawn(&mut app, 120, 40).join("\n");
+    assert!(screen.contains("Because of the wind.") && screen.contains("And now?"), "{screen}");
+    assert_eq!((told(&app, "send").len(), told(&app, "branch").len()), (2, 1));
+}
+
 fn ready_goal(known: Json) -> Json {
     asking_goal("g", json!({ "state": "ready", "question": null, "known": known }))
 }

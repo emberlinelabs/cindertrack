@@ -198,7 +198,7 @@ export function Said({ item }: { item: Words }) {
 }
 
 /** What went with a message: pictures as pictures, the rest by name. */
-function Attached({ files }: { files: Attachment[] }) {
+export function Attached({ files }: { files: Attachment[] }) {
   const place = useChatPlace();
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
   if (files.length === 0) return null;

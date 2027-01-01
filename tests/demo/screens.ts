@@ -103,6 +103,28 @@ export const screens: Record<string, Screen> = {
   'new-plain': plain('seed-ledger'),
   'new-goal': plain('paper-kites', true),
   working: { at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript table' },
+  /** Beside that chat at work: a second question after an answer, and a picture that waits for a third. */
+  aside: {
+    at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript table',
+    async then(page) {
+      // The picture before has left one there.
+      if ((await page.locator('.aside').count()) > 0) {
+        await page.locator('.aside header .button').click();
+        await page.locator('.aside').waitFor({ state: 'detached' });
+      }
+      await page.keyboard.press('a');
+      const field = page.locator('.aside textarea');
+      for (const question of ['Which file holds the clock of the departures?', 'And who changed it last?']) {
+        await field.fill(question);
+        await page.locator('.aside form .button').last().click();
+        await page.locator('.aside article', { hasText: question }).last().locator('.prose').waitFor();
+        await page.locator('.aside footer .button:not([aria-disabled="true"])').first().waitFor();
+      }
+      await field.fill('What does this picture show?');
+      await page.locator('.aside input[type="file"]').setInputFiles('docs/pictures/control-night.webp');
+      await page.locator('.aside .attachments img').last().waitFor();
+    },
+  },
   done: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre' },
   permission: { at: ({ chat }) => `/chat/${chat('The boats of today')}`, waits: '.ask-card' },
   choose: { at: ({ chat }) => `/chat/${chat('A colour for the board')}`, waits: '.ask-card' },

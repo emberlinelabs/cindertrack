@@ -473,6 +473,42 @@ onBoth('the core killed in the middle of an answer and started again', async (pa
   assert.deepEqual(await kept(id), { words: [`person: ${asked.killed}`, `agent: ${whole}`], turns: ['done'] });
 });
 
+onBoth('questions beside a chat at work: a second one knows the first, a picture goes along, and a new page and a killed core lose nothing', async (page) => {
+  world.holdAgain('killed-1', 'killed-2');
+  const id = await begin(page, asked.killed);
+  await says(page, 'Six forty, Gull Island.');
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('a');
+  const aside = page.getByRole('region', { name: 'Side question' });
+  const ask = async (words: string) => {
+    await aside.getByRole('textbox').fill(words);
+    await aside.getByRole('button', { name: 'Ask', exact: true }).click();
+  };
+  await aside.locator('input[type="file"]').setInputFiles('docs/pictures/control-night.webp');
+  await aside.locator('.attachments img').waitFor();
+  await ask('Which pier is that?');
+  await aside.locator('.prose', { hasText: 'Which pier is that?' }).waitFor();
+  await aside.locator('.with-words img').waitFor();
+  const sides = () => world.chats().filter((chat) => chat.cameFrom?.chatId === id);
+  await until('it is out of the list', () => sides().length === 1 && sides()[0]!.archivedAt !== null);
+  assert.deepEqual(sides().map(({ isBeside, options }) => [isBeside, options.permission]), [[true, 'read']]);
+  await ask(asked.killed);
+  await aside.getByText('Six forty, Gull Island.').waitFor();
+  await page.reload();
+  await aside.getByText('Six forty, Gull Island.').waitFor();
+  await world.kill('SIGKILL');
+  world.go('killed-1');
+  world.go('killed-2');
+  await world.begin();
+  await aside.getByText(/Eight oh five, Gull Island\./).waitFor();
+  await aside.locator('.prose', { hasText: 'Which pier is that?' }).waitFor();
+  await until('it is out of the list again', () => sides().every(({ archivedAt }) => archivedAt !== null));
+  await world.atRest(id);
+  assert.deepEqual(await kept(id), { words: [`person: ${asked.killed}`, 'agent: Six forty, Gull Island. Seven fifteen, Old Mill. Eight oh five, Gull Island.'], turns: ['done'] });
+  await aside.getByRole('button', { name: 'Drop' }).click();
+  await aside.waitFor({ state: 'detached' });
+});
+
 onBoth('a plan that is used up: the chat goes on then once somebody says so, also when the core was killed meanwhile', async (page) => {
   const id = await begin(page, asked.full);
   await page.getByText(/^Claude has reached its limit\. It can be used again at/).waitFor();

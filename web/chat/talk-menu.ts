@@ -10,7 +10,7 @@ import { useChat } from '../live/use-store.ts';
 import type { MenuItem } from '../parts/menu.tsx';
 import { logos } from '../parts/logos/index.ts';
 import { t } from '../words/words.ts';
-import { useAside } from './asides.ts';
+import { useAskBeside } from './asides.ts';
 import { useAgents, useShowsThoughts } from './asked.ts';
 import { chooseFile, save } from './by-hand.ts';
 import { isAtWork, saidFull } from './context-word.tsx';
@@ -47,7 +47,7 @@ export function useTalkItems(chatId: string): { often: (MenuItem | 'line')[]; re
   const chat = useChat(chatId);
   const thoughts = useShowsThoughts();
   const [, setFinding] = useFinding(chatId);
-  const [, ask] = useAside(chatId);
+  const ask = useAskBeside(chatId);
   const isPhone = useWidth() === 'phone';
   const canFold = useAgents(chat?.projectId ?? '')?.agents.find(({ id }) => id === chat?.adapter)?.abilities.fold ?? false;
   if (!chat) return { often: [], rest: [], last: [] };
@@ -58,7 +58,7 @@ export function useTalkItems(chatId: string): { often: (MenuItem | 'line')[]; re
     ...pages, ...(isPhone ? ['line' as const] : []),
     { label: t('chat.find.menu'), icon: Search, ...keyFact(keyOf('keys.does.findHere')), onPress: () => setFinding(true) },
   ], rest: [
-    { label: t('chat.aside.menu'), icon: MessageCircleQuestion, onPress: () => ask({ about: '', question: '', chatId: null }) },
+    { label: t('chat.aside.menu'), icon: MessageCircleQuestion, onPress: () => ask() },
     ...(canFold && full !== null ? [{ label: t('box.fold'), icon: FoldVertical, fact: t('box.full', { share: full }), off: isAtWork(chat) && t('box.foldLater'), onPress: () => openPage(chatId, 'fold') }] : []),
   ], last: [
     {

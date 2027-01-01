@@ -215,6 +215,11 @@ test('a file that a command changed is named with the turn; one that changed whi
     return [counts.filter(({ how }) => how).map(({ path: file, how, added, removed }) => [path.basename(file), how, added, removed]), others];
   };
   assert.deepEqual(cameOf(), [[['c.txt', 'new', 1, 0]], 1]);
+  const side = newId();
+  await w.act({ type: 'branch', chatId, itemId: null, newChatId: side, beside: true });
+  await w.act({ type: 'send', chatId: side, message: message('hang'), beside: true });
+  await until('the question beside it is at work', () => w.chat(side).turnId);
+  assert.deepEqual(w.store.othersAtWork(chatId, 0), [], 'it may only read');
   const other = await w.begin('hang', { projectId: 'r' });
   await until('it works', () => w.chat(other).turnId);
   await w.send(chatId, 'runs', 'm3');

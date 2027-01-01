@@ -89,4 +89,6 @@ A device that wants in from outside is asked about only on the page **Phone and 
 
 A subagent with a chat of its own opens here in the place of the chat it works for, not beside it.
 
+A side question can be asked and followed by others here, but takes no pictures along.
+
 It works with the app on this computer. To use it from another one, open an SSH connection and start it there.

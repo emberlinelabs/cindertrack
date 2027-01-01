@@ -18,7 +18,7 @@ import { Mark } from '../parts/mark.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { facts, t } from '../words/words.ts';
 import { Aside } from './aside.tsx';
-import { useAside } from './asides.ts';
+import { useAskBeside } from './asides.ts';
 import { useShowsThoughts } from './asked.ts';
 import { Background } from './background.tsx';
 import { boxHere } from './box-here.ts';
@@ -87,7 +87,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
   const flatten = useMemo(entryReader, []);
   const turns = useMemo(() => read(rows), [read, rows]);
   const entries = useMemo(() => flatten(turns, opened), [flatten, turns, opened]);
-  const [, ask] = useAside(chatId);
+  const ask = useAskBeside(chatId);
   // Named after what it stands over: when older rows have come it is another one, and what is read keeps its place by its own row.
   const over = `older:${entries[0]?.id}`;
   const list = useMemo(() => [{ id: over, guess: 24 }, ...entries.map((entry) => ({ id: entry.id, guess: guess(entry) })), { id: 'last', guess: 24 }], [entries]);
@@ -165,7 +165,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
     if (to) goTo(to.id);
   };
   useStepKeys(step);
-  useKey('A', () => (chatId ? ask({ about: '', question: '', chatId: null }) : false));
+  useKey('A', () => (chatId ? ask() : false));
   // All of the work, or as each turn folds it by itself.
   useKey('V', () => setOpened(opened[allWork] ? atFirst : { [allWork]: true }));
 
@@ -229,7 +229,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
         {isAway && <div className="to-end" onTouchStart={(event) => stopSwing(event.target)}><Button icon={ArrowDown} label={t('chat.toEnd')} onPress={toEnd} /></div>}
         {chatId && <Aside chatId={chatId} agent={agent} />}
         {find && <FindBar find={find} />}
-        {chatId && <Quote within={box} onQuote={(text, itemId) => { quoteInto(chatId, { text, chatId, itemId }); boxHere()?.focus(); }} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask({ about: about.slice(0, 8000), question: '', chatId: null })} />}
+        {chatId && <Quote within={box} onQuote={(text, itemId) => { quoteInto(chatId, { text, chatId, itemId }); boxHere()?.focus(); }} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask(about.slice(0, 8000))} />}
         {large && <Viewer pictures={large.pictures} first={large.at} onClose={() => setLarge(null)} />}
       </div>
     </ChatPlaceContext>

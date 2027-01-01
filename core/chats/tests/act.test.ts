@@ -508,7 +508,7 @@ test('a question beside a chat is a chat like the others once it is taken out of
   const ask = async () => {
     const id = newId();
     await w.act({ type: 'branch', chatId, itemId: null, newChatId: id, beside: true });
-    await w.send(id, 'And this?');
+    await w.act({ type: 'send', chatId: id, message: message('And this?'), beside: true });
     await until('the answer', () => w.said(id).at(-1) === 'And this?' && w.chat(id).turnId === null);
     assert.equal(w.store.chats.lines([id])[0]!.isBeside, true);
     await w.act({ type: 'archive', chatId: id, archived: true });
@@ -518,6 +518,56 @@ test('a question beside a chat is a chat like the others once it is taken out of
   await w.act({ type: 'archive', chatId: opened, archived: false });
   await w.send(wentOn, 'More');
   assert.deepEqual([opened, wentOn].map((id) => w.store.chats.lines([id])[0]!.isBeside), [undefined, undefined]);
+});
+
+test('a question beside a chat at work leaves its turn alone, is told what was said, only reads, and knows what was asked before', async (t) => {
+  const w = await openWorld(t, hangs);
+  const chatId = await w.begin('one');
+  await w.turns(chatId, 1);
+  await w.send(chatId, 'hang');
+  await until('the act', () => w.of(chatId, 'act').length === 1);
+  await w.send(chatId, 'later');
+  const stand = () => { const { turnId, runId, agentSession, state, resumeFrom } = w.chat(chatId); return { turnId, runId, agentSession, state, resumeFrom, rows: w.rows(chatId), queue: w.line(chatId).queue }; };
+  const before = stand();
+  const side = newId();
+  const beside = { type: 'branch', chatId, itemId: null, newChatId: side, beside: true } as const;
+  await assert.rejects(w.act({ ...beside, newChatId: newId(), ownFolder: true }), { code: 'busy' });
+  await w.act(beside);
+  await w.act(beside);
+  const { archivedAt, turnId, agentSession, options: its } = w.chat(side);
+  assert.deepEqual([archivedAt !== null, turnId, agentSession, its.permission, w.line(side).queue], [true, null, null, 'read', []], 'nobody sees it in the list before it is asked');
+  assert.deepEqual([...w.of(side, 'turn').map(({ body }) => body.how), ...w.of(side, 'act').map(({ body }) => body.state)], ['done', 'stopped', 'lost']);
+
+  const picture = path.join(w.home, 'files', chatId, `${newId()}.png`);
+  fs.mkdirSync(path.dirname(picture), { recursive: true });
+  fs.writeFileSync(picture, 'png');
+  const ask = (text: string, files: Attachment[] = []) => w.act({ type: 'send', chatId: side, message: { ...message(text), files }, beside: true });
+  await ask('And this?', [{ path: picture, name: 'a.png', mime: 'image/png', bytes: 3 }]);
+  await until('the answer', () => w.said(side).at(-1) === 'And this?' && w.chat(side).archivedAt !== null);
+  const { resume, told, options: begunWith } = w.startOf(side);
+  assert.deepEqual([resume, begunWith.permission, w.line(side).isBeside, w.chat(side).unread], [null, 'read', true, false]);
+  assert.match(told!, /The person:\nhang[^]*Only answer/);
+  const asked = w.of(side, 'words').findLast(({ body }) => body.who === 'person')!;
+  assert.deepEqual([asked.body.files.map(({ name }) => name), asked.body.files[0]!.path.includes(side)], [['a.png'], true]);
+
+  const session = w.chat(side).agentSession;
+  await ask('More?');
+  await until('the second answer', () => w.said(side).at(-1) === 'More?' && w.chat(side).archivedAt !== null);
+  assert.deepEqual([w.chat(side).agentSession, w.line(side).isBeside], [session, true], 'the same session, which knows the first');
+  assert.deepEqual(stand(), before);
+});
+
+test('a question beside a chat that the core was killed in, or that nobody waited for, is in no list afterwards', async (t) => {
+  const w = await openWorld(t, hangs);
+  const chatId = await w.begin('one');
+  await w.turns(chatId, 1);
+  const side = newId();
+  await w.act({ type: 'branch', chatId, itemId: null, newChatId: side, beside: true });
+  await w.act({ type: 'send', chatId: side, message: message('hang'), beside: true });
+  await until('the act', () => w.of(side, 'act').length === 1);
+  await w.restart(() => endRunners(w.home));
+  await until('it is put away', () => w.chat(side).archivedAt !== null);
+  assert.deepEqual([w.line(side).isBeside, w.chat(side).turnId], [true, null]);
 });
 
 test('in a turn no other agent comes, a helper keeps its own, and the same one again is no change', async (t) => {

@@ -10,12 +10,13 @@ import type { OwnAgent } from '../agent-files/own-agents.ts';
 import type { startsWith } from '../agent-tools/start.ts';
 import { insist, type Grounds } from '../files/grounds.ts';
 import { insistOnHands } from '../hands/gate.ts';
-import type { Chat } from '../store/chats.ts';
+import { askedBeside, type Chat } from '../store/chats.ts';
 import type { Store } from '../store/open.ts';
 import { programAt } from '../programs.ts';
 import type { Files } from './files.ts';
 import { furtherOf } from './move.ts';
 import { hasHeard, toldOf } from './other-agent.ts';
+import { onlyAnswer } from './beside.ts';
 import { refuse } from './refuse.ts';
 
 /** The setting that lets an agent say what the person may want to write next. */
@@ -120,7 +121,8 @@ export function startFor({ store, now: time, files, grounds, environment, starts
   const heard = store.settings.get(id, 'fence-told');
   const isNew = fence !== undefined && (resume === null || (heard !== 'new' && heard !== resume.agentSession));
   if (fence) store.settings.set(id, 'fence-told', resume?.agentSession ?? 'new');
-  const told = [toldOf(store, id, resume), isNew && fenceWords(fence)].filter(Boolean).join('\n\n');
+  const said = toldOf(store, id, resume);
+  const told = [said, !resume && said && store.settings.get(id, askedBeside) === true && onlyAnswer, isNew && fenceWords(fence)].filter(Boolean).join('\n\n');
   // A service that works for every project would keep the variables of the first for all others.
   const given = environment({ agent: adapter, account: options.account, ...(!abilities.goesOnAlone && { project: chat.projectId, folder }) });
   // Its home lies in our own data then, which is closed: it may see there what its agent works with, and no key.

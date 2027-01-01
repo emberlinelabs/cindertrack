@@ -462,7 +462,7 @@ export function foldingOf(base: Base) {
       const in_ = (which: string) => sql(`SELECT 1 FROM items WHERE chat_id = ? AND epoch ${which} ? AND item_id = ? LIMIT 1`).get(chatId, epoch, itemId);
       return !in_('=') && in_('<') !== undefined;
     },
-    /** Gives a chat that has no rows those of another, all or up to before this one. No turn may be open in them. */
+    /** Gives a chat that has no rows those of another, all or up to before this one. What goes on in them has stopped here. */
     copyRows(fromId: string, toId: string, itemId: string | null): void {
       inOne(() => {
         const { epoch, seq } = cursorOf(base, fromId);
@@ -475,6 +475,7 @@ export function foldingOf(base: Base) {
         for (const [kind, from, to] of [['act', 'running', 'lost'], ['ask', 'open', 'gone']] as const) {
           sql(`UPDATE items SET body = json_set(body, '$.state', ?) WHERE chat_id = ? AND kind = ? AND body ->> '$.state' = ?`).run(to, toId, kind, from);
         }
+        sql(`UPDATE items SET body = json_set(body, '$.how', 'stopped', '$.endedAt', (SELECT created_at FROM chats WHERE id = ?1)) WHERE chat_id = ?1 AND kind = 'turn' AND body ->> '$.how' = 'running'`).run(toId);
         settleWords(base, toId, 0);
         sql('UPDATE chats SET seq = ? WHERE id = ?').run(seq, toId);
         base.tell({ chats: [toId] });
