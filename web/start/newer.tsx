@@ -85,7 +85,7 @@ function useNewerAgents(isAsked: boolean): { count: number; hear(): void } | nul
   return { count: all.length, hear: () => setHeard({ at: Date.now(), all }) };
 }
 
-/** Never by itself: somebody may be writing. */
+/** Never by itself: somebody may be writing. A version that is out stands in the corner (`UpdateCard`); this page's own stays here, for a piece that comes later may be gone with the old files. */
 export function NewerPage() {
   const isNewer = useNewer();
   const guest = useGuest();
@@ -93,8 +93,6 @@ export function NewerPage() {
   const agents = useNewerAgents(!guest);
   const [isHidden, setHidden] = useState(false);
   const place = usePlace();
-  /** The version of which this device has heard. */
-  const [heard, setHeard] = useDevice<string | null>('newer', null);
   const [seen, setSeen] = useDevice<number>('not-held', 0);
   if (core?.needed) return <StartAgain can={core.can} />;
   const failed = core?.failed;
@@ -104,14 +102,6 @@ export function NewerPage() {
     return (
       <div className="newer-page">
         <Notice level="trouble" onClose={() => setSeen(failed.at)} answers={<Button kind="bare" label={t('settings.newer.look')} onPress={() => { setSeen(failed.at); go({ view: 'settings', page: 'server' }); }} />}>{notHeld(failed)}</Notice>
-      </div>
-    );
-  }
-  const out = core?.newer;
-  if ((!isNewer || isHidden) && out && out.version !== heard) {
-    return (
-      <div className="newer-page">
-        <Notice level="info" onClose={() => setHeard(out.version)} answers={<Button kind="bare" label={t('settings.newer.look')} onPress={() => { setHeard(out.version); go({ view: 'settings', page: 'server' }); }} />}>{t('settings.newer.out', { version: out.version })}</Notice>
       </div>
     );
   }

@@ -288,7 +288,7 @@ export function Shell() {
       </div>
       <Piece is="Finder" />
       {/* After the list and the talk, which it would keep waiting over a slow line. */}
-      {isAhead && <Piece is="Knocks" />}
+      {isAhead && <><Piece is="UpdateCard" /><Piece is="Knocks" /></>}
       <KeysSheet />
     </AroundContext>
   );

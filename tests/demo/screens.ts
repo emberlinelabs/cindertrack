@@ -77,15 +77,15 @@ const plain = (project: string, isGoal = false): Screen => ({
   },
 });
 /** As in the window of the desktop app, which brings its own newer version; only this address is given its bridge. */
-const inApp = (next: Partial<NonNullable<AppUpdate['next']>>, endsWork = false): Screen => ({
-  at: () => '/settings/server', waits: '.leaf h1', isTall: true,
+const inApp = (next: Partial<NonNullable<AppUpdate['next']>>, endsWork = false, on?: string): Screen => ({
+  at: (known) => (on ? `/chat/${known.chat(on)}` : '/settings/server'), waits: on ? '.transcript' : '.leaf h1', ...(!on && { isTall: true }),
   async then(page) {
     const now: AppUpdate = { byItself: true, endsWork, next: { version: '1.0.0', step: 'ready', share: 0, why: null, ...next } };
     await page.addInitScript((now) => {
       if (location.search !== `?${now.next!.step}`) return;
       Object.assign(window, { cindertrack: { update: async () => now, rings: async () => true, count: async () => {}, notify: async () => {} } });
     }, now);
-    await page.goto(new URL(`/settings/server?${now.next!.step}`, page.url()).href);
+    await page.goto(new URL(`?${now.next!.step}`, page.url()).href);
     await page.getByText('1.0.0').first().waitFor();
   },
 });
@@ -150,6 +150,8 @@ export const screens: Record<string, Screen> = {
   'app-fetching': inApp({ step: 'fetching', share: 0.42 }),
   'app-ready': inApp({ step: 'ready' }, true),
   'app-failed': inApp({ step: 'failed', why: 'SHA256SUMS.txt: 404 Not Found' }),
+  'card-fetching': inApp({ step: 'fetching', share: 0.86 }, false, 'Why the board is empty at night'),
+  'card-ready': inApp({ step: 'ready' }, false, 'Why the board is empty at night'),
   away: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', how: 'away' },
   'ssh-way': {
     ...settings('machines'), waits: '.machine', how: 'ssh',

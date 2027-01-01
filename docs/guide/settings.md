@@ -38,7 +38,7 @@ Under **Skills and MCP** your own files stand there too, and hold for all projec
 
 ## Bring it up to date
 
-Under **System**, **Check now** asks for a new version, and **Update** brings it. Or:
+Press **Update** in the card that comes up, or under **System**, where **Check now** asks. Or:
 
 ```sh
 npx cindertrack update
@@ -50,7 +50,7 @@ Agents at work go on. If the new version breaks in its first minute, the one bef
 npx cindertrack update --back
 ```
 
-The desktop app downloads its newer version. Press **Restart to update** there.
+The desktop app downloads it; then press **Restart to update**.
 
 The first page also says, once a week at most, when your agents have newer versions. **Update all** under **System** runs the commands that stand there. Chats at work keep the old version until they start again.
 

@@ -8,3 +8,4 @@ export { UsagePanel } from '../list/usage-panel.tsx';
 export { BeginIn } from '../start/where-to-begin.tsx';
 export { MarkedBar } from '../list/marked-bar.tsx';
 export { Knocks } from '../start/knocks.tsx';
+export { UpdateCard } from '../start/update-card.tsx';

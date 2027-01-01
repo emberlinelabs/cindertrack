@@ -143,7 +143,7 @@ With the chats of a year: 1,200 of them, one of 500 MB, and 20 agents at work.
 
 ## Update
 
-When a new version is out, the app says so. Press **Update** under **Settings**, **System**, or run `npx cindertrack update`. npm fetches it, it is tried with a copy of your data, and then it takes the place of the one that runs. Agents at work go on. If it breaks in its first minute, the version before it comes back by itself; later, **Go back** does the same.
+When a new version is out, a card in the top corner says so. Press **Update** there or under **Settings**, **System**, or run `npx cindertrack update`. npm fetches it, it is tried with a copy of your data, and then it takes the place of the one that runs. Agents at work go on. If it breaks in its first minute, the version before it comes back by itself; later, **Go back** does the same.
 
 On Windows, and for a version that is not from npm, do it by hand:
 
@@ -189,7 +189,7 @@ It is the same app in a window of its own, with a Node of its own inside. [Downl
 
 On macOS it is signed and was checked by Apple: the first time, macOS only asks whether you want to open what came from the internet. On Windows it is not signed: press **More info**, then **Run anyway**. Up to 0.2.0 the Mac app was not signed either; there, open **System Settings**, **Privacy & Security**, and press **Open Anyway**. Nobody works with the builds for Windows and Linux yet: they were only started and updated on computers of GitHub. On Windows no terminal opens in it so far.
 
-It brings its own newer version. Within an hour, or when you press **Check now** under **System**, it hears whether one is out, downloads the file for your system, and offers **Restart to update** under **System**. **Download new versions automatically** switches the download off; then a button is there instead. What happens to agents at work depends on the system:
+It brings its own newer version. Within an hour, or when you press **Check now** under **System**, it hears whether one is out, downloads the file for your system, and offers **Restart to update** in a card in the top corner and under **System**. **Download new versions automatically** switches the download off; then a button is there instead. What happens to agents at work depends on the system:
 
 | System | How it changes over | Agents and terminals |
 |---|---|---|

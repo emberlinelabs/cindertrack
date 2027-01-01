@@ -8,7 +8,6 @@ import { NewerPage } from '../newer.tsx';
 
 let page = '';
 let needed = false;
-let newer: object | null = null;
 let failed: object | null = null;
 let agents: { id: string; version: string }[] = [];
 let asked = 0;
@@ -23,14 +22,13 @@ beforeEach(() => {
   first.setAttribute('src', 'http://localhost:3000/assets/first-same.js');
   document.head.append(first, script);
   needed = false;
-  newer = null;
   failed = null;
   agents = [];
   localStorage.clear();
   vi.stubGlobal('fetch', async (to: string, how?: RequestInit) => {
     if (how?.method === 'POST') return posted.push(String(to)), Response.json({ error: { code: 'not-ready', text: 'The new CinderTrack does not start yet, so this one goes on. Try again once it is wholly installed.' } }, { status: 409 });
     if (String(to).endsWith('/api/agents/newer')) return (asked++, Response.json({ agents }));
-    return String(to).endsWith('/api/restart') ? Response.json({ needed, can: true, newer, failed }) : new Response(page);
+    return String(to).endsWith('/api/restart') ? Response.json({ needed, can: true, failed }) : new Response(page);
   });
 });
 afterEach(() => {
@@ -69,26 +67,6 @@ test('an update beneath the core is told in one sentence, with the button that s
   expect(await screen.findByText(/^The new CinderTrack does not start yet/)).toBeTruthy();
   expect(posted.at(-1)).toMatch(/\/api\/restart$/);
   expect(screen.getByRole('button', { name: 'Start again' })).toBeTruthy();
-});
-
-test('a newer version is told once on each device, and again only for the next one', async () => {
-  page = '<script src="/assets/first-same.js"></script><script type="module" src="/assets/index-old1.js"></script>';
-  const look = () => {
-    openLive({ open: socketOf({ layout: 'inline', look: 'night', name: '' }), page: async () => ({ items: [], epoch: 0, more: false }) });
-    return render(<NewerPage />);
-  };
-  newer = { version: '2.1.0', page: 'https://github.com/emberlinelabs/cindertrack/releases/tag/v2.1.0', command: null };
-  const first = look();
-  expect(await screen.findByText('Version 2.1.0 is out')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Have a look' }));
-  expect(location.pathname).toBe('/settings/server');
-  expect(screen.queryByText('Version 2.1.0 is out')).toBeNull();
-  first.unmount();
-  closeLive();
-  forgetAnswers();
-  newer = { ...newer, version: '2.2.0' };
-  look();
-  expect(await screen.findByText('Version 2.2.0 is out')).toBeTruthy();
 });
 
 test('a new version that did not hold is told on every page until it is put away; one that never took over only where it was pressed', async () => {
@@ -149,9 +127,5 @@ test('newer versions of agents are told in one line, not more than once a week, 
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   now.mockReturnValue(start + 30 * day);
   expect(await look(), 'nothing new since').toBeNull();
-  newer = { version: '2.1.0', page: 'https://github.com/emberlinelabs/cindertrack/releases/tag/v2.1.0', command: null };
-  agents = [{ id: 'codex', version: '1.3.0' }];
-  expect(await look(), 'the app itself comes first').toBeNull();
-  expect(screen.getByText('Version 2.1.0 is out')).toBeTruthy();
   now.mockRestore();
 });
