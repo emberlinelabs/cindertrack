@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { aboutOf, type Profile } from './acp/profile.ts';
 import { antigravity } from './acp/profiles/antigravity.ts';
+import { copilot } from './acp/profiles/copilot.ts';
 import { cursor } from './acp/profiles/cursor.ts';
 import { dsh } from './acp/profiles/dsh.ts';
 import { grok } from './acp/profiles/grok.ts';
@@ -40,7 +41,7 @@ const written: readonly Listed[] = [
   { about: codex, load: async () => (await import('./codex/index.ts')).codex },
   { about: pi, load: async () => (await import('./pi/index.ts')).pi },
   { about: omp, load: async () => (await import('./omp/index.ts')).omp },
-  ...[opencode, antigravity, dsh, hermes, cursor, grok, ...others].map(acp),
+  ...[opencode, antigravity, dsh, copilot, hermes, cursor, grok, ...others].map(acp),
 ];
 const cards = path.join(import.meta.dirname, 'lines/cards');
 let known: ReadonlyMap<string, Listed> | null = null;

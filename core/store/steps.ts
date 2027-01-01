@@ -701,4 +701,17 @@ export const steps: readonly string[] = [
   'ALTER TABLE projects ADD COLUMN far TEXT',
   // What whoever tried a change saw, as JSON.
   'ALTER TABLE proofs ADD COLUMN pictures TEXT',
+  // Beside `used_days`, what the provider itself told of the price, and for how many of those tokens. Not a column there: the version before fills in every one it knows.
+  `
+  CREATE TABLE used_prices (
+    day TEXT NOT NULL,
+    chat_id TEXT NOT NULL,
+    goal_id TEXT NOT NULL,
+    model TEXT NOT NULL,
+    by_key INTEGER NOT NULL,
+    tokens REAL NOT NULL,
+    price REAL NOT NULL,
+    PRIMARY KEY (day, chat_id, goal_id, model, by_key)
+  ) STRICT, WITHOUT ROWID;
+  `,
 ];

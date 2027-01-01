@@ -44,6 +44,8 @@ export interface Course {
   readonly folding: boolean;
   /** What the agent has told so far of what it will still know after that. */
   readonly summary: string;
+  /** What was told as used while no turn was open: it counts with the next one. */
+  readonly late: readonly Extract<AgentEvent, { type: 'used' }>[];
 }
 
 export type Happening =
@@ -62,7 +64,7 @@ export type Happening =
   | { type: 'over'; how: News; error?: Turn['error']; used?: Used };
 
 export const newCourse = (run: string): Course => ({
-  run, count: 0, turn: null, rows: new Map(), last: new Map(), calls: new Map(), background: [], children: new Map(), finished: new Set(), context: null, folding: false, summary: '',
+  run, count: 0, turn: null, rows: new Map(), last: new Map(), calls: new Map(), background: [], children: new Map(), finished: new Set(), context: null, folding: false, summary: '', late: [],
 });
 
 export const isWorking = (course: Course) => [...course.calls.values()].some((held) => held.state !== 'over' && !isBehind(course, held));
@@ -87,7 +89,8 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
   };
   const begin = (woken: boolean) => {
     set({ turn: { id: id('t'), woken, refused: false }, rows: new Map(), last: new Map() });
-    events.push({ type: 'turn-began', turnId: course.turn!.id, ...(woken && { woken }) });
+    events.push({ type: 'turn-began', turnId: course.turn!.id, ...(woken && { woken }) }, ...course.late);
+    if (course.late.length) set({ late: [] });
   };
   const person = ({ id: itemId, text, files }: Outgoing) => {
     events.push({ type: 'words', itemId, who: 'person', full: text, ...(files.length && { files }) });
@@ -108,14 +111,14 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
   const wasRefused = (held: Held) => held.refused || (held.waits === true && course.turn?.refused === true);
   const outputFor = (held: Held, running: boolean) => (held.call ? outputOf(held.call, running, profile) : undefined);
 
-  /** The act a helper's session belongs to. It is found by its title, or it is the last one that has none yet. */
-  const parentOf = (session: string, title?: string): string => {
+  /** The act a helper's session belongs to. It is found by the call that began it, by its title, or it is the last one that has none yet. */
+  const parentOf = (session: string, title?: string, callId?: string): string => {
     // Some name the call itself that began the helper.
     const known = course.children.get(session) ?? course.calls.get(session)?.itemId;
     if (known) return known;
     const taken = new Set(course.children.values());
     const helpers = [...course.calls.values()].filter((held) => held.act.kind === 'helper' && held.state !== 'over' && !taken.has(held.itemId));
-    const found = helpers.findLast((held) => held.act.kind === 'helper' && held.act.title === title) ?? helpers.at(-1);
+    const found = (callId === undefined ? undefined : course.calls.get(callId)) ?? helpers.findLast((held) => held.act.kind === 'helper' && held.act.title === title) ?? helpers.at(-1);
     if (!found) return session;
     set({ children: new Map(course.children).set(session, found.itemId) });
     return found.itemId;
@@ -204,14 +207,16 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
   };
 
   const aside = (told: Aside, at: number) => {
-    if (told.type === 'native-goal') return void events.push(told);
+    if (told.type === 'native-goal' || told.type === 'limits') return void events.push(told);
+    if (told.type === 'used') return course.turn ? void events.push(told) : void set({ late: [...course.late, { ...told, aside: true }] });
+    if (told.type === 'update') return take(told.update, at);
     if (told.type === 'said') {
       const key = `said ${told.key}`;
       const itemId = course.rows.get(key) ?? id('s');
       set({ rows: new Map(course.rows).set(key, itemId) });
       return void events.push({ type: 'said', itemId, level: told.level, text: told.text });
     }
-    const itemId = parentOf(told.session, told.title);
+    const itemId = parentOf(told.session, told.title, told.callId);
     const listed = course.background.some((item) => item.id === told.session);
     const finished = new Set(course.finished);
     if (told.state !== 'working') {

@@ -138,9 +138,9 @@ npm run try
 
 ## 함께 쓸 수 있는 에이전트
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity, DSH**는 써 봤어요.
+**Claude Code, Codex, Pi, OpenCode, Antigravity, DSH, GitHub Copilot**은 써 봤어요.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP, Qwen Code는 만든 곳의 문서를 보고 추가했고, 시작하기 전에 앱이 그렇게 알려 줘요. 자신만의 에이전트도 [추가할 수 있어요](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, Goose, Grok, Hermes, Kilo, Kimi Code, OMP, Qwen Code는 만든 곳의 문서를 보고 추가했고, 시작하기 전에 앱이 그렇게 알려 줘요. 자신만의 에이전트도 [추가할 수 있어요](../adapters/README.md).
 
 ## 더 읽을거리
 

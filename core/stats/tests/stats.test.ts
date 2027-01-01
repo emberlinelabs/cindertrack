@@ -46,7 +46,7 @@ function world(t: TestContext) {
       store.beginRun(id, `run-${id}`);
     },
     tell,
-    turn(chatId: string, from: number, took: number, used: Partial<typeof million> & { cacheMs?: number; context?: number; by?: string; byKey?: boolean }) {
+    turn(chatId: string, from: number, took: number, used: Partial<typeof million> & { cacheMs?: number; context?: number; by?: string; byKey?: boolean; price?: number }) {
       const turnId = `t${++turns}`;
       const { context, by = model, ...rest } = used;
       tell(chatId, from, { type: 'turn-began', turnId });
@@ -284,6 +284,24 @@ test('what a key paid for is money and no share of the plan; without a known pri
   assert.deepEqual(w.stats.of({}).total.byKey, { turns: 2, tokens: 2e6, price: null }, 'a part of a sum is not the sum');
   w.again();
   assert.equal(w.stats.of({}).total.byKey?.turns, 2);
+});
+
+test('a price the provider told counts for a model nobody here knows, in every table and after a restart; one that is told for a part only is none', (t) => {
+  const w = world(t);
+  w.chat('lead', { model: 'auto' });
+  w.turn('lead', noon - day, 1000, { input: 100, output: 5, by: 'unheard-of', price: 0.25 });
+  w.turn('lead', noon, 1000, { input: 100, output: 5, by: 'unheard-of', price: 0.5 });
+  // Stopped before the first answer: nothing was used, and nothing is missing.
+  w.turn('lead', noon + 2000, 1000, { output: 0 });
+  const priceOf = (adapter?: string) => StatsSchema.parse(w.stats.of({ adapter })).total.price;
+  near(priceOf(), 0.75);
+  near(StatsSchema.parse(w.stats.of({ from: '2026-12-01', to: '2026-12-01' })).total.price, 0.5);
+  near(ChatStatsSchema.parse(chatStatsOf(w.store, 'lead', w.stats.scale)).turns[0]!.price, 0.25);
+  w.again();
+  near(priceOf(), 0.75);
+  w.turn('lead', noon + 4000, 1000, { input: 7, by: 'unheard-of' });
+  const { total } = StatsSchema.parse(w.stats.of({ from: '2026-12-01', to: '2026-12-01' }));
+  assert.deepEqual([total.price, total.unpriced], [0, 112], 'none of this model is in the sum, and the page says how many tokens are missing');
 });
 
 test('a plan ends at this pace on a day, or it is said why nobody knows', (t) => {

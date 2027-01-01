@@ -46,14 +46,18 @@ export function deletedOf(base: Base) {
         run(`UPDATE schedule_runs SET goal_id = NULL WHERE goal_id ${these}`, goals);
         run(`UPDATE schedule_runs SET chat_id = NULL WHERE chat_id ${these}`, chats);
         // Rounds of a goal may have been worked on in chats that stay: what they used stays with them.
-        for (const table of ['used_days', 'counted']) run(`DELETE FROM ${table} WHERE chat_id ${these}`, chats);
+        for (const table of ['used_days', 'used_prices', 'counted']) run(`DELETE FROM ${table} WHERE chat_id ${these}`, chats);
         const sums = ['turns', 'time', 'input', 'cache_read', 'cache_written', 'output', 'warm', 'cold', 'lost'];
         run(`
           INSERT INTO used_days (day, chat_id, goal_id, model, by_key, adapter, ${sums.join(', ')})
           SELECT day, chat_id, '', model, by_key, max(adapter), ${sums.map((one) => `sum(${one})`).join(', ')} FROM used_days WHERE goal_id ${these} GROUP BY day, chat_id, model, by_key
           ON CONFLICT DO UPDATE SET adapter = coalesce(adapter, excluded.adapter), ${sums.map((one) => `${one} = ${one} + excluded.${one}`).join(', ')}
         `, goals);
-        run(`DELETE FROM used_days WHERE goal_id ${these}`, goals);
+        run(`
+          INSERT INTO used_prices SELECT day, chat_id, '', model, by_key, sum(tokens), sum(price) FROM used_prices WHERE goal_id ${these} GROUP BY day, chat_id, model, by_key
+          ON CONFLICT DO UPDATE SET tokens = tokens + excluded.tokens, price = price + excluded.price
+        `, goals);
+        for (const table of ['used_days', 'used_prices']) run(`DELETE FROM ${table} WHERE goal_id ${these}`, goals);
         run(`DELETE FROM landed_rounds WHERE goal_id ${these}`, goals);
         run(`DELETE FROM api_events WHERE goal_id ${these}`, goals);
         run(`DELETE FROM api_goals WHERE id ${these}`, goals);

@@ -597,6 +597,9 @@ function foldOne({ sql, tell }: Base, work: Work, event: AgentEvent, at: number,
       const turn = chat.turnId && find(chat.turnId);
       if (turn && turn.item.kind === 'turn') {
         const { used } = turn.item.body;
+        const tokensIn = (one: typeof used) => one.input + one.cacheRead + one.cacheWritten + one.output;
+        // A part of a price is no price: it stays only while it is told for all of them.
+        if (tokensIn(event) > 0) used.price = event.price !== undefined && (used.price !== undefined || tokensIn(used) === 0) ? (used.price ?? 0) + event.price : undefined;
         for (const name of ['input', 'cacheRead', 'cacheWritten', 'output'] as const) used[name] += event[name];
         if (event.model && !event.aside) turn.item.body.model = event.model;
         if (event.byKey) turn.item.body.byKey = true;

@@ -12,7 +12,8 @@ import { bringsOf, hasOurName, leftOut, mayLoad } from '../brings.ts';
 import { personsHome } from '../accounts.ts';
 import { wantsClosed } from '../closed.ts';
 import type { Abilities, LiveAgent } from '../contract.ts';
-import { fenceWith, inFence } from '../fence.ts';
+import { fenceWith, inFence, isWithin } from '../fence.ts';
+import { realPlace } from '../guarded.ts';
 import { printedOf } from '../printed.ts';
 import { processesBelow, signal } from '../processes.ts';
 import { openAsking } from './asking.ts';
@@ -253,7 +254,13 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     if (closing || isOpening || (isService && !live)) return;
     if (method === 'elicitation/complete') return asking.complete(params.elicitationId);
     if (method !== 'session/update') {
-      for (const aside of profile.childNote?.(method, params) ?? []) hear({ type: 'aside', aside, at: Date.now() });
+      for (const aside of profile.childNote?.(method, params) ?? []) {
+        if (aside.type !== 'failed') hear({ type: 'aside', aside, at: Date.now() });
+        else if (turn) turn.error = new RequestError(aside.code, aside.text);
+        else say('failed', 'warning', aside.text);
+        // Its model has answered again, such as another one in its place.
+        if (aside.type === 'used' && !aside.aside && turn) turn.error = null;
+      }
       return;
     }
     if (params.sessionId !== sessionId) return;
@@ -293,8 +300,11 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     settingsCame = () => {};
   };
 
+  /** Where our own data lies in a folder the agent may read in without a word, it may not decide by itself either: a command that only reads would go unasked. To Copilot `/tmp` is one too. */
+  const holdsOurs = [start.folder, ...start.moreFolders, os.tmpdir(), '/tmp'].some((place) => start.closed?.some(({ folder }) => isWithin(realPlace(place) ?? place, realPlace(folder) ?? folder)));
+  const careful: Profile = profile.leaves && holdsOurs ? { ...profile, leaves: { otherwise: profile.leaves.otherwise } } : profile;
   /** Where nothing is ours to set, no mode stands for a permission. */
-  const withModes = () => (isFree ? { ...profile, modes: {} } : profile);
+  const withModes = () => (isFree ? { ...careful, modes: {} } : careful);
   const apply = async () => {
     if (isLocked) return;
     const now = live!;
@@ -453,7 +463,7 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     if (over.planAsk) tell({ type: 'ask-over', askId: over.planAsk, answer: null });
     void hands.endAll(new Set(course.background.map((item) => item.id)));
     const model = live?.settings.model?.now;
-    const used = profile.usedSoFar ? usedSince(over.before ?? null, usedNow(), model) : usedBy(over.answers, model);
+    const used = profile.tellsEachUse ? null : profile.usedSoFar ? usedSince(over.before ?? null, usedNow(), model) : usedBy(over.answers, model);
     hear({ type: 'over', how, ...(error && how === 'failed' && { error }), ...(used && { used }) });
     turn = null;
     next();
@@ -464,7 +474,11 @@ export async function openAcp(profile: Profile, abilities: Abilities, start: Sta
     if (mine.stopping) return finish('stopped');
     if (mine.error) {
       const { code, message } = meaningOf(mine.error, profile, () => profile.whyNotLetIn?.(sessionId, mine.began, base));
-      return finish('failed', { code, text: [message, profile.afterFailure].filter(Boolean).join(' ') });
+      const fail = () => finish('failed', { code, text: [message, profile.afterFailure].filter(Boolean).join(' ') });
+      if (code !== 'limit' || !profile.tellsEachUse || !profile.limits) return fail();
+      // What its last answer said of the plan is older than this, and the chat waits for the time that is told here.
+      return void profile.limits.read(base).then(({ limits: now }) => { if (now.length && !closing) tell({ type: 'limits', limits: now }); }, () => {})
+        .then(() => { if (turn === mine) { if (mine.stopping) finish('stopped'); else fail(); } });
     }
     const reason = mine.answers.at(-1)?.stopReason;
     if (reason === 'cancelled') return finish(course.turn?.refused ? 'done' : 'stopped');

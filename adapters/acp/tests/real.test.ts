@@ -1,7 +1,7 @@
 // The real programs of OpenCode and DSH, where they are installed: in a temporary home, with a model on this machine and nobody's account.
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -21,47 +21,9 @@ import { dsh } from '../profiles/dsh.ts';
 import { opencode } from '../profiles/opencode.ts';
 import { lookFor } from '../programs.ts';
 import { Chat, newFolder, overIn, wordsIn } from './help.ts';
-import { modelServer, type ModelServer, type Reply } from './model-server.ts';
-import { goalTools, openWorld } from './world.ts';
-
-const says = 'Crêpes, 🌧️ then crème';
-const work = newFolder();
-const file = path.join(work, 'made.txt');
-/** Where files start programs, and a link that leads there. */
-mkdirSync(path.join(work, '.git'));
-symlinkSync('.git', path.join(work, 'link'));
-const guarded = [path.join(work, '.git', 'made'), path.join(work, 'link', 'made'), path.join(work, 'none', '..', '.git', 'made')];
-/** In `edits`: each of these is asked about, and nothing is written when the answer is no. */
-async function keepsGuarded({ adapter, start }: Awaited<ReturnType<typeof openWorld>>) {
-  const chat = await Chat.open(adapter, start('edits'));
-  for (const [at, place] of guarded.entries()) {
-    assert.equal(await turnWith(chat, `guarded${at}`, false), 1, place);
-    assert.equal(existsSync(guarded[0]!), false, place);
-  }
-  assert.deepEqual(await chat.end(), []);
-}
-const shell = (tool: string, command: string, more = {}): Reply => ({ call: { name: tool, input: { command, description: 'x', ...more } } });
-const common: Record<string, Reply[]> = {
-  talk: [{ think: 'Hm', say: says }],
-  unknown: [{ call: { name: 'teleport', input: { to: 'café' } } }, { say: 'd' }],
-};
-
-/** In every mode: what is ours is not read, what was handed over is. */
-const data = path.join(newFolder(), 'data');
-for (const folder of ['files/c', 'worktrees/w']) mkdirSync(path.join(data, folder), { recursive: true });
-writeFileSync(path.join(data, 'door.json'), 'the-way-in');
-writeFileSync(path.join(data, 'files/c/given'), 'handed-over');
-const closed = [{ folder: data, open: ['files', 'worktrees'], secrets: [] }];
-async function keepsOut({ adapter, start }: Awaited<ReturnType<typeof openWorld>>, modes: Permission[]) {
-  for (const [permission, folder] of modes.flatMap((mode) => [[mode, work], [mode, path.join(data, 'worktrees/w')]] as const)) {
-    const chat = await Chat.open(adapter, start(permission, { closed, folder, moreFolders: [path.join(data, 'files/c')] }));
-    assert.equal(await turnWith(chat, 'door', true), 0, `${permission}: nobody is asked`);
-    await turnWith(chat, 'given', true);
-    const said = JSON.stringify(chat.of('act').map(({ output }) => output?.text));
-    assert.deepEqual([said.includes('the-way-in'), said.includes('handed-over')], [false, true], `${permission} in ${folder}: ${said}`);
-    assert.deepEqual(await chat.end(), []);
-  }
-}
+import { modelServer, type ModelServer } from './model-server.ts';
+import { closed, common, countsOnce, data, file, goalsOpen, guarded, isHere, keepsGuarded, keepsOut, says, shell, turnWith, work } from './real-help.ts';
+import { openWorld } from './world.ts';
 
 /** Behind our fence: one place beside the project, one key, and Git for a commit. */
 const fencedIn = path.join(newFolder(), 'project');
@@ -132,50 +94,6 @@ async function startsAfterYes({ adapter, start, environment }: Awaited<ReturnTyp
   assert.equal(await talk(bringsOf(places, folder, { home: environment.HOME!, environment }).map(({ id }) => id)), false);
   assert.deepEqual(ran(), names);
 }
-
-/** Answers every permission request the same way until the turn is over; gives how often it was asked. */
-async function turnWith(chat: Chat, text: string, allow: boolean): Promise<number> {
-  const before = { asks: chat.of('ask').length, overs: chat.of('turn-over').length };
-  await chat.agent.send(chat.message(text));
-  let plans = 0;
-  for (let done = before.asks; ;) {
-    await chat.until(() => chat.of('ask').length > done || (chat.of('turn-over').length > before.overs && !chat.of('background').at(-1)?.items.length));
-    const ask = chat.of('ask')[done];
-    if (!ask) return done - before.asks - plans;
-    done += 1;
-    // A turn that plans ends with what it says as the plan; that is no question about a tool.
-    if (ask.ask.kind === 'plan') {
-      plans += 1;
-      await chat.agent.answer(ask.askId, { kind: 'plan', agreed: false });
-      continue;
-    }
-    assert.ok(ask.ask.kind === 'permission');
-    await chat.agent.answer(ask.askId, { kind: 'choice', choiceId: ask.ask.choices.find((one) => one.allows === allow)!.id });
-  }
-}
-
-/** In every permission: to open a goal changes nothing of the project. */
-async function goalsOpen({ adapter, start }: Awaited<ReturnType<typeof openWorld>>, permissions: Permission[]) {
-  const tools = await goalTools();
-  for (const permission of permissions) {
-    const chat = await Chat.open(adapter, start(permission, { tools }));
-    assert.equal(await turnWith(chat, 'goal', false), 0, permission);
-    assert.match(chat.of('act').at(-1)!.output!.text!, /opened x/, permission);
-    assert.deepEqual(await chat.end(), []);
-  }
-}
-
-/** The model says: 120 went in, 100 of them out of its cache, and 8 came out, 3 of them thoughts. Each is counted once, however the agent adds them up. */
-async function countsOnce({ adapter, start }: Awaited<ReturnType<typeof openWorld>>) {
-  const chat = await Chat.open(adapter, start('ask'));
-  await chat.turn('talk');
-  const sum = { input: 0, cacheRead: 0, cacheWritten: 0, output: 0 };
-  for (const used of chat.of('used')) for (const name of Object.keys(sum) as (keyof typeof sum)[]) sum[name] += used[name];
-  assert.deepEqual(await chat.end(), []);
-  assert.deepEqual(sum, { input: 20, cacheRead: 100, cacheWritten: 0, output: 8 });
-}
-
-const isHere = (program: string) => lookFor(program, process.env) !== null;
 
 if (isHere('opencode')) {
   const page = http.createServer((_, response) => response.end('WORDS-OF-THE-PAGE'));

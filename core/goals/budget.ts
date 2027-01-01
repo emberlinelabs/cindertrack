@@ -3,7 +3,9 @@ import type { ItemOf } from '../../protocol/items.ts';
 import { costOf } from '../stats/prices.ts';
 import type { Scale } from '../stats/scale.ts';
 
-export type Used = ItemOf<'turn'>['body']['used'];
+type OfTurn = ItemOf<'turn'>['body']['used'];
+/** `price` null or left out: the provider did not tell it. */
+export type Used = Omit<OfTurn, 'price'> & { price?: number | null };
 
 export interface Turn {
   chatId: string;

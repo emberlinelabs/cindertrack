@@ -13,13 +13,14 @@ import type { ModelServer } from './model-server.ts';
 
 const quick = { ...usual, quietMs: 300, watchMs: 50 };
 
-/** A real OpenCode or DSH with a home of its own, whose every way out leads to the stand-in for the model. */
+/** A real OpenCode, DSH or Copilot with a home of its own, whose every way out leads to the stand-in for the model. */
 export async function openWorld(profile: Profile, server: ModelServer, folder: string) {
   const home = newFolder();
   const model = { baseURL: `${server.address}/v1` };
   const environment: Record<string, string> = {
     HOME: home, XDG_CONFIG_HOME: path.join(home, 'config'), XDG_DATA_HOME: path.join(home, 'data'), XDG_STATE_HOME: path.join(home, 'state'), XDG_CACHE_HOME: path.join(home, 'cache'),
     DSH_HOME: path.join(home, 'dsh'), HOUSE_KEY: 'none',
+    COPILOT_HOME: path.join(home, 'copilot'), COPILOT_CACHE_HOME: path.join(home, 'cache/copilot'), COPILOT_PROVIDER_BASE_URL: model.baseURL, COPILOT_MODEL: 'small', COPILOT_OFFLINE: 'true',
     HTTP_PROXY: server.address, HTTPS_PROXY: server.address, http_proxy: server.address, https_proxy: server.address, NO_PROXY: '127.0.0.1', no_proxy: '127.0.0.1',
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       model: 'house/small', small_model: 'house/small', enabled_providers: ['house'], autoupdate: false, share: 'disabled',

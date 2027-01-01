@@ -12,7 +12,7 @@ interface Few {
   installBy: string;
   signIn?: string;
   signInAway?: string;
-  /** False: only its own program can (`/logout` in Gemini, Copilot and Droid, `/auth` in Qwen Code, `goose configure`), or nothing they tell of. */
+  /** False: only its own program can (`/logout` in Gemini and Droid, `/auth` in Qwen Code, `goose configure`), or nothing they tell of. */
   signOut: string | false;
   files: { person?: PlainSide; project?: PlainSide };
   /** What it is started with in the place of its own tools (`Abilities.handsOff`). */
@@ -68,11 +68,6 @@ const few: Few[] = [
     id: 'qwen', label: 'Qwen Code',
     command: ['qwen', '--acp'], home: 'https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/', installBy: 'npm install -g @qwen-code/qwen-code', signIn: 'qwen', signOut: false,
     files: { person: { instructions: ['~/.qwen/QWEN.md'], skills: ['~/.qwen/skills'] }, project: { starts: ['.qwen'], instructions: ['QWEN.md'], skills: ['.qwen/skills'] } },
-  },
-  {
-    id: 'copilot', label: 'GitHub Copilot',
-    command: ['copilot', '--acp', '--stdio'], home: 'https://docs.github.com/en/copilot/how-tos/copilot-cli', installBy: 'npm install -g @github/copilot', signIn: 'copilot login', signInAway: 'copilot login --device-code', signOut: false,
-    files: { person: { skills: ['~/.copilot/skills', '~/.agents/skills'] }, project: { starts: ['.copilot', '.github/hooks', '.github/copilot', '.github/skills', '.github/agents', '.agents/skills', '.mcp.json', '.vscode/mcp.json'], instructions: ['AGENTS.md', '.github/copilot-instructions.md'], skills: ['.github/skills', '.agents/skills'] } },
   },
   {
     id: 'goose', label: 'Goose',

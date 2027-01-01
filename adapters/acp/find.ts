@@ -55,6 +55,13 @@ async function hearFrom(program: string, words: readonly string[], environment: 
   return { code, said };
 }
 
+/** `who` left out: the agent does not say as whom. */
+async function accountIn(signedIn: NonNullable<Profile['signedIn']>, program: string, environment: NodeJS.ProcessEnv, limitMs?: number): Promise<{ how: boolean | 'free' | null; who?: string | null }> {
+  if ('ask' in signedIn) return signedIn.ask(environment);
+  const { code, said } = await hearFrom(program, signedIn.words, environment, limitMs);
+  return { how: code === null ? null : signedIn.read(code, said), ...(signedIn.who && { who: signedIn.who(said) }) };
+}
+
 const isOlder = (version: string, than: string) => version.localeCompare(than, 'en', { numeric: true }) < 0;
 
 /** `leave`: takes its models, which the same session tells after what it can do. */
@@ -67,14 +74,14 @@ export async function findAcp(profile: Profile, abilities: Abilities, given: Nod
     return { installed: false, version: null, path: null, signedIn: null, toDo: howToGet(aboutOf(profile).install, environment) };
   }
   const found: Found = { installed: true, version: null, path: program, signedIn: null, toDo: null };
-  found.version = /\d+\.\d+[\w.+-]*/.exec((await hearFrom(program, ['--version'], environment, 10_000)).said)?.[0] ?? null;
+  // Not the full stop of a sentence behind it.
+  found.version = /\d+\.\d+(?:[\w.+-]*\w)?/.exec((await hearFrom(program, ['--version'], environment, 10_000)).said)?.[0] ?? null;
   if (profile.oldest && found.version && isOlder(found.version, profile.oldest)) return { ...found, toDo: { address: profile.home } };
   if (isBrief) return found;
   if (profile.signedIn) {
-    const { code, said } = await hearFrom(program, profile.signedIn.words, environment);
-    const how = code === null ? null : profile.signedIn.read(code, said);
+    const { how, who } = await accountIn(profile.signedIn, program, environment);
     found.signedIn = how === 'free' || how;
-    if (found.signedIn === true && profile.signedIn.who) found.account = profile.signedIn.who(said);
+    if (found.signedIn === true && who !== undefined) found.account = who;
     if (how === 'free') found.isFree = true;
     if ((how === false || how === 'free') && profile.signIn) found.toDo = { command: profile.signIn };
   }
@@ -174,10 +181,7 @@ export async function* outsideOf(profile: Profile, abilities: Abilities, since: 
   const program = findProgram(profile, environment);
   if (!program) return;
   const askIt: Ask = (words) => hearFrom(program, words, environment, 15_000);
-  if (profile.signedIn) {
-    const { code, said } = await askIt(profile.signedIn.words);
-    if (code !== null && profile.signedIn.read(code, said) === false) return;
-  }
+  if (profile.signedIn && (await accountIn(profile.signedIn, program, environment, 15_000)).how === false) return;
   // First, for the list of its own store may have to wait.
   yield* profile.otherStore?.chats(since, environment) ?? [];
   const open = profile.openNow && (await profile.openNow(askIt));
@@ -279,7 +283,9 @@ async function* loaded(profile: Profile, abilities: Abilities, chat: OutsideChat
   let count = 0;
   let person: Outgoing | null = null;
   let isOpen = false;
-  for (const update of updates) {
+  for (const told of updates) {
+    const update = (profile.heard ? profile.heard(fieldsOf(told), false, true) : told) as SessionUpdate | null;
+    if (!update) continue;
     if (update.sessionUpdate === 'user_message_chunk') {
       if (!person && isOpen) yield { at, happening: { type: 'over', how: 'done' } };
       isOpen = false;

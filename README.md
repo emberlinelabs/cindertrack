@@ -138,9 +138,9 @@ The last command builds and opens the app. [Update it](docs/details.md#update) l
 
 ## Agents it works with
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity and DSH** have been tried.
+**Claude Code, Codex, Pi, OpenCode, Antigravity, DSH and GitHub Copilot** have been tried.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP and Qwen Code were added from their makers' documents, and the app says so before you start one. Your own agent can be [taken in](adapters/README.md) too.
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, Goose, Grok, Hermes, Kilo, Kimi Code, OMP and Qwen Code were added from their makers' documents, and the app says so before you start one. Your own agent can be [taken in](adapters/README.md) too.
 
 ## Where to read on
 

@@ -31,7 +31,8 @@ export const ItemSchema = z.discriminatedUnion('kind', [
       error: z.object({ code: z.string(), text: z.string() }).optional(),
       /** The model that answered last, as the agent names it. */
       model: z.string().optional(),
-      used: z.object({ input: z.number(), cacheRead: z.number(), cacheWritten: z.number(), output: z.number() }),
+      /** `price`: US dollars, where the provider told them for every one of these tokens. */
+      used: z.object({ input: z.number(), cacheRead: z.number(), cacheWritten: z.number(), output: z.number(), price: z.number().optional() }),
       /** The effort that was asked for; left out: that of the agent itself, or nobody noted it. */
       effort: z.string().optional(),
       /** The agent, where it is not the one the chat has now. */

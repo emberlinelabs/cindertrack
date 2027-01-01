@@ -192,6 +192,8 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
     output: z.number(),
     /** A key pays for it, not the person's plan. Left out: a plan does, or the agent does not say. */
     byKey: z.boolean().optional(),
+    /** US dollars for just these tokens, where the provider tells that with them. */
+    price: z.number().optional(),
     /** US dollars this run has cost so far, by the agent's own reckoning and with all it asked for beside its steps. Told at the end of a turn. */
     cost: z.number().optional(),
     /** Beside `cost`: a request was stopped before its answer began. What it cost nobody has said. */

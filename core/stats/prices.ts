@@ -46,8 +46,9 @@ export function costAtMost(used: Used, model: string | null): number {
   return Math.max(...(family.length > 0 ? family : prices).map(([, input, output, cacheRead, cacheWritten]) => sumOf(used, { input, output, cacheRead, cacheWritten })));
 }
 
-/** What these tokens would have cost by key, null for a model whose price we do not know. */
+/** What these tokens cost by the word of their provider, or else would have cost by key; null for a model whose price we do not know. */
 export function costOf(used: Used, model: string): number | null {
+  if (used.price != null) return used.price;
   const price = priceOf(model);
   return price && sumOf(used, price);
 }

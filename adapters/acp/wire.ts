@@ -83,7 +83,7 @@ function messagesOf(output: Readable): ReadableStream<AnyMessage> {
 }
 
 /** Keys must not get into a chat or a log. */
-export const hideKeys = (text: string) => text.replace(/\b(sk|key|AIza)[-_A-Za-z0-9]{12,}/g, '$1…');
+export const hideKeys = (text: string) => text.replace(/\b(sk|key|AIza|gh[a-z]_|github_pat_)[-_A-Za-z0-9]{12,}/g, '$1…');
 
 export async function openWire(
   program: string,

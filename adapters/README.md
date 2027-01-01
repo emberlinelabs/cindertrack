@@ -80,12 +80,12 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 | Claude, Codex, Pi | own folder | | yes | see their `abilities` |
 | OMP | own folder, beside `pi/`: its protocol is Pi's with differences | 1, `omp acp`: it cannot steer | no | see its `abilities`: no way back to an earlier row, no fence, and it reads files unasked |
 | OpenCode, Antigravity, DSH | 1, `acp/profiles/` | | yes | see their `abilities` |
+| GitHub Copilot | 1, `copilot --acp --stdio` | the server its maker's SDK speaks with (`--headless`), which is asked for the plan, the account and the models; 2 (`-p --output-format=json`) | with Copilot Free | no branch and no way back to an earlier row; more [below](#github-copilot) |
 | Hermes | 1, `hermes acp` | 2 (`hermes chat --query-file - --format stream-json`) | no | no mode that only reads or plans; more [below](#hermes) |
 | Cursor | 1, `cursor-agent acp` | | no | `ask` is not promised: it changes files unasked |
 | Grok | 1, `grok agent stdio` | 2 (`-p --output-format streaming-json`, lines not documented) | no | unknown until it answers |
 | Gemini CLI | 1, `gemini --acp` | 2, `spare/gemini-lines.json` | no | unknown until it answers |
 | Qwen Code | 1, `qwen --acp` | 2, `spare/qwen-lines.json` | no | unknown until it answers |
-| GitHub Copilot | 1, `copilot --acp --stdio` (preview) | 2 (`-p --output-format=json`, lines not documented) | no | effort: it is fixed when the program starts |
 | Goose | 1, `goose acp` | 2 (`run --output-format stream-json`, lines not documented) | no | on macOS it may wait for the keychain where nobody sees it (`GOOSE_DISABLE_KEYRING=1`) |
 | Crush | 1, `crush acp` | 3 (`crush run`) | no | unknown until it answers |
 | Kilo | 1, `kilo acp` | 2 (`run --format json`, lines not documented) | no | unknown until it answers |
@@ -118,6 +118,22 @@ From the source of version 1.0.8, read on 2026-12-28. `hermes acp` is only a win
 - **Efforts** are offered for every model, because Hermes tells only in a session which ones a model has. Where one is missing the chat says so.
 - **The output of a command** is cut by Hermes after 500 letters while it is live, and whole in a chat that is read from its store.
 - **Its tool servers** stand in YAML and are not on our page: `hermes mcp`.
+
+### GitHub Copilot
+
+Run with 1.0.129 on 2027-01-01, with Copilot Free and with a model on the same computer. What one can trip over:
+
+- **What was used** comes by its own events, which it tells over ACP to whoever names them at `initialize` (`copilot help acp`): each request with the model that "auto" took, its tokens and its price. The count in the answer to a prompt is the sum of the whole process.
+- **The plan, the account and the models** are asked of the same program as a server (`--headless --stdio`, heads with a length as language servers have them). Its maker calls these methods experimental. Over ACP the models take a session, and each session leaves a folder in `~/.copilot/session-state`, also one in which nothing was said.
+- **Made from documents and the types of the SDK alone**, because Copilot Free has none of it: the limits of a session and a week, the credits of a paid month, a list of models with efforts and prices, and how it says that a limit is reached (`session.error`).
+- **`auto` is its "Assisted"**: a model of Copilot agrees to what it finds safe. Its own mode "Autopilot" allows everything and is not used; the orders that lead there are not passed on.
+- **It reads without a question** in the project, and files in the system's temporary folder. So our own data is closed to it by rules at its start (`--deny-tool 'read(…)'`, and `write(…)`), which count more than any leave. A bracket or a comma in them breaks them, so each stands there as `?`. A search through a folder above our data is not refused, and a command is not held to them: where our data lies in the folder of the chat or a temporary one (`/tmp` too), `auto` asks about each command as `ask` does.
+- **A command that names several places** outside the project is asked about in one question, with all of them in one string (`/a, /b`). Each is looked at by itself, or the second would pass for a file below the first.
+- **What a project brings** it starts only in a folder that was trusted in `copilot` itself, whatever was agreed to here. Skills and agents of the project it always reads.
+- **A turn that came to nothing** ends as if all were well, with the error among the words of the model. The event `session.error` says what it was.
+- **Time:** it gives up on a call of our tools after 180 seconds, so these answer after 170 and go on.
+- **A turn ends late** when a command or a subagent works behind it: the answer to the prompt waits for these.
+- **Another provider** (`COPILOT_PROVIDER_BASE_URL`, `COPILOT_MODEL`) needs no account. Then nobody can say whether one is signed in, and there is no plan.
 
 ### Goals of their own
 

@@ -12,11 +12,12 @@ export interface Setting {
   now: string;
   offers: { value: string; name: string; note?: string; maker?: string }[];
 }
-export interface Settings { model?: Setting; effort?: Setting; mode?: Setting }
+/** `leave`: what it may do unasked, where that is no matter of its mode (`Profile.leaves`). */
+export interface Settings { model?: Setting; effort?: Setting; mode?: Setting; leave?: Setting }
 
 interface Told { configOptions?: SessionConfigOption[] | null; modes?: SessionModeState | null }
 
-const categories = { model: 'model', effort: 'thought_level', mode: 'mode' } as const;
+const categories = { model: 'model', effort: 'thought_level', mode: 'mode', leave: 'permissions' } as const;
 
 /** Reads what a session says about itself. What it does not speak of stays as it was. */
 export function settingsOf(told: Told, before: Settings = {}): Settings {
@@ -29,6 +30,7 @@ export function settingsOf(told: Told, before: Settings = {}): Settings {
   // The list is always whole: an effort that is not in it is gone.
   delete settings.model;
   delete settings.effort;
+  delete settings.leave;
   if (settings.mode?.configId) delete settings.mode;
   for (const [what, category] of Object.entries(categories) as [keyof Settings, string][]) {
     const option = told.configOptions.find((one) => one.category === category && one.type === 'select');
@@ -69,7 +71,7 @@ export function modeFor(permission: Permission, mode: Setting | undefined, profi
 export type Setter = (setting: Setting, value: string) => Promise<Settings>;
 
 /**
- * Model, then effort, then mode, each only if it differs. Each answer holds the whole new state, since a model brings its own efforts.
+ * Model, then effort, then mode, then leave, each only if it differs. Each answer holds the whole new state, since a model brings its own efforts.
  * `first` is what the agent had when the session was new: null in the options goes back to it.
  */
 export async function settle(settings: Settings, options: AgentOptions, first: Settings, profile: Profile, set: Setter): Promise<Settings> {
@@ -85,6 +87,11 @@ export async function settle(settings: Settings, options: AgentOptions, first: S
   if (now.effort && effort !== undefined && now.effort.now !== effort && now.effort.offers.some((one) => one.value === effort)) now = await set(now.effort, effort);
   const mode = modeFor(options.permission, now.mode, profile, first.mode?.now);
   if (now.mode && mode !== null && now.mode.now !== mode) now = await set(now.mode, mode);
+  const leave = profile.leaves?.[options.permission] ?? profile.leaves?.otherwise;
+  if (leave !== undefined && (now.leave?.now ?? profile.leaves!.otherwise) !== leave) {
+    if (!now.leave?.offers.some((one) => one.value === leave)) throw trouble('no-permission', `${profile.label} does not offer the mode "${leave}" here, which the chosen permission needs.`);
+    now = await set(now.leave, leave);
+  }
   return now;
 }
 

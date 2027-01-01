@@ -3,6 +3,7 @@ import { commonEvents, type HookPlace, type Places, type RulePlace, type ServerP
 import { commonForm } from '../server-forms.ts';
 import { environmentFor } from './environment.ts';
 import { programOf } from './find.ts';
+import { harmless } from './harmless.ts';
 
 const form = commonForm({ type: true, off: null, streams: ['sse', 'ws'], folder: false });
 const own = ({ home, environment }: Where) => environment.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
@@ -37,14 +38,6 @@ const hooksIn = (...files: string[]): HookPlace => ({
 });
 
 const rulesIn = (...files: string[]): RulePlace[] => files.map((file) => ({ file, format: 'json', kind: 'lists', at: ['permissions'] }));
-
-/** Of a project's settings: how Claude talks, what it leaves out, what it may not do. */
-const harmless = [
-  '$schema', 'model', 'effortLevel', 'language', 'outputStyle', 'alwaysThinkingEnabled', 'attribution', 'includeCoAuthoredBy', 'companyAnnouncements', 'plansDirectory',
-  'respectGitignore', 'spinnerTipsEnabled', 'spinnerVerbs', 'skillOverrides', 'disabledMcpjsonServers', 'permissions.deny', 'permissions.ask', 'permissions.disableBypassPermissionsMode',
-  // They only agree to servers of `.mcp.json`, and each of those counts by itself.
-  'enableAllProjectMcpServers', 'enabledMcpjsonServers',
-];
 
 export const claudePlaces: Places = {
   id: 'claude',

@@ -138,9 +138,9 @@ Der letzte Befehl baut die App und öffnet sie. So [aktualisierst du sie](detail
 
 ## Mit welchen Agenten es geht
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity und DSH** sind ausprobiert.
+**Claude Code, Codex, Pi, OpenCode, Antigravity, DSH und GitHub Copilot** sind ausprobiert.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP und Qwen Code kamen nach den Dokumenten ihrer Hersteller dazu, und die App sagt das, bevor du einen startest. Einen eigenen Agenten kannst du ebenfalls [aufnehmen](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, Goose, Grok, Hermes, Kilo, Kimi Code, OMP und Qwen Code kamen nach den Dokumenten ihrer Hersteller dazu, und die App sagt das, bevor du einen startest. Einen eigenen Agenten kannst du ebenfalls [aufnehmen](../adapters/README.md).
 
 ## Wo es weitergeht
 

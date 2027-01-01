@@ -1,4 +1,4 @@
-import type { InitializeResponse, McpServer, PermissionOption, RequestPermissionRequest, ToolCallUpdate, ToolKind } from '@agentclientprotocol/sdk';
+import type { InitializeResponse, McpServer, PermissionOption, RequestPermissionRequest, SessionUpdate, ToolCallUpdate, ToolKind } from '@agentclientprotocol/sdk';
 
 import type { AgentOptions, Permission, StartInput } from '../../protocol/commands.ts';
 import type { AgentEvent } from '../../protocol/events.ts';
@@ -26,8 +26,13 @@ export interface Call {
 /** What an agent tells beside the protocol, in words `events.ts` understands. */
 export type Aside =
   | { type: 'said'; key: string; level: 'info' | 'warning'; text: string }
-  | Extract<AgentEvent, { type: 'native-goal' }>
-  | { type: 'child'; session: string; title: string; state: 'working' | 'ok' | 'failed' };
+  | Extract<AgentEvent, { type: 'native-goal' | 'used' | 'limits' }>
+  /** As the protocol would have it. */
+  | { type: 'update'; update: SessionUpdate }
+  /** `callId`: the call that began it, where the agent says so. */
+  | { type: 'child'; session: string; title: string; state: 'working' | 'ok' | 'failed'; callId?: string };
+/** The turn came to nothing, although the answer to its prompt says that it ended well. `code`: as an error of the protocol has it. */
+export interface Failed { type: 'failed'; code: number; text: string }
 
 /** Starts the agent's program with these words and hears what it prints. */
 export type Ask = (words: readonly string[]) => Promise<{ code: number | null; said: string }>;
@@ -53,8 +58,10 @@ export interface Profile extends Omit<About, 'install'> {
   home: string;
   /** The command its maker gives for that. */
   installBy?: string;
-  /** `free`: with no account, and it works without one. */
-  signedIn?: { words: string[]; read(exitCode: number, said: string): boolean | 'free' | null; /** As whom, where it says so. */ who?(said: string): string | null };
+  /** `free`: with no account, and it works without one. `ask`: for a program that has no command for it. */
+  signedIn?:
+    | { words: string[]; read(exitCode: number, said: string): boolean | 'free' | null; /** As whom, where it says so. */ who?(said: string): string | null }
+    | { ask(environment: NodeJS.ProcessEnv): Promise<{ how: boolean | 'free' | null; who: string | null }> };
   /** `Adapter.readLimits` and `limitsAt`. */
   limits?: { read(environment: NodeJS.ProcessEnv): Promise<PlanSaid>; at?: string };
   /** Older ones cannot be used. */
@@ -65,6 +72,11 @@ export interface Profile extends Omit<About, 'install'> {
   modelWords?: string[];
   /** The mode that stands for a permission. An agent that does not offer it is not given a message. */
   modes: Partial<Record<Permission, string>>;
+  /**
+   * Beside the mode, for an agent that has a setting of its own (category `permissions`) for what it may do unasked: its value for a permission. `otherwise`: it asks
+   * about everything, as it also does where this setting is not offered.
+   */
+  leaves?: Partial<Record<Permission, string>> & { otherwise: string };
   /** With `abilities.fence` "ours": what of the person's home it has to write. `fenced` has the mode of `free` then. */
   ownData?(where: { home: string; environment: NodeJS.ProcessEnv }): OwnData;
   /** Modes of its own an agent can change to by itself, and what they mean. */
@@ -126,8 +138,8 @@ export interface Profile extends Omit<About, 'install'> {
   turnLeft?(session: string, environment: NodeJS.ProcessEnv): 'running' | 'lost' | null;
   /** The session was begun in the agent's own program, where edits never ask: it takes neither a mode nor tool servers from us. */
   editsFreely?(session: string, environment: NodeJS.ProcessEnv): boolean;
-  /** Its models by its own files, for one that may not be probed and does not print them. */
-  models?(environment: NodeJS.ProcessEnv): ModelChoice[];
+  /** Its models by its own files, or asked in a way of its own, for one that may not be probed and does not print them. */
+  models?(environment: NodeJS.ProcessEnv): ModelChoice[] | Promise<ModelChoice[]>;
   /** Whether it has an account, by its answer to `initialize`. */
   hasAccount?(answer: InitializeResponse): boolean;
   /** It takes a tool server by its address, although it does not say so. */
@@ -138,13 +150,17 @@ export interface Profile extends Omit<About, 'install'> {
   gone?: RegExp;
   /** What a session has used up to now, for an agent that counts the whole session in each answer. */
   usedSoFar?(session: string, environment: NodeJS.ProcessEnv): Used | null;
-  /** An update as the protocol would have it, where the agent says it in words; null: it is not for the person. `isFolding`: the person has asked for that. */
-  heard?(update: Fields, isFolding: boolean): Fields | null;
+  /** It tells of each request to a model by `childNote`, and the count in its answers is not looked at: that one is of the whole process. */
+  tellsEachUse?: true;
+  /** An update as the protocol would have it, where the agent says it in words; null: it is not for the person. `isFolding`: the person has asked for that. `isPast`: a chat is read, and nothing but these updates tells of it. */
+  heard?(update: Fields, isFolding: boolean, isPast?: boolean): Fields | null;
   /**
    * For an agent whose requests for leave have a name of their own and whose forms have none: the call that one is about, with what the request says of it. `open`:
    * the calls that run and about which nothing is asked yet. `options`: the answers a request for leave offers. Null: it is about none of them.
    */
   about?(request: Fields, open: readonly Call[], options?: readonly PermissionOption[]): ToolCallUpdate | null;
+  /** The places a request for leave is about, where the agent writes several as one. Null: it is about one, or none. */
+  manyPlaces?(request: Fields): readonly string[] | null;
   /**
    * But for `free`, no request of it is answered with yes here: by no rule we keep, and by nothing agreed to beforehand. What may go in `edits` it lets go itself.
    * The core still goes by the rules the person has written for files, and by those that refuse (`core/permissions/judge.ts`).
@@ -189,7 +205,7 @@ export interface Profile extends Omit<About, 'install'> {
   /** The call went well, and its result says how the agent's own goal stands. */
   goalIn?(call: Call): Extract<Aside, { type: 'native-goal' }> | null;
   aside?(meta: Fields): Aside[];
-  childNote?(method: string, params: Fields): Aside[];
+  childNote?(method: string, params: Fields): (Aside | Failed)[];
   /** The session of the helper an update belongs to. */
   childOf?(meta: Fields): string | null;
   /** Where it writes a plan down, outside the project: the person is shown what stands there. */

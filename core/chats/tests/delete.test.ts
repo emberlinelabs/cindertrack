@@ -135,8 +135,10 @@ test('with a goal whose rounds were in several chats goes only what the deleted 
   await w.act({ type: 'goal-drop', goalId: goal.id });
   const db = new DatabaseSync(path.join(w.home, 'cindertrack.db'));
   db.exec(`UPDATE used_days SET adapter = 'the one before' WHERE chat_id = '${first}' AND goal_id <> ''`);
+  for (const id of ['', goal.id]) db.prepare(`INSERT INTO used_prices VALUES ('2026-12-01', ?, ?, 'm', 0, 10, 0.5)`).run(first, id);
   await putAway(w, second);
   const [left] = db.prepare('SELECT adapter FROM used_days WHERE chat_id = ?').all(first);
+  assert.deepEqual(db.prepare('SELECT goal_id, tokens, price FROM used_prices').all().map((row) => ({ ...row })), [{ goal_id: '', tokens: 20, price: 1 }], 'what it cost too');
   db.close();
   assert.equal(left!.adapter, 'the one before', 'what was used stays with the agent that used it');
   const { total, goals, chats } = w.core.stats.of({});

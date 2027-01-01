@@ -7,6 +7,7 @@ import { diffOf } from '../acts.ts';
 import { follow, newCourse, type Course, type Happening } from '../events.ts';
 import type { Profile } from '../profile.ts';
 import { antigravity } from '../profiles/antigravity.ts';
+import { copilot } from '../profiles/copilot.ts';
 import { dsh } from '../profiles/dsh.ts';
 import { opencode } from '../profiles/opencode.ts';
 
@@ -132,6 +133,23 @@ test('a helper that was done before its call came back is not kept in the backgr
   const events = told(opencode, begin, first!, created!, childOver('ok'), back!, over);
   assert.deepEqual(faultsOf(events, true), []);
   assert.equal(events.some((event) => event.type === 'background'), false);
+});
+
+test('two helpers of the same title are told apart by the calls that began them, in whatever order they begin', () => {
+  const task = (id: string) => call(id, { name: 'task', title: 'look', kind: 'other', rawInput: { description: 'look', prompt: 'x', agent_type: 'explore' } });
+  const began = (session: string, callId: string) => ({ type: 'aside', aside: { type: 'child', session, title: 'look', state: 'working', callId } });
+  const of = (agentId: string) => ({ _meta: { 'github.com/copilot': { agentId } } });
+  const events = told(copilot, begin, task('t1'), task('t2'), began('a1', 't1'), began('a2', 't2'), words('one', { messageId: 'm1', ...of('a1') }), words('two', { messageId: 'm2', ...of('a2') }), over);
+  const [first, second] = [...new Set(acts(events).map(({ itemId }) => itemId))];
+  assert.deepEqual(events.flatMap((event) => (event.type === 'words' && event.who === 'agent' ? [[event.add, event.parent]] : [])), [['one', first], ['two', second]]);
+});
+
+test('what was used after the end of a turn counts with the next one, and only once', () => {
+  const used = { type: 'used', model: 'm', input: 1, cacheRead: 0, cacheWritten: 0, output: 2, price: 0.01 };
+  const events = told(copilot, begin, over, { type: 'aside', aside: used }, { ...begin, person: { ...begin.person, id: 'm2' } }, over, { ...begin, person: { ...begin.person, id: 'm3' } }, over);
+  sound(events);
+  assert.deepEqual(events.filter((event) => event.type === 'used'), [{ ...used, aside: true }]);
+  assert.equal(events[events.findIndex((event) => event.type === 'used') - 1]!.type, 'turn-began');
 });
 
 test('a later round of a helper is in the background again', () => {

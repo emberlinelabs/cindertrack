@@ -69,11 +69,13 @@ export interface Span {
 }
 
 const sums = ['turns', 'time', 'input', 'cache_read AS cacheRead', 'cache_written AS cacheWritten', 'output', 'warm', 'cold', 'lost']
-  .map((one) => one.split(' AS ')).map(([column, name = column]) => `sum(${column}) AS ${name}`).join(', ');
+  .map((one) => one.split(' AS ')).map(([column, name = column]) => `sum(${column}) AS ${name}`)
+  // Null unless it was told for all of these tokens.
+  .concat('iif(total(priced) >= total(input + cache_read + cache_written + output), sum(price), NULL) AS price').join(', ');
 /** The days of all chats: added up as turns ended, or, of one whose rows are not here yet, as they were read out of its agent's file. */
 const days = `(
-  SELECT day, chat_id, goal_id, model, by_key, turns, time, input, cache_read, cache_written, output, warm, cold, lost, adapter FROM used_days
-  UNION ALL SELECT day, chats.id, '', coalesce(nullif(outside_used.model, ''), chats.model, chats.options ->> '$.model', ''), 0, turns, time, input, cache_read, cache_written, output, 0, 0, 0, outside_used.adapter
+  SELECT day, chat_id, goal_id, model, by_key, turns, time, input, cache_read, cache_written, output, warm, cold, lost, adapter, tokens AS priced, price FROM used_days LEFT JOIN used_prices USING (day, chat_id, goal_id, model, by_key)
+  UNION ALL SELECT day, chats.id, '', coalesce(nullif(outside_used.model, ''), chats.model, chats.options ->> '$.model', ''), 0, turns, time, input, cache_read, cache_written, output, 0, 0, 0, outside_used.adapter, 0, NULL
   FROM chats JOIN own_sessions ON own_sessions.chat_id = chats.id JOIN outside_used ON outside_used.adapter = own_sessions.adapter AND outside_used.agent_session = own_sessions.agent_session WHERE ${waits}
 ) AS used`;
 const within = 'day BETWEEN :from AND :to AND (:projectId IS NULL OR chats.project_id = :projectId) AND (:adapter IS NULL OR coalesce(used.adapter, chats.adapter) = :adapter)';
@@ -129,7 +131,8 @@ export function statsOf(base: Base) {
       return sql(`
         SELECT coalesce(body ->> '$.effort', chats.options ->> '$.effort') AS effort, coalesce(body ->> '$.adapter', chats.adapter) AS adapter, coalesce(body ->> '$.model', chats.model, chats.options ->> '$.model', '') AS model,
           body ->> '$.byKey' IS NOT NULL AS byKey, count(*) AS turns, sum(json_extract(body, '$.endedAt') - items.at) AS time, coalesce(sum(body ->> '$.used.input'), 0) AS input, coalesce(sum(body ->> '$.used.cacheRead'), 0) AS cacheRead,
-          coalesce(sum(body ->> '$.used.cacheWritten'), 0) AS cacheWritten, coalesce(sum(body ->> '$.used.output'), 0) AS output
+          coalesce(sum(body ->> '$.used.cacheWritten'), 0) AS cacheWritten, coalesce(sum(body ->> '$.used.output'), 0) AS output,
+          iif(total(iif(body ->> '$.used.price' IS NULL, (body ->> '$.used.input') + (body ->> '$.used.cacheRead') + (body ->> '$.used.cacheWritten') + (body ->> '$.used.output'), 0)) = 0, sum(body ->> '$.used.price'), NULL) AS price
         FROM items JOIN chats ON chats.id = items.chat_id
         WHERE kind = 'turn' AND json_extract(body, '$.endedAt') >= ?1 AND json_extract(body, '$.endedAt') < ?2 AND items.epoch = chats.epoch AND items.at >= chats.created_at AND (?3 IS NULL OR project_id = ?3) AND (?4 IS NULL OR coalesce(body ->> '$.adapter', chats.adapter) = ?4)
         GROUP BY 1, 2, 3, 4
@@ -148,7 +151,12 @@ export function statsOf(base: Base) {
       `).get(chatId, from, to);
       return (row?.id as string) ?? '';
     },
-    add({ day, chatId, goalId, model, adapter = null, byKey, time, input, cacheRead, cacheWritten, output, warm, cold, lost }: DayPart): void {
+    add({ day, chatId, goalId, model, adapter = null, byKey, time, input, cacheRead, cacheWritten, output, price, warm, cold, lost }: DayPart): void {
+      if (price != null) {
+        sql(`
+          INSERT INTO used_prices VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET tokens = tokens + excluded.tokens, price = price + excluded.price
+        `).run(day, chatId, goalId, model, Number(byKey), input + cacheRead + cacheWritten + output, price);
+      }
       sql(`
         INSERT INTO used_days VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT DO UPDATE SET turns = turns + 1, time = time + excluded.time, input = input + excluded.input, cache_read = cache_read + excluded.cache_read,

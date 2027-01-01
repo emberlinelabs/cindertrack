@@ -111,7 +111,10 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
       const about = profile.about?.(fieldsOf(given.toolCall), unasked(), given.options);
       const isAlone = about?.toolCallId === card;
       const callId = isAlone ? `${card}-${newId()}` : (about?.toolCallId ?? card);
-      const request = { ...given, toolCall: { ...(about ?? given.toolCall), toolCallId: callId } };
+      // Read as one place, several would lie below the first and go by the rules for that one: the question is about the call as it was.
+      const many = profile.manyPlaces?.(fieldsOf(given.toolCall)) ?? null;
+      const { rawInput, _meta } = given.toolCall;
+      const request = { ...given, toolCall: { ...(many ? { rawInput, _meta } : (about ?? given.toolCall)), toolCallId: callId } };
       if (about) {
         cards.set(card, isAlone && !chat.isStopped() ? callId : null);
         carded.add(callId);
@@ -130,7 +133,7 @@ export function openAsking(profile: Profile, folders: readonly string[], skills:
         folders, ...(child !== null && { helper: helper?.kind === 'helper' ? helper.title : child }),
       }, profile);
       const no = question.ask.kind === 'permission' && question.ask.choices.find(({ allows }) => !allows);
-      if (no && question.ask.kind === 'permission' && isForUs(question.ask.act)) {
+      if (no && question.ask.kind === 'permission' && (isForUs(question.ask.act) || many?.some((place) => isForUs({ kind: 'read', path: place })))) {
         chat.hear({ type: 'refused', callId });
         return question.reply({ kind: 'choice', choiceId: no.id });
       }

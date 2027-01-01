@@ -138,9 +138,9 @@ Lệnh cuối build app và mở nó lên. Sau này bạn [cập nhật](details
 
 ## Chạy được với những agent nào
 
-**Claude Code, Codex, Pi, OpenCode, Antigravity và DSH** đã được thử.
+**Claude Code, Codex, Pi, OpenCode, Antigravity, DSH và GitHub Copilot** đã được thử.
 
-Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, GitHub Copilot, Goose, Grok, Hermes, Kilo, Kimi Code, OMP và Qwen Code được thêm theo tài liệu của hãng làm ra chúng, và app nói rõ điều đó trước khi bạn chạy. Bạn cũng có thể [đưa agent của riêng mình vào](../adapters/README.md).
+Aider, Amp, Cline, Continue, Crush, Cursor, Droid, Gemini CLI, Goose, Grok, Hermes, Kilo, Kimi Code, OMP và Qwen Code được thêm theo tài liệu của hãng làm ra chúng, và app nói rõ điều đó trước khi bạn chạy. Bạn cũng có thể [đưa agent của riêng mình vào](../adapters/README.md).
 
 ## Đọc tiếp ở đâu
 
