@@ -58,6 +58,32 @@ When the plan is used up, the message box says until when. A chat that was stopp
 
 A Claude chat can also go on with API credits, if you enter an API key. You set the most it may spend, in dollars, and it asks you first unless you change that. The amounts are reckoned from the price list; the provider's bill has the last word.
 
+## How each agent is connected
+
+CinderTrack brings no model and no account of its own. It starts the agent's program that is installed on your computer, as you would in a terminal, and the program speaks with its provider. So you sign in once, in the agent's own way, and the chats here run on the plan or the key you have there. An agent that is missing you add under **Settings**, **Add an agent**.
+
+| Agent | How CinderTrack speaks with it | Sign in with | Limits of your plan | Chats you began outside the app |
+|---|---|---|---|---|
+| Claude | Anthropic's Agent SDK, which starts your `claude` | `claude auth login` | yes | yes |
+| Codex | `codex app-server` | `codex login` | yes | yes |
+| OpenCode | ACP | `opencode auth login` | for its plan Go | yes |
+| Antigravity | ACP | `agy login` | yes | yes |
+| GitHub Copilot | ACP | `copilot login` | yes, or [the credits you enter](#copilot-credits-from-your-company) | yes |
+| Pi | `pi --mode rpc` | `pi auth login <provider>` | no | yes |
+| DSH | ACP | `dsh web` | no | yes |
+| OMP, not tried yet | `omp --mode rpc` | `omp login` | no | yes |
+| Hermes, not tried yet | ACP | `hermes model` | no | yes |
+| Cursor, not tried yet | ACP | `cursor-agent login` | no | if its program can list them |
+| Cline, Crush, Droid, Gemini CLI, Goose, Grok, Kilo, Kimi Code, Qwen Code, not tried yet | ACP | the command on the agent's page in the settings | no | no |
+| Amp, not tried yet | a run of `amp` for each message, which tells each step | `amp login` | no | no |
+| Aider, Continue, not tried yet | a run for each message, of which only the answer is seen | a key for Aider, `cn login` for Continue | no | no |
+
+- **ACP**, the Agent Client Protocol, is an open way for apps to speak with agents. What an agent can do over it, such as asking before it acts, depends on the agent, and the app offers only what is there.
+- **Not tried yet** means: written from its maker's documents or source. The app says so before you start one.
+- **An API key** works where the agent's own program takes one. Claude is the exception: a key in your shell is left out unless you switch on **An API key may pay** ([more](#levels-set-how-much-checking-you-pay-for)).
+- **Your sign-in stays with the agent's program.** The one exception is OpenCode Go: to show its limits, the app reads OpenCode's key and asks `opencode.ai` itself. [SECURITY.md](../SECURITY.md#what-leaves-your-computer) lists all that leaves your computer.
+- **Another agent** that speaks ACP, prints its answer or has only a screen can be added with a command line or a card. [For those who write one](../adapters/README.md): what each way gives, and how each connection is built.
+
 ## Several accounts with Antigravity
 
 On Antigravity's page in the settings, **Add…** beside **Account** makes another account and signs it in with Antigravity's own command, in a terminal you see. As long as there is one, nothing else changes. From two on you choose: for all new chats on that page, for one project on the page of the project, and for one chat beside the models in the message box.

@@ -13,7 +13,7 @@ Each chat has an agent of its own, and they all work at the same time. The list 
 
 Press the name of the agent in the message box. There you choose the agent, its model and how much effort it takes. In a chat that has begun, another agent can go on from where the first one stopped.
 
-An agent that is missing: **Settings**, **Add an agent**.
+One is missing: **Settings**, **Add an agent**. [How each connects](../details.md#how-each-agent-is-connected).
 
 ## Keep them out of each other's way
 

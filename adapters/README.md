@@ -77,7 +77,7 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 
 | Agent | Way | Its other ways | Tried | What a person misses |
 |---|---|---|---|---|
-| Claude, Codex, Pi | own folder | | yes | see their `abilities` |
+| Claude, Codex, Pi | own folder, [how](#how-each-one-is-connected) | | yes | see their `abilities` |
 | OMP | own folder, beside `pi/`: its protocol is Pi's with differences | 1, `omp acp`: it cannot steer | no | see its `abilities`: no way back to an earlier row, no fence, and it reads files unasked |
 | OpenCode, Antigravity, DSH | 1, `acp/profiles/` | | yes | see their `abilities` |
 | GitHub Copilot | 1, `copilot --acp --stdio` | the server its maker's SDK speaks with (`--headless`), which is asked for the plan, the account and the models; 2 (`-p --output-format=json`) | with Copilot Free | no branch and no way back to an earlier row; more [below](#github-copilot) |
@@ -100,6 +100,48 @@ From public documents, read on 2026-12-24. "Untried": nobody has run it here; ev
 
 **Signing out**, from the `--help` of each program that was here (Claude, Codex, Pi, OMP, OpenCode, Antigravity, DSH), the source of Hermes and Crush, and the documents of the others, read on 2026-12-29. A command: Claude, Codex, OpenCode, Antigravity, Cursor, Grok, Hermes, Crush, Kilo, Amp, Continue; Pi too, but it has to be told of which provider.
 Only within its own program: OMP, Gemini CLI, GitHub Copilot, Kimi Code and Droid by `/logout`, Qwen Code by `/auth`, Goose by `goose configure`, DSH on the page of `dsh web`. Cline tells of nothing, and Aider knows only keys.
+
+### How each one is connected
+
+Read from the code on 2027-01-01. For all of them: the program the person has installed is started on their computer, with the sign-in it keeps itself. CinderTrack speaks to the program, not to the
+model; what it asks of a provider directly stands under the second table.
+
+**The chat.** "Beside it in the terminal" is the agent's own program on the same conversation (`sharesTerminal`, not on Windows).
+
+| Agent | What is started | What they speak | Beside it in the terminal |
+|---|---|---|---|
+| Claude | the person's `claude`, by Anthropic's Agent SDK, which is fetched from npm the first time (`claude/sdk.ts`) | the calls of the SDK (`query`); leave is asked through `canUseTool` | `claude --resume` takes the place of the SDK: words go into its box, and its file and its hooks tell the rest (`claude/terminal.ts`) |
+| Codex | `codex app-server` | requests with an id, a line of JSON each, over stdin and stdout: `thread/…`, `turn/…` | the same server listens on a socket that is a file, and `codex resume --remote` joins it (`codex/shared.ts`) |
+| Pi | `pi --mode rpc` | a line of JSON for each command and event. Pi asks for no leave: an extension of ours does (`-e`, `pi/gate.ts`) | no |
+| OMP | `omp --mode rpc` | as Pi, with a greeting and a version agreed on first; it asks for leave itself (`--approval-mode`) | no |
+| OpenCode | `opencode acp` | ACP | `opencode serve` in its place, over HTTP on this computer with a password for each chat; its own program is the second client (`opencode-server.ts`, `opencode-shared.ts`) |
+| Antigravity | `agy acp` | ACP | `agy` takes the place of `agy acp`: words go into its box, its hooks and its log tell the rest (`acp/antigravity/`) |
+| DSH | `dsh --profile acp`, with a patch of ours for its sandbox, its leave and its model | ACP | no |
+| GitHub Copilot | `copilot --acp --stdio` | ACP, and its own events beside it | no |
+| Hermes, Cursor, Grok, Gemini CLI, Qwen Code, Goose, Crush, Kilo, Kimi Code, Droid, Cline | the command in the table above | ACP | no |
+| Amp | `amp --execute --stream-json`, anew for each turn | a line of JSON for each event | no |
+| Aider, Continue | `aider`, `cn`, anew for each turn | plain text | no |
+
+**All else.** "Over ACP" for models: a session is begun in an empty folder, asked and ended, without a word to a model.
+
+| Agent | Sign in | Models from | Limits of the plan from | Chats begun elsewhere from |
+|---|---|---|---|---|
+| Claude | `claude auth login` | the SDK (`supportedModels`) | the SDK's call behind `/usage`, which its maker calls an experiment, and the events of a turn | its files in `~/.claude/projects` |
+| Codex | `codex login` | `model/list` | `account/rateLimits/read`, and the events of a turn | its files in `~/.codex/sessions` |
+| Pi | `pi auth login <provider>` | `get_available_models` | none | its files below `~/.pi/agent` |
+| OMP | `omp login` | `get_available_models` | none | its files in `~/.omp/agent/sessions` |
+| OpenCode | `opencode auth login` | over ACP | for its plan Go alone: `opencode.ai`, with the key OpenCode keeps | `session/list`, and `opencode session export` for what was said |
+| Antigravity | `agy login` | `agy models` | `agy usage --json` | `session/list`, and the files of its app |
+| DSH | `dsh web` | over ACP | none | its logs in `~/.dsh/sessions` |
+| GitHub Copilot | `copilot login` | `copilot --headless` (`models.list`) | `copilot --headless` (`account.getQuota`), and its events; or the credits the person enters | `session/list` |
+| Hermes | `hermes model` | its own files | none | its `state.db`, only read |
+| Cursor | `cursor-agent login` | over ACP | none | `session/list`, if it says that it can |
+| Grok, and those of `others.ts` | the program's own command (`signIn` in the profile) | over ACP | none | none |
+| Amp, Aider, Continue | `signIn` on the card; Aider knows only keys | no list: their cards name none | none | none |
+
+- **Two requests go to a provider with the person's key from CinderTrack itself,** not from the agent's program: the usage of OpenCode Go (`acp/limits.ts`), and the check of an API key for Claude credits when the person enters one (`claude/credits.ts`).
+- **Our own tools** (goals, helpers, the browser) reach an agent as an MCP server of the session. Pi and OMP call them as `cindertrack …` in their shell (`tools: "command"`). An agent with a card of `lines` or `text` is started as its card says.
+- **Folders can lie elsewhere:** `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`, `DSH_HOME` and `XDG_DATA_HOME` are heeded.
 
 ### Hermes
 
