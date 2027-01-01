@@ -119,7 +119,7 @@
         /* so that the first of them can go as well */
         &::before { content: ""; height: var(--tool); }
         > * { margin: 0; }
-        > .warm { order: 1; line-height: var(--tool); }
+        > .warm { order: 1; margin-inline: var(--space-8); line-height: var(--tool); }
         .context-word { height: var(--tool); padding-inline-end: var(--space-4); &::after { content: none; } @container (width < 3.125rem) { display: none; } }
       }
     }
