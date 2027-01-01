@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- In the list, the subagents of a chat stand open only while it works or waits for you, and fold by themselves when it is through, in the terminal (`cindertrack`) too. What you fold or open by hand is remembered, for a chat at work and for one that is through separately.
 - **Ask a side question…** is a small chat now. It can be asked while the agent works, and the turn goes on untouched: the side chat is told what was said, and only answers. Ask on after an answer, paste or drop pictures into its field, and find it again after the page was loaded anew. Beside an agent at work that cannot be held to reading or asking first, it still waits for the end of the turn. Behind a fence it is answered behind that fence, and changes nothing in the project there. A question the plan or a Stop holds says so and stays until it is answered; one you write to on another device is a chat of its own from then on. In `ct` you can ask on too, without pictures.
 - An agent can propose a schedule also where it may delegate: ask it to remind you or to do something later, and agree to what it proposes. Before, it could only with goals on and delegation off. If the agent changes a proposal while you read it, your yes no longer counts for the new one.
 - A goal can be ended as it is, without landing: **End the goal** under its three dots, also while files are open. An agent you told that you are content is no longer held back by open files of another chat.

@@ -140,7 +140,7 @@ fn the_list_beside_the_talk() {
     stands("list-80", &drawn(&mut app, 80, 24));
 }
 #[test]
-fn the_helpers_of_a_chat_at_work_stand_open_until_the_person_folds_them() {
+fn the_helpers_of_a_chat_stand_open_while_it_works_and_fold_when_it_is_through() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = app("en");
     let shows = |app: &mut App, state: &str| {
@@ -149,8 +149,10 @@ fn the_helpers_of_a_chat_at_work_stand_open_until_the_person_folds_them() {
     };
     assert!(!shows(&mut app, "resting"));
     assert!(shows(&mut app, "working"));
-    assert!(shows(&mut app, "resting"));
-    app.list.opened.insert("helpers:a".into(), false);
+    assert!(!shows(&mut app, "resting"));
+    app.list.opened.insert("rest:a".into(), false);
+    assert!(shows(&mut app, "working"));
+    app.list.opened.insert("busy:a".into(), false);
     assert!(!shows(&mut app, "working"));
 }
 #[test]

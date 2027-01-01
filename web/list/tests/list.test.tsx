@@ -156,14 +156,16 @@ test('helpers stand behind one line until it is opened, and stay open', async ()
   await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
   expect(lineOf('Child')).toBeTruthy();
   expect(lineOf('Child').querySelector('[data-logo="pi"]')).toBeTruthy();
-  expect(JSON.parse(localStorage.getItem('cindertrack.list.opened')!)).toEqual({ 'helpers:a': true });
+  expect(JSON.parse(localStorage.getItem('cindertrack.list.opened')!)).toEqual({ 'rest:a': true });
 });
 
-test('the helpers of a chat at work stand open by themselves, also when it is through, until the person folds them', async () => {
+test('the helpers of a chat stand open while it works and fold when it is through; folded by hand, they stay so', async () => {
   const parent = chatLine('a', { title: 'Parent', state: 'working', since: 1 });
   show([parent, chatLine('h', { title: 'Child', parentChatId: 'a' })]);
   expect(lines()).toHaveLength(2);
   changed({ ...parent, state: 'resting', since: null });
+  expect(lines()).toHaveLength(1);
+  changed(parent);
   expect(lines()).toHaveLength(2);
   await userEvent.click(screen.getByRole('button', { name: /1 subagent/ }));
   expect(lines()).toHaveLength(1);

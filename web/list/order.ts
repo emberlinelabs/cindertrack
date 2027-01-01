@@ -164,16 +164,18 @@ function newsOf(resting: ChatLine[], onScreen: string | null) {
   return { wrong: news.filter(({ helper }) => helper?.how === 'failed' || helper?.how === 'lost').length, unseen: news.filter((one) => !one.helper).length };
 }
 
-function linesOf({ chat, helpers }: Family, { opened, onScreen }: View): Entry[] {
+function linesOf({ chat, helpers, heat }: Family, { opened, onScreen }: View): Entry[] {
   const line = (chatId: string, isHelper: boolean): Entry => ({ kind: 'chat', key: `chat:${chatId}`, chatId, isHelper });
   const lines = (chats: ChatLine[]) => chats.map((one) => line(one.id, true));
   const own = chat.background.filter(({ kind }) => kind === 'helper');
   if (helpers.length + own.length === 0) return [line(chat.id, false)];
 
-  const key = `helpers:${chat.id}`;
   // Side by side is what they were begun for.
   const compared = chat.compared && helpers.some((one) => one.compared === chat.compared) ? chat.compared : undefined;
-  const isOpen = opened[key] ?? (compared !== undefined || [chat, ...helpers].some(isAtWork));
+  const isBusy = heat === 'needs' || heat === 'working';
+  // What the person folds or opens while it goes on says nothing about when it is through, and the other way round.
+  const key = `${compared ? 'helpers' : isBusy ? 'busy' : 'rest'}:${chat.id}`;
+  const isOpen = opened[key] ?? (compared !== undefined || isBusy);
   const { asking, working, waiting, resting } = kindsOf(helpers);
   const head: Entry[] = compared ? [line(chat.id, false), { kind: 'compared', key, id: compared, count: helpers.length + 1, isOpen }] : [{ kind: 'chat', key: `chat:${chat.id}`, chatId: chat.id, isHelper: false, fold: { key, isOpen } }];
   const onIt = (some: ChatLine[]) => lines(some.filter((one) => one.id === onScreen));

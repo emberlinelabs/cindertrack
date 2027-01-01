@@ -33,6 +33,16 @@ pub struct Family {
     pub helpers_working: usize,
 }
 
+impl Family {
+    fn is_busy(&self) -> bool {
+        matches!(self.heat, Heat::Needs | Heat::Working)
+    }
+    /// What the person folds or opens while it goes on says nothing about when it is through, and the other way round.
+    pub fn fold_key(&self) -> String {
+        format!("{}:{}", if self.is_busy() { "busy" } else { "rest" }, self.chat.id)
+    }
+}
+
 #[derive(Default)]
 pub struct State {
     pub by_project: bool,
@@ -172,7 +182,7 @@ fn lines<'a>(app: &App, all: &'a [Family]) -> Vec<Line<'a>> {
         if family.helpers.is_empty() && own.is_empty() {
             return;
         }
-        let is_open = is_open(&format!("helpers:{}", family.chat.id), std::iter::once(&family.chat).chain(&family.helpers).any(|one| is_at_work(one) && !asks_person(one)));
+        let is_open = is_open(&family.fold_key(), family.is_busy());
         lines.push(Line::Helpers { family, is_open });
         let mut below: Vec<&Rc<ChatLine>> = family.helpers.iter().collect();
         let rank = |one: &ChatLine| if asks_person(one) { 0 } else if is_queued(one) { 2 } else if is_at_work(one) { 1 } else { 3 };
@@ -368,10 +378,6 @@ impl App {
         let is_focused = self.focus == Focus::List;
         let mut drawn: Vec<Drawn> = Vec::new();
         for line in &lines {
-            // What opened by itself, because it works, stays open when it is through: only the person folds it.
-            if let Line::Helpers { family, is_open: true } = line {
-                self.list.opened.entry(format!("helpers:{}", family.chat.id)).or_insert(true);
-            }
             drawn.push(self.draw_line(line, area.w, on_screen.as_deref()));
         }
         let keys: Vec<(String, Press)> = drawn.iter().filter_map(|one| one.press.clone()).collect();
@@ -469,7 +475,7 @@ impl App {
                 let own_working = count - family.helpers.len();
                 let news = if family.helpers_asking > 0 { span(t!("list.goalsAsk", count = family.helpers_asking), FIRE) } else if family.helpers_working + own_working > 0 { span(t!("state.running", count = family.helpers_working + own_working), SOFT) } else { span(t!("crew.how.done"), FAINT) };
                 let key = format!("helpers:{}", family.chat.id);
-                let press = self.folds(&key, *is_open);
+                let press = self.folds(&family.fold_key(), *is_open);
                 own(vec![(vec![span(if *is_open { "  ▾ " } else { "  ▸ " }, FAINT), span(t!("list.helpers", count = count), SOFT), span("  ", INK), news], vec![])], Some((key, press)))
             }
             Line::Own { chat, helper, depth } => {

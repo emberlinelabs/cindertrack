@@ -849,7 +849,9 @@ impl App {
             Code::Enter => self.press_list(),
             Code::Right | Code::Left => {
                 let Some(chat) = self.chosen_chat() else { return false };
-                self.list.opened.insert(format!("helpers:{}", chat.id), key.code == Code::Right);
+                if let Some(family) = list::families(self).iter().find(|one| one.chat.id == chat.id) {
+                    self.list.opened.insert(family.fold_key(), key.code == Code::Right);
+                }
             }
             _ => {
                 let Some(key) = laid::meant_in_list(&self.setting("keys"), key) else { return true };

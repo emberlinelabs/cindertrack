@@ -54,7 +54,7 @@ test('needs you, working, unseen, warm, older: a chat stands once, in the first 
 test('a helper of a helper stands under the one that called it, each a step further in', () => {
   const own = (id: string, within?: string) => ({ id, kind: 'helper' as const, title: id, since: ago(3), canStop: true, itemId: id, ...(within && { within }) });
   const chats = [chatLine('lead', { state: 'working', since: ago(5), background: [own('a'), own('b'), own('a1', 'a'), own('a1x', 'a1')] })];
-  expect(lay(chats, { opened: { 'helpers:lead': true } }).flatMap((entry) => (entry.kind === 'own-helper' ? [[entry.background.id, entry.depth]] : []))).toEqual([['a', 0], ['a1', 1], ['a1x', 2], ['b', 0]]);
+  expect(lay(chats, { opened: { 'busy:lead': true } }).flatMap((entry) => (entry.kind === 'own-helper' ? [[entry.background.id, entry.depth]] : []))).toEqual([['a', 0], ['a1', 1], ['a1x', 2], ['b', 0]]);
   expect(crewIn(chats)!.count).toBe(4);
 });
 
@@ -99,9 +99,9 @@ test('helpers fold behind an arrow on the line of their chat; closed, it lets th
   const chats = [
     chatLine('a'), helper('b'), helper('c', { state: 'working', since: ago(1) }), helper('d', { unread: true }), helper('e', { parentChatId: 'c', state: 'asking', since: ago(1) }),
   ];
-  expect(read(lay(chats, { opened: { 'helpers:a': false }, onScreen: 'b' }))).toEqual(['needs(1)', 'a›', '.e', '.b']);
+  expect(read(lay(chats, { opened: { 'busy:a': false }, onScreen: 'b' }))).toEqual(['needs(1)', 'a›', '.e', '.b']);
   expect(crewIn(chats)).toMatchObject({ count: 4, asking: 1, working: 1, unseen: 1, only: 'Chat c' });
-  const opened = { 'helpers:a': true };
+  const opened = { 'busy:a': true };
   expect(read(lay(chats, { opened }))).toEqual(['needs(1)', 'a⌄', '.e', '.c', 'over 2']);
   expect(read(lay(chats, { opened, onScreen: 'b' }))).toEqual(['needs(1)', 'a⌄', '.e', '.c', 'over 2', '.b']);
   expect(read(lay(chats, { opened: { ...opened, 'over:a': true } }))).toEqual(['needs(1)', 'a⌄', '.e', '.c', 'over 2', '.b', '.d']);
@@ -125,7 +125,7 @@ test('helpers in line keep their parent at work, and each kind is counted', () =
     crew('f', 'a', { state: 'ended', how: 'failed' }, { unread: true, changedAt: 5 }), crew('d', 'a', { state: 'ended', how: 'done' }, { unread: true, changedAt: 9 }),
   ];
   expect(crewIn(chats)).toEqual({ count: 5, asking: 0, working: 1, waiting: 2, wrong: 1, unseen: 0 });
-  const entries = lay(chats, { opened: { 'helpers:a': true } });
+  const entries = lay(chats, { opened: { 'busy:a': true } });
   expect(read(entries)).toEqual(['working(1)', 'a⌄', '.r', '.w1', '.w2', 'over 2']);
   expect(entries.at(-1)).toMatchObject({ wrong: 1, isOpen: false });
   expect(read(lay(chats.slice(0, 3)))[0]).toBe('working(1)');
@@ -135,20 +135,21 @@ test('while a chat or one of its helpers works they stand open, unless the perso
   const works = [chatLine('a', { state: 'working', since: ago(1) }), chatLine('h', { parentChatId: 'a' })];
   expect(read(lay(works))).toEqual(['working(1)', 'a⌄', '.h']);
   expect(read(lay([chatLine('a'), chatLine('h', { parentChatId: 'a', state: 'working', since: ago(1) })]))).toEqual(['working(1)', 'a⌄', '.h']);
-  expect(read(lay(works, { opened: { 'helpers:a': false } }))).toEqual(['working(1)', 'a›']);
+  expect(read(lay(works, { opened: { 'busy:a': false } }))).toEqual(['working(1)', 'a›']);
+  expect(read(lay(works, { opened: { 'rest:a': false } })), 'folded while it was through').toEqual(['working(1)', 'a⌄', '.h']);
   expect(read(lay([chatLine('a'), chatLine('h', { parentChatId: 'a' })]))).toEqual(['older(1)', 'a›']);
 });
 
 test('an open line shows 5 at rest, then the others on asking', () => {
   const chats = [chatLine('a'), ...Array.from({ length: 8 }, (_, at) => chatLine(`h${at}`, { parentChatId: 'a', changedAt: at }))];
-  const opened = { 'helpers:a': true };
+  const opened = { 'rest:a': true };
   expect(read(lay(chats, { opened }))).toEqual(['older(1)', 'a⌄', '.h7', '.h6', '.h5', '.h4', '.h3', 'more 3']);
-  expect(read(lay(chats, { opened: { ...opened, 'more:helpers:a': true } }))).toHaveLength(10);
+  expect(read(lay(chats, { opened: { ...opened, 'more:rest:a': true } }))).toHaveLength(10);
 });
 
 test("the agent's own helpers stand there too; its commands do not", () => {
   const chats = [chatLine('a', { background: [{ ...command(1), id: 'h', kind: 'helper', title: 'reads the docs' }, command(1)] })];
-  expect(read(lay(chats, { opened: { 'helpers:a': true } }))).toEqual(['working(1)', 'a⌄', '.reads the docs']);
+  expect(read(lay(chats, { opened: { 'busy:a': true } }))).toEqual(['working(1)', 'a⌄', '.reads the docs']);
   expect(crewIn(chats)).toMatchObject({ count: 1, working: 1, only: 'reads the docs' });
 });
 
@@ -199,7 +200,7 @@ test('while somebody points at the list nothing moves, comes or goes, but for wh
   const shown = (own: string[], opened = {}) => read(layOut(calm(held, fresh, new Set(own)), [], { ...heat, opened }));
   expect(shown([])).toEqual(['older(4)', 'a', 'b', 'c', 'd›']);
   // `b` was put away and `c` pinned by hand; a line can still be opened.
-  expect(shown(['b', 'c'], { 'helpers:d': true })).toEqual(['pinned(1)', 'c', 'older(2)', 'a', 'd⌄', '.d1']);
+  expect(shown(['b', 'c'], { 'rest:d': true })).toEqual(['pinned(1)', 'c', 'older(2)', 'a', 'd⌄', '.d1']);
   // The helper of `d` was put away by hand.
   expect(shown(['d1'])).toEqual(['older(4)', 'd', 'a', 'b', 'c']);
 });
