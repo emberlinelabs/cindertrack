@@ -4,7 +4,7 @@ import { test, type TestContext } from 'node:test';
 import type { Way } from '../../../protocol/goals.ts';
 import { orderIn } from '../../../protocol/orders.ts';
 import { helperIn, unbegunIn } from '../../../protocol/tool-answers.ts';
-import { until } from '../../chats/tests/world.ts';
+import { options, until } from '../../chats/tests/world.ts';
 import { levels } from '../../goals/levels.ts';
 import { widened } from '../asking.ts';
 import { began, crewWorld, over, person } from './world.ts';
@@ -101,6 +101,36 @@ test('a preset the person names begins without a question also where helpers are
   assert.equal(c.w.core.settings.helpersOf(chatId, 'p').how, 'off', 'the setting stays');
   assert.match((await c.call(chatId, 'helper_start', { task: 'again', name: 'review' })).text, /the person is asked first/);
   c.go('second');
+});
+
+test('the yes of a name holds for the turn its message began, neither before it nor after, and a schedule gives none', async (t) => {
+  const turn = (name: string) => [began, person, { step: 'go' as const, file: `$SIGNALS/${name}` }, over];
+  const c = await crewWorld(t, { script: { '@review one': turn('one'), '@review two': turn('two'), 'alone now': turn('three'), '@review by itself': turn('four') } });
+  c.w.core.settings.change('all', { level: 'plain', delegation: off });
+  c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', adapter: 'scripted', model: 'small', effort: null, permission: 'ask' }]);
+  const chatId = await c.w.begin('@review one', { options: { ...options, permission: 'free' } });
+  const inTurn = (text: string) => until(text, () => c.w.chat(chatId).turnId && c.w.of(chatId, 'words').findLast(({ body }) => body.who === 'person')?.body.text === text);
+  const asks = async (task: string) => /the person is asked first/.test((await c.call(chatId, 'helper_start', { task, name: 'review' })).text);
+  await inTurn('@review one');
+  await c.start(chatId, { task: 'quick', name: 'review' });
+  await c.w.send(chatId, '@review two');
+  assert.equal(await asks('while the next one waits'), true);
+
+  c.go('one');
+  await inTurn('@review two');
+  c.go('two');
+  await until('its end', () => !c.w.chat(chatId).turnId);
+  await c.w.send(chatId, 'alone now');
+  await inTurn('alone now');
+  assert.equal(await asks('the turn it was meant for is over'), true);
+
+  c.w.store.outbox.add(chatId, { id: 'ssssssssssss', text: '@review by itself', files: [] }, Date.now());
+  c.go('three');
+  await inTurn('@review by itself');
+  assert.ok(c.w.chat(chatId).start!.toolNames.includes('helper_start'));
+  assert.equal(await asks('of a schedule'), true);
+  assert.equal(c.helpers(chatId).length, 1);
+  c.go('four');
 });
 
 test('a yes that was meant for fewer helpers than are wanted by now lets none begin', async (t) => {

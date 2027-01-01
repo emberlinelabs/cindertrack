@@ -328,8 +328,11 @@ export function createChats(ports: ChatsPorts) {
     await closeFiles(chatId);
     if ((hasEnded || store.outbox.next(chatId) !== null) && (await isAtWorkThere(chatId))) return;
     const inTerminal = (await ports.terminal?.wants(chatId)) ?? false;
-    const next = store.outbox.next(chatId);
-    if (next) store.inOne(() => void ports.calls?.(chatId, next));
+    const calls = () => {
+      const next = store.outbox.next(chatId);
+      if (next) store.inOne(() => void ports.calls?.(chatId, next));
+    };
+    calls();
     // Only now: while the files were looked at, it may have been changed.
     const chat = store.chats.get(chatId);
     if (!chat) return;
@@ -347,6 +350,8 @@ export function createChats(ports: ChatsPorts) {
     if (one && !one.ended && ((isIdle && (isMisplaced || (credits?.isRunning(chatId) && !toTell(chatId).length))) || (wantsTurn && ((isIdle && chat.runStale) || (isQuiet && isOther))))) {
       await end(chatId, one);
       one = living.get(chatId);
+      // Another message may be the first by now.
+      calls();
     }
     let pay: Pay = null;
     if (credits && !one && isQuiet && wantsTurn) {

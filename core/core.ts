@@ -24,7 +24,7 @@ import { mayStayAwake } from './awake.ts';
 import { besideChats } from './beside.ts';
 import { insistOnTurn, actOn, goalIn, type GoalAction } from './chats/act.ts';
 import { answeredOn } from './chats/answered.ts';
-import { callsOn, presetsNamedOn } from './chats/named-presets.ts';
+import { callsOn, endCalls, presetsNamedOn } from './chats/named-presets.ts';
 import { skillsNamedOn } from './chats/named-skills.ts';
 import { askOnceOn } from './chats/ask-once.ts';
 import { changeOptions } from './chats/change.ts';
@@ -340,6 +340,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   };
   function heard(chatId: string, event: AgentEvent) {
     if (event.type === 'turn-over' && event.how !== 'done') remote.stop(chatId);
+    if (event.type === 'turn-over') endCalls(store, chatId);
     if (event.type === 'turn-began' && store.settings.get(chatId, leftFolder)) store.settings.set(chatId, leftFolder, null);
     for (const one of [services, stats, credits, rounds, surfaces, names, letters, programs]) one.heard(chatId, event);
     if (foldsOnly(store, chatId, event)) return Promise.resolve();

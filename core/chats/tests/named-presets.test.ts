@@ -44,6 +44,10 @@ test('a path, an address and a longer or shorter word name none', () => {
   for (const text of ['review-safe', '@review', '@review-safer', '@review-safe-2', '@review-safe/a.ts', '@review-safe.md', 'me@review-safe', 'src/@review-safe', '@“Review Safe”']) assert.deepEqual(namesIn(text), [], text);
 });
 
+test('what stands as code names none', () => {
+  assert.deepEqual([namesIn('See `@review-safe`'), namesIn('```\n@review-safe\n```'), namesIn('`a` @review-safe')], [[], [], ['p1']]);
+});
+
 function world(t: TestContext) {
   const store = freshStore(t);
   const root = mkdtempSync(path.join(tmpdir(), 'cindertrack-named-'));

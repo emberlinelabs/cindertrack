@@ -21,7 +21,7 @@ Two agents in one folder write into the same files. Give each chat **A folder of
 
 ## Let an agent call others
 
-Ask for it: "Have two subagents look for mistakes in this, one of them Codex." The subagents stand under their chat, in the list and at the end of the talk, where you can stop each, let it **Go on** or open it beside the chat. In the list they open while the chat works or waits, then fold. The drawing beside them opens **Flow**. Call a preset by "@" and its name: "@review-safe check this." Who may call whom is set under **Settings**, **Workflow**, **Give work to other agents**. Presets you name always work.
+Ask for it: "Have two subagents look for mistakes in this, one of them Codex." The subagents stand under their chat, in the list and at the end of the talk, where you can stop each, let it **Go on** or open it beside the chat. In the list they open while the chat works or waits, then fold. The drawing beside them opens **Flow**. Call a preset by "@" and its name: "@review-safe check this." Who may call whom is set under **Settings**, **Workflow**, **Give work to other agents**. Presets you name still begin.
 
 ## Change what a skill tells them
 
