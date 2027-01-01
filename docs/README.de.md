@@ -4,7 +4,7 @@
 
 [English](../README.md) · Deutsch · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Tiếng Việt](README.vi.md)
 
-**Gib deinen Coding-Agenten eine Aufgabe. Du bekommst sie mit Nachweis zurück.**
+**Halte alle deine Coding-Agenten auf Kurs.** Gib ihnen eine Aufgabe. Du bekommst sie mit Nachweis zurück.
 
 CinderTrack lässt Claude Code, Codex und andere Coding-Agenten auf deinem eigenen Computer arbeiten und bringt sie in einer App zusammen: im Browser, auf dem Desktop und auf dem Handy. Es nutzt die Agenten und Abos, die du schon hast. Es ist kostenlos und Open Source und verlangt kein Konto.
 
@@ -24,8 +24,8 @@ CinderTrack lässt Claude Code, Codex und andere Coding-Agenten auf deinem eigen
 > KI-Agenten haben den Code geschrieben, ein Mensch hat ihnen gesagt, was sie bauen sollen. Rechne mit Ecken und Kanten. Wenn etwas kaputtgeht, komisch aussieht oder fehlt, **[eröffne gern ein Issue](https://github.com/emberlinelabs/cindertrack/issues)**, auch wegen Kleinigkeiten.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="CinderTrack auf einem Computer und einem Handy. Auf dem Computer ist eine Aufgabe fertig: 3 Tests bestanden, keine Fehler gefunden, nicht in der laufenden App ausprobiert, und ein Knopf, der committet und pusht. Auf dem Handy fragt ein Agent, welches von drei Bildern er nehmen soll.">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Ein Chat mit Claude, in dem fünf Subagenten gleichzeitig arbeiten, jeder mit seinem Logo und dem, was er gerade tut. Daneben ist der von Codex offen: Hundert Anfragen lesen 12 Zeilen, vorher waren es 1.200.">
 </picture>
 
 [**In zwei Minuten loslegen**](#loslegen) · [Anleitungen](guide/README.md) · [Was du vorher wissen solltest](#was-du-vorher-wissen-solltest)
@@ -38,6 +38,11 @@ CinderTrack lässt Claude Code, Codex und andere Coding-Agenten auf deinem eigen
 
 Ein Agent kann nicht einfach sagen, dass er fertig ist. Er nennt einen Befehl, zum Beispiel deine Tests oder eine Messung, und **CinderTrack führt diesen Befehl selbst aus**. Du siehst, was bestanden wurde, wer es geprüft hat und was niemand geprüft hat. Ändert sich danach eine Datei, zählt der Nachweis nicht mehr, und der Agent arbeitet weiter.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="CinderTrack auf einem Computer und einem Handy. Auf dem Computer ist eine Aufgabe fertig: 3 Tests bestanden, keine Fehler gefunden, nicht in der laufenden App ausprobiert, und ein Knopf, der committet und pusht. Auf dem Handy fragt ein Agent, welches von drei Bildern er nehmen soll.">
+</picture>
+
 ### Die Arbeit eines Abends, mit einem Klick übernommen
 
 Lass mehrere Agenten gleichzeitig arbeiten, jeden in einem eigenen Ordner. Sind sie fertig, bringt ein Klick alles nach `main`, eine Aufgabe nach der anderen, jede getestet mit denen davor. Welche scheitert, hält nur sich selbst auf. Ein Agent wird dafür nur bei einem Konflikt oder einem roten Test gerufen, sonst kostet es keine Tokens.
@@ -49,12 +54,7 @@ Lass mehrere Agenten gleichzeitig arbeiten, jeden in einem eigenen Ordner. Sind 
 
 ### Fünf Agenten in einem Chat
 
-Bitte um Subagenten: Hier gibt Claude Arbeit an Codex, Antigravity, OpenCode, Pi und einen zweiten Claude. Öffne jeden neben dem Chat oder stoppe ihn einzeln.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="Ein Chat mit Claude, in dem fünf Subagenten gleichzeitig arbeiten, jeder mit seinem Logo und dem, was er gerade tut. Daneben ist der von Codex offen: Hundert Anfragen lesen 12 Zeilen, vorher waren es 1.200.">
-</picture>
+Bitte um Subagenten: Im ersten Bild gibt Claude Arbeit an Codex, Antigravity, OpenCode, Pi und einen zweiten Claude. Öffne jeden neben dem Chat oder stoppe ihn einzeln.
 
 ### Der Chat und das eigene Terminal des Agenten sind eins
 

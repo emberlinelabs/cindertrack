@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · Türkçe · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Tiếng Việt](README.vi.md)
 
-**Kodlama ajanlarınıza bir görev verin. Kanıtıyla geri alın.**
+**Tüm kodlama ajanlarınız rayında kalsın.** Onlara bir görev verin. Kanıtıyla geri alın.
 
 CinderTrack; Claude Code, Codex ve diğer kodlama ajanlarını kendi bilgisayarınızda çalıştırır ve tek bir uygulamada bir araya getirir: tarayıcıda, masaüstünde ve telefonunuzda. Zaten kullandığınız ajanlarla ve aboneliklerle çalışır. Ücretsiz ve açık kaynaklıdır, hesap istemez.
 
@@ -24,8 +24,8 @@ CinderTrack; Claude Code, Codex ve diğer kodlama ajanlarını kendi bilgisayar�
 > Kodu yapay zekâ ajanları yazdı, ne yapacaklarını bir insan söyledi. Pürüzler olacaktır. Bir şey bozulursa, tuhaf görünürse veya eksikse, ne kadar küçük olursa olsun **[çekinmeden issue açın](https://github.com/emberlinelabs/cindertrack/issues)**.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="Bilgisayarda ve telefonda CinderTrack. Bilgisayarda bir görev hazır: 3 test geçti, hata bulunmadı, çalışan uygulamada denenmedi ve commit edip push'layan bir düğme var. Telefonda bir ajan üç resimden hangisini kullanacağını soruyor.">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Claude ile bir sohbet: beş alt ajan aynı anda çalışıyor, her birinin logosu ve o an ne yaptığı görünüyor. Yanında Codex’in alt ajanı açık: yüz istek 12 satır okuyor, önceden 1.200 satırdı.">
 </picture>
 
 [**İki dakikada başlayın**](#başlangıç) · [Kılavuzlar](guide/README.md) · [Önce bilmeniz gerekenler](#önce-bilmeniz-gerekenler)
@@ -38,6 +38,11 @@ CinderTrack; Claude Code, Codex ve diğer kodlama ajanlarını kendi bilgisayar�
 
 Bir ajan bittiğini söyleyip geçemez. Testleriniz veya bir ölçüm gibi bir komut gösterir ve **CinderTrack o komutu kendisi çalıştırır**. Neyin geçtiğini, kimin incelediğini ve neyi kimsenin kontrol etmediğini görürsünüz. Sonrasında bir dosya değişirse kanıt geçerliliğini yitirir ve ajan işe geri döner.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="Bilgisayarda ve telefonda CinderTrack. Bilgisayarda bir görev hazır: 3 test geçti, hata bulunmadı, çalışan uygulamada denenmedi ve commit edip push'layan bir düğme var. Telefonda bir ajan üç resimden hangisini kullanacağını soruyor.">
+</picture>
+
 ### Bir akşamlık iş tek basışla alınır
 
 Birkaç ajanı aynı anda, her birini kendi klasöründe çalıştırın. Hazır olduklarında tek basış hepsini sırayla `main` dalına alır; her biri öncekinin üzerinde test edilir. Başarısız olan yalnızca kendini durdurur. Bunun için ancak bir çakışma veya başarısız bir test varsa ajan çağrılır, yoksa hiç token harcanmaz.
@@ -49,12 +54,7 @@ Birkaç ajanı aynı anda, her birini kendi klasöründe çalıştırın. Hazır
 
 ### Tek sohbette beş ajan
 
-Alt ajan isteyin: burada Claude; Codex, Antigravity, OpenCode, Pi ve bir Claude’a daha iş veriyor. Her birini sohbetin yanında açın ya da yalnızca onu durdurun.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="Claude ile bir sohbet: beş alt ajan aynı anda çalışıyor, her birinin logosu ve o an ne yaptığı görünüyor. Yanında Codex’in alt ajanı açık: yüz istek 12 satır okuyor, önceden 1.200 satırdı.">
-</picture>
+Alt ajan isteyin: ilk resimde Claude; Codex, Antigravity, OpenCode, Pi ve bir Claude’a daha iş veriyor. Her birini sohbetin yanında açın ya da yalnızca onu durdurun.
 
 ### Sohbet ve ajanın kendi terminali birdir
 

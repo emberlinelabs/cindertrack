@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Deutsch](README.de.md) · Bahasa Indonesia · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Tiếng Việt](README.vi.md)
 
-**Beri agen coding Anda sebuah tugas. Terima kembali beserta buktinya.**
+**Jaga semua agen coding Anda tetap di jalurnya.** Beri mereka sebuah tugas. Terima kembali beserta buktinya.
 
 CinderTrack menjalankan Claude Code, Codex, dan agen coding lain di komputer Anda sendiri, lalu menyatukannya dalam satu aplikasi: di browser, di desktop, dan di ponsel. Ia memakai agen dan paket langganan yang sudah Anda punya. Gratis, open source, dan tidak meminta akun.
 
@@ -24,8 +24,8 @@ CinderTrack menjalankan Claude Code, Codex, dan agen coding lain di komputer And
 > Agen AI yang menulis kodenya, manusia yang memberi tahu apa yang harus dibuat. Wajar kalau masih ada yang kasar. Kalau ada yang rusak, terlihat aneh, atau kurang, **[silakan buat issue](https://github.com/emberlinelabs/cindertrack/issues)**, sekecil apa pun.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="CinderTrack di komputer dan ponsel. Di komputer, sebuah tugas sudah siap: 3 tes lulus, tidak ada kesalahan ditemukan, belum dicoba di aplikasi yang berjalan, dan ada tombol untuk commit dan push. Di ponsel, agen bertanya gambar mana dari tiga gambar yang harus dipakai.">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Chat dengan Claude tempat lima subagen bekerja bersamaan, masing-masing dengan logonya dan apa yang sedang dikerjakannya. Di sampingnya terbuka subagen dari Codex: seratus permintaan membaca 12 baris, sebelumnya 1.200.">
 </picture>
 
 [**Mulai dalam dua menit**](#mulai) · [Panduan](guide/README.md) · [Yang perlu diketahui dulu](#yang-perlu-diketahui-dulu)
@@ -38,6 +38,11 @@ CinderTrack menjalankan Claude Code, Codex, dan agen coding lain di komputer And
 
 Agen tidak bisa begitu saja bilang sudah selesai. Ia menyebut sebuah perintah, misalnya tes Anda atau sebuah pengukuran, dan **CinderTrack sendiri yang menjalankan perintah itu**. Anda melihat apa yang lulus, siapa yang meninjau, dan apa yang belum diperiksa siapa pun. Kalau setelah itu ada file yang berubah, buktinya tidak berlaku lagi dan agen kembali bekerja.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="CinderTrack di komputer dan ponsel. Di komputer, sebuah tugas sudah siap: 3 tes lulus, tidak ada kesalahan ditemukan, belum dicoba di aplikasi yang berjalan, dan ada tombol untuk commit dan push. Di ponsel, agen bertanya gambar mana dari tiga gambar yang harus dipakai.">
+</picture>
+
 ### Hasil kerja semalam masuk dengan sekali tekan
 
 Biarkan beberapa agen bekerja bersamaan, masing-masing di foldernya sendiri. Saat semuanya siap, sekali tekan memasukkan semuanya ke `main`, satu demi satu, masing-masing diuji di atas yang sebelumnya. Yang gagal hanya menghentikan dirinya sendiri. Agen hanya dipanggil kalau ada konflik atau tes yang gagal; selain itu tidak ada token yang terpakai.
@@ -49,12 +54,7 @@ Biarkan beberapa agen bekerja bersamaan, masing-masing di foldernya sendiri. Saa
 
 ### Lima agen dalam satu chat
 
-Mintalah subagen: di sini Claude menyerahkan pekerjaan ke Codex, Antigravity, OpenCode, Pi, dan satu Claude lagi. Buka masing-masing di samping chat, atau hentikan satu saja.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="Chat dengan Claude tempat lima subagen bekerja bersamaan, masing-masing dengan logonya dan apa yang sedang dikerjakannya. Di sampingnya terbuka subagen dari Codex: seratus permintaan membaca 12 baris, sebelumnya 1.200.">
-</picture>
+Mintalah subagen: di gambar pertama, Claude menyerahkan pekerjaan ke Codex, Antigravity, OpenCode, Pi, dan satu Claude lagi. Buka masing-masing di samping chat, atau hentikan satu saja.
 
 ### Chat dan terminal milik agen adalah satu
 

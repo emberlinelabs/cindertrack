@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · Tiếng Việt
 
-**Giao việc cho agent lập trình. Nhận lại kèm bằng chứng.**
+**Giữ mọi agent lập trình đi đúng hướng.** Giao việc cho chúng. Nhận lại kèm bằng chứng.
 
 CinderTrack chạy Claude Code, Codex và các agent lập trình khác ngay trên máy của bạn, và gom tất cả vào một app: trong trình duyệt, trên máy tính và trên điện thoại. App miễn phí, mã nguồn mở, dùng chính các agent và gói bạn đang có, và không đòi tài khoản nào.
 
@@ -24,8 +24,8 @@ CinderTrack chạy Claude Code, Codex và các agent lập trình khác ngay tr�
 > AI agent viết code, còn con người bảo chúng phải làm gì. Sẽ có chỗ chưa mượt, nên **cứ thoải mái [mở issue](https://github.com/emberlinelabs/cindertrack/issues)**, dù là chuyện nhỏ.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="CinderTrack trên máy tính và trên điện thoại. Trên máy tính, một việc đã xong: 3 test đạt, không tìm thấy lỗi, chưa thử trong app đang chạy, và một nút để commit và push. Trên điện thoại, một agent hỏi nên lấy ảnh nào trong ba ảnh.">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Một chat với Claude, trong đó năm agent phụ cùng làm việc, mỗi agent có logo và việc đang làm. Bên cạnh là agent phụ của Codex đang mở: một trăm yêu cầu chỉ đọc 12 dòng, trước đó là 1.200.">
 </picture>
 
 [**Bắt đầu trong hai phút**](#bắt-đầu) · [Hướng dẫn](guide/README.md) · [Điều cần biết trước](#điều-cần-biết-trước)
@@ -38,6 +38,11 @@ CinderTrack chạy Claude Code, Codex và các agent lập trình khác ngay tr�
 
 Agent không thể chỉ nói là đã xong. Agent phải nêu một lệnh, chẳng hạn bộ test của bạn, và **CinderTrack tự chạy lệnh đó**. Bạn thấy cái gì đã đạt, ai đã xem lại, và phần nào chưa ai kiểm tra. Nếu sau đó có file thay đổi, bằng chứng không còn giá trị và agent phải làm tiếp.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="CinderTrack trên máy tính và trên điện thoại. Trên máy tính, một việc đã xong: 3 test đạt, không tìm thấy lỗi, chưa thử trong app đang chạy, và một nút để commit và push. Trên điện thoại, một agent hỏi nên lấy ảnh nào trong ba ảnh.">
+</picture>
+
 ### Công sức cả buổi tối, đưa về bằng một lần bấm
 
 Cho nhiều agent làm cùng lúc, mỗi agent trong một thư mục riêng. Khi chúng xong, một lần bấm đưa tất cả về `main`, lần lượt từng việc, việc sau được test trên nền các việc trước. Việc nào hỏng thì chỉ việc đó dừng lại. Không tốn token, trừ khi có xung đột hoặc test lỗi.
@@ -49,12 +54,7 @@ Cho nhiều agent làm cùng lúc, mỗi agent trong một thư mục riêng. Kh
 
 ### Năm agent trong một chat
 
-Cứ nhờ gọi agent phụ: ở đây Claude giao việc cho Codex, Antigravity, OpenCode, Pi và một Claude nữa. Mở từng agent ngay cạnh chat, hoặc chỉ dừng riêng một agent.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="Một chat với Claude, trong đó năm agent phụ cùng làm việc, mỗi agent có logo và việc đang làm. Bên cạnh là agent phụ của Codex đang mở: một trăm yêu cầu chỉ đọc 12 dòng, trước đó là 1.200.">
-</picture>
+Cứ nhờ gọi agent phụ: trong ảnh đầu tiên, Claude giao việc cho Codex, Antigravity, OpenCode, Pi và một Claude nữa. Mở từng agent ngay cạnh chat, hoặc chỉ dừng riêng một agent.
 
 ### Chat và terminal của agent là một
 

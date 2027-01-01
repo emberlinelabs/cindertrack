@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · 日本語 · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Tiếng Việt](README.vi.md)
 
-**コーディングエージェントにタスクを渡すと、検証済みで返ってきます。**
+**どのコーディングエージェントも脱線させません。** タスクを渡すと、検証済みで返ってきます。
 
 CinderTrackは、Claude CodeやCodexなどのコーディングエージェントをあなたのコンピュータで動かし、1つのアプリにまとめます。ブラウザでも、デスクトップでも、スマートフォンでも使えます。使うのは、すでにお持ちのエージェントとプランです。無料のオープンソースで、アカウントは要りません。
 
@@ -24,8 +24,8 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 > コードを書いたのはAIエージェントで、人は何を作るかを伝えました。粗いところもあります。動かない、表示がおかしい、機能が足りないと感じたら、どんなに小さなことでも[**気軽にissueを立ててください**](https://github.com/emberlinelabs/cindertrack/issues)。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="コンピュータとスマートフォンのCinderTrack。コンピュータではタスクが1つ完了していて、テスト3件に合格、問題は見つからず、実際のアプリではまだ試していないことと、コミットしてプッシュするボタンが表示されている。スマートフォンでは、エージェントが3枚の画像のどれを使うか尋ねている。">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Claudeとのチャットで、5つのサブエージェントが同時に働いている。それぞれにロゴと、いましていることが付く。横にはCodexのサブエージェントが開いていて、100回のリクエストで読む行が1,200行から12行になった。">
 </picture>
 
 [**2分で始める**](#はじめる) · [ガイド](guide/README.md) · [最初に知っておいてほしいこと](#最初に知っておいてほしいこと)
@@ -38,6 +38,11 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 
 エージェントは「終わりました」と言うだけでは済みません。テストや計測などのコマンドを挙げ、**CinderTrackがそのコマンドを自分で実行します**。何に合格したか、誰がレビューしたか、まだ誰も確かめていないことは何かがわかります。そのあとでファイルが変わると検証は無効になり、エージェントは作業に戻ります。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="コンピュータとスマートフォンのCinderTrack。コンピュータではタスクが1つ完了していて、テスト3件に合格、問題は見つからず、実際のアプリではまだ試していないことと、コミットしてプッシュするボタンが表示されている。スマートフォンでは、エージェントが3枚の画像のどれを使うか尋ねている。">
+</picture>
+
 ### 一晩分の作業を、ワンクリックで取り込む
 
 複数のエージェントを、それぞれ専用のフォルダで同時に働かせましょう。準備ができたら、1回押すだけですべてが`main`に入ります。1件ずつ、前のものの上でテストしてから取り込み、失敗したものだけが止まります。エージェントを呼ぶのはコンフリクトかテストの失敗があったときだけなので、それ以外ではトークンを使いません。
@@ -49,12 +54,7 @@ CinderTrackは、Claude CodeやCodexなどのコーディングエージェン�
 
 ### ひとつのチャットに5つのエージェント
 
-サブエージェントを頼んでみましょう。ここではClaudeがCodex、Antigravity、OpenCode、Pi、そしてもうひとつのClaudeに仕事を渡しています。それぞれをチャットの横に開くことも、ひとつだけ止めることもできます。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="Claudeとのチャットで、5つのサブエージェントが同時に働いている。それぞれにロゴと、いましていることが付く。横にはCodexのサブエージェントが開いていて、100回のリクエストで読む行が1,200行から12行になった。">
-</picture>
+サブエージェントを頼んでみましょう。最初の画像では、ClaudeがCodex、Antigravity、OpenCode、Pi、そしてもうひとつのClaudeに仕事を渡しています。それぞれをチャットの横に開くことも、ひとつだけ止めることもできます。
 
 ### チャットとエージェント自身のターミナルはひとつ
 

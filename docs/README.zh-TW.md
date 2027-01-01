@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [Tiếng Việt](README.vi.md)
 
-**把任務交給程式設計 Agent，拿回來的是驗證過的結果。**
+**讓所有程式設計 Agent 都走在正軌上。** 把任務交給它們，拿回來的是驗證過的結果。
 
 CinderTrack 在你自己的電腦上執行 Claude Code、Codex 和其他程式設計 Agent，並把它們集中在一個 App 裡：瀏覽器、桌面和手機都能用。它使用你已經有的 Agent 和方案。免費、開放原始碼，不需要帳號。
 
@@ -24,8 +24,8 @@ CinderTrack 在你自己的電腦上執行 Claude Code、Codex 和其他程式�
 > 程式碼由 AI Agent 撰寫，人只負責告訴它們要做什麼。難免有粗糙的地方。如果有東西壞了、看起來怪怪的或少了什麼，不管多小，都[**歡迎開 issue**](https://github.com/emberlinelabs/cindertrack/issues)。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="電腦和手機上的 CinderTrack。電腦上有一個任務已就緒：3 個測試通過，沒有發現問題，尚未在執行中的 App 裡試過，還有一個提交並推送的按鈕。手機上，一個 Agent 在問三張圖片該用哪一張。">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="和 Claude 的一個聊天，五個子 Agent 同時工作，各自帶著標誌和正在做的事。旁邊打開的是 Codex 的子 Agent：一百次請求只讀 12 列，之前是 1,200 列。">
 </picture>
 
 [**兩分鐘上手**](#開始使用) · [指南](guide/README.md) · [先知道這些](#先知道這些)
@@ -38,6 +38,11 @@ CinderTrack 在你自己的電腦上執行 Claude Code、Codex 和其他程式�
 
 Agent 不能只說一句做完了。它要提出一個指令，例如你的測試或一次測量，然後**由 CinderTrack 親自執行這個指令**。你能看到哪些通過了、誰審查過、還有什麼沒人檢查。之後只要有檔案變更，驗證就失效，Agent 會回去繼續做。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="電腦和手機上的 CinderTrack。電腦上有一個任務已就緒：3 個測試通過，沒有發現問題，尚未在執行中的 App 裡試過，還有一個提交並推送的按鈕。手機上，一個 Agent 在問三張圖片該用哪一張。">
+</picture>
+
 ### 一個晚上的工作，按一下全部併入
 
 讓幾個 Agent 同時工作，各用各的資料夾。都就緒之後，按一下就能全部併入 `main`：逐個併入，每個都在前一個之上重新測試，失敗的只會停下它自己。只有遇到衝突或測試失敗才會叫 Agent，其他情況不花 token。
@@ -49,12 +54,7 @@ Agent 不能只說一句做完了。它要提出一個指令，例如你的測�
 
 ### 一個聊天裡五個 Agent
 
-讓它去叫子 Agent：這裡 Claude 把工作分給了 Codex、Antigravity、OpenCode、Pi 和另一個 Claude。每一個都可以在聊天旁邊打開，也可以單獨停下。
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="和 Claude 的一個聊天，五個子 Agent 同時工作，各自帶著標誌和正在做的事。旁邊打開的是 Codex 的子 Agent：一百次請求只讀 12 列，之前是 1,200 列。">
-</picture>
+讓它去叫子 Agent：第一張圖裡，Claude 把工作分給了 Codex、Antigravity、OpenCode、Pi 和另一個 Claude。每一個都可以在聊天旁邊打開，也可以單獨停下。
 
 ### 聊天和 Agent 自己的終端機是一體的
 

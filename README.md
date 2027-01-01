@@ -4,9 +4,9 @@
 
 English · [Deutsch](docs/README.de.md) · [Bahasa Indonesia](docs/README.id.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Русский](docs/README.ru.md) · [Türkçe](docs/README.tr.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Tiếng Việt](docs/README.vi.md)
 
-**Give your coding agents a goal. Get it back proven.**
+**Keep all your coding agents on track.** Give them a goal. Get it back proven.
 
-CinderTrack runs Claude Code, Codex and other coding agents on your own computer and brings them together in one app: in the browser, on the desktop and on your phone. It is free and open source, uses the agents and plans you already have, and asks for no account.
+CinderTrack runs Claude Code, Codex and other coding agents on your own computer, in one app: in the browser, on the desktop and your phone. It is free and open source, uses the agents and plans you already have, and asks for no account.
 
 <p>
 <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/web/parts/logos/claude.svg" width="28" height="28" alt="Claude Code" title="Claude Code">&nbsp;&nbsp;
@@ -24,8 +24,8 @@ CinderTrack runs Claude Code, Codex and other coding agents on your own computer
 > AI agents wrote the code, and a person told them what to build. Expect rough edges, and **feel free to [raise an issue](https://github.com/emberlinelabs/cindertrack/issues)**, however small.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/hero-night.webp">
-  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/hero-day.webp" alt="CinderTrack on a computer and a phone. On the computer a goal is ready: 3 tests passed, no faults found, not tried in the running app, and a button that commits and pushes. On the phone an agent asks which of three pictures it shall take.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/five-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/five-day.webp" alt="A chat with Claude in which five subagents work at once, each with its logo and what it does now. Beside it the one from Codex is open: a hundred requests read 12 rows, before it was 1,200.">
 </picture>
 
 [**Start in two minutes**](#start) · [Guides](docs/guide/README.md) · [What to know first](#what-to-know-first)
@@ -38,9 +38,14 @@ CinderTrack runs Claude Code, Codex and other coding agents on your own computer
 
 An agent cannot just say that it is done. It names a command, such as your tests, and **CinderTrack runs that command itself**. You see what passed, who reviewed it, and what nobody has checked. When a file changes afterwards, the proof no longer counts and the agent goes back to work.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/hero-night.webp">
+  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/hero-day.webp" alt="CinderTrack on a computer and a phone. On the computer a goal is ready: 3 tests passed, no faults found, not tried in the running app, and a button that commits and pushes. On the phone an agent asks which of three pictures it shall take.">
+</picture>
+
 ### An evening of work lands with one press
 
-Let several agents work at once, each in its own folder. Once ready, one press brings them all into `main`, one by one, each tested on top of the last. One that fails stops only itself. It costs no tokens unless something conflicts or fails.
+Let several agents work at once, each in its own folder. Once ready, one press brings them all into `main`, each tested on top of the last. One that fails stops only itself. It costs no tokens unless something conflicts or fails.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/land-night.webp">
@@ -49,12 +54,7 @@ Let several agents work at once, each in its own folder. Once ready, one press b
 
 ### Five agents in one chat
 
-Ask for subagents: here Claude gives work to Codex, Antigravity, OpenCode, Pi and another Claude. Open each beside the chat, or stop it alone.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/five-night.webp">
-  <img src="https://raw.githubusercontent.com/emberlinelabs/cindertrack/main/docs/pictures/five-day.webp" alt="A chat with Claude in which five subagents work at once, each with its logo and what it does now. Beside it the one from Codex is open: a hundred requests read 12 rows, before it was 1,200.">
-</picture>
+Ask for subagents: in the first picture, Claude gives work to Codex, Antigravity, OpenCode, Pi and another Claude. Open each beside the chat, or stop it alone.
 
 ### The chat and the agent's own terminal are one
 

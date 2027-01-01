@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [日本語](README.ja.md) · 한국어 · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Tiếng Việt](README.vi.md)
 
-**코딩 에이전트에게 작업을 맡기고, 검증된 결과로 돌려받으세요.**
+**모든 코딩 에이전트가 궤도를 벗어나지 않게 하세요.** 작업을 맡기고, 검증된 결과로 돌려받으세요.
 
 CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에서 실행하고 하나의 앱으로 모아 줘요. 브라우저, 데스크톱, 휴대폰에서 모두 쓸 수 있어요. 이미 가지고 있는 에이전트와 요금제를 그대로 써요. 무료 오픈 소스이고 계정도 필요 없어요.
 
@@ -24,8 +24,8 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 > 코드는 AI 에이전트가 쓰고, 사람은 무엇을 만들지 알려 줬어요. 아직 거친 부분이 있어요. 무언가 고장 나거나, 이상해 보이거나, 빠져 있다면 아무리 작은 것이라도 **[편하게 이슈를 남겨 주세요](https://github.com/emberlinelabs/cindertrack/issues)**.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
-  <img src="pictures/hero-day.webp" alt="컴퓨터와 휴대폰에서 본 CinderTrack. 컴퓨터에는 준비된 작업이 하나 있다. 테스트 3개 통과, 발견된 문제 없음, 실행 중인 앱에서는 아직 써 보지 않음, 그리고 커밋하고 푸시하는 버튼. 휴대폰에서는 에이전트가 그림 세 장 중 무엇을 쓸지 묻고 있다.">
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
+  <img src="pictures/five-day.webp" alt="Claude와의 채팅에서 서브에이전트 다섯이 동시에 일한다. 저마다 로고와 지금 하는 일이 보인다. 그 옆에는 Codex의 서브에이전트가 열려 있다. 요청 백 번에 읽는 행이 1,200개에서 12개로 줄었다.">
 </picture>
 
 [**2분 만에 시작하기**](#시작하기) · [가이드](guide/README.md) · [먼저 알아 둘 점](#먼저-알아-둘-점)
@@ -38,6 +38,11 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 
 에이전트는 끝났다고 말만 할 수 없어요. 테스트나 측정 같은 명령을 대면 **CinderTrack이 그 명령을 직접 실행해요**. 무엇이 통과했는지, 누가 리뷰했는지, 아직 아무도 확인하지 않은 것은 무엇인지 볼 수 있어요. 그 뒤에 파일이 바뀌면 검증은 무효가 되고 에이전트는 다시 일하러 가요.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/hero-night.webp">
+  <img src="pictures/hero-day.webp" alt="컴퓨터와 휴대폰에서 본 CinderTrack. 컴퓨터에는 준비된 작업이 하나 있다. 테스트 3개 통과, 발견된 문제 없음, 실행 중인 앱에서는 아직 써 보지 않음, 그리고 커밋하고 푸시하는 버튼. 휴대폰에서는 에이전트가 그림 세 장 중 무엇을 쓸지 묻고 있다.">
+</picture>
+
 ### 하룻밤 작업을 한 번에 반영
 
 여러 에이전트를 각자의 폴더에서 동시에 일하게 하세요. 준비가 되면 한 번 눌러 모두 `main`에 반영해요. 하나씩 차례로, 앞의 것 위에서 테스트한 뒤 반영하고, 실패한 것만 멈춰요. 충돌이 있거나 테스트가 실패했을 때만 에이전트를 부르므로 그 밖에는 토큰이 들지 않아요.
@@ -49,12 +54,7 @@ CinderTrack은 Claude Code, Codex 같은 코딩 에이전트를 내 컴퓨터에
 
 ### 한 채팅에 다섯 에이전트
 
-서브에이전트를 부탁해 보세요. 여기서는 Claude가 Codex, Antigravity, OpenCode, Pi와 또 다른 Claude에게 일을 맡겨요. 하나씩 채팅 옆에 열어 보거나, 하나만 멈출 수 있어요.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="pictures/five-night.webp">
-  <img src="pictures/five-day.webp" alt="Claude와의 채팅에서 서브에이전트 다섯이 동시에 일한다. 저마다 로고와 지금 하는 일이 보인다. 그 옆에는 Codex의 서브에이전트가 열려 있다. 요청 백 번에 읽는 행이 1,200개에서 12개로 줄었다.">
-</picture>
+서브에이전트를 부탁해 보세요. 첫 번째 그림에서는 Claude가 Codex, Antigravity, OpenCode, Pi와 또 다른 Claude에게 일을 맡겨요. 하나씩 채팅 옆에 열어 보거나, 하나만 멈출 수 있어요.
 
 ### 채팅과 에이전트의 터미널은 하나예요
 
