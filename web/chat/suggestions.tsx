@@ -239,8 +239,8 @@ function List({ id, name, offers, at, wanted, empty, onTake }: { id: string; nam
   const lineOf = (offer: Offer, index: number) => {
     const { id: its, name: called, note, hint, of, icon: Icon } = offer;
     return (
-      // The press must not take the focus out of the field, nor the keyboard of a phone away.
-      <div key={its} id={`${id}-${index}`} className="line" role="option" aria-selected={index === at} onPointerDown={(event) => event.preventDefault()} onClick={() => onTake(offer)}>
+      // The press must not take the focus out of the field, nor the keyboard of a phone away. An iPhone asks that of `mousedown` alone.
+      <div key={its} id={`${id}-${index}`} className="line" role="option" aria-selected={index === at} onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()} onClick={() => onTake(offer)}>
         {Icon && <Icon aria-hidden="true" />}
         <span className="name" translate="no"><bdi><Name name={called} wanted={wanted} /></bdi></span>
         <span className="says"><bdi>{note}</bdi>{hint && index === at && <code>{hint}</code>}</span>

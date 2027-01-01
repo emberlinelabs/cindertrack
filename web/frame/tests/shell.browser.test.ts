@@ -314,6 +314,8 @@ test('over the keyboard of an iPhone the first of what the box offers is in sigh
       return top >= document.querySelector('.talk-body')!.getBoundingClientRect().top && line.contains(document.elementFromPoint(left + 20, top + height / 2));
     });
     await expect.poll(isInReach, { message: at }).toBe(true);
+    // On an iPhone this press takes the focus though `pointerdown` was refused, and the list would be gone before the click.
+    expect(await first.evaluate((line) => line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))), `${at} leaves the focus in the field`).toBe(false);
     // The home page goes on under the list: it is opened further up, and then the page is scrolled to its end.
     const body = page.locator('.talk-body');
     await page.locator('.composer textarea').fill('');
