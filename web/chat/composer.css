@@ -18,7 +18,7 @@
       /* a font a palette brings is for what is read; one the person chose for the talk is for their own words too */
       :is(textarea, .signs) { font-family: var(--own-talk,) var(--face-app); }
       textarea {
-        position: relative; min-width: 0; min-height: 26px; max-height: 50dvh; padding: 0; border: 0; resize: none; outline: 0; background: none; color: var(--ink);
+        position: relative; min-width: 0; min-height: 26px; max-height: max(4.5rem, min(50dvh, 100dvh - var(--keyboard, 0px) - 15rem)); padding: 0; border: 0; resize: none; outline: 0; background: none; color: var(--ink);
         field-sizing: content; overflow-y: auto; overscroll-behavior: contain; font-size: var(--size-read); line-height: 1.375rem;
         /* scrolled to, it brings the row with the button that sends along */
         scroll-margin-block-end: 64px;

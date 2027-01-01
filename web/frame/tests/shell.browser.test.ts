@@ -281,6 +281,23 @@ test('the box of a new chat is seen whole over the keyboard of an iPhone', { tim
   await page.context().close();
 });
 
+test('a long message keeps its box between the head of the page and the keyboard of an iPhone', { timeout: 60_000 }, async () => {
+  for (const at of ['/new', '/chat/pay']) {
+    const page = await open(safari, at, phone);
+    await page.locator('.composer textarea').focus();
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => 400 });
+      visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await page.locator('.composer textarea').fill('a line\n'.repeat(30));
+    await expect.poll(() => page.locator('.composer').evaluate((box) => {
+      const { top, bottom } = box.getBoundingClientRect();
+      return top >= document.querySelector('.talk-body')!.getBoundingClientRect().top && bottom <= 400;
+    }), { message: at }).toBe(true);
+    await page.context().close();
+  }
+});
+
 test('over the keyboard of an iPhone the first of what the box offers is in sight and takes a press', { timeout: 60_000 }, async () => {
   for (const at of ['/new', '/chat/pay']) {
     const page = await open(safari, at, phone);
