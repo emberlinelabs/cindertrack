@@ -155,6 +155,18 @@ test('the maker is told what is open in its order, as far as a question to the p
   assert.deepEqual(shownOf(standing(checks, { steps }, seen([])), { lands, decides }).map(({ kind, text, how }) => text ?? how ?? kind), ['run', 'check', 'review', 'Go on?', 'pull-request']);
 });
 
+test('where others write the code, whoever plans and each of them has a model that was chosen', () => {
+  const faults = (agent: StepAgent | undefined, builders: StepAgent[]) => WorkflowSchema.safeParse({ id: 'w', name: 'Mine', uses: [], agent, builders, steps: [land('end')] }).error?.issues.map(({ path }) => path[0]) ?? [];
+  const named = one('cat', 'cat-l');
+  assert.deepEqual(faults(named, [named, one('dog', 'dog-s')]), []);
+  assert.deepEqual(faults(undefined, [named]), ['agent']);
+  assert.deepEqual(faults(one('cat'), [named]), ['agent']);
+  assert.deepEqual(faults(named, [named, one('dog')]), ['builders']);
+  assert.deepEqual(faults(named, []), ['builders']);
+  const its = { steps: [], builders: [{ adapter: 'cat', model: 'cat-l', effort: null }, { adapter: 'dog', model: 'dog-s', effort: null }] };
+  assert.deepEqual(['worker-1', 'worker-2', 'worker-3'].map((name) => agentsCalled(its, name)?.map(({ adapter }) => adapter)), [['cat'], ['dog'], undefined]);
+});
+
 test('only what makes sense is a workflow', () => {
   const said = (some: Step[]) => WorkflowSchema.safeParse({ id: 'w', name: 'Mine', uses: [], steps: some }).error?.issues[0]?.message ?? 'fine';
   const fork = (inside: Step[], id = 'b'): Step => ({ kind: 'branch', id, cases: [{ id: `${id}1`, when: { kind: 'risky' }, steps: inside }, { id: `${id}2`, when: null, steps: [] }] });

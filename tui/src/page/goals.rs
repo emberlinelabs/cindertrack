@@ -455,6 +455,11 @@ impl App {
     fn proof_rows(&mut self, goal: &Goal, sheet: &mut Sheet, measure: usize, head: &impl Fn(&mut Sheet, String)) {
         if let Some(way) = &goal.workflow {
             head(sheet, clean::line(&way.name));
+            if let Some(built) = &way.built {
+                let mark = if built.state == "done" { span("✓ ", PLUS) } else { span("○ ", FAINT) };
+                let name = words::facts(std::iter::once(t!("settings.flow.build")).chain(built.agents.iter().map(|one| self.name_of(&one.adapter, one.model.as_ref()))));
+                sheet.rows.extend(talk::hung(vec![mark], &name, INK, measure));
+            }
             for step in &way.steps {
                 let mark = match (step.kind.as_str(), step.state.as_str()) { (_, "done") => span("✓ ", PLUS), (_, "failed") => span("✗ ", MINUS), ("land", _) => span("○ ", FAINT), _ => span("◌ ", FAINT) };
                 let agents: Vec<String> = step.agents.iter().map(|one| self.name_of(&one.adapter, one.model.as_ref())).collect();

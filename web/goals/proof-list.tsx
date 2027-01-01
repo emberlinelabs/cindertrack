@@ -107,6 +107,14 @@ function WayThrough({ goal: { workflow, state } }: { goal: Goal }) {
     <section className="goal-proofs">
       <h3><bdi>{workflow.name}</bdi></h3>
       <ul>
+        {workflow.built && (
+          <li>
+            <div className="goal-proof">
+              <Mark state={workflow.built.state === 'done' ? 'passed' : 'queued'} label={t(workflow.built.state === 'done' ? 'goal.isProven' : 'goal.notChecked')} />
+              <span className="goal-proof-name">{facts(t('settings.flow.build'), ...workflow.built.agents.map(nameOf))}</span>
+            </div>
+          </li>
+        )}
         {workflow.steps.map((step) => (
           <li key={step.id}>
             <div className="goal-proof">

@@ -58,7 +58,9 @@
     display: grid; align-content: start; row-gap: var(--space-8); inline-size: 100%; padding: calc(var(--at) - 0.5lh - 1px) var(--pad) var(--pad); border: 1px solid var(--node-line-off); border-radius: var(--node-corner); background: var(--node-off); box-shadow: var(--node-shade); color: var(--faint); text-align: start;
     .logo { opacity: 0.55; }
     li[data-on] > :not(.workflow-cases) & { border-color: var(--node-line); background: var(--node); color: var(--ink); .logo { opacity: 1; } .workflow-shows { color: var(--soft); } .workflow-head > .lucide { color: var(--soft); } }
-    @media (hover: hover) { &:hover { border-color: var(--edge); color: var(--ink); } }
+    @media (hover: hover) { button&:hover { border-color: var(--edge); color: var(--ink); } }
+    /* somebody has to be chosen for it first */
+    [data-unchosen] > && { border-style: dashed; border-color: var(--edge); }
     &[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
   }
   .workflow-head {
@@ -237,6 +239,25 @@
     .workflow-case + .workflow-case { margin-block-start: var(--space-8); border-block-start: 1px solid var(--line-strong); }
     .leaf-acts { display: flex; flex-wrap: wrap; gap: var(--space-6); padding-block: var(--space-8); }
   }
+
+  /* "Plan and delegate" before its models are chosen: the flow lies at the head of the card that asks for them. */
+  .plan-setup {
+    scroll-margin-block: var(--space-16);
+    .workflow { margin: 0 calc(-1 * var(--in)); border: 0; border-block-end: 1px solid var(--line); border-radius: 0; }
+    /* the page is narrower than that of a workflow: two rows, so that a review can be added without rolling */
+    .workflow[data-way="across"] {
+      .workflow-rolls { border: 0; }
+      .workflow-sheet { display: block; inline-size: auto; padding-inline: var(--space-4) var(--space-24); }
+      .workflow-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-16); > li:first-child { padding-inline-start: 2rem; } }
+      .workflow-place { inline-size: 2rem; }
+      .workflow-drag { flex: 1; inline-size: auto; min-inline-size: 0; max-inline-size: none; }
+    }
+    .workflow[data-way="down"] { padding-block: var(--space-16); }
+    .model-pick[data-unchosen] { border: 1px dashed var(--edge); }
+  }
+  .workflow-panel .model-pick[data-unchosen], .workflow-set .model-pick[data-unchosen] { border: 1px dashed var(--edge); }
+  /* chosen, but not in use yet */
+  .level[data-opens] > input { border-style: dashed; border-color: var(--ink); }
 
   /* One of one's own among the levels: the way to change it stands before its mark, so that all marks are under each other. */
   .level-own {

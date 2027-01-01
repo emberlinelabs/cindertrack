@@ -31,6 +31,12 @@ At Nothing added the agent runs as it comes: CinderTrack gives it no goals or sk
 
 Change one switch yourself, and the level reads Custom. A goal you set has to pass the tests there too.
 
+**Plan and delegate** has one agent plan a goal and others write its code. Before it can be used you choose a model for whoever plans and for each of those who build, up to five; from then on it is a workflow like those below, and the pencil changes it.
+
+- Whoever plans splits the work, gives each part to the model that fits it, reviews what comes back and returns what is wrong. Not every model has to get a part. The plan stands in the chat, and the work does not wait for your yes to it.
+- The goal is ready only once one of those who build has finished a part, and the project's tests have passed. That the agent who planned wrote no code itself, and how well it reviewed, CinderTrack cannot check.
+- **Add a review** has one more agent look at the whole change, one that wrote none of it. Without it no independent agent has reviewed the goal.
+
 In place of a level you can lay a **workflow** of your own, on the page Workflow of the settings. It is a row of steps: run a command, measure a number, have another agent review the change or try to break it, ask you, and land. A branch sends a goal one of up to four ways, by what CinderTrack knows itself: how large the change is, which files it touches, whether a check failed before, or what a command of yours says. The first way that fits is taken, and where nobody can tell, it counts as fitting. Branches lie at most two deep. **Try it with** shows which way a change would go before you use it.
 
 - CinderTrack runs the commands itself. What another agent found is that agent's report, and the page says so.

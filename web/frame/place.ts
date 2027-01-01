@@ -42,6 +42,9 @@ export function settingsPage(page: string): { page: string; thing?: string } {
   return at < 0 ? { page } : { page: page.slice(0, at), thing: page.slice(at + 1) };
 }
 
+/** The thing of the page `work` under which the models of "Plan and delegate" are chosen. */
+export const settingUp = 'set-up';
+
 /** Two chats that stand side by side, in their order. The one the path is about has the focus. */
 export type Both = readonly [string, string];
 

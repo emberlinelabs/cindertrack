@@ -26,7 +26,7 @@
     "ended": "Návratový kód {code} po {seconds} s",
     "stopped": { "one": "Zastaveno po {count} minutě: neskončilo to", "few": "Zastaveno po {count} minutách: neskončilo to", "other": "Zastaveno po {count} minutách: neskončilo to" },
     "notRun": "Příkaz se nepodařilo spustit",
-    "kinds": { "tests": "testy", "measure": "měření", "read": "kontrola jiným agentem", "tried": "vyzkoušení jiným agentem", "missing": "to, co nebylo zkontrolováno" },
+    "kinds": { "tests": "testy", "measure": "měření", "read": "kontrola jiným agentem", "tried": "vyzkoušení jiným agentem", "missing": "to, co nebylo zkontrolováno", "built": "kód napsaný jiným agentem" },
     "notReadyAnyMore": "Po ověření se změnilo: {files}. Úkol proto už není hotový a musí se ověřit znovu.",
     "notReadySomewhere": "Soubory úkolu se po ověření změnily. Úkol proto už není hotový a musí se ověřit znovu.",
     "asksElse": "Úkol se teď ptá na něco jiného, takže se vaše odpověď nepoužila: {question}",

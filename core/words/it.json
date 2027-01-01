@@ -25,7 +25,7 @@
     "ended": "Codice di uscita {code} dopo {seconds} s",
     "stopped": { "one": "Fermato dopo {count} minuto: non finiva", "other": "Fermato dopo {count} minuti: non finiva" },
     "notRun": "Impossibile eseguire il comando",
-    "kinds": { "tests": "i test", "measure": "una misura", "read": "la revisione di un altro agente", "tried": "la prova di un altro agente", "missing": "ciò che non è stato verificato" },
+    "kinds": { "tests": "i test", "measure": "una misura", "read": "la revisione di un altro agente", "tried": "la prova di un altro agente", "missing": "ciò che non è stato verificato", "built": "il codice scritto da un altro agente" },
     "notReadyAnyMore": "Modificati dopo la verifica: {files}. L'attività quindi non è più pronta e va verificata di nuovo.",
     "notReadySomewhere": "Dei file di questa attività sono cambiati dopo la verifica. L'attività quindi non è più pronta e va verificata di nuovo.",
     "asksElse": "Ora questa attività chiede altro, quindi la tua risposta non è stata accettata: {question}",

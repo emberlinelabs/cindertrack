@@ -1067,7 +1067,9 @@ fn squares_of(picture: &str) -> Vec<Vec<bool>> {
 
 /// What a workflow is made of, in the order of its steps.
 pub fn flow_steps(flow: &Json) -> String {
-    words::facts(flow["steps"].as_array().into_iter().flatten().filter_map(|step| step["kind"].as_str()).map(|kind| t!(&format!("settings.flow.kind.{kind}"))))
+    let first: &[&str] = if flow["builders"].is_array() { &["plan", "build"] } else { &[] };
+    let steps = flow["steps"].as_array().into_iter().flatten().filter_map(|step| step["kind"].as_str()).map(|kind| format!("kind.{kind}"));
+    words::facts(first.iter().map(ToString::to_string).chain(steps).map(|name| t!(&format!("settings.flow.{name}"))))
 }
 
 #[cfg(test)]

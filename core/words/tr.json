@@ -25,7 +25,7 @@
     "ended": "Çıkış kodu {code}, {seconds} sn sonra",
     "stopped": { "one": "{count} dakika sonra durduruldu: bitmedi", "other": "{count} dakika sonra durduruldu: bitmedi" },
     "notRun": "Komut çalıştırılamadı",
-    "kinds": { "tests": "testler", "measure": "bir ölçüm", "read": "başka bir ajanın incelemesi", "tried": "başka bir ajanın denemesi", "missing": "denetlenmeyenler" },
+    "kinds": { "tests": "testler", "measure": "bir ölçüm", "read": "başka bir ajanın incelemesi", "tried": "başka bir ajanın denemesi", "missing": "denetlenmeyenler", "built": "başka bir ajanın yazdığı kod" },
     "notReadyAnyMore": "Doğrulamadan sonra değişti: {files}. Bu yüzden görev artık hazır değil, yeniden doğrulanması gerekiyor.",
     "notReadySomewhere": "Bu görevin dosyaları doğrulamadan sonra değişti. Bu yüzden görev artık hazır değil, yeniden doğrulanması gerekiyor.",
     "asksElse": "Bu görev artık başka bir şey soruyor, bu yüzden yanıtınız alınmadı: {question}",

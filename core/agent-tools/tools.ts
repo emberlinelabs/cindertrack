@@ -239,8 +239,8 @@ const goalTools: Tool[] = [
       if (answer.ok) return yes('The goal is ready, and the person looks at it now. End your turn with a short summary. Once they have said in this chat that they are content, and all of it is merged, call goal_ready again: that ends the goal.');
       if (answer.asks) return yes('What comes before it is shown, so the person is asked now whether the goal goes on. End your turn: the answer comes as a message.');
       if (store.goals.get(goal.id)!.state === 'needs-you')
-        return no(`Not ready: still wanted: ${answer.missing.join(', ')}. After so many tries the person was asked how to go on. End your turn: the answer comes as a message.`);
-      if (goals.climbsNow(goal.id)) return no(`Not ready: still wanted: ${answer.missing.join(', ')}. ${climbs}`);
+        return no(`Not ready: still wanted: ${answer.missing.join(', ') || 'a part of the code by one of your workers'}. After so many tries the person was asked how to go on. End your turn: the answer comes as a message.`);
+      if (goals.climbsNow(goal.id)) return no(`Not ready: still wanted: ${answer.missing.join(', ') || 'a part of the code by one of your workers'}. ${climbs}`);
       return no(`Not ready: ${(await goals.wanted(goal.id)).says.replace(/^S/, 's')}`);
     },
   }),

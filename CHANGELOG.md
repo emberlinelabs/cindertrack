@@ -7,6 +7,7 @@ What a person can do with each release. The newest stands first.
 - A goal can be ended as it is, without landing: **End the goal** under its three dots, also while files are open. An agent you told that you are content is no longer held back by open files of another chat.
 - A subagent you stopped has **Go on**, at its line in the chat and in its own chat: it takes its task up where it was, and the agent it works for hears of its end.
 - A new version is told in a card in the top corner. It is downloaded there, shows how far it is, and **Restart to update** or **Update** is pressed there too. All of it stays under **System** as well.
+- **Plan and delegate** stands among the levels: one agent plans the goal and reviews, up to five others write the code. You choose the model of each before it can be used. **Add a review** has one more agent look at the change.
 - The effort is the same slider in every style: Linen, Paper and Shell no longer make a button of each step. With **Default** as the model it has the steps of the model that stands for it and begins at the effort your own settings of the agent name, where the agent tells them. **As much as it takes** goes up to that effort and is there with **Default** too.
 - On a phone, **Go to the end** works while the page still swings from your finger, also in a chat that is at work.
 

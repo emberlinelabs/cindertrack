@@ -21,6 +21,10 @@ export interface ModelChoice {
   presets?: Preset[] | undefined;
   agent: Agent | undefined;
   options: AgentOptions;
+  /** Here one has to be chosen by its name, so "Default" is not offered. What the button says until then. */
+  unchosen?: string | undefined;
+  /** What it is chosen for, where several stand on one page: said before it to whoever cannot see the line. */
+  of?: string | undefined;
   /** The others could go on here, once the turn is over. */
   isKept?: boolean;
   beside: string;
@@ -41,22 +45,24 @@ export interface ModelChoice {
 /** Agent, model and effort: one button, one sheet. */
 export function ModelMenu(choice: ModelChoice): ReactNode {
   const { agent, options, several } = choice;
+  const unchosen = options.model === null ? choice.unchosen : undefined;
   const model = modelOf(agent, options.model);
   const count = several?.marked && several.marked.length !== 1 ? t('compare.models', { count: several.marked.length }) : null;
   const effort = options.effort ?? runsOf(agent, options.model)?.defaultEffort ?? null;
   const isAt = effortsOf(agent, options.model).length > 0 && effort !== null && (options.climbs ? facts(t('box.asNeeded'), effortWord(effort)) : effortWord(effort));
   const whole = (model && nameOf(model)) ?? options.model ?? agent?.label ?? t('box.ownModel');
   const account = accountOf(agent, options);
-  const name = count ? t('box.modelNow', { model: count }) : facts(t('box.modelNow', { model: whole }), isAt && t('box.effortNow', { effort: isAt }), account && `${t('settings.agent.account')}: ${accountWord(account)}`);
+  const its = unchosen ?? (count ? t('box.modelNow', { model: count }) : facts(t('box.modelNow', { model: whole }), isAt && t('box.effortNow', { effort: isAt }), account && `${t('settings.agent.account')}: ${accountWord(account)}`));
+  const name = choice.of ? t('state.with', { what: choice.of, more: its }) : its;
   // On its way before the press is over.
   const ahead = () => void fetchSheet().catch(() => {});
   return (
     <Over
       kind="dialog" name={name} focus={isUnderThumb() ? 'by-key' : 'always'} fills
       button={(
-        <button type="button" className="button pick model-pick" data-kind="bare" aria-label={name} data-what={isAt && !count ? 'model effort' : 'model'} onPointerEnter={ahead} onFocus={ahead}>
+        <button type="button" className="button pick model-pick" data-kind="bare" aria-label={name} data-what={isAt && !count ? 'model effort' : 'model'} data-unchosen={unchosen !== undefined || undefined} onPointerEnter={ahead} onFocus={ahead}>
           {agent && !(several?.marked && several.marked.length > 1) && <Logo key={agent.id} of={agent.id} />}
-          <span dir="auto">{count ?? (agent && model ? partsOf(agent, model)[0] : whole)}</span>
+          <span dir="auto">{count ?? unchosen ?? (agent && model ? partsOf(agent, model)[0] : whole)}</span>
           {isAt && !count && <small>{isAt}</small>}
           {account && !count && <small className="of-account"><bdi>{accountWord(account)}</bdi></small>}
         </button>

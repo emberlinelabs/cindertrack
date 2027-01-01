@@ -25,7 +25,7 @@
     "ended": "Code de sortie {code} après {seconds} s",
     "stopped": { "one": "Arrêtée après {count} minute : elle ne se terminait pas", "other": "Arrêtée après {count} minutes : elle ne se terminait pas" },
     "notRun": "La commande n’a pas pu être exécutée",
-    "kinds": { "tests": "des tests", "measure": "une mesure", "read": "la relecture par un autre agent", "tried": "l’essai par un autre agent", "missing": "ce qui n’a pas été vérifié" },
+    "kinds": { "tests": "des tests", "measure": "une mesure", "read": "la relecture par un autre agent", "tried": "l’essai par un autre agent", "missing": "ce qui n’a pas été vérifié", "built": "le code écrit par un autre agent" },
     "notReadyAnyMore": "Modifié après la preuve : {files}. La tâche n’est donc plus prête et doit être prouvée de nouveau.",
     "notReadySomewhere": "Des fichiers de cette tâche ont changé après la preuve. Elle n’est donc plus prête et doit être prouvée de nouveau.",
     "asksElse": "Cette tâche demande maintenant autre chose, votre réponse n’a donc pas été prise en compte : {question}",

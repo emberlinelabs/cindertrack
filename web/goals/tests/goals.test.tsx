@@ -585,6 +585,17 @@ test('the way through a workflow stands on the page of its goal: what is shown, 
   ]);
 });
 
+test('the page of a goal says who writes its code, and whether one of them has', () => {
+  const agents = [{ adapter: 'claude', model: 'opus', effort: null }];
+  const line = (state: 'open' | 'done') => {
+    cleanup();
+    render(<ProofList goal={{ ...opened, workflow: { name: 'Mine', built: { state, agents }, steps: [{ id: 'z', kind: 'land', state: 'open' }] } }} />);
+    const first = screen.getAllByRole('listitem')[0]!;
+    return [within(first).getByRole('img').getAttribute('aria-label'), first.querySelector('.goal-proof-name')!.textContent];
+  };
+  expect([line('open'), line('done')]).toEqual([['Not checked', 'Build, opus'], ['Proven', 'Build, opus']]);
+});
+
 test('what whoever tried it saw stands under its proof, opens large with what it shows, and one that is gone says so', async () => {
   const user = userEvent.setup();
   const picture = (name: string, caption?: string) => ({ name, mime: 'image/png', path: `/data/files/trier0000000/${name}`, bytes: 1, ...(caption && { caption }) });

@@ -10,7 +10,7 @@ import { FakeSocket, openFake } from '../../live/tests/help.ts';
 import { setLanguage } from '../../words/words.ts';
 import { HowItWorks } from '../how-it-works.tsx';
 import { wayThrough } from '../../../protocol/way-through.ts';
-import { change, copyOf, fits, freeName, main, move, newStep, next, put, samples, take, trialsOf, use } from '../workflow-tree.ts';
+import { change, copyOf, fits, freeName, main, move, newStep, next, plannedWith, put, samples, take, trialsOf, use } from '../workflow-tree.ts';
 import { agent, agentsOf, coreOf, keepsSettings, settings, values } from './help.ts';
 
 beforeEach(async () => {
@@ -338,6 +338,79 @@ test('each card shows the thing itself: a command as code, the number to reach, 
   // Its effort is drawn as a step on the way up, and said in a word to whoever cannot see it.
   const effort = of('work').getByText('Low').parentElement!;
   expect([effort.querySelectorAll('i').length, effort.querySelectorAll('i[data-on]').length]).toEqual([2, 1]);
+});
+
+test('"Plan and delegate" is used only once whoever plans, writes and reviews each has a model of the person’s choice', async () => {
+  const user = userEvent.setup();
+  const core = keepsSettings();
+  coreOf({ ...core, ...desk, '/api/agents': two });
+  const now = () => core['/api/settings']().values;
+  render(<HowItWorks at="set-up" />);
+  const use = await screen.findByRole('button', { name: 'Use for all projects' });
+  const choose = async (name: RegExp) => {
+    await user.click(screen.getAllByRole('button', { name: /^(Plan|Build( \d)?|Reviews the change): Choose a model$/ })[0]!);
+    // jsdom leaves those from before open.
+    await user.click((await screen.findAllByRole('tab', { name: name.source.startsWith('^Ay') ? 'Ay' : 'Bee' })).at(-1)!);
+    expect(screen.queryByRole('menuitemradio', { name: /^Default/ }), 'no model is no choice here').toBeNull();
+    await user.click((await screen.findAllByRole('menuitemradio', { name })).at(-1)!);
+    await user.keyboard('{Escape}');
+  };
+  expect(screen.getByText('2 models still to choose')).toBeTruthy();
+  await choose(/^Ay Big/);
+  await choose(/^Bee Small/);
+  await user.click(screen.getByRole('button', { name: 'Add a model' }));
+  await user.click(screen.getByRole('button', { name: 'Add a review' }));
+  expect(document.activeElement, 'the keys go on where the review is set').toBe(screen.getByRole('button', { name: 'Reviews the change: Choose a model' }));
+  expect(screen.getByText('2 models still to choose')).toBeTruthy();
+  await user.click(use);
+  expect(now().workflows).toEqual([]);
+  await choose(/^Bee Big/);
+  await user.click(screen.getByRole('button', { name: /Remove.*Reviews the change/ }));
+  expect(screen.queryByText(/still to choose/)).toBeNull();
+  await user.click(use);
+  await waitFor(() => expect(now().workflow).toMatchObject({
+    planned: true, name: 'Plan and delegate', agent: { adapter: 'a', model: 'a-big' }, builders: [{ adapter: 'b', model: 'b-small' }, { adapter: 'b', model: 'b-big' }],
+  }));
+  expect(now().workflow!.steps.map(({ kind }) => kind)).toEqual(['run', 'land']);
+  expect(WorkflowSchema.safeParse(now().workflow).success).toBe(true);
+  const row = await screen.findByRole('radio', { name: /^Plan and delegate.*Plan: Ay Big.*Build: Bee Small, Bee Big/ });
+  expect((row as HTMLInputElement).checked).toBe(true);
+});
+
+test('a press on "Plan and delegate" before its models are chosen changes nothing, and asks for them', async () => {
+  const sent = coreOf({ ...keepsSettings(), ...desk, '/api/agents': two });
+  render(<HowItWorks />);
+  await userEvent.click(await screen.findByRole('radio', { name: /^Plan and delegate/ }));
+  expect(location.pathname).toBe('/settings/work%3Aset-up');
+  expect(sent).toEqual([]);
+});
+
+test('where others write the code they can be changed later, but each keeps a model and one of them stays', async () => {
+  withRoom();
+  const user = userEvent.setup();
+  const big = { adapter: 'a', model: 'a-big', effort: null };
+  const core = keepsSettings(settings({ values: { ...values, workflows: [{ id: 'w', name: 'Mine', ...plannedWith(big, [big], big) }] } }));
+  coreOf({ ...core, ...desk, '/api/agents': two });
+  const builders = () => core['/api/settings']().values.workflows[0]!.builders;
+  render(<HowItWorks at="w" />);
+  await user.click(await screen.findByRole('button', { name: /^Build/ }));
+  const set = () => within(screen.getByRole('region', { name: 'Build' }));
+  expect(set().queryByRole('button', { name: /^Remove/ })).toBeNull();
+  await user.click(set().getByRole('button', { name: 'Add a model' }));
+  await user.click(set().getByRole('button', { name: 'Add a model' }));
+  expect(builders(), 'nothing is kept without a model').toEqual([big]);
+  await user.click(set().getByRole('button', { name: 'Build 3: Choose a model' }));
+  await user.click(await screen.findByRole('tab', { name: 'Bee' }));
+  await user.click(await screen.findByRole('menuitemradio', { name: /^Bee Small/ }));
+  await waitFor(() => expect(builders()).toEqual([big, { adapter: 'b', model: 'b-small', effort: null }]));
+  expect(set().getByRole('button', { name: /^Build 3: .*Bee Small/ }), 'a line stays in its place').toBeTruthy();
+  await user.click(set().getByRole('button', { name: /Remove.*Build 2/ }));
+  expect(document.activeElement).toBe(set().getByRole('button', { name: 'Add a model' }));
+  await user.click(set().getByRole('button', { name: /Remove.*Build 2/ }));
+  await waitFor(() => expect(builders()).toEqual([big]));
+  await user.click(set().getByRole('button', { name: 'Add a model' }));
+  expect(set().queryByRole('button', { name: /Remove.*Build 1/ }), 'somebody has to write the code').toBeNull();
+  expect(copyOf({ ...core['/api/settings']().values.workflows[0]!, planned: true }, 'Other').planned, 'a copy is one of their own').toBeUndefined();
 });
 
 test('at a step the person chooses agents, each with its model, and may keep them as a preset; whoever works has one of its own too', async () => {

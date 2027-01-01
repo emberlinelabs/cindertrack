@@ -1,11 +1,11 @@
 import { Pencil, Plus } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { mostLayers, standardLayers, type Level, type SkillId, type Way } from '../../protocol/goals.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { Agent, SettingName, SettingsAnswer, Worth } from '../../protocol/services.ts';
-import { asksOthers, mostWorkflows } from '../../protocol/workflows.ts';
-import { effortWord } from '../chat/models.ts';
-import { addressOf } from '../frame/place.ts';
+import { asksOthers, mostWorkflows, type StepAgent, type Workflow } from '../../protocol/workflows.ts';
+import { effortWord, nameOfChosen } from '../chat/models.ts';
+import { addressOf, settingUp } from '../frame/place.ts';
 import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
 import { Logo } from '../parts/logo.tsx';
@@ -18,6 +18,7 @@ import { BuiltInSkill } from './built-in-skill.tsx';
 import { CapMenu } from './caps.tsx';
 import { open } from './desk/shared.tsx';
 import { Advanced, AsAll, GiveBack, Leaf, Line, Part, Troubles, useScope } from './pieces.tsx';
+import { PlanSetup } from './plan-setup.tsx';
 import { WorkflowPage } from './workflow-page.tsx';
 import { freeName, samples, type Sample } from './workflow-tree.ts';
 
@@ -39,9 +40,33 @@ function MovedBy({ settings: { answer: { values }, moved, trouble, hush } }: { s
   return moved && trouble === null && isStillSo(moved, values) ? <Notice level="info" onClose={hush}>{t(`settings.work.moved.${moved}`)}</Notice> : null;
 }
 
-function Levels({ settings }: { settings: Here }) {
+/** All names a new workflow cannot have: beside a level of the same name nobody could tell them apart. */
+const namesTaken = (workflows: Workflow[]): string[] => [...workflows.map(({ name }) => name), ...levels.map((level) => t(`settings.levels.${level}`))];
+
+/** What "Plan and delegate" does, and once it has its models, who does it. */
+function PlannedSays({ its }: { its: Workflow | undefined }) {
+  const { agents = [] } = useAgents().value ?? {};
+  if (!its?.builders) return t('settings.flow.plannedDoes');
+  const reviews = its.steps.flatMap((step) => (step.kind === 'check' && step.agents ? step.agents : []));
+  const says = (what: string, some: StepAgent[]) => some.length > 0 && t('state.with', { what, more: some.map((one) => nameOfChosen(one, agents)).join(t('state.comma')) });
+  return facts(says(t('settings.flow.plan'), its.agent ? [its.agent] : []), says(t('settings.flow.build'), its.builders), says(t('settings.flow.does.read'), reviews));
+}
+
+/** `isSettingUp`: the models of "Plan and delegate" are being chosen. */
+function Levels({ settings, isSettingUp }: { settings: Here; isSettingUp: boolean }) {
   const { answer: { values }, change } = settings;
   const { workflow, workflows } = values;
+  const plan = workflows.find(({ planned }) => planned);
+  const own = (one: Workflow, says: ReactNode) => (
+    <div key={one.id} className="level-own">
+      <label className="level">
+        <input type="radio" name="level" checked={workflow?.id === one.id} onChange={() => change({ set: { workflow: one } }, back)} />
+        <span><bdi>{one.name}</bdi></span>
+        <small>{says}</small>
+      </label>
+      <Button kind="bare" icon={Pencil} hint={t('desk.commands.change', { name: one.name })} onPress={() => open('work', one.id)} />
+    </div>
+  );
   const isOwn = values.level === 'own' && workflow === null;
   const back = ({ values: { level, workflow: its } }: SettingsAnswer) => (level === 'own' && its === null ? { names: switches, text: t('settings.undone.level') } : null);
   return (
@@ -52,17 +77,16 @@ function Levels({ settings }: { settings: Here }) {
       <div role="radiogroup" className="levels" aria-label={t('settings.work.level')} title={t('settings.work.reminds')}>
         {levels.map((level) => (
           <Fragment key={level}>
-            {/* Those the person laid stand before what the switches have become. */}
-            {level === 'own' && workflows.map((one) => (
-              <div key={one.id} className="level-own">
-                <label className="level">
-                  <input type="radio" name="level" checked={workflow?.id === one.id} onChange={() => change({ set: { workflow: one } }, back)} />
-                  <span><bdi>{one.name}</bdi></span>
-                  <small>{facts(...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`)))}</small>
-                </label>
-                <Button kind="bare" icon={Pencil} hint={t('desk.commands.change', { name: one.name })} onPress={() => open('work', one.id)} />
-              </div>
+            {/* Nothing is changed by the press: whoever is to do it has to be chosen first. */}
+            {level === 'own' && (plan ? own(plan, <PlannedSays its={plan} />) : (
+              <label className="level" data-opens={isSettingUp || undefined}>
+                <input type="radio" name="level" checked={false} onChange={() => { if (!isSettingUp) open('work', settingUp); }} />
+                <span>{t('settings.flow.planned')}</span>
+                <small><PlannedSays its={undefined} /></small>
+              </label>
             ))}
+            {/* Those the person laid stand before what the switches have become. */}
+            {level === 'own' && workflows.filter((one) => one !== plan).map((one) => own(one, one.builders ? <PlannedSays its={one} /> : facts(...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`)))))}
             <label className="level">
               <input type="radio" name="level" checked={level === 'own' ? isOwn : values.level === level} disabled={level === 'own' && !isOwn} onChange={() => change({ set: { level } }, back)} />
               <span>{t(`settings.levels.${level}`)}</span>
@@ -82,8 +106,7 @@ function NewWorkflow() {
   if (!all.answer) return null;
   const { workflows } = all.answer.values;
   const begin = async (sample: Sample, label: string) => {
-    // Beside a level of the same name nobody could tell them apart.
-    const its = { id: newId(), name: freeName(label, [...workflows.map(({ name }) => name), ...levels.map((level) => t(`settings.levels.${level}`))]), ...samples[sample](t('settings.flow.askFirst')) };
+    const its = { id: newId(), name: freeName(label, [...namesTaken(workflows), t('settings.flow.planned')]), ...samples[sample](t('settings.flow.askFirst')) };
     if (await all.change((now) => ({ set: { workflows: [...now.workflows, its] } }))) open('work', its.id);
   };
   const items = (Object.keys(samples) as Sample[]).map((sample) => {
@@ -309,10 +332,10 @@ function Effort({ settings }: { settings: Here }) {
 
 export function HowItWorks({ at }: { at?: string }) {
   const skill = inOrder.find((id) => id === at);
-  return skill ? <BuiltInSkill id={skill} /> : at ? <WorkflowPage key={at} id={at} /> : <AllOfIt />;
+  return skill ? <BuiltInSkill id={skill} /> : at && at !== settingUp ? <WorkflowPage key={at} id={at} /> : <AllOfIt isSettingUp={at === settingUp} />;
 }
 
-function AllOfIt() {
+function AllOfIt({ isSettingUp }: { isSettingUp: boolean }) {
   const [scope] = useScope();
   const settings = useSettings(scope);
   const here = settings.answer && ({ ...settings, answer: settings.answer } satisfies Here);
@@ -320,7 +343,8 @@ function AllOfIt() {
     <Leaf name={t('settings.work.name')} scope="settings.onlyHere" note={t('settings.work.from')}>
       {here && (
         <>
-          <Levels settings={here} />
+          <Levels settings={here} isSettingUp={isSettingUp} />
+          {isSettingUp && !here.answer.values.workflows.some(({ planned }) => planned) && <PlanSetup here={here} namesTaken={namesTaken} />}
           <Caps settings={here} />
           <Delegation settings={here} />
           <Skills settings={here} />

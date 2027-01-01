@@ -133,7 +133,9 @@ shape! {
         stuck: Option<GoalStuck>, landed: Option<Landed>, missing: Vec<ProofKind>, red: Vec<String>, decided: Vec<Decided>, workflow: Option<WayThrough>,
     }
     /// The way it takes through a workflow of the person's own.
-    WayThrough { name: String, steps: Vec<StepShown> }
+    WayThrough { name: String, built: Option<Built>, steps: Vec<StepShown> }
+    /// Whether one of those who write the code has worked on it.
+    Built { state: String, agents: Vec<StepAgent> }
     StepShown { id: Id, kind: String, state: String, text: Option<String>, target: Option<String>, does: Option<String>, how: Option<String>, goes_on: bool, pictures: bool, agents: Vec<StepAgent>, shown: Option<u32>, of: Option<u32> }
     /// One the person chose for a step.
     StepAgent { adapter: String, model: Option<String> }

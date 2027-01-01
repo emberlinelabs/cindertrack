@@ -28,7 +28,7 @@ import { holdsOn } from './holds.ts';
 import { shownAs, type Note } from './land.ts';
 import { backIn, placeIn } from './line-up.ts';
 import { broughtBy, endLine } from './landed.ts';
-import { allowedOnce, onWay, proofsOn, type Claim } from './proofs.ts';
+import { allowedOnce, built, onWay, proofsOn, type Claim } from './proofs.ts';
 import { move, Refused } from './states.ts';
 import { type Out, stillOut } from './still-out.ts';
 import { refuse } from '../chats/refuse.ts';
@@ -305,7 +305,7 @@ export function createGoals(ports: Ports) {
     const goal = book.get(goalId);
     if (goal.state !== 'working' || !isStill()) return false;
     const { leadChatId, projectId, round, title } = goal;
-    const { missing, says } = proofs.wanted(goalId, sight);
+    const { missing, says, isUnbuilt } = proofs.wanted(goalId, sight);
     const asks = how === 'done' ? proofs.asksNext(goalId, sight) : null;
     if (asks) return askStep(goalId, sight, asks), false;
     const way = settings.ofChat(leadChatId, projectId);
@@ -331,8 +331,8 @@ export function createGoals(ports: Ports) {
     const text = [
       say(`goal.left.${how === 'done' && last?.round === round && last.isSent ? 'reminded' : how}`, { agent }),
       ...(red.length > 0 ? [say('goal.left.red', { red })] : []),
-      ...(unseen.length > 0 ? [say('goal.left.missing', { missing: unseen })] : []),
-      ...(missing.length === 0 ? [say('goal.left.proven')] : []),
+      ...(isUnbuilt || unseen.length > 0 ? [say('goal.left.missing', { missing: [...(isUnbuilt ? [say('goal.kinds.built')] : []), ...unseen] })] : []),
+      ...(missing.length === 0 && !isUnbuilt ? [say('goal.left.proven')] : []),
     ].reduce((first, next) => say('together', { first, next }));
     book.ask(goalId, { text, options: [say('goal.goOn'), say('goal.asItIs'), say('goal.giveUpMore')], about: { kind: 'left', missing, says } });
     return false;
@@ -414,7 +414,7 @@ export function createGoals(ports: Ports) {
       if (state !== 'done' && state !== 'working') throw new Refused('goal-state', 'No other round of this goal can begin as it stands now.');
       const round = goal.round + 1;
       book.again(goalId, { round, leadChatId: chatId, folder, branch, ...start, capShare: cap ?? settings.of(projectId).caps.goal });
-      for (const name of ['landing', 'landed', 'stuck', 'large', 'files', 'stuckBack', 'landedAlone', 'proven', 'also', 'bring', 'beside', 'endedFirst', 'asIs', 'since', 'backAt', 'decided', 'climb', 'efforts', allowedOnce, onWay]) store.settings.set(goalId, name, null);
+      for (const name of ['landing', 'landed', 'stuck', 'large', 'files', 'stuckBack', 'landedAlone', 'proven', 'also', 'bring', 'beside', 'endedFirst', 'asIs', 'since', 'backAt', 'decided', 'climb', 'efforts', allowedOnce, built, onWay]) store.settings.set(goalId, name, null);
       store.settings.set(goalId, 'before', before);
       store.goalChats.add({ goalId, chatId, round, role: 'maker' });
       climb.begin(goalId);
@@ -515,6 +515,7 @@ export function createGoals(ports: Ports) {
       return { ...proof, left };
     },
     wantsPictures: proofs.wantsPictures,
+    worked: proofs.worked,
     /** How an agent is told what is still open, for files as they are now. */
     async wanted(goalId: string): Promise<{ missing: ProofKind[]; says: string; isDone: boolean }> {
       return proofs.wanted(goalId, await proofs.see(goalId));
@@ -551,7 +552,7 @@ export function createGoals(ports: Ports) {
       const sight = await proofs.decide(goalId, await proofs.see(goalId));
       // While the files were looked at it may have been asked why its agent had stopped.
       book.wake(goalId);
-      const { missing, isDone } = proofs.wanted(goalId, sight);
+      const { missing, says, isDone, isUnbuilt } = proofs.wanted(goalId, sight);
       if (isDone) {
         store.inOne(() => becomesReady(goalId, sight));
         ports.onReady?.(goalId);
@@ -574,8 +575,10 @@ export function createGoals(ports: Ports) {
         refusals.delete(goalId);
         if (goesUp) return { ok: false, missing };
         const say = book.say();
-        const kinds = missing.map((kind) => say(`goal.kinds.${kind}`));
-        book.ask(goalId, { text: say('goal.notReady', { count: times, missing: kinds }), options: [say('goal.goOn')], about: { kind: 'not-ready' } });
+        const kinds = [...(isUnbuilt ? [say('goal.kinds.built')] : []), ...missing.map((kind) => say(`goal.kinds.${kind}`))];
+        const text = say('goal.notReady', { count: times, missing: kinds });
+        // Perhaps nobody can be called who is to write the code, or the person has said no to it: then only they can let the goal through.
+        book.ask(goalId, isUnbuilt ? { text, options: [say('goal.goOn'), say('goal.asItIs'), say('goal.giveUpMore')], about: { kind: 'left', missing, says } } : { text, options: [say('goal.goOn')], about: { kind: 'not-ready' } });
       }
       return { ok: false, missing };
     },

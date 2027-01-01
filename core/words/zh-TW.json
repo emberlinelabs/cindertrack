@@ -24,7 +24,7 @@
     "ended": "{seconds} 秒後以結束代碼 {code} 結束",
     "stopped": { "other": "{count} 分鐘後仍未結束，已停止" },
     "notRun": "無法執行這個指令",
-    "kinds": { "tests": "測試", "measure": "實測數據", "read": "另一個 Agent 的審查", "tried": "另一個 Agent 的試用", "missing": "未檢查內容的說明" },
+    "kinds": { "tests": "測試", "measure": "實測數據", "read": "另一個 Agent 的審查", "tried": "另一個 Agent 的試用", "missing": "未檢查內容的說明", "built": "由另一個 Agent 撰寫的程式碼" },
     "notReadyAnyMore": "驗證之後又有變更：{files}。所以任務不再是就緒狀態，需要重新驗證。",
     "notReadySomewhere": "這個任務的檔案在驗證之後又有變更。所以任務不再是就緒狀態，需要重新驗證。",
     "asksElse": "這個任務現在問的是另一個問題，所以沒有採用你的回答：{question}",

@@ -1,6 +1,6 @@
 import { newId } from '../../protocol/ids.ts';
 import type { Facts } from '../../protocol/way-through.ts';
-import { allSteps, ends, mostDeep, mostSteps, type Branch, type Case, type Condition, type Step, type Workflow } from '../../protocol/workflows.ts';
+import { allSteps, ends, mostDeep, mostSteps, type Branch, type Builder, type Case, type Condition, type Step, type Workflow } from '../../protocol/workflows.ts';
 
 /** Laying a workflow: each act gives back a new one, and nothing that the core would refuse. */
 
@@ -52,10 +52,13 @@ export const samples = {
   thorough: () => ({ uses: [], steps: [newStep('run', ''), newStep('check', ''), { kind: 'check', id: newId(), does: 'try', who: null, uses: [], ...failing } satisfies Step, newStep('land', '')] }),
 } satisfies Record<string, (question: string) => Pick<Workflow, 'uses' | 'steps'>>;
 export type Sample = keyof typeof samples;
+/** One plans, others write the code. `review`: who looks at it once more; null: only the one who planned. */
+export const plannedWith = (agent: Builder, builders: Builder[], review: Builder | null): Pick<Workflow, 'uses' | 'agent' | 'builders' | 'steps'> =>
+  ({ uses: ['lean'], agent, builders, steps: [newStep('run', ''), ...(review ? [{ kind: 'check', id: newId(), does: 'read', who: null, agents: [review], uses: [], ...failing } satisfies Step] : []), newStep('land', '')] });
 
 /** The same steps under new ids. */
 const anew = (steps: Step[]): Step[] => steps.map((step) => (step.kind === 'branch' ? { ...step, id: newId(), cases: step.cases.map((one) => ({ ...one, id: newId(), steps: anew(one.steps) })) } : { ...step, id: newId() }));
-export const copyOf = (its: Workflow, name: string): Workflow => ({ ...its, id: newId(), name, steps: anew(its.steps) });
+export const copyOf = ({ planned: _, ...its }: Workflow, name: string): Workflow => ({ ...its, id: newId(), name, steps: anew(its.steps) });
 /** A name that none of them has: "By risk", "By risk 2". */
 export function freeName(name: string, taken: string[]): string {
   const isTaken = (one: string) => taken.some((other) => other.toLowerCase() === one.toLowerCase());

@@ -17,10 +17,11 @@ export interface Face {
   uses?: string[]; wants?: string | false; children?: ReactNode;
 }
 
-export function Card({ icon: Icon, name, by, more, tries, uses = [], wants, children, isOpen, onPress }: Face & { isOpen?: boolean; onPress?: () => void }) {
+/** `isStill`: there is nothing to press on it. `isOpen` left out: a press does something else than to show its settings. */
+export function Card({ icon: Icon, name, by, more, tries, uses = [], wants, children, isStill, isOpen, onPress }: Face & { isStill?: boolean; isOpen?: boolean; onPress?: () => void }) {
   const isShort = tries !== undefined;
-  return (
-    <button type="button" className="workflow-card" data-by={by ?? undefined} aria-pressed={isOpen} onClick={onPress}>
+  const inside = (
+    <>
       <span className="workflow-head">
         <Icon /><b>{name}</b>
         {by && <small className="by" data-by={by}>{t(`settings.flow.by.${by}`)}</small>}
@@ -33,8 +34,10 @@ export function Card({ icon: Icon, name, by, more, tries, uses = [], wants, chil
           {more && !isShort && <small>{more}</small>}
         </span>
       )}
-    </button>
+    </>
   );
+  if (isStill) return <div className="workflow-card" data-by={by ?? undefined}>{inside}</div>;
+  return <button type="button" className="workflow-card" data-by={by ?? undefined} aria-pressed={isOpen} onClick={onPress}>{inside}</button>;
 }
 
 /** What a step does, drawn as what it is. */
@@ -56,6 +59,12 @@ const goes: Record<'project' | NonNullable<Extract<Step, { kind: 'land' }>['how'
 
 /** Whoever works: the agent of the chat, or the one the workflow brings. */
 export const Worker = ({ agent, agents }: { agent: StepAgent | undefined; agents: Agent[] }) => <Team agents={agents} team={agent ? [agent] : []} called={agent ? undefined : t('settings.flow.asChat')} seat={MessagesSquare} />;
+
+/** Those who write the code. `null`: a place for which no model is chosen yet. */
+export function Builders({ builders, agents }: { builders: (StepAgent | null)[]; agents: Agent[] }) {
+  const team = builders.filter((one) => one !== null);
+  return <><Team agents={agents} team={team} called={team.length === 0 ? t('settings.flow.chooseModel') : undefined} />{team.length > 0 && team.length < builders.length && <small>{t('settings.flow.toChoose', { count: builders.length - team.length })}</small>}</>;
+}
 
 /** The marks of those who do it, with the model of each. Where nobody is named there is an empty seat (`seat`). */
 function Team({ team, called, agents, seat: Seat = Bot }: { team: StepAgent[]; called: string | undefined; agents: Agent[]; seat?: LucideIcon }) {

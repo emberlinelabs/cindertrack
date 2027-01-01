@@ -25,7 +25,7 @@
     "ended": "Exit code {code} after {seconds} s",
     "stopped": { "one": "Stopped after {count} minute: it did not end", "other": "Stopped after {count} minutes: it did not end" },
     "notRun": "The command could not be run",
-    "kinds": { "tests": "tests", "measure": "a measurement", "read": "another agent reading it", "tried": "another agent trying it", "missing": "what was not checked" },
+    "kinds": { "tests": "tests", "measure": "a measurement", "read": "another agent reading it", "tried": "another agent trying it", "missing": "what was not checked", "built": "another agent writing the code" },
     "notReadyAnyMore": "Changed after the proof: {files}. So the goal is not ready any more, and has to be proven again.",
     "notReadySomewhere": "Files of this goal changed after the proof. So the goal is not ready any more, and has to be proven again.",
     "asksElse": "This goal asks something else by now, so your answer was not taken: {question}",

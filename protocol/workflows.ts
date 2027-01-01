@@ -34,6 +34,9 @@ const MeasureSchema = kinded('measure', { id, command, target: z.string().trim()
 /** An agent as the person chose it for a step. `model` and `effort` null: what it takes by itself. */
 export const StepAgentSchema = z.object({ adapter: z.string().min(1).max(80), model: z.string().min(1).max(200).nullable(), effort: z.string().min(1).max(40).nullable() });
 export type StepAgent = z.infer<typeof StepAgentSchema>;
+/** One who writes the code: its model is always the person's choice. */
+const BuilderSchema = StepAgentSchema.extend({ model: z.string().min(1).max(200) });
+export type Builder = z.infer<typeof BuilderSchema>;
 /** Each of them uses the plan for the same words. */
 export const mostAgents = 5;
 const CheckSchema = kinded('check', {
@@ -102,9 +105,14 @@ export const WorkflowSchema = z.object({
   uses: z.array(z.string().trim().min(1).max(100)).max(20),
   /** Who works on a goal. Left out: the agent of its chat, as it is. */
   agent: StepAgentSchema.optional(),
+  /** Those who write the code, each with a model the person chose: `agent` then only plans, hands out the parts and checks them. Left out: whoever works writes it. */
+  builders: z.array(BuilderSchema).min(1).max(mostAgents).optional(),
+  /** It is the "Plan and delegate" that everybody is offered, with the models of this person; a copy of it is not. */
+  planned: z.literal(true).optional(),
   /** The last one lands. */
   steps: z.array(StepSchema).min(1).max(mostSteps),
-}).superRefine(({ steps }, context) => {
+}).superRefine(({ agent, builders, steps }, context) => {
+  if (builders && !agent?.model) context.addIssue({ code: 'custom', path: ['agent'], message: 'whoever plans for others needs a model' });
   const wrong = steps.at(-1)?.kind !== 'land' ? 'the last step has to land' : fault(steps);
   const ids = allSteps(steps).flatMap((step) => (step.kind === 'branch' ? [step.id, ...step.cases.map((one) => one.id)] : [step.id]));
   if (wrong) context.addIssue({ code: 'custom', path: ['steps'], message: wrong });
@@ -112,8 +120,8 @@ export const WorkflowSchema = z.object({
 });
 export type Workflow = z.infer<typeof WorkflowSchema>;
 
-/** Whether any of its ways has another agent look. */
-export const asksOthers = ({ steps }: Pick<Workflow, 'steps'>): boolean => allSteps(steps).some(({ kind }) => kind === 'check');
+/** Whether other agents write its code, or look at it on any of its ways. */
+export const asksOthers = ({ builders, steps }: Pick<Workflow, 'builders' | 'steps'>): boolean => builders !== undefined || allSteps(steps).some(({ kind }) => kind === 'check');
 
 /** A step on the way a goal takes, for its page. `open`: not shown yet. A step with `kind` `decide` is a command that has to say which way it goes. */
 export const StepShownSchema = z.object({
@@ -136,3 +144,7 @@ export const StepShownSchema = z.object({
   goesOn: z.literal(true).optional(),
 });
 export type StepShown = z.infer<typeof StepShownSchema>;
+
+/** The way a goal takes. `built`: whether one of those who write its code has worked on it; left out: nobody is named for that. */
+export const WayShownSchema = z.object({ name: z.string(), built: z.object({ state: z.enum(['open', 'done']), agents: z.array(StepAgentSchema) }).optional(), steps: z.array(StepShownSchema) });
+export type WayShown = z.infer<typeof WayShownSchema>;

@@ -173,6 +173,19 @@ export const screens: Record<string, Screen> = {
   'settings-accounts-project': { ...settings(''), at: ({ project }) => `/settings/projects:${project('')}`, how: 'accounts' },
   'settings-accounts-stats': { ...settings('stats:antigravity'), waits: '.stats', how: 'accounts' },
   ...Object.fromEntries(settingsPages.map((page) => [`settings-${page}`, { ...settings(page), ...(page === 'keys' && { only: 'desk' as const }) }])),
+  // "Plan and delegate" before anything is chosen, and with a review that still has no model.
+  'settings-plan': { ...settings('work:set-up'), waits: '.plan-setup .workflow-card' },
+  'settings-plan-half': {
+    ...settings('work:set-up'), waits: '.plan-setup .workflow-card',
+    async then(page) {
+      await press('.plan-setup .model-pick')(page);
+      await page.locator('.model-sheet [role="tab"]').nth(1).click();
+      await page.locator('.model-sheet [role="menuitemradio"]').first().click();
+      await page.keyboard.press('Escape');
+      await press('.plan-setup .workflow-card:is(button)')(page);
+      await press('.plan-setup .leaf-acts .button:has(> .lucide-plus)')(page);
+    },
+  },
   'settings-workflow': workflow(),
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
   'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),

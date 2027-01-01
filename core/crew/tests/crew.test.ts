@@ -852,3 +852,37 @@ test('those the person chose at a step of a workflow begin with one call by the 
   assert.equal((await shows(second!.id)).state, 'done');
   c.go('lead');
 });
+
+test('whoever plans calls each of those who build by a name of its own, and the goal is not ready before one of them has worked', async (t) => {
+  const c = await crewWorld(t, { script: { broken: [{ type: 'turn-began', turnId: 't{n}' }, { step: 'person' }, { type: 'turn-over', turnId: 't{n}', how: 'failed', error: { code: 'broken', text: 'It broke' } }] } });
+  const { w } = c;
+  const builders = [{ adapter: 'scripted', model: 'big', effort: 'low' }, { adapter: 'scripted', model: 'small', effort: null }];
+  w.core.settings.change('all', { workflow: { id: 'w', name: 'Mine', uses: [], agent: { adapter: 'scripted', model: 'big', effort: null }, builders, steps: [{ kind: 'run', id: 'a', command: 'true', fails: 'back', times: 3 }, { kind: 'land', id: 'z', how: null }] } });
+  const chatId = await c.lead();
+  const opened = await c.call(chatId, 'goal_open', { title: 'Two', wish: 'Make it two' });
+  assert.match(opened.text, /others write the code.*"worker-1" \(provider "scripted", model "big", effort "low"\), "worker-2"/s);
+  put(w.work, 'a.txt', 'two\n');
+  const { id: goalId } = w.core.goals.lines()[0]!;
+  await c.call(chatId, 'goal_prove', { kind: 'tests', command: 'true' });
+  const isBuilt = async () => (await w.core.goals.page(goalId)).workflow!.built;
+  assert.deepEqual(await isBuilt(), { state: 'open', agents: builders });
+  assert.equal((await c.call(chatId, 'goal_ready', {})).ok, false, 'its tests have passed, but nobody of them wrote it');
+
+  const broken = await c.start(chatId, { task: 'broken', name: 'worker-1' });
+  await c.ended(broken);
+  assert.ok((await c.call(chatId, 'helper_start', { to: broken, task: 'broken' })).ok);
+  await until('its second run', () => c.row(broken).run === 2 && c.row(broken).state === 'ended');
+  assert.equal((await isBuilt())!.state, 'open', 'twice called, and nothing done');
+
+  const { ok, text } = await c.call(chatId, 'helper_start', { task: 'quick', name: 'worker-2' });
+  assert.ok(ok, text);
+  const all = c.helpers(chatId).filter(({ id }) => id !== broken);
+  assert.deepEqual(all.map(({ id, name }) => [name, w.chat(id).options.model]), [['worker-2', 'small']], 'one call, one of them');
+  await c.ended(all[0]!.id);
+  assert.equal((await isBuilt())!.state, 'done');
+  assert.ok((await c.call(chatId, 'helper_start', { to: 'worker-2', task: 'quick', model: 'big', effort: 'high' })).ok);
+  assert.equal((await isBuilt())!.state, 'done', 'what was done stays so, whoever goes on');
+  await c.ended(all[0]!.id);
+  assert.doesNotMatch((await w.core.goals.wanted(goalId)).says, /worker-/);
+  c.go('lead');
+});

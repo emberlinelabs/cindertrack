@@ -1,11 +1,12 @@
 import { Plus, Plug, Sparkles, X, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { z } from 'zod';
 import { ServersSchema, SkillLineSchema } from '../../protocol/agent-files.ts';
 import { mostProofPictures, SkillIdSchema } from '../../protocol/goals.ts';
 import { targetOf } from '../../protocol/measured.ts';
 import type { Agent } from '../../protocol/services.ts';
-import { mostAgents, type Case, type Condition, type Step, type StepAgent, type Workflow } from '../../protocol/workflows.ts';
+import { mostAgents, type Builder, type Case, type Condition, type Step, type StepAgent, type Workflow } from '../../protocol/workflows.ts';
 import { ModelMenu } from '../chat/model-menu.tsx';
 import { effortWord, modelOf, nameOfChosen, saysOf } from '../chat/models.ts';
 import { KeepPreset } from '../chat/presets.tsx';
@@ -57,10 +58,15 @@ export function WorkSettings({ hand: { its, keep } }: { hand: Laid }): ReactNode
   return (
     <>
       <div>
-        <Line name={t('settings.flow.who')} note={agent && t('settings.flow.ownNote')}>
-          <Choice name={t('settings.flow.who')} value={agent ? 'own' : 'chat'} options={[{ value: 'chat', label: t('settings.flow.asChat') }, { value: 'own', label: t('settings.flow.own') }]} onChange={(how) => { if (how === 'chat') setAgent(undefined); else if (value) setAgent(begun(value.agents)); }} />
-        </Line>
-        {agent && <Line name={t('schedule.agent')}><AgentPick agents={value?.agents ?? []} one={agent} onChange={setAgent} /></Line>}
+        {/* Whoever plans for others has a model of its own in any case. */}
+        {its.builders ? <Line name={t('schedule.agent')} note={t('settings.flow.ownNote')}><NamedPick of={t('settings.flow.plan')} agents={value?.agents ?? []} one={agent ?? null} onChange={setAgent} /></Line> : (
+          <>
+            <Line name={t('settings.flow.who')} note={agent && t('settings.flow.ownNote')}>
+              <Choice name={t('settings.flow.who')} value={agent ? 'own' : 'chat'} options={[{ value: 'chat', label: t('settings.flow.asChat') }, { value: 'own', label: t('settings.flow.own') }]} onChange={(how) => { if (how === 'chat') setAgent(undefined); else if (value) setAgent(begun(value.agents)); }} />
+            </Line>
+            {agent && <Line name={t('schedule.agent')}><AgentPick agents={value?.agents ?? []} one={agent} onChange={setAgent} /></Line>}
+          </>
+        )}
       </div>
       <div><Uses uses={its.uses} onUse={(name, isOn) => void keep(use(its, null, name, isOn))} /></div>
     </>
@@ -86,6 +92,63 @@ function AgentPick({ agents, one, onChange }: { agents: Agent[]; one: StepAgent;
       }}
     />
   );
+}
+
+/** An agent whose model the person has to choose by its name; `one` null: they have not yet. `of`: what it is for. */
+export function NamedPick({ of, agents, one, onChange }: { of: string; agents: Agent[]; one: StepAgent | null; onChange: (one: Builder) => void }) {
+  const agentOf = (adapter: string) => agents.find(({ id }) => id === adapter);
+  const set = ({ model, ...rest }: StepAgent) => { if (model !== null) onChange({ ...rest, model }); };
+  return (
+    <ModelMenu
+      // One that names no models has none to choose.
+      agents={agents.filter(({ models }) => models.length > 0)} agent={one ? agentOf(one.adapter) : undefined} options={{ model: one?.model ?? null, effort: one?.effort ?? null, permission: 'ask', fast: false }} beside="" of={of} unchosen={t('settings.flow.chooseModel')}
+      onChange={({ model, effort }) => { if (one) set({ ...one, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) }); }}
+      onPick={({ adapter, model, options }) => {
+        const keeps = one && one.effort !== null && modelOf(agentOf(adapter), model)?.efforts.includes(one.effort);
+        set({ adapter, model, effort: options ? options.effort : keeps ? one.effort : null });
+      }}
+    />
+  );
+}
+
+/** Those who write the code, a line for each; null: its model is still to be chosen. `keepsOne`: the last one with a model cannot be taken away. */
+export function BuilderLines({ builders, keepsOne = false, onChange }: { builders: (Builder | null)[]; keepsOne?: boolean; onChange: (builders: (Builder | null)[]) => void }) {
+  const { value } = useAgents();
+  const acts = useRef<HTMLDivElement>(null);
+  const isLast = (one: Builder | null) => keepsOne && one !== null && builders.filter((other) => other !== null).length === 1;
+  /** Its button goes with it, and the focus to where another one is added. */
+  const remove = (at: number) => {
+    flushSync(() => onChange(builders.toSpliced(at, 1)));
+    acts.current?.querySelector('button')?.focus();
+  };
+  return (
+    <>
+      {builders.map((one, at) => {
+        const name = builders.length > 1 ? `${t('settings.flow.build')} ${number(at + 1)}` : t('settings.flow.build');
+        return (
+          <Line key={at} name={name} note={at === 0 && t('settings.flow.buildDoes')}>
+            <NamedPick of={name} agents={value?.agents ?? []} one={one} onChange={(next) => onChange(builders.with(at, next))} />
+            {builders.length > 1 && !isLast(one) && <Button kind="bare" icon={X} hint={t('box.remove', { name })} onPress={() => remove(at)} />}
+          </Line>
+        );
+      })}
+      <div ref={acts} className="leaf-acts"><Button icon={Plus} label={t('settings.flow.addModel')} off={builders.length >= mostAgents} onPress={() => onChange([...builders, null])} /></div>
+    </>
+  );
+}
+
+/** The same in a workflow that is laid already: what has no model yet stands only here. */
+export function BuildSettings({ hand: { its, keep } }: { hand: Laid }): ReactNode {
+  const kept = its.builders!;
+  const [draft, setDraft] = useState<(Builder | null)[]>(kept);
+  const named = (some: typeof draft) => some.filter((one) => one !== null);
+  const isSame = (some: Builder[]) => some.length === kept.length && some.every(({ adapter, model, effort }, at) => adapter === kept[at]!.adapter && model === kept[at]!.model && effort === kept[at]!.effort);
+  // Each line stays where it is while its model is chosen. What was changed elsewhere, or undone, takes the place of the draft.
+  return <div><BuilderLines keepsOne builders={isSame(named(draft)) ? draft : kept} onChange={(next) => {
+    const some = named(next);
+    setDraft(next);
+    if (!isSame(some)) void keep({ ...its, builders: some });
+  }} /></div>;
 }
 
 /** Who does a check: any other agent, those that are chosen here, or a preset. */

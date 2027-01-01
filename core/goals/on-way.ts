@@ -8,7 +8,12 @@ export const commandsOf = ({ steps }: Pick<Workflow, 'steps'>): Set<string> => n
 type ByAnother = Extract<Check, { kind: 'check' }>;
 /** The checks whose agents the person chose one by one. A helper called by such a name begins as all of them, as with a preset. */
 const ownTeams = ({ steps }: Pick<Workflow, 'steps'>) => allSteps(steps).flatMap((step) => (step.kind === 'check' && step.agents ? [{ id: step.id, agents: step.agents }] : [])).map((one, at) => ({ ...one, name: `check-${at + 1}` }));
-export const agentsCalled = (workflow: Pick<Workflow, 'steps'> | null, name: string | undefined): StepAgent[] | undefined => (workflow && name !== undefined ? ownTeams(workflow).find((one) => one.name === name)?.agents : undefined);
+/** Those who write the code, each called by itself: whoever plans gives every part to one of them. */
+const workers = ({ builders = [] }: Pick<Workflow, 'builders'>) => builders.map((one, at) => ({ name: `worker-${at + 1}`, agents: [one as StepAgent] }));
+export const agentsCalled = (workflow: Pick<Workflow, 'builders' | 'steps'> | null, name: string | undefined): StepAgent[] | undefined => (workflow && name !== undefined ? [...workers(workflow), ...ownTeams(workflow)].find((one) => one.name === name)?.agents : undefined);
+/** An agent as `helper_start` takes it. */
+const orderFor = ({ adapter, model, effort }: StepAgent) => `provider "${adapter}"${model === null ? '' : `, model ${JSON.stringify(model)}`}${effort === null ? '' : `, effort "${effort}"`}`;
+const workersIn = (workflow: Pick<Workflow, 'builders'>) => workers(workflow).map(({ name, agents }) => `"${name}" (${orderFor(agents[0]!)})`).join(', ');
 
 type Shown = Pick<Proof, 'kind' | 'ok' | 'old' | 'command' | 'target' | 'pictures' | 'chatId' | 'at'>;
 export interface Seen {
@@ -118,8 +123,19 @@ export function shownOf(checks: Standing[], { lands, decides }: Pick<Taken, 'lan
   ];
 }
 
-/** What whoever works is told to use; '' where the workflow names nothing. It takes nothing away. */
-export const usesOf = ({ workflow }: Pick<Way, 'workflow'>): string => (workflow && workflow.uses.length > 0 ? `The person wants you to use these for it, beside all you have: ${workflow.uses.join(', ')}.` : '');
+/** What whoever works is told of how to go about it and what to use; '' where the workflow names nothing. It takes nothing away. */
+export const usesOf = ({ workflow }: Pick<Way, 'workflow'>): string => (workflow ? [
+  workflow.builders && plans(workflow),
+  workflow.uses.length > 0 && `The person wants you to use these for it, beside all you have: ${workflow.uses.join(', ')}.`,
+].filter(Boolean).join(' ') : '');
+
+const plans = (workflow: Pick<Workflow, 'builders'>) => 'The person wants you to plan this goal and to check it, while others write the code. Read what it takes, then write the plan as a message: its parts, and for each the files, what has to come out and how that is checked. '
+  + `Do not wait for a yes to it. Give every part to one of these with helper_start, by its name and without a role: ${workersIn(workflow)}. Choose whoever fits the part; not all of them need to get one, and one may get several. `
+  + 'They know nothing of this chat, so the task says all they need. Parts that touch none of the same files may run side by side; the others go one after the other. '
+  + 'When one ends, read the difference itself, not only its report, and give what is wrong back to the same one with "to". Write no code yourself beyond a few lines that join the parts. A goal too small to be parted goes to one of them whole.';
+
+/** What a maker is told as long as none of those who write the code has worked on the goal. */
+export const notBuilt = (workflow: Pick<Workflow, 'builders'>): string => `None of those who write the code has finished a part of it yet. Give them the parts of your plan with helper_start, by name and without a role: ${workersIn(workflow)}.`;
 
 /** What a maker is told of what is still open, in the order in which it is asked for. */
 export function wantedOf(open: (Check & Pick<Standing, 'missing' | 'of'>)[], decides: Taken['decides'], { delegation, workflow }: Pick<Way, 'delegation'> & Partial<Pick<Way, 'workflow'>>): string {
@@ -135,8 +151,7 @@ export function wantedOf(open: (Check & Pick<Standing, 'missing' | 'of'>)[], dec
     const role = `role "${check.does === 'read' ? 'reader' : 'breaker'}"`;
     const { missing = [], of = 1 } = check;
     if (missing.length < of && missing.length > 0) {
-      const whom = ({ adapter, model, effort }: StepAgent) => `provider "${adapter}"${model === null ? '' : `, model ${JSON.stringify(model)}`}${effort === null ? '' : `, effort "${effort}"`}`;
-      return `${of} helpers have to ${does} it, and ${of - missing.length} of them have shown it for these files. Wait for the others if they still work. For one that has ended without showing it, helper_start with ${role} and ${missing.map(whom).join('; or ')}${uses}.`;
+      return `${of} helpers have to ${does} it, and ${of - missing.length} of them have shown it for these files. Wait for the others if they still work. For one that has ended without showing it, helper_start with ${role} and ${missing.map(orderFor).join('; or ')}${uses}.`;
     }
     const name = check.agents ? workflow && ownTeams(workflow).find(({ id }) => id === check.id)?.name : check.who;
     return `Have ${of > 1 ? `${of} helpers` : 'a helper'} ${does} it: helper_start with ${role}${name ? ` and name "${name}"` : ''}${uses}.${of > 1 ? ' That one call begins all of them, and each has to show it.' : ''}${showsPictures(check) ? ' It has to show pictures; if it says that none can be taken, ask the person with goal_ask.' : ''}`;

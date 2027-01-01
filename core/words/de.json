@@ -25,7 +25,7 @@
     "ended": "Exit-Code {code} nach {seconds} s",
     "stopped": { "one": "Nach {count} Minute gestoppt: Es kam nicht zum Ende", "other": "Nach {count} Minuten gestoppt: Es kam nicht zum Ende" },
     "notRun": "Der Befehl ließ sich nicht ausführen",
-    "kinds": { "tests": "Tests", "measure": "eine Messung", "read": "ein anderer Agent, der es liest", "tried": "ein anderer Agent, der es ausprobiert", "missing": "was nicht geprüft wurde" },
+    "kinds": { "tests": "Tests", "measure": "eine Messung", "read": "ein anderer Agent, der es liest", "tried": "ein anderer Agent, der es ausprobiert", "missing": "was nicht geprüft wurde", "built": "ein anderer Agent, der den Code schreibt" },
     "notReadyAnyMore": "Nach dem Nachweis geändert: {files}. Die Aufgabe ist deshalb nicht mehr fertig und muss neu nachgewiesen werden.",
     "notReadySomewhere": "Nach dem Nachweis wurden Dateien dieser Aufgabe geändert. Sie ist deshalb nicht mehr fertig und muss neu nachgewiesen werden.",
     "asksElse": "Diese Aufgabe fragt inzwischen etwas anderes, deine Antwort wurde deshalb nicht angenommen: {question}",

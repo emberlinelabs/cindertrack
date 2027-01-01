@@ -24,7 +24,7 @@
     "ended": "Mã thoát {code} sau {seconds} giây",
     "stopped": { "other": "Bị dừng sau {count} phút vì chưa chạy xong" },
     "notRun": "Không chạy được lệnh",
-    "kinds": { "tests": "test", "measure": "số đo", "read": "agent khác đọc lại", "tried": "agent khác dùng thử", "missing": "những gì chưa kiểm tra" },
+    "kinds": { "tests": "test", "measure": "số đo", "read": "agent khác đọc lại", "tried": "agent khác dùng thử", "missing": "những gì chưa kiểm tra", "built": "agent khác viết code" },
     "notReadyAnyMore": "Đã đổi sau khi chứng minh: {files}. Việc quay lại đang làm và phải chứng minh lại.",
     "notReadySomewhere": "File của việc này đã đổi sau khi chứng minh. Việc quay lại đang làm và phải chứng minh lại.",
     "asksElse": "Việc này giờ đang hỏi điều khác nên câu trả lời của bạn chưa được nhận: {question}",

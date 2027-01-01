@@ -291,6 +291,41 @@ onBoth('a workflow of one’s own: its question comes once the tests have passed
   await world.ask('/api/settings', { set: { workflows: [] } });
 });
 
+onBoth('"Plan and delegate" from a new chat: it asks for the models first, is then used, outlives the core, and its models can be changed', async (page) => {
+  const now = async () => (await world.ask<{ values: { workflow: { agent: object; builders: object[] } | null; workflows: object[] } }>('/api/settings')).values;
+  await page.getByRole('button', { name: 'New chat', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'harbour-board' }).click();
+  await page.locator('.pick:has(.lucide-gauge)').filter({ visible: true }).first().click();
+  await page.getByText('Plan and delegate…').filter({ visible: true }).click();
+  const use = page.getByRole('button', { name: 'Use for all projects' });
+  await use.waitFor();
+  assert.equal(await use.isDisabled(), true);
+  const choose = async (at: number) => {
+    await page.getByRole('button', { name: /: Choose a model$/ }).first().click();
+    await page.getByRole('tab').filter({ visible: true }).nth(1).click();
+    await page.locator('.model-sheet [role="menuitemradio"]').filter({ visible: true }).nth(at).click();
+    await page.keyboard.press('Escape');
+    await page.locator('.model-sheet').filter({ visible: true }).waitFor({ state: 'detached' });
+  };
+  await choose(0);
+  await page.getByText('1 model still to choose').waitFor();
+  await choose(1);
+  await use.click();
+  const row = page.getByRole('radio', { name: /^Plan and delegate.*Plan: .*Build: / });
+  await row.waitFor();
+  await until('it is used', async () => (await now()).workflow !== null);
+  await world.kill('SIGKILL');
+  await world.begin();
+  await page.reload();
+  await row.waitFor();
+  assert.equal(await row.isChecked(), true);
+  await page.getByRole('button', { name: 'Change Plan and delegate' }).click();
+  await page.locator('.workflow-card', { hasText: 'Review the parts' }).waitFor();
+  assert.equal((await now()).workflow!.builders.length, 1);
+  await world.ask('/api/settings', { set: { level: 'balanced' } });
+  await world.ask('/api/settings', { set: { workflows: [] } });
+});
+
 test('a workflow is laid with the mouse: a step onto the line between two others, a preset as one, and all of it is kept (desk)', limit, async () => open('desk', await world.linkTo('/settings/work'), async (page) => {
   const kept = async () => (await world.ask<{ values: { workflows: { uses: string[]; steps: { kind: string; who?: string }[] }[] } }>('/api/settings')).values.workflows[0]!;
   await world.ask('/api/agents/presets', { name: 'Careful reader', note: '', adapter: 'claude', model: null, effort: null, permission: 'ask' });

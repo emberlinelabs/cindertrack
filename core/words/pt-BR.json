@@ -25,7 +25,7 @@
     "ended": "Código de saída {code} após {seconds} s",
     "stopped": { "one": "Interrompido após {count} minuto: não terminava", "other": "Interrompido após {count} minutos: não terminava" },
     "notRun": "Não foi possível executar o comando",
-    "kinds": { "tests": "testes", "measure": "uma medição", "read": "a revisão de outro agente", "tried": "o teste de uso por outro agente", "missing": "o que não foi verificado" },
+    "kinds": { "tests": "testes", "measure": "uma medição", "read": "a revisão de outro agente", "tried": "o teste de uso por outro agente", "missing": "o que não foi verificado", "built": "o código escrito por outro agente" },
     "notReadyAnyMore": "Mudou depois da comprovação: {files}. Por isso a tarefa não está mais pronta e precisa ser comprovada de novo.",
     "notReadySomewhere": "Arquivos desta tarefa mudaram depois da comprovação. Por isso ela não está mais pronta e precisa ser comprovada de novo.",
     "asksElse": "Esta tarefa já está perguntando outra coisa, então sua resposta não foi considerada: {question}",

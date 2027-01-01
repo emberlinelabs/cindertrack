@@ -5,7 +5,7 @@ import type { Level } from '../../protocol/goals.ts';
 import type { PullList } from '../../protocol/pulls.ts';
 import { HouseSchema, ProjectsSchema, ProjectStateSchema, SettingsChangedSchema, SettingsSchema } from '../../protocol/services.ts';
 import { Piece } from '../frame/pieces.tsx';
-import { go } from '../frame/place.ts';
+import { go, settingUp } from '../frame/place.ts';
 import { Talk } from '../frame/shell.tsx';
 import { useDevice } from '../frame/device.ts';
 import { useKept } from '../frame/kept.ts';
@@ -260,7 +260,9 @@ function LevelMenu({ projectId }: { projectId: string }) {
   // One that was deleted meanwhile: the core will refuse it, so no level is shown in its place.
   const isGone = chosenFlow !== undefined && !flow;
   const label = flow?.name ?? (isGone ? t('settings.flow.one') : t(`frame.levels.${level}`));
-  const choose = (next: Level | `flow:${string}`) => writeDraft(name, (one) => {
+  // Nobody can begin with it before its models are chosen, and that is done in the settings.
+  const isUnset = !workflows.some(({ planned }) => planned);
+  const choose = (next: Level | `flow:${string}` | typeof settingUp) => next === settingUp ? go({ view: 'settings', page: `work:${settingUp}` }) : writeDraft(name, (one) => {
     const id = workflows.find((other) => `flow:${other.id}` === next)?.id;
     if (id) return { ...one, level: undefined, workflow: id === itsFlow?.id ? undefined : id };
     return { ...one, level: next === 'own' || (next === its && !itsFlow) ? undefined : (next as Exclude<Level, 'own'>), workflow: undefined };
@@ -273,10 +275,10 @@ function LevelMenu({ projectId }: { projectId: string }) {
     <Pick
       name={t('goal.level', { level: label })} icon={Gauge} now={label} isQuiet={!flow && !isGone && level === 'plain'}
       head={t('frame.howChecked')}
-      groups={[(its === 'own' && !itsFlow ? [...levels, its] : levels).map((one) => ({
-        value: one as Level | `flow:${string}`, label: t(`frame.levels.${one}`), isOn: !flow && !isGone && one === level,
+      groups={[[...(its === 'own' && !itsFlow ? [...levels, its] : levels).map((one) => ({
+        value: one as Parameters<typeof choose>[0], label: t(`frame.levels.${one}`), isOn: !flow && !isGone && one === level,
         hint: t(`settings.work.does.${one}`),
-      })), workflows.map((one) => ({ value: `flow:${one.id}` as const, label: one.name, isOn: one.id === flow?.id, hint: facts(...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`))) }))]}
+      })), ...(isUnset ? [{ value: settingUp, label: `${t('settings.flow.planned')}…`, isOn: false, hint: t('settings.flow.plannedDoes') }] : [])], workflows.map((one) => ({ value: `flow:${one.id}` as const, label: one.name, isOn: one.id === flow?.id, hint: facts(...(one.builders ? [t('settings.flow.plan'), t('settings.flow.build')] : []), ...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`))) }))]}
       foot={<>
         {isOther && !isGone && !isLoose(projectId) && <div className="for-new"><span>{t('box.ofThisChat')}</span><Button kind="bare" label={t('frame.levelForProject')} onPress={keep} /></div>}
         {caps.goal !== null && <p>{upperFirst(t('frame.levelStops', { share: share(caps.goal) }))}</p>}

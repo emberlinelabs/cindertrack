@@ -25,7 +25,7 @@
     "ended": "Código de salida {code} tras {seconds} s",
     "stopped": { "one": "Detenido tras {count} minuto: no terminaba", "other": "Detenido tras {count} minutos: no terminaba" },
     "notRun": "No se pudo ejecutar el comando",
-    "kinds": { "tests": "tests", "measure": "una medición", "read": "la revisión de otro agente", "tried": "la prueba de uso de otro agente", "missing": "lo que no se comprobó" },
+    "kinds": { "tests": "tests", "measure": "una medición", "read": "la revisión de otro agente", "tried": "la prueba de uso de otro agente", "missing": "lo que no se comprobó", "built": "el código escrito por otro agente" },
     "notReadyAnyMore": "Cambió después de la comprobación: {files}. La tarea ya no está lista y hay que comprobarla de nuevo.",
     "notReadySomewhere": "Algunos archivos de esta tarea cambiaron después de la comprobación. La tarea ya no está lista y hay que comprobarla de nuevo.",
     "asksElse": "Esta tarea ya pregunta otra cosa, así que tu respuesta no se ha tenido en cuenta: {question}",

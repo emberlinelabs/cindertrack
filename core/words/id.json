@@ -24,7 +24,7 @@
     "ended": "Kode keluar {code} setelah {seconds} detik",
     "stopped": { "other": "Dihentikan setelah {count} menit karena tidak kunjung selesai" },
     "notRun": "Perintah tidak bisa dijalankan",
-    "kinds": { "tests": "tes", "measure": "pengukuran", "read": "dibaca agen lain", "tried": "dicoba agen lain", "missing": "yang belum diperiksa" },
+    "kinds": { "tests": "tes", "measure": "pengukuran", "read": "dibaca agen lain", "tried": "dicoba agen lain", "missing": "yang belum diperiksa", "built": "kode yang ditulis agen lain" },
     "notReadyAnyMore": "Berubah setelah dibuktikan: {files}. Jadi tugas ini tidak siap lagi dan harus dibuktikan ulang.",
     "notReadySomewhere": "Ada file tugas ini yang berubah setelah dibuktikan. Jadi tugas ini tidak siap lagi dan harus dibuktikan ulang.",
     "asksElse": "Tugas ini sekarang menanyakan hal lain, jadi jawaban Anda tidak diterima: {question}",

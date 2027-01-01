@@ -182,6 +182,35 @@ test('a goal the person sets passes the tests, whatever the workflow leaves out;
   assert.equal((await goals.ready(id, 'maker') as { asks?: true }).asks, true, 'the yes was for the round before');
 });
 
+test('where others write the code one of them has to have worked: the person may let it through, sent back it still counts, and the next round begins anew', async (t) => {
+  const its: Workflow = { ...workflow(run('one', 'true')), agent: { adapter: 'claude', model: 'plans', effort: null }, builders: [{ adapter: 'codex', model: 'builds', effort: null }] };
+  const { goals, open, settings, store, makes, addChat, row, folder } = using(t, its);
+  const { id } = await open();
+  makes('a.txt', 'two\n');
+  await goals.prove(id, { kind: 'tests', command: 'true' }, 'maker');
+  for (const _ of [1, 2, 3]) assert.deepEqual(await goals.ready(id, 'maker'), { ok: false, missing: [] });
+  assert.match(row(id).question!.text, /another agent writing the code/);
+  assert.equal(row(id).question!.options.length, 3, 'nobody may be there to write it, so they can take it as it is');
+  await goals.answer(id, row(id).question!.options[0]!);
+
+  const state = async () => (await goals.page(id)).workflow?.built?.state;
+  addChat('stranger', 'free', 'maker', 'codex');
+  goals.worked(id, 'stranger');
+  assert.equal(await state(), 'open', 'another model than the person chose');
+  addChat('worker', 'free', 'maker', 'codex');
+  store.chats.change('worker', { options: { ...store.chats.get('worker')!.options, model: 'builds' } });
+  goals.worked(id, 'worker');
+  assert.equal(await state(), 'done');
+  assert.deepEqual(await goals.ready(id, 'maker'), { ok: true });
+  goals.sendBack(id, 'Once more');
+  assert.equal(await state(), 'done');
+
+  addChat('next');
+  settings.fix('next', 'p', undefined, its);
+  (await goals.again(id, { folder, branch: null, cutFrom: null }, null))('next');
+  assert.equal(await state(), 'open');
+});
+
 test('a check by a preset takes an agent of that preset; one that is deleted holds nothing up', async (t) => {
   const presets: Preset[] = [{ id: 'p1', name: 'Review', note: '', adapter: 'codex', model: null, effort: null, permission: 'ask' }];
   const { goals, open, makes, addChat } = using(t, workflow({ kind: 'check', id: 'a', does: 'read', who: 'review', uses: ['read-again'], fails: 'back', times: 2 }), { presets });

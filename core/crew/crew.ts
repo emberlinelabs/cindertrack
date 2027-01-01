@@ -36,7 +36,7 @@ import { tellsOf } from './tells.ts';
 export interface CrewPorts {
   store: Store;
   settings: Settings;
-  goals: Pick<Goals, 'get' | 'join' | 'left' | 'usedBy' | 'mend' | 'ownFiles' | 'wantsPictures'>;
+  goals: Pick<Goals, 'get' | 'join' | 'left' | 'usedBy' | 'mend' | 'ownFiles' | 'wantsPictures' | 'worked'>;
   chats: Pick<Chats, 'queue' | 'questions' | 'alone' | 'isBusy'>;
   files: Pick<Files, 'keep'>;
   /** Our own data folder. */
@@ -345,6 +345,7 @@ export function createCrew(ports: CrewPorts) {
       const chat = store.chats.get(id)!;
       const at = now();
       rows.change(id, { state: 'ended', how, endedAt: at, asks: null, stopping: false });
+      if (how === 'done' && row.goalId && !row.role) goals.worked(row.goalId, id);
       // Nothing of a helper goes on by itself: its parent decides what becomes of the rest.
       if (chat.goesOnAt !== null) store.chats.change(id, { goesOnAt: null });
       const body = endOf(beganSeq === null ? [] : rows.rowsAfter(id, beganSeq), { run, took: workedIn(beganAt ?? at, at, store.pauses(id)), how, trouble, ...(isStopped && store.settings.get(id, byParent) !== run && { stoppedByPerson: true }) });
@@ -444,7 +445,7 @@ export function createCrew(ports: CrewPorts) {
       const first = twins(parent, asked);
       if (first.length > 0) return standings(first);
       const its = { role, goalId, ownFolder: ownFolder && !role, task, asked, askedIn: parent.turnId ?? '' };
-      const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, step ? undefined : name, role, given)], []);
+      const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, step && role ? undefined : name, role, given)], []);
       // Together also where some of them might begin at once: the person decides about the whole.
       if (all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
       return standings(all.map(({ chosen }, at) => add(parent, chosen, { ...its, name: names[at]! })));

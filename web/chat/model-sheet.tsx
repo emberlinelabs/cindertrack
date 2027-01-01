@@ -92,7 +92,7 @@ function lately(agents: Agent[], now: Chosen): { agent: Agent; model: Model; eff
 const vertical: Record<string, (at: number, count: number) => number> = { ArrowDown: (at, count) => (at + 1) % count, ArrowUp: (at, count) => (at - 1 + count) % count, Home: () => 0, End: (_, count) => count - 1 };
 
 /** The agents on the side, their models beside them, and under both how much the chosen one thinks. */
-export function ModelSheet({ agents, presets = [], agent, options, isKept = false, beside, hasGoal = false, isNew = false, inBox = false, several, foot, onPick, onChange, onClose }: ModelChoice & { onClose(): void }): ReactNode {
+export function ModelSheet({ agents, presets = [], agent, options, unchosen, isKept = false, beside, hasGoal = false, isNew = false, inBox = false, several, foot, onPick, onChange, onClose }: ModelChoice & { onClose(): void }): ReactNode {
   const id = useId();
   const model = modelOf(agent, options.model);
   const now: Chosen = { adapter: agent?.id ?? '', model: options.model };
@@ -143,7 +143,7 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
     const without = byMaker.get(undefined) ?? [];
     byMaker.delete(undefined);
     return [
-      { ...top, rows: [own, ...shown.filter(({ first }) => first).map((its) => rowOf(one, its)), ...without.map((its) => rowOf(one, its))] },
+      { ...top, rows: [...(unchosen === undefined ? [own] : []), ...shown.filter(({ first }) => first).map((its) => rowOf(one, its)), ...without.map((its) => rowOf(one, its))] },
       ...[...byMaker].map(([maker, some]) => ({ id: `${one.id} ${maker}`, head: <bdi>{maker}</bdi>, rows: some.map((its) => rowOf(one, its)) })),
     ];
   }

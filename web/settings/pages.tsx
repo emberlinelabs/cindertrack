@@ -65,7 +65,7 @@ export const pages: SettingsPage[] = [
   {
     id: 'work', group: 'app', name: 'settings.work.name', icon: FlaskConical, Page: HowItWorks,
     holds: [
-      'settings.work.level', 'settings.flow.new', 'settings.levels.plain', 'settings.levels.saver', 'settings.levels.balanced', 'settings.levels.thorough', 'settings.work.skills', 'settings.work.skill.lean.name', 'settings.work.skill.land.name',
+      'settings.work.level', 'settings.flow.new', 'settings.levels.plain', 'settings.levels.saver', 'settings.levels.balanced', 'settings.levels.thorough', 'settings.flow.planned', 'settings.work.skills', 'settings.work.skill.lean.name', 'settings.work.skill.land.name',
       'settings.work.skill.read-again.name', 'settings.work.skill.try-it.name', 'settings.work.skill.explain.name', 'settings.work.tools', 'settings.work.goals', 'settings.work.surfaces', 'settings.work.holds', 'settings.work.delegation', 'settings.work.atOnce', 'settings.work.layers', 'settings.work.parentAllows', 'settings.chat.helpers', 'settings.work.effort', 'box.asMuch', 'settings.work.stop', 'settings.work.goOn',
     ],
   },

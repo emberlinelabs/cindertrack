@@ -24,7 +24,7 @@
     "ended": "종료 코드 {code}, {seconds}초 걸림",
     "stopped": { "other": "{count}분이 지나도 끝나지 않아 중지함" },
     "notRun": "명령을 실행하지 못했어요",
-    "kinds": { "tests": "테스트", "measure": "측정", "read": "다른 에이전트의 리뷰", "tried": "다른 에이전트의 동작 확인", "missing": "확인하지 않은 것" },
+    "kinds": { "tests": "테스트", "measure": "측정", "read": "다른 에이전트의 리뷰", "tried": "다른 에이전트의 동작 확인", "missing": "확인하지 않은 것", "built": "다른 에이전트의 코드 작성" },
     "notReadyAnyMore": "검증한 뒤에 바뀌었어요: {files}. 그래서 이 작업은 더 이상 완료 상태가 아니고, 다시 검증해야 해요.",
     "notReadySomewhere": "검증한 뒤에 이 작업의 파일이 바뀌었어요. 그래서 이 작업은 더 이상 완료 상태가 아니고, 다시 검증해야 해요.",
     "asksElse": "이 작업은 이제 다른 질문을 하고 있어서 답변을 받지 않았어요: {question}",

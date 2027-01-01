@@ -24,7 +24,7 @@
     "ended": "{seconds} 秒后以退出码 {code} 结束",
     "stopped": { "other": "{count} 分钟后仍未结束，已停止" },
     "notRun": "无法运行该命令",
-    "kinds": { "tests": "测试", "measure": "实测数据", "read": "另一个 Agent 的审查", "tried": "另一个 Agent 的试用", "missing": "未检查内容的说明" },
+    "kinds": { "tests": "测试", "measure": "实测数据", "read": "另一个 Agent 的审查", "tried": "另一个 Agent 的试用", "missing": "未检查内容的说明", "built": "由另一个 Agent 编写的代码" },
     "notReadyAnyMore": "验证之后又有改动：{files}。因此任务不再是就绪状态，需要重新验证。",
     "notReadySomewhere": "此任务的文件在验证之后又有改动。因此任务不再是就绪状态，需要重新验证。",
     "asksElse": "此任务现在问的是另一个问题，因此没有采用你的回答：{question}",

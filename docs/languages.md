@@ -84,7 +84,7 @@ The app is a calm colleague: short, plain, never jolly, never sorry. It says wha
 | plan (of an agent) | kế hoạch | The steps an agent wants to take, to be agreed to |
 | limit | hạn mức | The provider's own, which stops the work until a time |
 | cap, budget | mức dùng | The person's own, for a goal or a chat |
-| level | mức | How much checking there is: Nothing added, Frugal, Balanced, Thorough |
+| level | mức | How much checking there is: Nothing added, Frugal, Balanced, Thorough, and beside them Plan and delegate |
 | proof | kiểm chứng | What shows that a goal is reached: tests that passed, a measurement, another agent that read or tried it |
 | round | lượt | A goal that was sent back, or that a schedule does again, is in its next round |
 | turn | lượt | From what a person says to the end of the agent's answer |
