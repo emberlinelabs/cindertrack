@@ -20,6 +20,8 @@ import { refuse } from './refuse.ts';
 
 /** The setting that lets an agent say what the person may want to write next. */
 export const suggestNext = 'suggest-next';
+/** The setting, for all projects: the summary is written before the context is full. */
+export const notesAhead = 'notes-ahead';
 
 export interface StartPorts {
   store: Store;
@@ -129,6 +131,7 @@ export function startFor({ store, now: time, files, grounds, environment, starts
   return {
     chatId: id, adapter, folder, options: { ...forAgent(options), model: options.model ?? model ?? null }, resume, ...fixed,
     ...(abilities.suggests && store.settings.get('all', suggestNext) === true && { suggests: true }),
+    ...(abilities.notesAhead && store.settings.get('all', notesAhead) === true && { notesAhead: true }),
     moreFolders, fence: fence && place ? { ...fence, shown: [...fence.shown, place.folder] } : fence,
     tools: null,
     // Without one the agent is given no server at all.

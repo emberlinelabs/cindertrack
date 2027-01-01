@@ -17,7 +17,7 @@ import { firstFoldFrom, foldEarly, foldFrom } from './chats/early-fold.ts';
 import { nameChats, namedBy } from './chats/names.ts';
 import { tidyAfter, tidyLanded } from './chats/tidy.ts';
 import { goOnSetting } from './chats/queue.ts';
-import { suggestNext } from './chats/start.ts';
+import { notesAhead, suggestNext } from './chats/start.ts';
 import { helpersOnStop } from './crew/crew.ts';
 import { creditLines } from './git/credits.ts';
 import { tellNewer } from './releases.ts';
@@ -98,6 +98,7 @@ export const table: { [Name in SettingName]: Entry<SettingValues[Name]> } = {
   goOnAfterLimit: everywhere(false, goOnSetting),
   foldEarly: everywhere(false, foldEarly),
   foldFrom: everywhere(firstFoldFrom, foldFrom),
+  notesAhead: everywhere(false, notesAhead),
   tidyAfter: everywhere('never', tidyAfter),
   tidyLanded: everywhere(false, tidyLanded),
   agentsReadShells: everywhere(false, 'agents-read-shells'),

@@ -1884,6 +1884,8 @@
     "menu": "Condenser avant que le cache ne refroidisse",
     "setting": "Condenser les longues discussions avant que leur cache ne refroidisse",
     "settingNote": "Seulement une discussion au repos, une fois, tant que la relire coûte un dixième. Chacune peut être exclue dans son menu.",
+    "ahead": "Écrire le résumé avant que le contexte ne soit plein",
+    "aheadNote": "{agents} l’écrit en arrière-plan pendant le travail : condenser ne prend alors que quelques secondes. La discussion est relue une fois de plus, ce qui consomme un peu plus de votre forfait. Dès le prochain démarrage de l’agent.",
     "from": "À partir de cette taille de contexte",
     "tokens": "tokens",
     "cold": "Le cache est froid. Condensée d’abord, la discussion fait lire environ {tokens} tokens de moins à chaque étape.",

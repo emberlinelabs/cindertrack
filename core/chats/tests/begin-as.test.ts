@@ -73,18 +73,21 @@ test('one that is not there any more begins nothing', async (t) => {
 const began: AgentEvent = { type: 'turn-began', turnId: 't{n}' };
 const over: AgentEvent = { type: 'turn-over', turnId: 't{n}', how: 'done' };
 
-test('what the agent suggests stands beside the chat until the next turn, and is asked for only by a switch', async (t) => {
+test('what the agent suggests stands beside the chat until the next turn, and is asked for only by a switch, as is a summary ahead', async (t) => {
   const w = await openWorld(t, { one: [began, { step: 'person' }, over, { type: 'suggested', text: 'Now the tests' }], two: [began, { step: 'person' }, { step: 'await', command: 'stop' }] });
   const chatId = await w.begin('one');
   await until('the suggestion', () => w.line(chatId).suggested === 'Now the tests');
   assert.equal(w.startOf(chatId).suggests, undefined);
+  assert.equal(w.startOf(chatId).notesAhead, undefined);
   await w.send(chatId, 'two');
   await until('the next turn', () => w.line(chatId).state === 'working');
   assert.equal(w.line(chatId).suggested, undefined);
   w.store.settings.set('all', 'suggest-next', true);
+  w.store.settings.set('all', 'notes-ahead', true);
   const other = await w.begin('one');
   await w.turns(other, 1);
   assert.equal(w.startOf(other).suggests, true);
+  assert.equal(w.startOf(other).notesAhead, true);
 });
 
 function gitIn(t: TestContext, folder: string) {

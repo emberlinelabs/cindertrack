@@ -56,7 +56,9 @@ export function ChatSettings() {
   const guest = useGuest();
   const values = answer?.values;
   const isThumb = isUnderThumb();
-  const suggesting = useAgents().value?.agents.filter(({ installed, abilities }) => installed && abilities.suggests) ?? [];
+  const agents = useAgents().value?.agents.filter(({ installed }) => installed) ?? [];
+  const suggesting = agents.filter(({ abilities }) => abilities.suggests);
+  const ahead = agents.filter(({ abilities }) => abilities.notesAhead);
   return (
     <Leaf name={t('settings.chat.name')}>
       {values && (
@@ -78,6 +80,7 @@ export function ChatSettings() {
             <div className="leaf-switch"><Switch label={t('settings.chat.goOn')} hint={t('settings.chat.goOnNote')} on={values.goOnAfterLimit} onChange={(goOnAfterLimit) => change({ set: { goOnAfterLimit } })} /><GiveBack settings={settings} names={['goOnAfterLimit']} of={t('settings.chat.goOn')} /></div>
             <div className="leaf-switch"><Switch label={t('early.setting')} hint={t('early.settingNote')} on={values.foldEarly} onChange={(foldEarly) => change({ set: { foldEarly } })} /><GiveBack settings={settings} names={['foldEarly']} of={t('early.setting')} /></div>
             {values.foldEarly && <TextLine label={t('early.from')} kind="number" unit={t('early.tokens')} value={number(values.foldFrom)} faultOf={wholeFrom(20_000, 2_000_000)} onKeep={(text) => change({ set: { foldFrom: countIn(text)! } })} />}
+            {ahead.length > 0 && <div className="leaf-switch"><Switch label={t('early.ahead')} hint={t('early.aheadNote', { agents: ahead.map(({ label }) => label).join(', ') })} on={values.notesAhead} onChange={(notesAhead) => change({ set: { notesAhead } })} /><GiveBack settings={settings} names={['notesAhead']} of={t('early.ahead')} /></div>}
           </Part>
           <Part name={t('settings.chat.names.name')}><Names settings={settings} values={values} /></Part>
           <Part name={t('tidy.name')}>

@@ -1884,6 +1884,8 @@
     "menu": "Nén trước khi cache nguội",
     "setting": "Nén chat dài trước khi cache nguội",
     "settingNote": "Chỉ chat đang nghỉ, một lần, lúc đọc lại còn rẻ bằng một phần mười. Có thể bỏ qua từng chat trong menu của nó.",
+    "ahead": "Viết sẵn bản tóm tắt trước khi ngữ cảnh đầy",
+    "aheadNote": "{agents} viết ngầm trong lúc làm việc, nên nén chỉ mất vài giây. Việc này đọc lại chat thêm một lần và tốn thêm một chút gói của bạn. Áp dụng từ lần khởi động tiếp theo của agent.",
     "from": "Khi ngữ cảnh từ cỡ này trở lên",
     "tokens": "token",
     "cold": "Cache đã nguội. Nén trước thì mỗi bước đọc ít đi khoảng {tokens} token.",

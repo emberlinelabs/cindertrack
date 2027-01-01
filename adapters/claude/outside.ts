@@ -12,6 +12,7 @@ import { signal } from '../processes.ts';
 import { isFields, outputOf } from './acts.ts';
 import { close } from './calls.ts';
 import { newCourse, type Heard, type Tokens } from './course.ts';
+import { isCopy, isSummary } from './cut.ts';
 import { read } from './events.ts';
 import { tokensOf } from './tokens.ts';
 
@@ -48,7 +49,7 @@ type Said = { kind: 'words' | 'command'; text: string } | { kind: 'printed' | 's
 
 /** What a line of the "user" is, or null when nobody said it. */
 function saidIn(value: Fields): Said | null {
-  if (value.type !== 'user' || value.isMeta === true || value.isCompactSummary === true || value.isSidechain === true || resultsOf(value).length > 0) return null;
+  if (value.type !== 'user' || value.isMeta === true || isSummary(value) || isCopy(value) || value.isSidechain === true || resultsOf(value).length > 0) return null;
   const text = wordsOf(value);
   if (isFields(value.origin) && value.origin.kind !== 'human') return { kind: 'woken' };
   if (text.startsWith('<task-notification>')) return { kind: 'woken' };
@@ -567,7 +568,8 @@ export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) =>
       now = timeOf(line) || now;
       const { value } = line;
       const { uuid } = value;
-      if (value.isCompactSummary === true) return hear({ type: 'user', uuid, isSynthetic: true, parent_tool_use_id: null, message: value.message });
+      if (isCopy(value)) return [];
+      if (isSummary(value)) return hear({ type: 'user', uuid, isSynthetic: true, parent_tool_use_id: null, message: value.message });
       if (value.type === 'user') return user(value);
       if (value.type === 'assistant') return assistant(value);
       if (value.type === 'system') {

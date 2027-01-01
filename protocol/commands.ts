@@ -90,6 +90,8 @@ export const StartInputSchema = z.object({
   as: z.object({ name: z.string(), words: z.string(), settings: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional() }).optional(),
   /** Say after a turn what the person may want to write next, where the agent can. */
   suggests: z.literal(true).optional(),
+  /** Write the summary while the agent works, shortly before the context is full, where the agent can. */
+  notesAhead: z.literal(true).optional(),
   /** Tool servers of the person's own, by name, that this chat does without. */
   serversOff: z.array(z.string()).optional(),
   /**

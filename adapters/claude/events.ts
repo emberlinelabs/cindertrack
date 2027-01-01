@@ -5,6 +5,7 @@ import { isFields } from './acts.ts';
 import { itemsOf, newBackground, takeCrons, takeTask } from './background.ts';
 import { call, close, closeOpen, isBehind, takeResults, taskOver, type UserMessage } from './calls.ts';
 import type { Course, Heard, Speech, TaskOver } from './course.ts';
+import { opening } from './early-note.ts';
 import { house } from './folder.ts';
 import { cacheLeft, context, count, settleCost, settleTokens, tellContext, tokensOf } from './tokens.ts';
 import { endsIt, howItEnded, limitsOf, newTurn, type Trouble } from './turn.ts';
@@ -243,8 +244,8 @@ function user(course: Course, out: AgentEvent[], message: UserMessage & { goal_n
   const blocks = typeof content === 'string' ? [] : content;
   takeResults(course, out, message);
   // The first that comes behind the line of a fold is its summary.
-  if (course.folded && 'isSynthetic' in message && message.isSynthetic && !message.parent_tool_use_id) {
-    const text = typeof content === 'string' ? content : blocks.map((block) => (block.type === 'text' ? block.text : '')).join('\n');
+  const text = typeof content === 'string' ? content : blocks.map((block) => (block.type === 'text' ? block.text : '')).join('\n');
+  if (course.folded && !message.parent_tool_use_id && (('isSynthetic' in message && message.isSynthetic) || text.startsWith(opening))) {
     const summary = text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>\n?/g, '').trim();
     if (summary) out.push({ ...course.folded, summary });
     course.folded = null;

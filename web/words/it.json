@@ -1884,6 +1884,8 @@
     "menu": "Compatta prima che la cache si raffreddi",
     "setting": "Compatta le chat lunghe prima che la loro cache si raffreddi",
     "settingNote": "Solo una chat a riposo, una volta, finché rileggerla costa un decimo. Ogni chat si può escludere dal suo menu.",
+    "ahead": "Scrivi il riassunto prima che il contesto sia pieno",
+    "aheadNote": "{agents} lo scrive in background mentre lavora, così compattare richiede pochi secondi. Per farlo rilegge la chat ancora una volta e consuma un po’ di più del tuo piano. Dal prossimo avvio dell’agente.",
     "from": "Da questa dimensione del contesto in su",
     "tokens": "token",
     "cold": "La cache è fredda. Se si compatta prima, ogni passo legge circa {tokens} token in meno.",

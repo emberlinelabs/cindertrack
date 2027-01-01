@@ -4,6 +4,13 @@ import { createInterface } from 'node:readline';
 
 import { isFields, type Fields } from './acts.ts';
 import { trouble } from './asks.ts';
+import { opening } from './early-note.ts';
+
+/** What stands for all that was folded: Claude's own summary, or the note that took its place. */
+export const isSummary = ({ isCompactSummary, rowSource, message }: Fields): boolean =>
+  isCompactSummary === true || (rowSource === 'hook' && isFields(message) && typeof message.content === 'string' && message.content.startsWith(opening));
+/** Behind a note the lines that were kept are written once more. */
+export const isCopy = ({ copyOf }: Fields): boolean => typeof copyOf === 'string';
 
 /** What one line of a saved chat says about the item: the id of the line after which Claude is to go on, or nothing. */
 export function cutsAt(line: Fields, itemId: string, seen: { blocks: number }): string | undefined {
@@ -40,11 +47,19 @@ export async function findCut(environment: NodeJS.ProcessEnv, session: string, i
   if (file) {
     const seen = { blocks: 0 };
     let cut: Cut | undefined;
+    /** The mark of a fold is the place, and what follows is still what the fold left. */
+    let isAtMark = false;
     const input = fs.createReadStream(file, 'utf8');
     try {
       for await (const text of createInterface({ input, crlfDelay: Infinity })) {
         const line = parsed(text);
         if (!isFields(line)) continue;
+        if (line.subtype === 'compact_boundary') isAtMark = line.uuid === itemId;
+        if (isAtMark && typeof line.uuid === 'string' && (isCopy(line) || (isSummary(line) && line.isCompactSummary !== true))) {
+          cut = { uuid: line.uuid, isFolded: false };
+          continue;
+        }
+        if (isAtMark && cut && (line.type === 'user' || line.type === 'assistant')) isAtMark = false;
         const uuid = cut ? undefined : cutsAt(line, itemId, seen);
         if (uuid) cut = { uuid, isFolded: false };
         else if (cut && line.subtype === 'compact_boundary') cut.isFolded = true;

@@ -1884,6 +1884,8 @@
     "menu": "Ringkas sebelum cache dingin",
     "setting": "Ringkas chat panjang sebelum cache-nya dingin",
     "settingNote": "Hanya chat yang diam, sekali, selagi membacanya lagi berbiaya sepersepuluh. Tiap chat bisa dikecualikan di menunya.",
+    "ahead": "Tulis ringkasan sebelum konteks penuh",
+    "aheadNote": "{agents} menulisnya di latar belakang selagi bekerja, jadi meringkas hanya butuh beberapa detik. Untuk itu chat dibaca sekali lagi dan sedikit lebih banyak paket Anda terpakai. Mulai agen dijalankan berikutnya.",
     "from": "Mulai dari ukuran konteks ini",
     "tokens": "token",
     "cold": "Cache sudah dingin. Kalau diringkas dulu, tiap langkah membaca sekitar {tokens} token lebih sedikit.",

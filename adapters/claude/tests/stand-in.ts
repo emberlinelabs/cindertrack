@@ -51,6 +51,8 @@ export interface StandIn {
   usage: Record<string, unknown>;
   /** Called with every request for words before it is answered: what is to happen in the middle of a turn, and how it fails, if it does. */
   before: ((asked: Asked) => Promise<Failure | void> | Failure | void) | null;
+  /** Words of its own for a request, in place of the next step of the script. */
+  words: ((asked: Asked) => string | undefined) | null;
   /** The next `times` requests fail like this. */
   fail(how: Failure, times?: number): void;
   /** Whatever was still to fail does not. */
@@ -130,7 +132,7 @@ export async function startStandIn(): Promise<StandIn> {
   const verdicts: StandIn['verdicts'] = [];
   const headers: Record<string, string> = {};
   const keys = new Set<string>();
-  const it: Pick<StandIn, 'usage' | 'before'> = { usage: { ...usage }, before: null };
+  const it: Pick<StandIn, 'usage' | 'before' | 'words'> = { usage: { ...usage }, before: null, words: null };
   /** A letter of more than one byte is sent in two pieces, as it happens on a real line. */
   const send = (response: ServerResponse, event: { type: string; [key: string]: unknown }) => {
     const bytes = Buffer.from(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
@@ -214,8 +216,9 @@ export async function startStandIn(): Promise<StandIn> {
     if (failure === 'empty') return refuse(response, 400, 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.');
     if (typeof failure === 'number') return refuse(response, failure);
     const { met, reason } = (judging ? verdicts.shift() : null) ?? { met: true, reason: 'it is so' };
+    const own = it.words?.(asked.at(-1)!);
     const planFile = /[^\s"\\]+\/plans\/[^\s"\\]+\.md/.exec(text)?.[0] ?? 'PLANFILE';
-    const reply = judging
+    const reply = own !== undefined ? { words: [own] } : judging
       ? { words: [JSON.stringify({ parts: [], failing: met ? '' : reason, ok: met, reason })] }
       : replyTo(at.prompt.replaceAll('PLANFILE', planFile), at.step);
     if (body.stream) return void speak(response, body.model, reply, failure === 'broken');

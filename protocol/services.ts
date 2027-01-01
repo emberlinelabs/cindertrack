@@ -215,6 +215,7 @@ export const AgentSchema = z.object({
     beginsAs: z.literal(true).optional(),
     accounts: z.literal(true).optional(),
     suggests: z.literal(true).optional(),
+    notesAhead: z.literal(true).optional(),
     layers: z.literal(true).optional(),
     copyInTerminal: z.string().optional(),
     /** Not said by a core from before. */
@@ -467,6 +468,8 @@ export const SettingValuesSchema = WaySchema.extend({
   /** A chat at rest with more than `foldFrom` tokens of context is folded just before its provider forgets it. */
   foldEarly: z.boolean(),
   foldFrom: z.number().int().min(20_000).max(2_000_000),
+  /** An agent that can (`notesAhead`) writes its summary in the background before it compacts by itself. It costs a little more of the plan. */
+  notesAhead: z.boolean(),
   /** Chats nobody touched for so many days are put away. */
   tidyAfter: z.enum(['never', '7', '14', '30']),
   /** So are those whose goal has landed, or whose pull request was merged. */

@@ -1884,6 +1884,8 @@
     "menu": "Önbellek soğumadan sıkıştır",
     "setting": "Uzun sohbetleri önbellekleri soğumadan sıkıştır",
     "settingNote": "Yalnızca bekleyen sohbet, bir kez, yeniden okumak onda birine mal olurken. Her sohbet kendi menüsünden hariç tutulabilir.",
+    "ahead": "Özeti bağlam dolmadan önce yaz",
+    "aheadNote": "{agents} bunu çalışırken arka planda yazar, böylece sıkıştırma saniyeler sürer. Bunun için sohbet bir kez daha okunur ve planınızdan biraz daha fazla harcanır. Aracının bir sonraki başlatılışından itibaren.",
     "from": "Bu bağlam boyutundan itibaren",
     "tokens": "token",
     "cold": "Önbellek soğudu. Önce sıkıştırılırsa her adım yaklaşık {tokens} token daha az okur.",

@@ -1884,6 +1884,8 @@
     "menu": "Verdichten, bevor der Cache kalt wird",
     "setting": "Lange Chats verdichten, bevor ihr Cache kalt wird",
     "settingNote": "Nur ein ruhender Chat, einmal, solange erneutes Lesen ein Zehntel kostet. Jeder Chat lässt sich in seinem Menü ausnehmen.",
+    "ahead": "Zusammenfassung schreiben, bevor der Kontext voll ist",
+    "aheadNote": "{agents} schreibt sie im Hintergrund während der Arbeit, so dauert das Verdichten nur Sekunden. Dafür wird der Chat noch einmal gelesen und etwas mehr von deinem Plan verbraucht. Ab dem nächsten Start des Agenten.",
     "from": "Ab dieser Größe des Kontexts",
     "tokens": "Tokens",
     "cold": "Der Cache ist kalt. Erst verdichtet, liest jeder Schritt etwa {tokens} Tokens weniger.",

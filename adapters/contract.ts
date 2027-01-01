@@ -48,6 +48,8 @@ export interface Abilities {
   accounts?: true;
   /** It says after a turn what the person may want to write next, when it is asked to (`StartInput.suggests`). */
   suggests?: true;
+  /** The summary of a full context is written in the background beforehand, when it is asked to (`StartInput.notesAhead`). */
+  notesAhead?: true;
   /** Its own helpers can be held to a number of layers (`StartInput.layers`). */
   layers?: true;
   /** The line for a terminal that opens the agent's own program on a copy of a conversation; `{session}` is its id there. Left out: it can open only the same one, in which two would write. */

@@ -1884,6 +1884,8 @@
     "menu": "Compact before the cache goes cold",
     "setting": "Compact long chats before their cache goes cold",
     "settingNote": "Only a chat at rest, once, while reading it again still costs a tenth. Each chat can be left out in its menu.",
+    "ahead": "Write the summary before the context is full",
+    "aheadNote": "{agents} writes it in the background while it works, so compacting takes seconds. That reads the chat once more and uses a little more of your plan. From the agent’s next start on.",
     "from": "From this size of the context on",
     "tokens": "tokens",
     "cold": "The cache is cold. Compacted first, each step reads about {tokens} tokens less.",

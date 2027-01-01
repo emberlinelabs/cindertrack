@@ -35,6 +35,7 @@ export const claude: Adapter = {
     // The way into its box is a script of a shell.
     ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
     suggests: true,
+    notesAhead: true,
     layers: true,
   },
   credits,

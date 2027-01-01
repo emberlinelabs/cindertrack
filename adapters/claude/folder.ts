@@ -9,6 +9,8 @@ import { trouble } from './asks.ts';
 
 /** The name of our plugin and of our server, as Claude writes them before each skill and tool. */
 export const house = 'cindertrack';
+/** The name of the mod beside it. */
+const noteMod = `${house}-early-note`;
 /** Our tools that have the core run a command. */
 const running = [`mcp__${house}__goal_prove`, `mcp__${house}__terminal_run`, `mcp__${house}__remote_run`];
 export const bringsCommand = (tool: string): boolean => running.includes(tool);
@@ -35,6 +37,18 @@ export function pluginOf(folder: string, skills: StartInput['skills']) {
     fs.symlinkSync(skill.folder, path.join(plugin, 'skills', skill.id), 'junction');
   }
   return [{ type: 'local' as const, path: plugin, skipMcpDiscovery: true }];
+}
+
+/** What writes the summary before the context is full (`early-note.ts`), as a mod of Claude Code. Apart from the skills, so that they are there whatever becomes of it. */
+export function noteModOf(folder: string) {
+  const plugin = path.join(folder, 'early-note');
+  fs.rmSync(plugin, { recursive: true, force: true });
+  for (const one of ['.claude-plugin', 'hooks']) fs.mkdirSync(path.join(plugin, one), { recursive: true });
+  fs.writeFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: noteMod }));
+  fs.writeFileSync(path.join(plugin, 'hooks', 'hooks.json'), JSON.stringify({ modules: ['./early-note.ts'] }));
+  // Built, it lies beside this file as well.
+  fs.copyFileSync(path.join(import.meta.dirname, 'early-note.ts'), path.join(plugin, 'hooks', 'early-note.ts'));
+  return { type: 'local' as const, path: plugin, skipMcpDiscovery: true };
 }
 
 /**

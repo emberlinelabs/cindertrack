@@ -1884,6 +1884,8 @@
     "menu": "Komprimovat, než cache vychladne",
     "setting": "Komprimovat dlouhé chaty, než jim vychladne cache",
     "settingNote": "Jen chat v klidu, jednou, dokud jeho opětovné čtení stojí desetinu. Každý chat jde v jeho nabídce vynechat.",
+    "ahead": "Napsat shrnutí dřív, než se kontext zaplní",
+    "aheadNote": "{agents} ho píše na pozadí během práce, takže komprimace trvá jen sekundy. Chat se kvůli tomu přečte ještě jednou a spotřebuje to o něco víc z tvého tarifu. Od příštího spuštění agenta.",
     "from": "Od této velikosti kontextu",
     "tokens": "tokenů",
     "cold": "Cache vychladla. Po zkomprimování přečte každý krok asi o {tokens} tokenů méně.",

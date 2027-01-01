@@ -1884,6 +1884,8 @@
     "menu": "Compactar antes de que se enfríe la caché",
     "setting": "Compactar los chats largos antes de que se enfríe su caché",
     "settingNote": "Solo un chat en reposo, una vez, mientras releerlo cuesta una décima parte. Cada chat se puede excluir en su menú.",
+    "ahead": "Escribir el resumen antes de que se llene el contexto",
+    "aheadNote": "{agents} lo escribe en segundo plano mientras trabaja, así que compactar tarda segundos. Para ello relee el chat una vez más y gasta un poco más de tu plan. Desde el próximo inicio del agente.",
     "from": "A partir de este tamaño del contexto",
     "tokens": "tokens",
     "cold": "La caché se ha enfriado. Si se compacta primero, cada paso lee unos {tokens} tokens menos.",

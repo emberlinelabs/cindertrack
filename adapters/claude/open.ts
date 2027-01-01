@@ -24,7 +24,7 @@ import { helperNamed, newCourse, type Heard } from './course.ts';
 import { read } from './events.ts';
 import { inFence, keysOf } from '../fence.ts';
 import { programOf } from './find.ts';
-import { bringsCommand, endLeftovers, folderOf, house, pluginOf } from './folder.ts';
+import { bringsCommand, endLeftovers, folderOf, house, noteModOf, pluginOf } from './folder.ts';
 import { contentOf, createInbox, type Inbox } from './message.ts';
 import { claudePlaces } from './places.ts';
 import { costOf } from './limits.ts';
@@ -103,7 +103,8 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
     ...(start.tools?.names.some((name) => seenInPieces.includes(name)) && { CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING: '1' }),
   };
   endLeftovers(folder);
-  const plugins = pluginOf(folder, start.skills);
+  // Credits have a budget of their own, and a chat without hands loads nothing that runs.
+  const plugins = [...pluginOf(folder, start.skills), ...(start.notesAhead && !start.handsOff && !credits ? [noteModOf(folder)] : [])];
 
   const course = newCourse(start.resume !== null);
   const options: AgentOptions = { ...start.options };
