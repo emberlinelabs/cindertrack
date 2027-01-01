@@ -49,7 +49,7 @@ type Said = { kind: 'words' | 'command'; text: string } | { kind: 'printed' | 's
 
 /** What a line of the "user" is, or null when nobody said it. */
 function saidIn(value: Fields): Said | null {
-  if (value.type !== 'user' || value.isMeta === true || isSummary(value) || isCopy(value) || value.isSidechain === true || resultsOf(value).length > 0) return null;
+  if (value.type !== 'user' || value.isMeta === true || isSummary(value) || value.isSidechain === true || resultsOf(value).length > 0) return null;
   const text = wordsOf(value);
   if (isFields(value.origin) && value.origin.kind !== 'human') return { kind: 'woken' };
   if (text.startsWith('<task-notification>')) return { kind: 'woken' };
@@ -224,6 +224,9 @@ function walk(after: Line | null): Walk {
   /** Lines on which a result hangs and that did not come yet. */
   const calls = new Set<string>();
 
+  /** Lines that were written once more, by the line they name, until that one is found further up. Then they go: a branch has only the copies. */
+  const copies = new Map<string, Line>();
+
   /** False: other words of the person count at this place. */
   const isChosen = ({ value }: Line): boolean => {
     const words = ownWords(value);
@@ -280,11 +283,15 @@ function walk(after: Line | null): Walk {
       if (isAtEnd && value.type === 'last-prompt' && typeof value.leafUuid === 'string') wanted ??= value.leafUuid as string;
       if (typeof value.uuid !== 'string' || value.isSidechain === true) return false;
       isAtEnd = false;
+      const copy = copies.get(value.uuid);
+      copies.delete(value.uuid);
+      for (const list of copy ? [found.lines, apart] : []) if (list.includes(copy!)) list.splice(list.indexOf(copy!), 1);
+      if (isCopy(value)) copies.set(value.copyOf, line);
       if (kept.has(value.uuid)) return false;
       if (wanted === undefined) wanted = value.uuid as string;
       if (found.isWhole()) clearAt = place;
       const isTooFar = clearAt - place >= longestDoubt;
-      if (isTooFar) calls.clear();
+      if (isTooFar) for (const waiting of [calls, copies]) waiting.clear();
 
       const on = placeOf(value);
       if (value.uuid === wanted) {
@@ -308,7 +315,7 @@ function walk(after: Line | null): Walk {
       }
       return kept.has(value.uuid);
     },
-    isWhole: () => calls.size === 0 && doubtful.size === 0,
+    isWhole: () => calls.size === 0 && copies.size === 0 && doubtful.size === 0,
     atBeginning: giveUp,
   };
   if (after) isChosen(after);
@@ -568,7 +575,6 @@ export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) =>
       now = timeOf(line) || now;
       const { value } = line;
       const { uuid } = value;
-      if (isCopy(value)) return [];
       if (isSummary(value)) return hear({ type: 'user', uuid, isSynthetic: true, parent_tool_use_id: null, message: value.message });
       if (value.type === 'user') return user(value);
       if (value.type === 'assistant') return assistant(value);

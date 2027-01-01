@@ -191,6 +191,31 @@ test('of a chat with several ends the one is shown with which Claude would go on
   assert.deepEqual(seen(await all(claude.readOutside!(await chatOf(t, lines)))), expected);
 });
 
+test('what was written once more behind a compaction is shown once, and in a branch that begins with it all of it', async (t) => {
+  const w = writer();
+  w.person('One');
+  w.says('First.');
+  const two = w.person('Two');
+  const call = w.calls('t1', 'Bash', { command: 'ls' });
+  const result = w.result('t1', 'a.txt');
+  w.line('system', { subtype: 'compact_boundary', parentUuid: null, logicalParentUuid: result, compactMetadata: { trigger: 'auto', postTokens: 9 } });
+  const start = w.lines.length - 1;
+  w.person('A summary', { isCompactSummary: true });
+  w.person('Two', { copyOf: two });
+  w.calls('t1', 'Bash', { command: 'ls' }, 'm-copy');
+  Object.assign(w.lines.at(-1)!, { copyOf: call });
+  w.result('t1', 'a.txt', { copyOf: result });
+  w.says('Second.');
+  const told = async (lines: Record<string, any>[]) => {
+    const chat = await chatOf(t, lines);
+    const events = await all(claude.readOutside!(chat));
+    assert.deepEqual(seen((await claude.outsidePage!(chat, null)).events), seen(events), 'a page says the same');
+    return { said: seen(events).filter((one) => /^(person|agent)/.test(one)), acts: new Set(ofType(events, 'act').map(({ itemId }) => itemId)).size };
+  };
+  assert.deepEqual(await told(w.lines), { said: ['person: One', 'agent: First.', 'person: Two', 'agent: Second.'], acts: 1 });
+  assert.deepEqual(await told(w.lines.slice(start)), { said: ['person: Two', 'agent: Second.'], acts: 1 });
+});
+
 test('an older mark of where Claude goes on takes nothing away, nor does one that names a result beside the others', async (t) => {
   for (const isAtEnd of [false, true]) {
     const w = writer();
