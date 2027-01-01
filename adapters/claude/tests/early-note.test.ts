@@ -4,7 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import type { StartInput } from '../../../protocol/commands.ts';
-import { joined, opening } from '../early-note.ts';
+import { fenceHere } from '../../fence.ts';
+import { processesBelow, signal } from '../../processes.ts';
+import { joined, opening, register } from '../early-note.ts';
 import { claude } from '../index.ts';
 import type { Asked } from './stand-in.ts';
 import { openChat, openWorld, type Chat } from './world.ts';
@@ -90,6 +92,14 @@ test('the note takes the place of the summary, all that was said since stays, an
     assert.equal(new Set(told.flatMap((event) => (event.type === 'act' ? [event.itemId] : []))).size, 5);
     assert.ok(told.some((event) => event.type === 'folded' && event.summary?.includes(note)));
     await its.chat.agent.close();
+    // A branch of it has nothing of what stood before the note.
+    const branch = await openChat({ ...its.start, resume: { agentSession: session, asNew: true } });
+    await branch.say('say: in a branch');
+    await branch.turns(1);
+    await branch.agent.close();
+    const acts = new Set<string>();
+    for await (const { event } of claude.readOutside!((await claude.outsideChat!(branch.all('identity').at(-1)!.agentSession, environment))!)) if (event.type === 'act') acts.add(event.itemId);
+    assert.equal(acts.size, 3, 'what was kept is shown');
     const back = await openChat({ ...its.start, resume: { agentSession: session, asNew: true, upTo: folded[0]!.itemId } });
     await back.say('say: gone back');
     await back.turns(1);
@@ -184,6 +194,40 @@ test('a note that never comes does not hold the compaction', { timeout: 40_000 }
   }).finally(isOver);
 });
 
+test('killed while a note is written, the chat goes on whole, and that note is never used', async () => {
+  const others = new Set(processesBelow(process.pid));
+  let begun = () => {};
+  const hasBegun = new Promise<void>((resolve) => { begun = resolve; });
+  let isOver = () => {};
+  const never = new Promise<void>((resolve) => { isOver = resolve; });
+  await course({}, { fills: full, onNote: () => (begun(), never), onStep: (at) => (at === 4 ? never : undefined) }, async (its) => {
+    await its.chat.say(script(6));
+    await hasBegun;
+    for (const pid of processesBelow(process.pid).filter((one) => !others.has(one))) signal(pid, 'SIGKILL');
+    await its.chat.turns(1);
+    isOver();
+    await its.chat.say('say: later');
+    assert.equal((await its.chat.turns(2)).how, 'done');
+    const after = sent(its.steps.at(-1)!);
+    assert.ok(after.includes('"step-0"') && !after.includes(opening));
+    assert.equal(its.chat.all('folded').length, 0);
+  }).finally(isOver);
+});
+
+test('behind a fence a note is written and used as well', { skip: fenceHere() === null && 'no fence on this computer' }, async () => {
+  const folder = path.join(fs.realpathSync(world.home), 'fenced');
+  const cache = path.join(folder, 'cache');
+  fs.mkdirSync(path.join(folder, 'project'), { recursive: true });
+  fs.mkdirSync(cache);
+  const change = { folder: path.join(folder, 'project'), options: { model: null, effort: null, permission: 'fenced' as const, fast: false }, fence: { write: [path.join(folder, 'project'), cache], closed: [], hidden: [], shown: [], cache } };
+  await course(change, { fills: full }, async (its) => {
+    await its.chat.say(script(6));
+    assert.equal((await its.chat.turns(1)).how, 'done');
+    assert.deepEqual([its.asked.filter(isNote).length, its.asked.filter(isSummary).length], [1, 0]);
+    assert.ok(its.steps.some((one) => sent(one).includes(note)));
+  });
+});
+
 test('a hook of the person that forbids compacting is obeyed', async () => {
   const config = path.join(world.home, 'forbids');
   fs.mkdirSync(config);
@@ -226,4 +270,65 @@ test('a note is joined only to the conversation it was written of, and no result
   assert.equal(at(3, [said('user', 'Something else'), ...talk.slice(1)]), null);
   assert.equal(at(3, talk, null), null);
   assert.equal(at(1, [talk[0]!, said('assistant', 'x'.repeat(5_000))]), null, 'too much came since');
+  assert.equal(at(1, [talk[0]!, said('assistant', '一'.repeat(2_000))]), null, 'a letter of Chinese is more than a quarter of a token');
+});
+
+/** The mod without Claude: `step` is one request of the work that held so many tokens, `turn` begins a new one. */
+function alone() {
+  type Hook = ($: unknown, e: object, next: (e: object) => AsyncGenerator<never, { usage: object }>) => AsyncGenerator<unknown, unknown>;
+  const hooks = new Map<string, Hook>();
+  register(((event: string, hook: Hook) => hooks.set(event, hook)) as unknown as Parameters<typeof register>[0]);
+  const it = { full: 900_000, limits: [] as Array<{ percentUsed: number }>, talk: ['One'], asked: 0, notes: 0 };
+  let [tokens, index] = [0, 0];
+  const engine = {
+    session: {
+      messages: async () => it.talk.map((text) => ({ role: 'user', text, toolUses: [] })),
+      model: async () => 'claude-x',
+      usage: async (how?: object) => {
+        if (how) it.asked++;
+        return { context: { tokens, ...(how && { breakdown: { autoCompactThreshold: it.full } }) }, rateLimits: it.limits };
+      },
+    },
+    model: { fork: async () => (it.notes++, { isAnswered: false }) },
+  };
+  return Object.assign(it, {
+    turn: () => void (index = 0),
+    async step(held: number) {
+      const answer = hooks.get('turn.step')!(engine, { index: index++ }, async function* () { return { usage: { input_tokens: held } }; });
+      while (!(await answer.next()).done);
+      tokens = held;
+      it.talk.push(`${held}`);
+    },
+  });
+}
+
+test('where the context is full is asked once a turn and before a note, not with every step; one of too long a talk is not begun', async () => {
+  const it = alone();
+  for (let held = 700_000; held < 860_000; held += 10_000) await it.step(held);
+  assert.deepEqual([it.asked, it.notes], [1, 0]);
+  for (let held = 861_000; held < 880_000; held += 1_000) await it.step(held);
+  assert.deepEqual([it.asked, it.notes], [2, 1]);
+  it.turn();
+  for (let times = 0; times < 5; times++) await it.step(890_000);
+  assert.deepEqual([it.asked, it.notes], [2, 1], 'this context had its note');
+
+  await it.step(30_000);
+  it.limits = [{ percentUsed: 95 }];
+  for (const held of [870_000, 871_000, 872_000]) await it.step(held);
+  it.turn();
+  await it.step(873_000);
+  assert.deepEqual([it.asked, it.notes], [2, 1], 'the plan is nearly used up');
+
+  // The person moved it meanwhile.
+  it.limits = [];
+  it.full = 1_000_000;
+  for (const held of [874_000, 875_000, 876_000]) await it.step(held);
+  assert.deepEqual([it.asked, it.notes], [3, 1]);
+
+  // Claude gives only the newest messages of a very long talk: what was seen before is no longer its beginning.
+  for (const held of [970_000, 971_000, 972_000, 973_000]) {
+    await it.step(held);
+    it.talk.shift();
+  }
+  assert.equal(it.notes, 1);
 });

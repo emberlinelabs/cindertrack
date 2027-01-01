@@ -37,8 +37,8 @@ interface On {
 const ahead = 40_000;
 /** With so much of a plan used the rest is for the work. */
 const nearlyUsed = 90;
-/** How long a compaction waits for a note that is not finished. */
-const patience = 10_000;
+/** How long a compaction waits for a note that is not finished. Before 2.1.339 Claude gives a hook 10 seconds, and then goes on without it. */
+const patience = 8_000;
 /** A note of fewer letters cannot hold what a full context held. */
 const shortest = 400;
 
@@ -60,20 +60,22 @@ const sumOf = (usage: Tokens | null | undefined) => (usage ? usage.input_tokens 
 /** By these a message is known again. What a tool gave is left out, as it may be told later. */
 const marksOf = (messages: readonly Message[]) => messages.map(({ role, text, toolUses, toolResults = [] }) => JSON.stringify([role, text, [...toolUses, ...toolResults].map((one) => one.tool_use_id)]));
 
+/** Whether these messages begin with those. */
+const beginsWith = (marks: string[], first: string[]) => first.length <= marks.length && first.every((mark, at) => mark === marks[at]);
+
 /** What a request held, which model was to read it, and how many tokens that was. */
 interface Seen { marks: string[]; model: string; tokens: number }
 interface Note extends Seen { text: string | null; written: Promise<void>; stop: AbortController }
 
 /** The note and what came after it. Null: it does not fit this conversation. */
 export function joined({ marks, text }: Pick<Note, 'marks' | 'text'>, messages: readonly Message[], most: number): Message[] | null {
-  const now = marksOf(messages.slice(0, marks.length));
-  if (text === null || now.length < marks.length || marks.some((mark, at) => mark !== now[at])) return null;
+  if (text === null || !beginsWith(marksOf(messages.slice(0, marks.length)), marks)) return null;
   const since = messages.slice(marks.length);
   // A result without its call is refused by the API.
   const calls = new Set(since.flatMap(({ toolUses }) => toolUses.map((one) => one.tool_use_id)));
   if (since.some(({ toolResults = [] }) => toolResults.some((one) => !calls.has(one.tool_use_id)))) return null;
-  // Four letters are about a token.
-  if (JSON.stringify(since).length / 4 > most) return null;
+  // Four bytes are about a token, in Chinese, Japanese and Korean too.
+  if (new TextEncoder().encode(JSON.stringify(since)).length / 4 > most) return null;
   return [{ role: 'user', text: `${opening}\n\n${text}`, toolUses: [] }, ...since];
 }
 
@@ -96,19 +98,26 @@ const drop = () => {
   note = last = null;
 };
 
+/** Whether a context of so many tokens is to have its note. */
+const isDue = (tokens: number) => full !== undefined && tokens >= full - Math.min(ahead, full / 4);
+/** It costs a count of the whole context, so it is not asked with every step. */
+async function askFull($: Engine): Promise<void> {
+  full = (await $.session.usage({ breakdown: 'summary' })).context.breakdown?.autoCompactThreshold;
+}
+
 /** What this request holds, if a note is due. */
 async function look($: Engine, index: number): Promise<Omit<Seen, 'tokens'> | null> {
   const { context, rateLimits } = await $.session.usage();
   const tokens = context.tokens ?? 0;
-  // The person may have moved it. To ask costs a count of the whole context, so it is not done with every step.
-  if (full === undefined || index === 0 || tokens > full - 2 * ahead) full = (await $.session.usage({ breakdown: 'summary' })).context.breakdown?.autoCompactThreshold;
-  if (full === undefined) return null;
-  if (tokens < full - Math.min(ahead, full / 4)) {
+  const mayWrite = !rateLimits.some(({ percentUsed }) => percentUsed >= nearlyUsed);
+  // Once a turn, and before a note is begun: the person may have moved it since.
+  if (mayWrite && !isSpent && (index === 0 || (!last && isDue(tokens)))) await askFull($);
+  if (!isDue(tokens)) {
     drop();
     isSpent = false;
     return null;
   }
-  if (isSpent || rateLimits.some(({ percentUsed }) => percentUsed >= nearlyUsed)) return null;
+  if (isSpent || !mayWrite) return null;
   return { marks: marksOf(await $.session.messages()), model: await $.session.model() };
 }
 
@@ -132,7 +141,8 @@ export function register(on: On): void {
     const held = last;
     const tokens = sumOf(result.usage);
     last = seen && tokens > 0 ? { ...seen, tokens } : null;
-    if (last && last.model === held?.model) begin($, held);
+    // shortcut: Claude gives the newest 4,096 messages, so a longer talk has no note; it would need `messages({ after })`.
+    if (last && held && last.model === held.model && beginsWith(last.marks, held.marks)) begin($, held);
     return result;
   });
 

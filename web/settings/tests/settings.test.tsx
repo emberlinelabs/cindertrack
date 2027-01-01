@@ -47,6 +47,19 @@ const part = async (name: string) => within((await screen.findByRole('heading', 
 const row = async (name: string) => within((await screen.findByText(name)).closest<HTMLElement>('.leaf-line')!);
 const choices = () => screen.getAllByRole('menuitemradio').map((item) => item.textContent);
 
+test('a summary can be written ahead where an agent can do it, and the row names only that one', async () => {
+  const sent = open('chat');
+  const ahead = await screen.findByRole('switch', { name: /^Write the summary before the context is full/ });
+  expect(ahead.closest('.leaf-switch')!.textContent).toMatch(/Claude writes it in the background/);
+  await userEvent.click(ahead);
+  expect(sent).toEqual([{ method: 'POST', where: '/api/settings', body: { set: { notesAhead: true } } }]);
+  cleanup();
+  forgetAnswers();
+  open('chat', { '/api/agents': agentsOf(codex) });
+  await screen.findByRole('switch', { name: /^Show what an agent thinks/ });
+  expect(screen.queryByRole('switch', { name: /^Write the summary/ })).toBeNull();
+});
+
 test('a level is chosen', async () => {
   const sent = open('work', keepsSettings());
   expect(await screen.findByText('Changes take effect from new chats on')).toBeTruthy();

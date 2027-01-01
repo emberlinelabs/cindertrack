@@ -112,7 +112,7 @@ const way = {
 } satisfies Partial<SettingsAnswer['values']>;
 const agent = (id: string, label: string, models: string[], installed = true, signedIn = true) => ({
   id, label, own: null, state: 'known', trouble: null, at: now, installed, version: '2.1', signedIn: installed ? signedIn : null, account: null, toDo: installed && signedIn ? null : { command: installed ? `${id} login` : `npm install -g ${id}` },
-  abilities: { steer: true, now: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false, permissions: ['ask', 'edits', 'auto', 'free', 'fenced'], asks: ['permission', 'question'], ownHelpers: 'none', skills: 'per-chat', tools: 'mcp', signOut: `${id} logout`, ...(id === 'claude' && { beginsAs: true, suggests: true, sharesTerminal: true }) },
+  abilities: { steer: true, now: true, takesBack: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false, permissions: ['ask', 'edits', 'auto', 'free', 'fenced'], asks: ['permission', 'question'], ownHelpers: 'none', skills: 'per-chat', tools: 'mcp', signOut: `${id} logout`, ...(id === 'claude' && { beginsAs: true, suggests: true, notesAhead: true, sharesTerminal: true }) },
   models: models.map((model, rank) => ({ id: model, label: model, efforts: ['low', 'medium', 'high'], defaultEffort: 'high', fast: false, context: 200_000, rank })), start: { ...options, model: models[0] ?? null }, chosen: { all: {}, project: null },
 });
 

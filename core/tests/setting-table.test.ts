@@ -35,10 +35,10 @@ test('a new person begins with the first of every setting, and what a new person
 
 test('what a core on another computer tells is read also where it is older than the switch for goals; a change names only what it changes', async () => {
   const told = (await house.ask('/api/settings?project=p', { token })).body;
-  for (const part of [told.values, told.all, told.first]) for (const name of ['goals', 'agentsBrowser', 'agentsLook', 'agentsSimulator']) delete part?.[name];
+  for (const part of [told.values, told.all, told.first]) for (const name of ['goals', 'agentsBrowser', 'agentsLook', 'agentsSimulator', 'notesAhead']) delete part?.[name];
   const read = SettingsSchema.parse(told);
   assert.deepEqual([read.values.goals, read.first.goals], [true, true]);
-  assert.deepEqual([read.values.agentsBrowser, read.values.agentsLook, read.values.agentsSimulator], [false, false, false]);
+  assert.deepEqual([read.values.agentsBrowser, read.values.agentsLook, read.values.agentsSimulator, read.values.notesAhead], [false, false, false, false]);
   assert.deepEqual(SettingsWishSchema.parse({ set: { language: 'vi' } }).set, { language: 'vi' });
 });
 

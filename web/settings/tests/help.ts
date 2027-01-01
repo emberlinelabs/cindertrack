@@ -17,7 +17,7 @@ export const settings = (more: Partial<SettingsAnswer> = {}): SettingsAnswer => 
 });
 export const agent = (id: string, label: string, more: Partial<Agent> = {}): Agent => ({
   id, label, own: null, state: 'known', trouble: null, at: 1, installed: true, version: '1.0', signedIn: true, account: null, toDo: null,
-  abilities: { steer: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false, permissions: ['ask', 'edits', 'free'], asks: ['permission'], ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', signOut: `${id} logout` },
+  abilities: { steer: true, resume: true, branch: true, cutBack: true, images: true, changeInChat: true, fold: true, nativeGoal: false, permissions: ['ask', 'edits', 'free'], asks: ['permission'], ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', signOut: `${id} logout`, ...(id === 'claude' && { notesAhead: true }) },
   models: [
     { id: `${id}-small`, label: `${label} Small`, efforts: ['low'], defaultEffort: 'low', fast: false, context: null, rank: 1 },
     { id: `${id}-big`, label: `${label} Big`, efforts: ['low', 'high'], defaultEffort: 'high', fast: false, context: null, rank: 2 },

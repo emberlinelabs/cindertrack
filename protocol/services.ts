@@ -522,6 +522,7 @@ const ToldValuesSchema = SettingValuesSchema.extend({
   agentsSimulator: z.boolean().default(false),
   agentsScreen: SettingValuesSchema.shape.agentsScreen.default('off'),
   agentsDrawn: AgentsDrawnSchema.default('coal'),
+  notesAhead: z.boolean().default(false),
 });
 
 /** `GET /api/settings?project=`. */
