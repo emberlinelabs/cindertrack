@@ -115,6 +115,21 @@ test('switched on it changes nothing of what Claude is sent; off, or in a chat w
   assert.equal(first[0], first[1]);
 });
 
+test('a chat can be taken back to a compaction Claude made by itself', async () => {
+  await course({ notesAhead: undefined }, { fills: full }, async (its) => {
+    await its.chat.say(script(6));
+    await its.chat.turns(1);
+    const upTo = its.chat.all('folded')[0]!.itemId;
+    const agentSession = its.chat.all('identity')[0]!.agentSession;
+    await its.chat.agent.close();
+    const back = await openChat({ ...its.start, resume: { agentSession, asNew: true, upTo } });
+    await back.say('say: gone back');
+    await back.turns(1);
+    await back.agent.close();
+    assert.ok(sent(its.asked.at(-1)!).includes('As Claude does it.'));
+  });
+});
+
 test('each filling of the context has one note', async () => {
   // The script went with the rest, so the note brings one.
   const says = `<note>${note}\n${script(12)}</note>`;

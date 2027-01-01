@@ -12,12 +12,14 @@ export const isSummary = ({ isCompactSummary, rowSource, message }: Fields): boo
 /** Behind a note the lines that were kept are written once more. */
 export const isCopy = ({ copyOf }: Fields): boolean => typeof copyOf === 'string';
 
-/** What one line of a saved chat says about the item: the id of the line after which Claude is to go on, or nothing. */
-export function cutsAt(line: Fields, itemId: string, seen: { blocks: number }): string | undefined {
+/** What one line of a saved chat says about the item: the id of the line after which Claude is to go on, or nothing. `hanging`: lines of the program's own that hang on the item. */
+function cutsAt(line: Fields, itemId: string, seen: { blocks: number; hanging: Set<string> }): string | undefined {
   const { type, uuid, message } = line;
   if (typeof uuid !== 'string' || line.isSidechain === true) return undefined;
-  // What was folded lives on in its summary, which stands right behind the mark.
-  if (line.isCompactSummary === true) return line.parentUuid === itemId ? uuid : undefined;
+  // What was folded lives on in its summary. It hangs on the mark, or where Claude folded by itself on lines of the program between the two.
+  const hangs = line.parentUuid === itemId || seen.hanging.has(String(line.parentUuid));
+  if (isSummary(line)) return hangs ? uuid : undefined;
+  if (type === 'attachment' && hangs) seen.hanging.add(uuid);
   const content = isFields(message) && Array.isArray(message.content) ? message.content.filter(isFields) : [];
   if (type === 'user') {
     // A question has the id of its call before its own.
@@ -45,24 +47,25 @@ export async function findCut(environment: NodeJS.ProcessEnv, session: string, i
   const folders = /^[\w-]+$/.test(session) && fs.existsSync(projects) ? fs.readdirSync(projects) : [];
   const file = folders.map((folder) => path.join(projects, folder, `${session}.jsonl`)).find((one) => fs.existsSync(one));
   if (file) {
-    const seen = { blocks: 0 };
+    const seen = { blocks: 0, hanging: new Set<string>() };
     let cut: Cut | undefined;
-    /** The mark of a fold is the place, and what follows is still what the fold left. */
-    let isAtMark = false;
+    /** The place is a note, and the lines it kept still follow. */
+    let isAtNote = false;
     const input = fs.createReadStream(file, 'utf8');
     try {
       for await (const text of createInterface({ input, crlfDelay: Infinity })) {
         const line = parsed(text);
         if (!isFields(line)) continue;
-        if (line.subtype === 'compact_boundary') isAtMark = line.uuid === itemId;
-        if (isAtMark && typeof line.uuid === 'string' && (isCopy(line) || (isSummary(line) && line.isCompactSummary !== true))) {
-          cut = { uuid: line.uuid, isFolded: false };
+        if (cut && isAtNote && isCopy(line)) {
+          cut.uuid = String(line.uuid);
           continue;
         }
-        if (isAtMark && cut && (line.type === 'user' || line.type === 'assistant')) isAtMark = false;
+        if (line.type !== 'attachment') isAtNote = false;
         const uuid = cut ? undefined : cutsAt(line, itemId, seen);
-        if (uuid) cut = { uuid, isFolded: false };
-        else if (cut && line.subtype === 'compact_boundary') cut.isFolded = true;
+        if (uuid) {
+          cut = { uuid, isFolded: false };
+          isAtNote = isSummary(line);
+        } else if (cut && line.subtype === 'compact_boundary') cut.isFolded = true;
       }
       if (cut) return cut;
     } finally {

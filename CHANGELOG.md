@@ -16,6 +16,7 @@ What a person can do with each release. The newest stands first.
 - GitHub Copilot has been tried and works like the other agents: it plans, hears you in the middle of a turn, shows what its subagents do, and goes on with chats you began in its own program. **Usage** shows how much of the month is used and when it starts anew, and each turn has its tokens, the model that “Auto” took, and its cost by Copilot's own count (a credit is a cent). It was tried with Copilot Free; what only the paid plans have is made from its maker's documents.
 - With Copilot from your company, where GitHub names no limit for you, enter how many credits you have at **Credits a month**, on the page of GitHub Copilot in the settings. What your chats here use is then shown as a share of it, from the first of the month.
 - When a long chat with Claude compacts by itself, the agent can go on after a few seconds: switch on **Write the summary before the context is full** under **Chat** in the settings. Claude then writes the summary in the background shortly before, and what was said since stays word for word. It is off at first, as it reads the chat once more and uses a little more of your plan.
+- Going back to where Claude compacted a chat by itself, or beginning a branch there, goes on with its summary. Until now the chat began anew there, without it.
 - **Usage** shows what was used on the first day of a month of 31 days, also when the month before is not known.
 
 ## 0.2.7 (2027-01-01)
