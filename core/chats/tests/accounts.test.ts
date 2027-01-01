@@ -13,10 +13,11 @@ const skip = process.platform === 'win32' && 'an agent has one account there';
 
 test('a chat works in the home of its account to the end, sees no key of it, and does not go on once it is removed', { skip }, async (t) => {
   const robin = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-robin-'));
-  // The core of the test may still be ending, at home here.
-  t.after(() => fs.rmSync(robin, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
   const script = {};
-  const w = await openWorld(t, script, { environment: () => ({ ...scriptedEnvironment(path.join(robin, 'script.json'), script), HOME: robin }) });
+  // Without the agents of this computer: the core asks each that it finds for its version, and some write into their home long after.
+  const w = await openWorld(t, script, { environment: () => ({ ...scriptedEnvironment(path.join(robin, 'script.json'), script), PATH: '/usr/bin:/bin', HOME: robin }) });
+  // Behind the world's own, which ends the agents that write there.
+  t.after(() => fs.rmSync(robin, { recursive: true, force: true }));
   fs.mkdirSync(path.join(robin, '.gemini'), { recursive: true });
   const call = async (method: string, where: string, params: Record<string, string>, body?: unknown): Promise<any> =>
     ((await w.core.services.routes.find((one) => one.method === method && one.path === where)!.run({ params, body, query: new URLSearchParams() } as never, null as never)) as { body?: unknown }).body;

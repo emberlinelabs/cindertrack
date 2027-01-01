@@ -32,10 +32,16 @@ test('Claude in the chat and in its terminal: every turn stands in the chat once
   const shows = async (words: string, from = shells) => {
     for (const end = Date.now() + 20_000; !(await from.textForAgent(line!.id)).replace(/\s/g, '').includes(words.replace(/\s/g, '')); ) if (Date.now() > end) assert.fail(`never shown: ${words}. ${await shells.textForAgent(line!.id)}`);
   };
-  const type = async (words: string) => {
-    await shells.press(line!.id, words);
-    await shows(words);
-    await shells.press(line!.id, '\r');
+  const type = async (words: string, into = shells) => {
+    await into.press(line!.id, words);
+    await shows(words, into);
+    const isAsked = () => standIn.asked.some(({ prompt }) => prompt === words);
+    // Now and then Claude lets an Enter go by that comes right behind the words. A person presses it again, and so does `terminal-box.ts`.
+    for (const end = Date.now() + 20_000; !isAsked(); ) {
+      if (Date.now() > end) assert.fail(`never asked: ${words}. ${await into.textForAgent(line!.id)}`);
+      await into.press(line!.id, '\r');
+      for (const again = Date.now() + 1_000; !isAsked() && Date.now() < again; ) await new Promise((resolve) => setTimeout(resolve, 20));
+    }
   };
 
   const chatId = await w.begin('say: One', { adapter: 'claude' });
@@ -58,13 +64,7 @@ test('Claude in the chat and in its terminal: every turn stands in the chat once
     // While no core is there somebody goes on in the terminal.
     const between = createShells({ home: w.home, folderOf: () => null, agentsMayRead: () => true });
     try {
-      await between.press(line!.id, 'say: Four');
-      await shows('say: Four', between);
-      await between.press(line!.id, '\r');
-      // Red now and then beside many other tests, and nobody knows why: what stands in the terminal then may tell.
-      await until('Claude has answered', () => standIn.asked.some(({ prompt }) => prompt === 'say: Four')).catch(async (error: Error) => {
-        throw new Error(`${error.message}. Asked last: ${standIn.asked.at(-1)?.prompt}. The terminal: ${await between.textForAgent(line!.id)}`);
-      });
+      await type('say: Four', between);
     } finally {
       // Its line would keep this process alive for ever.
       between.leave();
