@@ -109,6 +109,15 @@ When a company gives you Copilot without a budget for each person, GitHub only s
 - Where GitHub names a limit of the month itself, that one counts, and the field is not there.
 - Empty the field, and the month is gone again.
 
+## Side questions and long chats
+
+**Ask a side question…** in the menu of a chat asks about it without entering it, also while the agent works. A small chat of its own answers, and the turn goes on untouched. Ask on as often as you like, and add pictures.
+
+- It only answers and changes nothing. An agent that cannot be held to that asks you before it acts. Beside one at work that can be held to neither, the question waits for the end of the turn.
+- **Put into the message** takes the answer over, **Open as a chat** makes a chat of it, and **Drop** throws it away.
+
+A chat that has filled its context is compacted: its agent writes a summary and goes on from there. Claude can write it before, in the background. Switch on **Write the summary before the context is full** under **Settings**, **Chat**, and it goes on after a few seconds; what was said since the summary stays word for word. That reads the chat once more and uses a little more of your plan, so it is off at first. It holds from the agent's next start on.
+
 ## Agents go on without the app
 
 Each chat has a process of its own. Close the window, stop CinderTrack or update it, and the agent finishes its turn; the next start picks up everything it wrote in the meantime. When your browser or phone loses its connection, what you send waits there and goes out once the connection is back.
