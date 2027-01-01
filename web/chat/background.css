@@ -65,7 +65,12 @@
     & ul[data-drawn] {
       position: relative;
       > li:not(.drawn-beside) { margin-inline-start: var(--drawn, 0px); }
-      &[data-drawn="board"] { padding-block-start: 2.125rem; }
+      /* the board has an edge of its own: it stands clear of those of the tray, and the marks clear of it */
+      &[data-drawn="board"] {
+        padding-block: calc(2.125rem + var(--space-8)) var(--space-8);
+        > li:not(.drawn-beside) { margin-inline-start: calc(var(--drawn, 0px) + var(--space-12)); }
+        > .drawn-beside { inset-inline-start: var(--space-8); }
+      }
       > .drawn-beside {
         position: absolute; inset-block-start: 0; inset-inline-start: 0; width: var(--drawn, 0px); padding: 0; &:hover { background: none; }
         /* as high as all lines, also where they are scrolled */

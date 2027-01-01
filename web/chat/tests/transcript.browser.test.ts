@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Outgoing } from '../../../protocol/commands.ts';
 import type { Item } from '../../../protocol/items.ts';
 import { ShapeSchema } from '../../../protocol/services.ts';
+import { answers } from '../../frame/show-world.ts';
 
 declare global {
   interface Window {
@@ -688,6 +689,27 @@ test('in every shape a line of work stands apart from the words over it and from
     }));
   } finally {
     await Promise.all([desk.close(), phone.close()]);
+  }
+});
+
+test('the board of the subagents stands clear of the edges of its tray and of the marks beside it', { timeout: 60_000 }, async () => {
+  const values = answers({ layout: 'inline', look: 'night', name: 'chat' })('/api/settings', { set: { agentsDrawn: 'board' } });
+  for (const width of [375, 1000]) {
+    const it = await safari.newPage({ viewport: { width, height: 1600 } });
+    await it.route('**/api/settings', (route) => route.fulfill({ json: values }));
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=work&look=night&helpers=3&background=1`);
+    await it.click('.background > header > .unfold');
+    await it.waitForSelector('.drawn-board canvas');
+    await settled(it);
+    const room = await it.$eval('.background > .body > ul', (list) => {
+      const of = (selector: string) => list.querySelector(selector)!.getBoundingClientRect();
+      const tray = list.getBoundingClientRect(), board = of('.drawn-board'), mark = of('[data-figure] .logo');
+      return { start: board.left - tray.left, top: board.top - tray.top, mark: mark.left - board.right };
+    });
+    expect(room.start, `${width}`).toBeCloseTo(8, 0);
+    expect(room.top, `${width}`).toBeCloseTo(8, 0);
+    expect(room.mark, `${width}`).toBeGreaterThanOrEqual(14);
+    await it.close();
   }
 });
 
