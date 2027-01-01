@@ -161,6 +161,22 @@ for (const [name, getBrowser] of browsers) {
       await settled(it);
       expect(await topOf(it, narrow)).toBeCloseTo(there, 0);
 
+      // A finger on it holds the page still, and lets go of it even where the button went meanwhile.
+      expect(await it.evaluate((selector) => {
+        const [box, button] = [document.querySelector(selector)!, document.querySelector('.to-end .button')!];
+        const flow = () => getComputedStyle(box).overflowY;
+        const seen = [flow()];
+        for (const end of ['touchend', 'touchcancel']) {
+          button.dispatchEvent(new Event('touchstart', { bubbles: true }));
+          seen.push(flow());
+          const parent = button.parentElement!;
+          button.remove();
+          button.dispatchEvent(new Event(end, { bubbles: true }));
+          parent.append(button);
+          seen.push(flow());
+        }
+        return seen;
+      }, page)).toEqual(['auto', 'hidden', 'auto', 'hidden', 'auto']);
       await it.getByRole('button', { name: 'Go to the end' }).click();
       await settled(it);
       expect((await place(it)).toEnd).toBeLessThan(1);

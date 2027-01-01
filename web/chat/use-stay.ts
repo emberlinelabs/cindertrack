@@ -28,6 +28,8 @@ export interface Reading {
   /** The end is out of sight: a way there is offered. */
   isAway: boolean;
   toEnd(): void;
+  /** While a finger is on the button `on`: the page no longer swings. An iPhone would often not tell the press, and would put the page back after it. */
+  stopSwing(on: EventTarget): void;
   /** Before something opens or closes: this row stays where it is. */
   hold(id: string): void;
   /** Goes to a row and holds it in view until a hand moves the page; one that is not there yet is waited for. `whole`: what in it is to be seen down to its end, if there is room. */
@@ -148,6 +150,13 @@ export function useStay(rows: { id: string; guess: number }[], first: Kept, head
       my.holds = my.seeks = null;
       draw();
     }, [my]),
+    stopSwing: useCallback((on: EventTarget) => {
+      const it = box.current!;
+      it.style.overflowY = 'hidden';
+      const letGo = () => { it.style.overflowY = ''; };
+      // At what was touched itself: the button may be gone before the finger is, and then nothing above it hears of that.
+      for (const end of ['touchend', 'touchcancel']) on.addEventListener(end, letGo, { once: true });
+    }, []),
     hold: useCallback((id: string) => void (my.holds = id), [my]),
     goTo: useCallback((id: string, whole?: string) => {
       hear(my, box.current);

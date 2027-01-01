@@ -98,7 +98,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
   const headOf = (index: number) => spans.find(({ start, end }) => start <= index && index < end)?.head ?? -1;
   const stay = useStay(list, left, headOf, { isMissed, isCutOff });
   const pinned = headOf(Math.max(1, stay.topRow));
-  const { box, drawn, isAway, toEnd, hold, goTo, place } = stay;
+  const { box, drawn, isAway, toEnd, stopSwing, hold, goTo, place } = stay;
   useEffect(() => () => leave(place()), []);
   const seqOf = (row: string | null) => entries.find(({ id }) => id === row)?.turn.items[0]?.firstSeq ?? 0;
   // From the start of its turn on: acts in a row are named by the first of them, and until that is there none has its name.
@@ -226,7 +226,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
             </>
           )}
         </div>
-        {isAway && <div className="to-end"><Button icon={ArrowDown} label={t('chat.toEnd')} onPress={toEnd} /></div>}
+        {isAway && <div className="to-end" onTouchStart={(event) => stopSwing(event.target)}><Button icon={ArrowDown} label={t('chat.toEnd')} onPress={toEnd} /></div>}
         {chatId && <Aside chatId={chatId} agent={agent} />}
         {find && <FindBar find={find} />}
         {chatId && <Quote within={box} onQuote={(text, itemId) => { quoteInto(chatId, { text, chatId, itemId }); boxHere()?.focus(); }} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask({ about: about.slice(0, 8000), question: '', chatId: null })} />}
