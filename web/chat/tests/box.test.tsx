@@ -1149,6 +1149,17 @@ test('"as much as it takes" is offered to a goal where the person allows it, goe
   expect(of('change').at(-1)!.options).toEqual({ effort: 'high' });
 });
 
+test('without a chosen model a goal can climb too, by the steps of the one the agent takes, and the button names its effort', async () => {
+  const user = userEvent.setup();
+  answers['/api/settings'] = settings({ values: { ...values, climbs: true } });
+  answers['/api/agents'] = { agents: agents.map((agent) => ({ ...agent, models: agent.models.map((one) => (one.id === 'opus' ? { ...one, defaultEffort: 'medium', isStandard: true } : one)) })), first: 'claude' };
+  await open({ options: { ...chat().options, model: null, effort: null } });
+  await user.click(await screen.findByRole('button', { name: /^Model.*Medium/ }));
+  inReact(() => void socket().says({ type: 'lists', whole: false, projects: [], chats: [], goals: [goalLine('goal', { projectId: 'p', leadChatId: chatId, state: 'working' })], gone: [] }));
+  await user.click(await screen.findByRole('switch', { name: 'As much as it takes' }));
+  expect(of('change').at(-1)!.options).toMatchObject({ effort: 'medium', climbs: expect.arrayContaining(['low', 'medium']) });
+});
+
 test('where the settings do not allow it nobody is offered to climb; a chat that does can be told not to', async () => {
   const user = userEvent.setup();
   await open({ options: { ...chat().options, effort: 'medium', climbs: ['low', 'medium', 'high'] } });

@@ -19,7 +19,7 @@ import { glance, useMeters } from './asked.ts';
 import { EffortSlider } from './effort-slider.tsx';
 import { ForNew } from './for-new.tsx';
 import type { ModelChoice } from './model-menu.tsx';
-import { accountOf, accountsIn, accountWord, effortsOf, effortWord, isDear, isSame, modelOf, nameOf, partsOf, saysOf, stopsOf, type Chosen, type Model } from './models.ts';
+import { accountOf, accountsIn, accountWord, effortsOf, effortWord, isDear, isSame, modelOf, nameOf, partsOf, runsOf, saysOf, stopsOf, type Chosen, type Model } from './models.ts';
 import { OutputStyle } from './output-style.tsx';
 import { KeepPreset, wishOf } from './presets.tsx';
 
@@ -242,9 +242,10 @@ export function ModelSheet({ agents, presets = [], agent, options, isKept = fals
   const [climbed] = useState(options.climbs);
   // Offered where it does something and the person allows it; one that climbs already can always be told not to, and here to go on.
   const mayClimb = climbed !== undefined || (hasGoal && settings?.values.climbs);
-  const climbs = options.climbs ?? (model && mayClimb ? stepsFor(model, climbed?.at(-1) ?? agent?.chosen.project?.effort ?? agent?.chosen.all.effort ?? null) : []);
+  const runs = runsOf(agent, options.model);
+  const climbs = options.climbs ?? (runs && mayClimb ? stepsFor(runs, climbed?.at(-1) ?? agent?.chosen.project?.effort ?? agent?.chosen.all.effort ?? null) : []);
   function climb(on: boolean): unknown {
-    const isOn = options.effort ?? model?.defaultEffort ?? null;
+    const isOn = options.effort ?? runs?.defaultEffort ?? null;
     if (!on) return change({ effort: options.effort, climbs: undefined });
     const steps = effortsOf(agent, options.model);
     // It goes on from where it stands, or from the last step it may take; what has not begun begins at the bottom.

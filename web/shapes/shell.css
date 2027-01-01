@@ -95,10 +95,9 @@
       --frame: light-dark(var(--raised), var(--low));
     }
 
-    /* the effort: a track with a pill in it that goes from name to name; as dots, a round in the same track */
+    /* the effort: a round in a track */
     .effort-slider {
-      --step-name: block; --track: var(--pit); --track-corner: var(--corner-pill); --pick: light-dark(var(--over), color-mix(in oklab, var(--over), var(--ink) 18%)); --pick-shadow: var(--hairline), 0 1px 2px var(--shade);
-      --knob: 20px; --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--over), var(--ink)); --knob-shadow: 0 1px 2px var(--shade); --rail: 10px; --rail-ground: var(--wash);
+      --knob: 20px; --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--over), var(--ink)); --knob-shadow: 0 1px 2px var(--shade); --rail: 10px;
       @media (pointer: coarse) { --knob: 26px; }
     }
 

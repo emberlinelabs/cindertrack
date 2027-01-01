@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- The effort is the same slider in every style: Linen, Paper and Shell no longer make a button of each step. With **Default** as the model it has the steps of the model that stands for it and begins at the effort your own settings of the agent name, where the agent tells them. **As much as it takes** goes up to that effort and is there with **Default** too.
+
 ## 0.2.7 (2027-01-01)
 
 - A built-in skill that is off can be called for one message: choose it behind "/" or "@", or write "@lean" and the like.

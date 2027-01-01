@@ -7,7 +7,7 @@ import { isUnderThumb } from '../frame/width.ts';
 import { Logo } from '../parts/logo.tsx';
 import { Over } from '../parts/over.tsx';
 import { facts, t } from '../words/words.ts';
-import { accountOf, accountWord, effortsOf, effortWord, modelOf, nameOf, partsOf, type Chosen } from './models.ts';
+import { accountOf, accountWord, effortsOf, effortWord, modelOf, nameOf, partsOf, runsOf, type Chosen } from './models.ts';
 import './model-menu.css';
 
 const fetchSheet = () => late(() => import('./model-sheet.tsx'));
@@ -43,7 +43,7 @@ export function ModelMenu(choice: ModelChoice): ReactNode {
   const { agent, options, several } = choice;
   const model = modelOf(agent, options.model);
   const count = several?.marked && several.marked.length !== 1 ? t('compare.models', { count: several.marked.length }) : null;
-  const effort = options.effort ?? model?.defaultEffort ?? null;
+  const effort = options.effort ?? runsOf(agent, options.model)?.defaultEffort ?? null;
   const isAt = effortsOf(agent, options.model).length > 0 && effort !== null && (options.climbs ? facts(t('box.asNeeded'), effortWord(effort)) : effortWord(effort));
   const whole = (model && nameOf(model)) ?? options.model ?? agent?.label ?? t('box.ownModel');
   const account = accountOf(agent, options);

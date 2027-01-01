@@ -80,10 +80,9 @@
       --to-work: var(--space-10); --from-work: var(--space-10);
     }
 
-    /* the effort: a raised step that glides in a soft track; as dots, a small raised knob on a thin rail */
+    /* the effort: a small raised knob on a thin rail */
     .effort-slider {
-      --step-name: block; --track: var(--wash); --pick: light-dark(var(--over), color-mix(in oklab, var(--over), var(--ink) 18%)); --pick-shadow: var(--hair), var(--drop);
-      --knob: 16px; --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--box), var(--ink)); --knob-shadow: var(--drop); --rail-ground: var(--wash);
+      --knob: 16px; --knob-line: 1px solid var(--edge); --knob-ground: light-dark(var(--box), var(--ink)); --knob-shadow: var(--drop);
       @media (pointer: coarse) { --knob: 24px; }
     }
 

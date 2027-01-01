@@ -82,10 +82,9 @@
       --open: 150ms;
     }
 
-    /* the effort: its steps are bare words, and the one that is on has a breath of ink behind it; as dots, a full round on a groove */
+    /* the effort: a full round on a groove */
     .effort-slider {
-      --step-name: block; --track-corner: var(--corner); --pick: color-mix(in oklab, var(--ink), transparent 88%);
-      --knob: 16px; --knob-line: 1px solid transparent; --knob-ground: var(--ink); --rail-ground: var(--wash); --rail-in: color-mix(in oklab, var(--ink), var(--over) 55%);
+      --knob: 16px; --knob-line: 1px solid transparent; --knob-ground: var(--ink); --rail-in: color-mix(in oklab, var(--ink), var(--over) 55%);
       @media (pointer: coarse) { --knob: 24px; }
     }
 

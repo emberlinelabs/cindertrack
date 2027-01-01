@@ -1,6 +1,6 @@
 /*
  * The browser's own slider with its look on it: a finger, the arrows and a screen reader know it. What lies under it are the rail and its stops.
- * A shape sets the names below, and with `--step-name: block` each step has its name in it, as long as all of them have room (`data-words`).
+ * A shape cuts the knob and the rail by the names below. It is a slider in each of them: no shape makes buttons of its steps.
  */
 @layer screens {
   .effort-slider {
@@ -16,9 +16,12 @@
       &::after { inset-inline-end: auto; width: calc(var(--space-4) + var(--at) * (100% - var(--knob))); background: var(--rail-in); }
       > .stops { position: absolute; z-index: 1; inset-block: calc(50% - 2px); inset-inline: calc(var(--knob) / 2 - 2px); display: flex; justify-content: space-between; > i { position: relative; width: 4px; height: 4px; border-radius: 50%; background: var(--soft); &[data-in] { background: var(--stop-in); } } }
       /* the model's own choice is no step: it stands apart from them */
-      &[data-own] > .stops > i:first-child:not([data-words] *) { width: 8px; height: 8px; margin: -2px; border: 1.5px solid var(--soft); background: var(--over); }
-      /* unseen it is still measured */
-      > .stops span { display: var(--step-name, none); position: absolute; visibility: hidden; font-style: normal; font-size: var(--size-small); line-height: var(--lead-small); font-weight: 500; }
+      &[data-own] > .stops > i:first-child { width: 8px; height: 8px; margin: -2px; border: 1.5px solid var(--soft); background: var(--over); }
+      /* grounds are painted away there, and the rail and its stops are nothing else */
+      @media (forced-colors: active) {
+        --rail-ground: GrayText; --rail-in: CanvasText; --stop-in: Canvas; --soft: CanvasText; --over: Canvas;
+        &::before, &::after, > .stops { forced-color-adjust: none; }
+      }
       > input {
         position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--corner-small); background: none; appearance: none; cursor: pointer;
         &::-webkit-slider-runnable-track { height: var(--knob-height); background: none; }
@@ -30,37 +33,6 @@
     /* its drawing ends where the lines under it end */
     .button { margin-inline-end: calc((var(--icon) - var(--tool)) / 2); }
     > .at-level { display: grid; color: var(--ink); font-weight: 500; > span { grid-area: 1 / 1; visibility: hidden; &[data-on] { visibility: visible; } } }
-
-    /* The names in a line of their own. The knob is drawn here, under them; the slider's own is as wide as a step and unseen, so that it stops where they stand. */
-    &[data-words] {
-      flex-wrap: wrap; justify-content: space-between; row-gap: var(--space-4);
-      > .at-level { display: none; }
-      > .rail {
-        --step: calc((100cqi - 2 * var(--around)) / var(--steps)); --around: var(--space-2);
-        container-type: inline-size; order: 1; flex: 0 0 100%; height: var(--tall);
-        &::before { inset: 0; border-radius: var(--track-corner, var(--corner)); background: var(--track, transparent); }
-        &::after {
-          inset-block: var(--around); inset-inline-start: var(--around); width: calc((100% - 2 * var(--around)) / var(--steps)); translate: calc(var(--at) * (var(--steps) - 1) * 100%) 0;
-          border-radius: calc(var(--track-corner, var(--corner)) - var(--around)); background: var(--pick, var(--lift)); box-shadow: var(--pick-shadow, none);
-          }
-        /* only under a hand: a sheet that opens has it at its step at once */
-        @media (hover: hover) and (prefers-reduced-motion: no-preference) { &:hover::after { transition: translate var(--quick) ease-out; } }
-        &:dir(rtl)::after { translate: calc(var(--at) * (var(--steps) - 1) * -100%) 0; }
-        &:has(:focus-visible)::after { outline: 2px solid var(--fire-text); outline-offset: 1px; transition: none; }
-        > .stops {
-          inset: var(--around); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); place-items: center;
-          > i { display: grid; place-items: center; width: auto; height: auto; background: none; &[data-on] { color: var(--ink); } }
-          span { position: static; visibility: visible; }
-        }
-        > input {
-          inset: 0 var(--around); width: calc(100% - 2 * var(--around)); outline: 0;
-          &::-webkit-slider-runnable-track { height: 100%; }
-          &::-webkit-slider-thumb { width: var(--step); height: 100%; opacity: 0; }
-          &::-moz-range-thumb { width: var(--step); height: 100%; opacity: 0; }
-        }
-      }
-      @media (forced-colors: active) { > .rail::after { box-sizing: border-box; border: 2px solid Highlight; } }
-    }
   }
   .turn-takes { min-height: 1lh; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
 }

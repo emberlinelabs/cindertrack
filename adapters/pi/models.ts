@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 
 import type { AgentCommand } from '../../protocol/services.ts';
 import type { ModelChoice } from '../contract.ts';
+import { asStandard } from '../standard.ts';
 import { homeOf, usablePi } from './find.ts';
 import { startPi } from './link.ts';
 import { checkKeys } from './own.ts';
@@ -64,13 +65,13 @@ export async function fetchCatalogue(file: string, environment: NodeJS.ProcessEn
 /** Pi knows whoever serves a model only by an id. */
 const makers: Record<string, string> = { 'opencode-go': 'OpenCode Go', opencode: 'OpenCode API', openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI', google: 'Google', xai: 'xAI', groq: 'Groq', deepseek: 'DeepSeek', mistral: 'Mistral' };
 
-export function choicesOf<T extends PiModel>(models: T[], standard: string | null = null, efforts: (model: T) => string[] = effortsOf): ModelChoice[] {
+export function choicesOf<T extends PiModel>(models: T[], standard: { model: string | null; effort: string }, efforts: (model: T) => string[] = effortsOf): ModelChoice[] {
   const price = ({ cost }: PiModel) => (cost?.input ?? 0) + (cost?.output ?? 0);
   const byPrice = models.toSorted((a, b) => price(a) - price(b));
-  return models.map((model) => ({
-    id: nameOf(model), label: model.name || model.id, note: makers[model.provider] ?? model.provider, maker: makers[model.provider] ?? model.provider, ...(nameOf(model) === standard && { isStandard: true }), efforts: efforts(model), defaultEffort: null, fast: false,
+  return models.map((model): ModelChoice => ({
+    id: nameOf(model), label: model.name || model.id, note: makers[model.provider] ?? model.provider, maker: makers[model.provider] ?? model.provider, efforts: efforts(model), defaultEffort: null, fast: false,
     context: model.contextWindow || null, rank: byPrice.indexOf(model),
-  }));
+  })).map((one) => (one.id === standard.model ? asStandard(one, standard.effort) : one));
 }
 
 const fetchEvery = 4 * 60 * 60_000;
@@ -96,7 +97,7 @@ export async function models(environment: NodeJS.ProcessEnv, known?: string): Pr
       const file = known ?? (await usablePi(environment));
       if (isDue) await fetchCatalogue(file, environment);
       const { models: all, standard } = await askPi(file, environment);
-      return (entry.last = choicesOf(all, standard.model));
+      return (entry.last = choicesOf(all, standard));
     } catch (error) {
       entry.askedAt = 0;
       if (entry.last) return entry.last;

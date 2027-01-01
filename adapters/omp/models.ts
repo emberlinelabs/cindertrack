@@ -42,7 +42,7 @@ export function models(environment: NodeJS.ProcessEnv, known?: string): Promise<
   if (before && Date.now() - before.askedAt < keepFor) return before.list;
   const list = (async () => {
     const { models: all, standard } = await askOmp(known ?? (await usableOmp(environment)), environment);
-    return choicesOf(all, standard.model, effortsOf);
+    return choicesOf(all, standard, effortsOf);
   })();
   kept.set(key, { askedAt: Date.now(), list });
   list.catch(() => kept.delete(key));

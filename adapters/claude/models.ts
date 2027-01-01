@@ -3,6 +3,7 @@ import type { ModelInfo, Query, SDKUserMessage, SlashCommand } from '@anthropic-
 import type { BroughtAgent } from '../../protocol/agent-files.ts';
 import type { AgentCommand } from '../../protocol/services.ts';
 import type { ModelChoice } from '../contract.ts';
+import { asStandard } from '../standard.ts';
 import { environmentFor, withoutKeys } from './environment.ts';
 import { programOf } from './find.ts';
 import { sdk } from './sdk.ts';
@@ -65,12 +66,12 @@ export async function models(given: NodeJS.ProcessEnv): Promise<ModelChoice[]> {
   // The library keeps this question out of its types. Its answer heeds the person's own settings, the list does not.
   const [infos, standard] = await ask(given, undefined, (asked) => Promise.all([
     asked.supportedModels(),
-    (asked as Query & { getSettings?(): Promise<{ applied?: { model: string } }> }).getSettings?.().then(({ applied }) => applied?.model, () => undefined),
+    (asked as Query & { getSettings?(): Promise<{ applied?: { model: string; effort?: string | null } }> }).getSettings?.().then(({ applied }) => applied, () => undefined),
   ]));
   // `default` is what is taken when nobody chooses, and stands in the list by its own name too.
   const choices = infos.filter((info) => info.value !== 'default').map(choiceOf);
-  const its = choices.find(({ id, runsAs = id }) => runsAs === standard);
-  return choices.map((one) => (one === its ? { ...one, isStandard: true } : one));
+  const its = choices.find(({ id, runsAs = id }) => runsAs === standard?.model);
+  return choices.map((one) => (one === its ? asStandard(one, standard?.effort) : one));
 }
 
 /** How it can be told to speak and work: what comes with the program, and what the person has written. */

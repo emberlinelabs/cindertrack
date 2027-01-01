@@ -70,7 +70,7 @@ test('find: version, place, signed in; and what to do when something is missing'
 
 test('models: efforts of each model, cheap before dear', async () => {
   const [small, plain] = await pi.models({ ...process.env, ...world.environment });
-  assert.deepEqual(small, { id: 'house/small', label: 'Small', note: 'house', maker: 'house', isStandard: true, efforts: ['low', 'medium', 'high', 'max'], defaultEffort: null, fast: false, context: 200_000, rank: 0 });
+  assert.deepEqual(small, { id: 'house/small', label: 'Small', note: 'house', maker: 'house', isStandard: true, efforts: ['low', 'medium', 'high', 'max'], defaultEffort: 'medium', fast: false, context: 200_000, rank: 0 });
   assert.deepEqual([plain!.id, plain!.efforts, plain!.rank], ['house/plain', [], 1]);
   const commands = await pi.commands!({ ...process.env, ...world.environment }, world.folder);
   assert.ok(commands.every(({ name }) => name && !name.startsWith('/')));

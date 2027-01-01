@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { AgentCommand } from '../../protocol/services.ts';
 import type { ModelChoice } from '../contract.ts';
+import { asStandard } from '../standard.ts';
 import type { Defaults } from './options.ts';
 import type { Rpc } from './rpc.ts';
 
@@ -40,8 +41,8 @@ export async function modelsOf(rpc: Rpc): Promise<ModelChoice[]> {
     cursor = page.nextCursor;
   } while (cursor);
   // Without a choice Codex takes the one of the person's own file, and only then the first of the account.
-  const config = await rpc.request('config/read', {}).then((said) => ConfigSchema.parse(said).config.model).catch(() => null);
-  return models.map((one) => (one.id === (config ?? first) ? { ...one, isStandard: true } : one));
+  const config = await rpc.request('config/read', {}).then((said) => ConfigSchema.parse(said).config).catch(() => null);
+  return models.map((one) => (one.id === (config?.model ?? first) ? asStandard(one, config?.model_reasoning_effort) : one));
 }
 
 /** What Codex takes in this folder without a choice: what the profile says, then the person's own file, then the first of the account. Null: it does not say. */

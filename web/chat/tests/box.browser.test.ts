@@ -322,71 +322,71 @@ test('on the way of the hand the knob chooses nothing, and it stands on the stop
   }
 });
 
-/** The sheet of models, once it stands still and its slider knows whether the names have room. */
+/** The sheet of models, once it stands still. */
 async function openSheet(browser: Browser, scene: string, options: Parameters<Browser['newPage']>[0], more: string): Promise<Page> {
   const page = await open(browser, scene, options, more);
   await page.locator('.model-pick').click();
   await page.locator('.effort-slider').waitFor();
-  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   await page.locator('.over').evaluate((sheet) => Promise.all(sheet.getAnimations().map(({ finished }) => finished)));
   return page;
 }
-const names = (page: Page) => page.locator('.effort-slider .stops span').evaluateAll((all) => all.filter((one) => one.checkVisibility({ visibilityProperty: true })).map((one) => one.textContent));
 
-test('where a style names the steps of the effort, a press on a name takes that step, and so do the keys and a drag', { timeout: 60_000 }, async () => {
+test('the effort is one slider in every style: dots on a rail with its word beside it, and no step is a button', { timeout: 90_000 }, async () => {
+  const narrow = { ...iphone, viewport: { width: 320, height: 667 } };
+  const all = ['cinder', 'affect', 'assistant', 'kokonut', 'shadcn', 'cult', 'pierre', 'aion'].map((shape) => [chrome, 'rest', desk, `&shape=${shape}`] as const);
+  for (const [browser, scene, options, more] of [...all, [safari, 'rest', narrow, '&shape=kokonut&language=fr'], [chrome, 'strayEffort', desk, '&shape=kokonut']] as const) {
+    const page = await openSheet(browser, scene, options, more);
+    expect(await page.locator('.effort-slider .stops').textContent(), scene + more).toBe('');
+    expect(await page.locator('.effort-slider .at-level').isVisible(), scene + more).toBe(true);
+    const [rail, word] = [(await page.locator('.effort-slider .rail').boundingBox())!, (await page.locator('.effort-slider .at-level').boundingBox())!];
+    expect(Math.abs(rail.y + rail.height / 2 - word.y - word.height / 2), `${scene + more}: on one line`).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), scene + more).toBe(options.viewport.width);
+    await page.close();
+  }
+});
+
+test('where a person brings their own colours, how far the effort goes is still to be seen on its rail', { timeout: 60_000 }, async () => {
+  for (const shape of ['cinder', 'kokonut', 'cult']) {
+    const page = await openSheet(chrome, 'rest', desk, `&shape=${shape}`);
+    await page.emulateMedia({ forcedColors: 'active' });
+    const [rail, done, canvas] = await page.locator('.effort-slider .rail').evaluate((its) => {
+      const ground = (of: '::before' | '::after') => getComputedStyle(its, of).backgroundColor;
+      const probe = its.appendChild(document.createElement('b'));
+      probe.style.cssText = 'forced-color-adjust: none; background: Canvas';
+      const canvas = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return [ground('::before'), ground('::after'), canvas];
+    });
+    expect(new Set([rail, done, canvas]).size, `${shape}: ${rail} ${done} ${canvas}`).toBe(3);
+    await page.close();
+  }
+});
+
+test('a press on a stop takes that step, and so do the keys and a drag', { timeout: 60_000 }, async () => {
   const steps = ['low', 'medium', 'high', 'xhigh', 'max'];
-  await Promise.all(([[chrome, 'affect', ''], [chrome, 'assistant', '&dir=rtl'], [chrome, 'kokonut', ''], [safari, 'kokonut', '&dir=rtl']] as const).map(async ([browser, shape, more]) => {
+  await Promise.all(([[chrome, 'affect', ''], [chrome, 'assistant', '&dir=rtl'], [safari, 'kokonut', '&dir=rtl']] as const).map(async ([browser, shape, more]) => {
     const page = await openSheet(browser, 'rest', desk, `&shape=${shape}${more}`);
     const took = (effort: string) => expect.poll(async () => (await changes(page)).at(-1), { message: `${shape}${more}` }).toBe(effort);
-    expect(await names(page), shape).toEqual(['Low', 'Medium', 'High', 'Extra high', 'Max']);
-    expect(await page.locator('.effort-slider .at-level').isVisible(), 'said once').toBe(false);
     const field = page.locator('.effort-slider input');
-    const word = page.locator('.effort-slider .stops span');
+    const stop = async (at: number) => { const box = (await page.locator('.effort-slider .stops > i').nth(at).boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
     for (const at of [0, 3, 1, 4]) {
-      // Near its edge, where a knob that stops elsewhere than its name would take the next one. The lines under the slider may come and go: so in the slider's own measure.
-      const x = (await word.nth(at).boundingBox())!.x + 2 - (await field.boundingBox())!.x;
-      await field.click({ position: { x, y: 8 } });
+      // The lines under the slider may come and go: so in the slider's own measure.
+      await field.click({ position: { x: (await stop(at)).x - (await field.boundingBox())!.x, y: 8 } });
       await took(steps[at]!);
     }
     // Safari gives the focus to no slider that is pressed.
     await field.focus();
     await page.keyboard.press('Home');
     await took('low');
-    const [from, to] = [(await word.nth(0).boundingBox())!, (await word.nth(2).boundingBox())!];
-    await page.mouse.move(from.x + 4, from.y + 4);
+    const [from, to] = [await stop(0), await stop(2)];
+    await page.mouse.move(from.x, from.y);
     await page.mouse.down();
-    await page.mouse.move(to.x + 4, to.y + 4, { steps: 5 });
+    await page.mouse.move(to.x, to.y, { steps: 5 });
     expect((await changes(page)).at(-1), 'nothing on the way').toBe('low');
     await page.mouse.up();
     await took('high');
     await page.close();
   }));
-});
-
-test('the names of the steps give way to dots where they have no room, and where the effort is none of the steps', { timeout: 60_000 }, async () => {
-  const narrow = { ...iphone, viewport: { width: 320, height: 667 } };
-  await Promise.all(([[chrome, 'rest', desk, '&shape=shadcn'], [chrome, 'rest', desk, ''], [safari, 'rest', narrow, '&shape=kokonut&language=fr'], [chrome, 'strayEffort', desk, '&shape=kokonut']] as const).map(async ([browser, scene, options, more]) => {
-    const page = await openSheet(browser, scene, options, more);
-    expect(await names(page), scene + more).toEqual([]);
-    expect(await page.locator('.effort-slider .at-level').isVisible(), scene + more).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), scene + more).toBe(options.viewport.width);
-    await page.close();
-  }));
-});
-
-test('a sheet that opens has its knob at the step at once, and measures its names without a loop', { timeout: 60_000 }, async () => {
-  const page = await open(chrome, 'rest', desk, '&shape=kokonut');
-  await page.evaluate(() => {
-    const seen: string[] = [];
-    Object.assign(window, { seen });
-    addEventListener('error', ({ message }) => seen.push(message));
-    document.addEventListener('transitionrun', ({ target, propertyName }) => { if ((target as Element).matches('.rail')) seen.push(propertyName); });
-  });
-  await page.locator('.model-pick').click();
-  await expect.poll(() => names(page)).toHaveLength(5);
-  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
-  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
-  await page.close();
 });
 
 test('what waits has its number apart from its button, and all of it stands on the line of the words', { timeout: 60_000 }, async () => {

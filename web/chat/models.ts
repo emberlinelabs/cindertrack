@@ -24,6 +24,8 @@ const efforts = new Set(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'ma
 /** An agent may have a step nobody knew of: then it says its own name. Some call `off` "none". */
 export const effortWord = (effort: string): string => (effort === 'none' ? t('box.efforts.off') : efforts.has(effort) ? t(`box.efforts.${effort}` as WordKey) : effort);
 export const modelOf = (agent: Agent | undefined, model: string | null) => agent?.models.find(({ id }) => id === model);
+/** The model that answers: the chosen one, or without a choice the one the agent names as its standard. */
+export const runsOf = (agent: Agent | undefined, model: string | null) => modelOf(agent, model) ?? (model === null ? agent?.models.find(({ isStandard }) => isStandard) : undefined);
 /** Its name without that of its maker, which stands as a heading. */
 export const nameOf = ({ label, maker }: Pick<Model, 'label' | 'maker'>): string => (maker && label.startsWith(maker) && label.slice(maker.length).replace(/^\s*\/\s*/, '')) || label;
 /** "Opus" and "5.6". Where the agent has another Opus, or the number is all that tells them apart, it stays whole. */
@@ -54,10 +56,10 @@ export function isDear({ models }: Agent, model: Model): boolean {
   return !model.own && ranks.length > 1 && (at === ranks.length - 1 || at >= (2 * ranks.length) / 3);
 }
 
-/** Without a chosen model only what all of them can do is offered. */
+/** Where nobody knows which model answers, only what all of them can do is offered. */
 export function effortsOf(agent: Agent | undefined, model: string | null): readonly string[] {
   if (!agent) return [];
-  const chosen = modelOf(agent, model);
+  const chosen = runsOf(agent, model);
   if (chosen) return chosen.efforts;
   const [first, ...rest] = agent.models.filter(({ own }) => !own);
   return first?.efforts.filter((effort) => rest.every((one) => one.efforts.includes(effort))) ?? [];
@@ -65,12 +67,12 @@ export function effortsOf(agent: Agent | undefined, model: string | null): reado
 /** Where the slider can stand, from little to much. Null: what the model takes by itself, where nobody knows which step that is; without it there would be no way back to it. */
 export function stopsOf(agent: Agent | undefined, model: string | null): (string | null)[] {
   const steps = effortsOf(agent, model);
-  const stops = steps.length > 0 && !modelOf(agent, model)?.defaultEffort ? [null, ...steps] : [...steps];
+  const stops = steps.length > 0 && !runsOf(agent, model)?.defaultEffort ? [null, ...steps] : [...steps];
   return stops.length > 1 ? stops : [];
 }
 /** What another model of this agent does with the effort: it climbs by its own steps, or keeps the one that was chosen where it has it. */
 export function effortFor(options: Pick<AgentOptions, 'effort' | 'climbs'>, agent: Agent | undefined, model: string | null): Partial<AgentOptions> {
-  const its = modelOf(agent, model);
+  const its = runsOf(agent, model);
   if (!options.climbs) return options.effort && its && !its.efforts.includes(options.effort) ? { effort: null } : {};
   const climbs = its ? stepsFor(its, options.climbs.at(-1)!) : [];
   if (climbs.length === 0) return { effort: null, climbs: undefined };
