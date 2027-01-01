@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -33,13 +33,15 @@ export interface AccountsPorts {
   news(...topics: Topic[]): void;
   /** Ends the process of a chat that rests. */
   endRunner(chatId: string): Promise<unknown>;
+  /** Has an agent sign one of its accounts out, where that does not lie in its folder alone. Made ready while the account is known, and called when nothing runs with it any more. */
+  signOutOf(agent: string, account: string): () => Promise<void>;
   /** Asks an agent anew how it stands. */
   lookAgain(agent: string): void;
 }
 
 export type Accounts = ReturnType<typeof accountsOn>;
 
-export function accountsOn({ store, home, news, endRunner, lookAgain }: AccountsPorts) {
+export function accountsOn({ store, home, news, endRunner, signOutOf, lookAgain }: AccountsPorts) {
   /** What each said of itself, by payer. It is asked again after a start. */
   const said = new Map<string, Pick<Account, 'signedIn' | 'account'>>();
   /** Agents whose others were asked since this core began. */
@@ -82,12 +84,17 @@ export function accountsOn({ store, home, news, endRunner, lookAgain }: Accounts
     const chats = store.chats.withAccount(agent, account);
     if (chats.some(({ isBusy }) => isBusy)) throw new Refusal(409, 'busy', 'A chat with this account is at work. Stop it first, or wait for its end.');
     const { own, more } = kept(agent);
+    const folder = folderOf(agent, account);
+    // Without a folder nobody has signed in yet, and to ask for its environment would make one.
+    const signOut = existsSync(folder) ? signOutOf(agent, account) : null;
     // First nobody can begin with it any more, then its processes end, for they would write their sign-in there once more.
     keep(agent, { own, more: more.filter(({ id }) => id !== account) });
     said.delete(payerOf(agent, account));
     // One that does not end keeps no sign-in here.
     await Promise.allSettled(chats.map(({ id }) => endRunner(id)));
-    rmSync(folderOf(agent, account), { recursive: true, force: true, maxRetries: 3 });
+    // The account goes all the same: without its folder nobody finds what may be left.
+    await signOut?.().catch((error) => console.error(`The agent ${agent} could not sign out an account that was removed:`, error));
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
 
   const routes: Route[] = [

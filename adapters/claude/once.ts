@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 
 import type { OneQuestion } from '../contract.ts';
-import { environmentFor, withoutKeys } from './environment.ts';
+import { environmentFor, payingAs } from './environment.ts';
 import { programOf } from './find.ts';
 import { sdk } from './sdk.ts';
 
@@ -20,7 +20,7 @@ export async function answerOnce(given: NodeJS.ProcessEnv, { model, order, text 
       // The program leaves out what a model does not know: the older ones have no effort, the newer ones always think.
       effort: 'low', thinking: { type: 'disabled' },
       tools: [], mcpServers: {}, strictMcpConfig: true, settingSources: [], persistSession: false,
-      settingsDelivery: 'argv', settings: { disableAllHooks: true, autoContinueAtUsageLimit: false, env: withoutKeys(given) },
+      settingsDelivery: 'argv', settings: { disableAllHooks: true, autoContinueAtUsageLimit: false, ...payingAs(given) },
     },
   });
   try {

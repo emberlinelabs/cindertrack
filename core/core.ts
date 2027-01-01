@@ -186,6 +186,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const accounts = accountsOn({
     store, home, news: (...topics) => services.news(...topics),
     endRunner: (chatId) => chats.alone(chatId, (end) => end()),
+    signOutOf: (agent, account) => services.agents.leaveAccount(agent, account),
     lookAgain: (agent) => void services.agents.lookAgain(agent),
   });
   const environments = environmentsOn(store, options.environment, (folder) => portFor(store.settings, folder), accountEnvNow, accounts.environmentOf);

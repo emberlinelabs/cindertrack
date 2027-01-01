@@ -1,8 +1,10 @@
 import type { Adapter } from '../contract.ts';
 import { withFence } from '../fence.ts';
 import { about } from './about.ts';
+import { withOwnClosed } from './account.ts';
+import { signInFor, wordsFor } from './environment.ts';
 import { credits } from './credits.ts';
-import { find } from './find.ts';
+import { find, leaveAccount } from './find.ts';
 import { readLimits } from './limits.ts';
 import { answerOnce } from './once.ts';
 import { agents, commands, models } from './models.ts';
@@ -33,19 +35,22 @@ export const claude: Adapter = {
     copyInTerminal: 'claude --resume {session} --fork-session',
     signOut: 'claude auth logout',
     // The way into its box is a script of a shell.
-    ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
+    ...(process.platform !== 'win32' && { sharesTerminal: true as const, accounts: true as const }),
     suggests: true,
     notesAhead: true,
     layers: true,
   },
   credits,
   find,
+  signInFor,
+  leaveAccount,
+  accountWords: wordsFor,
   models,
   agents,
   commands,
   readLimits,
   answerOnce,
-  open: (start, tell, beside) => (beside ? openInTerminal(start, tell, beside) : openClaude(start, tell)),
+  open: (start, tell, beside) => (beside ? openInTerminal(withOwnClosed(start), tell, beside) : openClaude(withOwnClosed(start), tell)),
   forget,
   library,
   ...outside,

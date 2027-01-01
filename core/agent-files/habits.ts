@@ -87,7 +87,7 @@ export async function inCloud(desk: Desk, { agent, act }: z.infer<typeof CloudWi
   const { cloud } = partOf(desk.look, agent, 'person').at;
   if (!cloud) throw none();
   let id: string | null = null;
-  const { text } = await printed(desk.look.world.home, cloud.program(environment), cloud.begin(act), environment, (out) => (id = cloud.begunIn(out)) !== null);
+  const { text } = await printed(desk.look.world.home, cloud.program(environment), cloud.begin(act, environment), environment, (out) => (id = cloud.begunIn(out)) !== null);
   return { text: id === null ? cloud.troubleIn(text) : '', id };
 }
 

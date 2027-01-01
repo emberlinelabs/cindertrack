@@ -60,7 +60,7 @@ export async function mute(chatId: string, muted: boolean): Promise<void> {
   tell(() => t(muted ? 'list.quiet.muted' : 'list.quiet.unmuted', { title: chat.title }), () => act({ type: 'mute', chatId, muted: !muted }), undefined, [chatId]);
 }
 
-const sessionOf = (chatId: string) => ask(z.object({ session: z.string().nullable(), hasMore: z.boolean() }), `/api/chats/${encodeURIComponent(chatId)}/session`);
+const sessionOf = (chatId: string) => ask(z.object({ session: z.string().nullable(), hasMore: z.boolean(), /** The line for a copy, where it is not the one of the agent; `{session}` stands in it too. */ copy: z.string().nullish() }), `/api/chats/${encodeURIComponent(chatId)}/session`);
 
 /**
  * Opens the agent's own program in a terminal beside the chat, on a copy of the conversation (`Abilities.copyInTerminal`). Never on the same one: a program that has
@@ -68,11 +68,11 @@ const sessionOf = (chatId: string) => ask(z.object({ session: z.string().nullabl
  */
 export async function copyIntoTerminal({ id: chatId, projectId }: ChatLine, line: string): Promise<void> {
   try {
-    const { session, hasMore } = await sessionOf(chatId);
+    const { session, hasMore, copy: its } = await sessionOf(chatId);
     // It goes into a line of a shell.
     if (session === null || !/^[\w-]+$/.test(session)) return tell(() => t('list.quiet.sessionNone'));
     if (hasMore) return tell(() => t('list.quiet.sessionMore'));
-    runQuick({ projectId, chatId }, { name: t('list.quiet.terminalName'), line: line.replace('{session}', session), own: true });
+    runQuick({ projectId, chatId }, { name: t('list.quiet.terminalName'), line: (its ?? line).replace('{session}', session), own: true });
     tell(() => t('list.quiet.terminalTells'));
   } catch (error) {
     tell(() => failed(error));

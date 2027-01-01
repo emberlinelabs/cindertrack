@@ -1,4 +1,4 @@
-// Antigravity with two accounts, for pictures and for `paths.ts`: in a world with nothing else in it, for only this agent can have several.
+// Antigravity with two accounts, for pictures and for `paths.ts`: in a world with nothing else in it.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 

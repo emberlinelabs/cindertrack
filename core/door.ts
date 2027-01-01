@@ -67,7 +67,7 @@ export function createDoor(parts: {
   /** Tells the pages that an answer is another now. */
   news?(...topics: Topic[]): void;
   /** Whose agents' files can be seen and changed. Left out, there is no way to them. */
-  person?: Pick<World, 'home' | 'environment' | 'environmentOf' | 'heard' | 'ownPlaces' | 'agentsOf'>;
+  person?: Pick<World, 'home' | 'environment' | 'environmentOf' | 'signedIn' | 'heard' | 'ownPlaces' | 'agentsOf'>;
   /** What the person agreed to of what their projects bring along. */
   trust?: Pick<TrustOf, 'agreed' | 'byHand' | 'letsLoad'>;
   /** Asks the agent of a chat something beside the chat. */

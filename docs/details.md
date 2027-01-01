@@ -97,7 +97,35 @@ On Antigravity's page in the settings, **Add…** beside **Account** makes anoth
 - **Remove…** deletes the sign-in and the conversations of the account from this computer. What was said stands in the chats, but they cannot go on.
 - Antigravity's own program, and all you start outside CinderTrack, stay with your first account.
 
-Not on Windows, and for no other agent yet.
+Not on Windows. [Claude](#several-accounts-with-claude) and [Codex](#several-accounts-with-codex) can have several too, and no other agent yet.
+
+## Several accounts with Claude
+
+They are added, chosen and removed as [with Antigravity](#several-accounts-with-antigravity), on Claude's page in the settings. A chat keeps its account to the end, each has its own plan under **Usage**, none changes by itself, and agents do not hear of them. What differs:
+
+- Each account is a configuration folder of its own in your data folder, as [Anthropic describes it](https://code.claude.com/docs/en/authentication#log-in-with-multiple-accounts). Your home folder stays the same for everything an agent runs.
+- **The same for all accounts:** settings with their hooks and permissions, `CLAUDE.md`, rules, skills, subagents, commands, output styles, themes, keys and plugins. What you change with one of them, **Always allow** too, holds for all.
+- **MCP servers** and the folders you trust are taken over from your own account when a chat starts. One you add in the terminal of another account stays with that account, so add it on Claude's page or in your own `claude`. You sign in to a server once for each account.
+- **Apart** are the sign-in, the conversations, the history and what Claude remembers by itself.
+- A token, a cloud provider or a helper for keys in your shell or your settings of Claude pays for no chat of another account. Only an API key does, for all accounts, if you switch on **An API key may pay**. An address in `ANTHROPIC_BASE_URL` holds for all.
+- Two sign-ins to the Claude Console without an API key are kept apart here. With `CLAUDE_CONFIG_DIR` alone they are not.
+- **Remove…** also signs the account out, with Claude's own command. Conversations you begin in a terminal with another account are not listed in the app.
+
+Not on Windows.
+
+## Several accounts with Codex
+
+It works as [with Antigravity](#several-accounts-with-antigravity): **Add…** beside **Account** on Codex's page, the choice from two accounts on, a chat that keeps its account to the end, a plan for each that is never added up, and agents that do not hear of it. OpenAI lets a person have more than one ChatGPT account, and forbids getting round its limits. So nothing here changes the account when a plan is used up.
+
+- Each account has a Codex folder of its own (`CODEX_HOME`) in your data folder, with its sign-in, its conversations, the memories Codex keeps by itself and its sign-ins at MCP servers. Sign in to such a server once for each account, in a terminal: `CODEX_HOME=<its folder> codex -c 'mcp_oauth_credentials_store="file"' mcp login <server>`. The folder is named in the line that signs the account in.
+- `config.toml` with the MCP servers, profiles, `AGENTS.md`, rules, hooks, skills, agents, prompts and plugins are those in `~/.codex`, for every account. What you allow for good or change with one holds for all. Plugins that come with a ChatGPT sign-in belong to the account.
+- A hook you trusted in Codex runs with every account, as long as it has not changed.
+- An account is always a sign-in at OpenAI. A `model_provider` in `config.toml`, `CODEX_ACCESS_TOKEN` and `CODEX_API_KEY` count for your first account alone. A profile with a provider of its own still uses that one, and `forced_login_method` and `forced_chatgpt_workspace_id` hold for all: Codex signs an account out that does not fit them.
+- A task for Codex Cloud runs with the account that is set for the project you choose there, or for all.
+- **Remove…** signs the account out with Codex's own command and deletes its folder. Your files in `~/.codex` stay.
+- `codex` in your own terminal stays with your first account. A chat begun there is found as before.
+
+Not on Windows.
 
 ## Copilot credits from your company
 

@@ -99,3 +99,81 @@ test('what an agent says it can do is what there is a folder for', async () => {
   assert.equal(hasAccounts('__proto__'), false);
   assert.ok(openOf('antigravity').every((name) => !/token|settings/.test(name)));
 });
+
+function folders() {
+  const top = realpathSync(mkdtempSync(path.join(tmpdir(), 'ct-accounts-')));
+  const home = path.join(top, "Robin's home");
+  const folder = path.join(home, '.cindertrack/accounts/claude/a1');
+  mkdirSync(path.join(home, '.claude'), { recursive: true });
+  const write = (file: string, value: unknown) => writeFileSync(file, JSON.stringify(value));
+  const state = (at = home) => JSON.parse(readFileSync(path.join(at, '.claude.json'), 'utf8'));
+  const start = (given: NodeJS.ProcessEnv = {}) => accountIn('claude', folder, { HOME: home, ...given });
+  return { home, folder, write, state, start, done: () => rmSync(top, { recursive: true, force: true }) };
+}
+
+test('an account of Claude is its own folder: what the person set up is theirs for all, the sign-in and the chats are not', { skip }, () => {
+  const { home, folder, write, start, done } = folders();
+  try {
+    for (const name of ['CLAUDE.md', '.credentials.json', 'history.jsonl']) write(path.join(home, '.claude', name), name);
+    const set = start({ CLAUDE_CODE_OAUTH_TOKEN: 'of-the-shell' });
+    assert.deepEqual(set, { CLAUDE_CONFIG_DIR: folder, CINDERTRACK_PERSONS_CLAUDE: path.join(home, '.claude'), ANTHROPIC_CONFIG_DIR: path.join(folder, 'anthropic'), CLAUDE_CODE_PLUGIN_CACHE_DIR: path.join(home, '.claude/plugins'), CLAUDE_CODE_OAUTH_TOKEN: '' });
+    assert.equal(readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8'), '"CLAUDE.md"');
+    for (const name of ['.credentials.json', 'history.jsonl', 'projects', 'plugins']) assert.ok(!lstatSync(path.join(folder, name), { throwIfNoEntry: false }), name);
+
+    // What nobody had yet is made through the link, and so for all.
+    write(path.join(folder, 'settings.json'), { model: 'opus' });
+    mkdirSync(path.join(folder, 'skills/tides'));
+    assert.equal(readFileSync(path.join(home, '.claude/settings.json'), 'utf8'), '{"model":"opus"}');
+    assert.ok(existsSync(path.join(home, '.claude/skills/tides')));
+
+    // The person's own folder lies elsewhere now.
+    const moved = path.join(home, 'moved');
+    mkdirSync(moved);
+    write(path.join(moved, 'CLAUDE.md'), 'moved');
+    start({ CLAUDE_CONFIG_DIR: moved });
+    assert.equal(readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8'), '"moved"');
+
+    rmSync(folder, { recursive: true, force: true });
+    assert.ok(existsSync(path.join(home, '.claude/skills/tides')), 'to take the account away leaves what it only linked to');
+  } finally {
+    done();
+  }
+});
+
+test('the tool servers and what was agreed to are taken over from the person, and what Claude wrote with the account stays', { skip }, () => {
+  const { home, folder, write, state, start, done } = folders();
+  try {
+    const own = { hasCompletedOnboarding: true, oauthAccount: { emailAddress: 'robin@quay.example' }, userID: 'u', numStartups: 4, mcpServers: { tides: { command: 'tides' }, maps: { command: 'maps' } }, projects: { '/p': { hasTrustDialogAccepted: true, lastCost: 3, disabledMcpServers: ['maps'] } } };
+    write(path.join(home, '.claude.json'), own);
+    start();
+    assert.deepEqual(state(folder), { hasCompletedOnboarding: true, mcpServers: own.mcpServers, projects: { '/p': { hasTrustDialogAccepted: true, disabledMcpServers: ['maps'] } } });
+    assert.ok(!readFileSync(path.join(folder, 'carried.json'), 'utf8').includes('command'), 'a server may hold a key');
+
+    // Claude writes its own, and the person adds a server with this account and switches one on.
+    const its = { ...state(folder), oauthAccount: { emailAddress: 'work@quay.example' } };
+    its.mcpServers.extra = { command: 'extra' };
+    its.projects['/p'].disabledMcpServers = [];
+    write(path.join(folder, '.claude.json'), its);
+    start();
+    assert.deepEqual(state(folder), its, 'nothing changed in theirs, so nothing here');
+
+    write(path.join(home, '.claude.json'), { ...own, mcpServers: { tides: { command: 'tides', args: ['-v'] } } });
+    // Claude is writing.
+    mkdirSync(path.join(folder, '.claude.json.lock'));
+    start();
+    assert.deepEqual(state(folder), its);
+    rmSync(path.join(folder, '.claude.json.lock'), { recursive: true });
+    start();
+    assert.deepEqual(state(folder), { ...its, mcpServers: { tides: { command: 'tides', args: ['-v'] }, extra: { command: 'extra' } } });
+    assert.ok(!existsSync(path.join(folder, '.claude.json.lock')));
+    assert.deepEqual(state().oauthAccount, own.oauthAccount);
+
+    // Half a file is not written over.
+    writeFileSync(path.join(folder, '.claude.json'), '{"oauth');
+    write(path.join(home, '.claude.json'), own);
+    start();
+    assert.equal(readFileSync(path.join(folder, '.claude.json'), 'utf8'), '{"oauth');
+  } finally {
+    done();
+  }
+});

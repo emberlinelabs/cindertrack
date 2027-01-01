@@ -12,6 +12,7 @@ import { readCard, type Card } from '../adapters/lines/card.ts';
 import { noticesOf } from '../adapters/notices.ts';
 import type { Places } from '../adapters/places.ts';
 import { tryAgent } from '../adapters/try.ts';
+import { ownAccount } from '../protocol/accounts.ts';
 import { machineOf } from '../protocol/machines.ts';
 import type { BroughtAgent } from '../protocol/agent-files.ts';
 import { AgentOptionsSchema, type AgentOptions, type Permission, type StartInput } from '../protocol/commands.ts';
@@ -139,6 +140,13 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
   /** Nobody has run an untried agent here. It is not started before the person asks for it, and until then it is not one to begin a chat with. */
   const met = () => new Set((settings.get('all', 'agents-met') ?? []) as string[]);
   const isKnownHere = ({ id, untried }: Pick<Adapter, 'id' | 'untried'>) => !untried || cards.of(id) !== undefined || met().has(id);
+
+  /** What stands before a command in a line of a terminal, so that it runs with this account; the person sees it. What only gives commands of the agent their home back, and what only we read, is left out. */
+  function setFor({ account, ...its }: { agent: string; project?: string; account: string }): string[] {
+    const all = environment(its);
+    const set = Object.entries(environment({ ...its, account })).filter(([name, value]) => value !== undefined && value !== all[name] && !['ZDOTDIR', 'BASH_ENV'].includes(name) && !name.startsWith('CINDERTRACK_'));
+    return set.length > 0 ? ['env', ...set.map(([name, value]) => `${name}=${quoted(value!)}`)] : [];
+  }
 
   /** One for each agent, for as long as we live: some learn what they can do from the answers of their program. */
   function adapterFor(id: string): Promise<Adapter> {
@@ -597,18 +605,23 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
       const all = await Promise.allSettled(ids().map(adapterFor));
       return all.flatMap((one) => (one.status === 'fulfilled' ? [{ id: one.value.id, label: one.value.label, meters: one.value.meters }] : []));
     },
+    /** The line that opens a copy of a chat in a terminal (`Abilities.copyInTerminal`), where it has another account than the person's own; null: as the agent says it. */
+    async copyOf({ adapter: id, projectId, options: { account } }: { adapter: string; projectId: string; options: { account?: string | undefined } }): Promise<string | null> {
+      if (account === undefined || account === ownAccount) return null;
+      const { abilities, accountWords } = await adapterFor(id);
+      const [program, ...rest] = abilities.copyInTerminal?.split(' ') ?? [];
+      const its = { agent: id, project: projectId, account };
+      return program ? [...setFor(its), program, ...(accountWords?.(environment(its)) ?? []).map(quoted), ...rest].join(' ') : null;
+    },
     /** The command that signs it in, as its adapter says it; none where something else is missing, or a part is left to the person. `isAway`: whoever asks sits at another computer. */
     async signInOf(id: string, isAway = false, account?: string): Promise<{ label: string; command: string }> {
       checkAgent(id);
-      const { label, signIn, signInAway } = await adapterFor(id);
+      const { label, signIn, signInAway, signInFor } = await adapterFor(id);
       if (account !== undefined) {
         const its = signIn && accounts?.told(id, unknown)?.find((one) => one.id === account);
         if (!its) throw new Refusal(404, 'not-found', 'There is no such account.');
-        // It stands in the line itself, for the person to see. What only gives commands of the agent their home back is of no use to the one that signs in.
-        const own = environment({ agent: id, account });
-        const all = environment({ agent: id });
-        const set = Object.entries(own).filter(([name, value]) => value !== undefined && value !== all[name] && !['ZDOTDIR', 'BASH_ENV', 'CINDERTRACK_PERSONS_HOME'].includes(name)).map(([name, value]) => `${name}=${quoted(value!)}`);
-        return { label: its.name ?? label, command: [...(set.length > 0 ? ['env', ...set] : []), (isAway && signInAway) || signIn].join(' ') };
+        const own = { agent: id, account };
+        return { label: its.name ?? label, command: [...setFor(own), (isAway && signInAway) || signInFor?.(environment(own)) || signIn].join(' ') };
       }
       const command = signInCommand({ ...(facts.get(id) ?? unknown), signIn });
       if (command === null) throw new Refusal(409, 'cannot', 'There is no command that signs this agent in.');
@@ -647,6 +660,11 @@ export function createAgents({ store, cards, environment, accounts, newPlaces, l
       const found = await adapter?.find(environment({ agent: id })).catch(() => null);
       ask(id, true);
       return found?.version ?? null;
+    },
+    /** An account is being removed: what its agent keeps of the sign-in outside of its folder goes too. */
+    leaveAccount(id: string, account: string): () => Promise<void> {
+      const given = environment({ agent: id, account });
+      return async () => (await adapterFor(id)).leaveAccount?.(given);
     },
     /** It was looked for and is not on this computer. */
     isMissing: (id: string): boolean => facts.get(id)?.state === 'known' && !facts.get(id)!.installed,

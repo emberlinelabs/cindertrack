@@ -75,7 +75,10 @@ test('the rest of Claude\'s sandbox, its reserves, Code Mode and its checkup; an
   for (const id of ['--help', 'a b', '']) assert.equal((await cloud('codex', id)).refused, 'not-understood', id);
   assert.equal((await cloud('claude', 'env_1')).refused, 'cannot');
   const { begin } = codexPlaces.person({ home: '/h', environment: {}, project: null }).cloud!;
-  assert.deepEqual(begin({ environment: 'env_1', task: '--not an option' }), ['exec', '--cloud', '--json', '--skip-git-repo-check', '--env', 'env_1', '--', '--not an option']);
+  const words = ['exec', '--cloud', '--json', '--skip-git-repo-check', '--env', 'env_1', '--', '--not an option'];
+  assert.deepEqual(begin({ environment: 'env_1', task: '--not an option' }, {}), words);
+  const ofAccount = begin({ environment: 'env_1', task: '--not an option' }, { CODEX_HOME: '/a', CINDERTRACK_PERSONS_CODEX: '/h/.codex' });
+  assert.deepEqual([ofAccount.slice(-words.length), ofAccount.includes('model_provider="openai"')], [words, true], 'with another account as in its chats');
 
   write('home/.codex/config.toml', 'model = "gpt"\n');
   assert.deepEqual((await get('habits?agent=codex')).habits.summary, { now: null, names: ['concise', 'detailed', 'none'] });

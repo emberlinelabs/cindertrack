@@ -8,7 +8,7 @@ import { closedWords, wantsClosed } from '../closed.ts';
 import { fenceWith, mayWrite } from '../fence.ts';
 import { actOf, isFields } from './acts.ts';
 import { trouble } from './asks.ts';
-import { withoutKeys } from './environment.ts';
+import { payingAs } from './environment.ts';
 import { settingsOf } from './places.ts';
 import { changesNothing } from './reading.ts';
 
@@ -49,8 +49,15 @@ function limitsOf(folder: string): { deny: string[]; ask: string[] } {
   return limits;
 }
 
-/** Claude leaves these out also where it searches a folder above, and in the commands for files it knows. It takes no exceptions, so only what is secret is named. */
-const secretsOf = (closed: StartInput['closed'] = []) => closed.flatMap(({ folder, secrets }) => secrets.flatMap((one) => [`Read(/${folder}/${one})`, `Edit(/${folder}/${one})`]));
+/** Claude leaves these out also where it searches a folder above, and in the commands for files it knows. It takes no exceptions, so only what is secret is named; '' is the place itself. */
+const secretsOf = (closed: StartInput['closed'] = []) => closed.flatMap(({ folder, open, secrets }) => secrets.flatMap((one) => around(folder, one, open)).flatMap((one) => ['Read', 'Edit'].map((how) => `${how}(/${folder}${one && `/${one}`})`)));
+/** All that is closed in this folder, where something in it is open: what the agent of an account keeps lies between what is secret. A link leads to the person's own files. What comes later is held by `gateOf`. */
+function around(folder: string, name: string, open: readonly string[]): string[] {
+  const top = name.endsWith('/**') ? name.slice(0, -3) : '';
+  if (!top || !open.some((one) => one.startsWith(`${top}/`))) return [name];
+  return fs.readdirSync(path.join(folder, top), { withFileTypes: true }).filter((one) => !one.isSymbolicLink()).map((one) => ({ at: `${top}/${one.name}`, isFolder: one.isDirectory() }))
+    .filter(({ at }) => !open.includes(at)).flatMap(({ at, isFolder }) => (isFolder ? around(folder, `${at}/**`, open) : [at]));
+}
 
 /** Claude's own fence, around its commands: an edit is looked at in `gateOf`. The network stays open. */
 export function fenceOf(fence: StartInput['fence']): Options['sandbox'] {
@@ -67,15 +74,16 @@ export function settingsFor(start: StartInput, { options, isBare, isClosedTo, fo
   options: AgentOptions; isBare: boolean; isClosedTo: StartInput['closed']; folder: string; given: NodeJS.ProcessEnv; more: Record<string, string> | false;
 }): Settings {
   const limits: Partial<ReturnType<typeof limitsOf>> = isBare ? limitsOf(start.folder) : {};
+  // The folder stands here only to be seen in the list of processes, see `endLeftovers`.
+  const paying = payingAs(given, { CLAUDE_CODE_TMPDIR: folder });
   return {
+    ...paying, env: { ...paying.env, ...more },
     fastMode: options.fast && !start.credits, autoContinueAtUsageLimit: false, idleCompaction: false, askUserQuestionTimeout: 'never',
     ...(start.creditLines === false && { attribution: { commit: '', pr: '', sessionUrl: false } }),
     ...(start.serversOff?.length && { deniedMcpServers: start.serversOff.map((serverName) => ({ serverName })) }),
     ...(start.handsOff && { disableAllHooks: true, disableSkillShellExecution: true, autoMemoryEnabled: false }),
     // Its program itself reads a file that is named behind "@" in a message, unless that is closed to it.
     permissions: { ...limits, deny: [...(limits.deny ?? []), ...secretsOf(isClosedTo), ...(start.handsOff ? ['Read(//**)', 'Edit(//**)'] : [])] },
-    // The folder stands here only to be seen in the list of processes, see `endLeftovers`.
-    env: { CLAUDE_CODE_TMPDIR: folder, ...withoutKeys(given), ...more },
   } as Settings;
 }
 

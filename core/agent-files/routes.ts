@@ -134,7 +134,7 @@ export function agentFileRoutes({ world, trust, run = runProgram(world.environme
       if (sent.project !== null && trust?.letsLoad(sent.project, sent.agent) === false) throw new Refusal(403, 'not-agreed', 'This was not agreed to yet.');
       return checkUp(desk, sent.agent, (sent.project !== null && world.environmentOf?.(sent.project)) || world.environment);
     }),
-    start('cloud', CloudWishSchema, (desk, sent) => inCloud(desk, sent, (sent.project !== null && world.environmentOf?.(sent.project)) || world.environment)),
+    start('cloud', CloudWishSchema, (desk, sent) => inCloud(desk, sent, world.signedIn?.(sent.agent, sent.project) ?? world.environment)),
     get('rules', (desk, { query }) => listOwnRules(desk, query.get('agent') ?? '')),
     post('rules', OwnRuleWishSchema, (desk, sent) => {
       changeOwnRules(desk, sent);

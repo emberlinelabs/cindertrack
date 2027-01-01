@@ -20,6 +20,8 @@ export interface World {
   projects(): string[];
   /** The environment with what was set for this project. */
   environmentOf?(projectId: string): NodeJS.ProcessEnv;
+  /** What an agent's own command is started with that works with its sign-in: with the account chosen for this project, or for all. */
+  signedIn?(agent: string, projectId: string | null): NodeJS.ProcessEnv;
   /** Hears what a tool server answered. */
   heard?(server: Server, heard: Heard): void;
   /** Of the agents the person has added. */

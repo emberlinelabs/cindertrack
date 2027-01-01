@@ -261,6 +261,10 @@ export interface Adapter extends About {
   library?: Library & { by: string; bytes: number };
   /** `isBrief`: only whether its program is there and which version. Nothing else of it is started. */
   find(environment: NodeJS.ProcessEnv, isBrief?: boolean): Promise<Found>;
+  /** The command that signs in one of several accounts, by the environment of that one. Left out: `signIn` does. */
+  signInFor?(environment: NodeJS.ProcessEnv): string;
+  /** Signs an account out that is being removed, where its sign-in does not lie in its folder alone. */
+  leaveAccount?(environment: NodeJS.ProcessEnv): Promise<void>;
   models(environment: NodeJS.ProcessEnv): Promise<ModelChoice[]>;
   /** The person wants the models as they are now: `find` and `models` ask the program next time. Not there: they always do. */
   forgetModels?(): void;
@@ -293,6 +297,8 @@ export interface Adapter extends About {
   screen?(start: StartInput, message: Outgoing): Screen;
   /** Takes such a rule out of the agent's own files. False: it does not stand there any more. Not there: only the agent itself can do it. */
   forget?(rule: LastingRule, environment: NodeJS.ProcessEnv): Promise<boolean>;
+  /** With `abilities.accounts`: what a line with `copyInTerminal` says behind the name of the program, beside the environment. */
+  accountWords?(environment: NodeJS.ProcessEnv): string[];
   /** The chats that are new or changed since then, by the agent's own files. Reads only, and starts no agent. */
   outsideChats?(since: number, environment: NodeJS.ProcessEnv): AsyncIterable<OutsideChat>;
   /** One by its id, also one that `outsideChats` leaves out: a run of a program, or one in which nothing was said. Null: there is no file of it. */

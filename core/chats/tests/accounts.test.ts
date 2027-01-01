@@ -13,7 +13,8 @@ const skip = process.platform === 'win32' && 'an agent has one account there';
 
 test('a chat works in the home of its account to the end, sees no key of it, and does not go on once it is removed', { skip }, async (t) => {
   const robin = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-robin-'));
-  t.after(() => fs.rmSync(robin, { recursive: true, force: true }));
+  // The core of the test may still be ending, at home here.
+  t.after(() => fs.rmSync(robin, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
   const script = {};
   const w = await openWorld(t, script, { environment: () => ({ ...scriptedEnvironment(path.join(robin, 'script.json'), script), HOME: robin }) });
   fs.mkdirSync(path.join(robin, '.gemini'), { recursive: true });

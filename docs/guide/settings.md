@@ -28,7 +28,7 @@ What few people change is under **Advanced**.
 
 On the page of the agent press **Sign out…**, then **Sign in** with the other account. Both hold in your terminal too.
 
-Antigravity can have [several](../details.md#several-accounts-with-antigravity): press **Add…** beside **Account**. Choose there, or beside a chat's models.
+Antigravity, Claude and Codex take [several](../details.md#several-accounts-with-antigravity): press **Add…** beside **Account**. Choose there or beside the models.
 
 ## For one project only
 

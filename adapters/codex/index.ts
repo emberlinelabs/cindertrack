@@ -1,6 +1,7 @@
 import type { Adapter } from '../contract.ts';
 import { withFence } from '../fence.ts';
 import { about } from './about.ts';
+import { wordsFor } from './account.ts';
 import { find, models } from './find.ts';
 import { limitsOf } from './limits.ts';
 import { commandsOf } from './models.ts';
@@ -8,7 +9,7 @@ import { forget } from './rules.ts';
 import { answerOnce } from './once.ts';
 import { open } from './open.ts';
 import { outside } from './outside.ts';
-import { askServer } from './server.ts';
+import { askServer, signOut } from './server.ts';
 
 export const codex: Adapter = {
   ...about,
@@ -17,7 +18,7 @@ export const codex: Adapter = {
     permissions: withFence(['ask', 'edits', 'auto', 'free', 'read', 'plan'], 'own'), fence: 'own', asks: ['permission', 'question', 'plan'],
     ownHelpers: 'can-switch-off', skills: 'per-chat', tools: 'mcp', beginsAs: true, layers: true, copyInTerminal: 'codex fork {session}', signOut: 'codex logout',
     // It speaks over a socket that is a file.
-    ...(process.platform !== 'win32' && { sharesTerminal: true as const }),
+    ...(process.platform !== 'win32' && { sharesTerminal: true as const, accounts: true as const }),
   },
   find,
   models,
@@ -26,5 +27,7 @@ export const codex: Adapter = {
   answerOnce,
   open,
   forget,
+  leaveAccount: signOut,
+  accountWords: wordsFor,
   ...outside,
 };

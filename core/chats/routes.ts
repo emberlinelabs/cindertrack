@@ -1,4 +1,5 @@
 import { Refused } from '../goals/states.ts';
+import type { createAgents } from '../agents.ts';
 import type { Route } from '../http.ts';
 import { Refusal } from '../refusal.ts';
 import type { Store } from '../store/open.ts';
@@ -18,7 +19,7 @@ export async function orRefusal<T>(work: () => T | Promise<T>): Promise<T> {
 
 const refuseRoute = (): never => { throw new Refusal(404, 'no-chat', 'There is no such chat.'); };
 
-export function chatRoutes({ store, turnFiles, issues, names }: { store: Store; turnFiles: Pick<TurnFiles, 'plan' | 'planAgain'>; issues: ReturnType<typeof issuesOn>; names: Pick<Names, 'again'> }): Route[] {
+export function chatRoutes({ store, turnFiles, issues, names, services }: { store: Store; services: { agents: Pick<ReturnType<typeof createAgents>, 'copyOf'> }; turnFiles: Pick<TurnFiles, 'plan' | 'planAgain'>; issues: ReturnType<typeof issuesOn>; names: Pick<Names, 'again'> }): Route[] {
   return [
     {
       method: 'GET',
@@ -33,9 +34,10 @@ export function chatRoutes({ store, turnFiles, issues, names }: { store: Store; 
     {
       method: 'GET', path: '/api/chats/:id/session', for: 'device',
       async run({ params }) {
-        const { agentSession, resumeFrom } = store.chats.get(params.id!) ?? refuseRoute();
+        const chat = store.chats.get(params.id!) ?? refuseRoute();
+        const { agentSession, resumeFrom } = chat;
         // Where the chat went back, the agent's own session holds what left it until the next turn.
-        return { body: { session: resumeFrom?.agentSession ?? agentSession, hasMore: Boolean(resumeFrom?.upTo) } };
+        return { body: { session: resumeFrom?.agentSession ?? agentSession, hasMore: Boolean(resumeFrom?.upTo), copy: await orRefusal(() => services.agents.copyOf(chat)) } };
       },
     },
     { method: 'POST', path: '/api/chats/:id/name-anew', for: 'device', run: async ({ params }) => ({ body: { title: await orRefusal(() => names.again(params.id!)) } }) },

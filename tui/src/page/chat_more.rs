@@ -28,6 +28,8 @@ fn is_loose(project: &str) -> bool {
 pub struct Session {
     pub session: Option<String>,
     pub has_more: bool,
+    /// The line for a copy, where it is not the one of the agent.
+    pub copy: Option<String>,
 }
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -236,6 +238,6 @@ impl App {
         if session.has_more {
             return self.say(t!("list.quiet.sessionMore"), false);
         }
-        self.run_in_shell(&line.project_id, Some(chat), Some((t!("list.quiet.terminalName"), command.replace("{session}", id))));
+        self.run_in_shell(&line.project_id, Some(chat), Some((t!("list.quiet.terminalName"), session.copy.as_ref().unwrap_or(&command).replace("{session}", id))));
     }
 }

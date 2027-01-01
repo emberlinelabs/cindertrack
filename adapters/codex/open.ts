@@ -11,6 +11,7 @@ import type { Beside, LiveAgent, ModelChoice } from '../contract.ts';
 import { inFence } from '../fence.ts';
 import { pictureOf } from '../pictures.ts';
 import { printedOf, shellOf } from '../printed.ts';
+import { wordsFor } from './account.ts';
 import { readAsk, type OpenAsk } from './asks.ts';
 import { turnEndingWith } from './cut.ts';
 import { errorOf, forget, fresh, gone, ourName, planOver, read, signIn, type Awaited, type News, type State } from './events.ts';
@@ -168,7 +169,7 @@ class Chat {
         if (goal && this.#cap !== null) await rpc.request('thread/goal/set', { threadId: thread.id, tokenBudget: goal.tokensUsed + this.#cap });
       }
       void this.#readLine();
-      if (this.#beside && place) this.#show(this.#beside, programOn(codexIn(environment)!, args, place.socket, thread.id, environment), place.clear);
+      if (this.#beside && place) this.#show(this.#beside, programOn(codexIn(environment)!, [...args, ...wordsFor(environment)], place.socket, thread.id, environment), place.clear);
     } catch (error) {
       place?.clear();
       this.#closing = this.#server.end();

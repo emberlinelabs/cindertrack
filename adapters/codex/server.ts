@@ -1,10 +1,11 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { accessSync, constants, statSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import { stripVTControlCharacters } from 'node:util';
+import { promisify, stripVTControlCharacters } from 'node:util';
 
+import { trustFor, wordsFor } from './account.ts';
 import { endWithAllBelow, processesBelow, signal } from '../processes.ts';
 import { openRpc, type Request, type Rpc } from './rpc.ts';
 import { whyOf } from '../why.ts';
@@ -44,7 +45,7 @@ export async function startServer(
   if (!file) throw trouble('not-installed', `Codex is not installed. Install it with: ${install}`);
   // `codex` is a small program that starts the real one. In a group of their own both can be ended when the first is gone.
   // One that listens does not go with its input, so it stays in the group of its runner, with which it is ended also when that was killed.
-  const child = spawn(file, [...args, 'app-server', ...(socket ? ['--listen', `unix://${socket}`] : [])], { cwd: folder, env: environment, stdio: 'pipe', detached: !socket });
+  const child = spawn(file, [...args, ...wordsFor(environment), ...trustFor(environment), 'app-server', ...(socket ? ['--listen', `unix://${socket}`] : [])], { cwd: folder, env: environment, stdio: 'pipe', detached: !socket });
   let words = '';
   child.stderr.setEncoding('utf8').on('data', (more: string) => (words = (words + more).slice(-4_000)));
   const way = socket ? await import('./shared.ts').then(({ connectTo }) => connectTo(socket, () => child.pid === undefined || child.exitCode !== null || child.signalCode !== null)).catch(async (error) => {
@@ -89,6 +90,12 @@ export async function startServer(
     throw error;
   }
   return server;
+}
+
+/** It may lie in the keychain, and OpenAI is told that it is over. Without a network Codex waits ten seconds for that and takes it away all the same. */
+export async function signOut(environment: NodeJS.ProcessEnv): Promise<void> {
+  const file = codexIn(environment);
+  if (file) await promisify(execFile)(file, [...wordsFor(environment), 'logout'], { env: environment, timeout: 15_000 });
 }
 
 /** A server for a few questions, without a chat. */

@@ -2,11 +2,12 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 import type { Found } from '../contract.ts';
 import { isFields } from './acts.ts';
 import { about } from './about.ts';
-import { environmentFor } from './environment.ts';
+import { environmentFor, wordsFor } from './environment.ts';
 
 const isWindows = process.platform === 'win32';
 // A wrapper script (`claude.cmd`) cannot be started without a shell.
@@ -68,8 +69,15 @@ export async function find(given: NodeJS.ProcessEnv): Promise<Found> {
   if (!program) {
     return { installed: false, version: null, path: null, signedIn: null, toDo: about.install! };
   }
-  const [version, state] = await Promise.all([ask(program, ['--version'], environment), ask(program, ['auth', 'status', '--json'], environment)]);
+  const [version, state] = await Promise.all([ask(program, ['--version'], environment), ask(program, [...wordsFor(given), 'auth', 'status', '--json'], environment)]);
   const { signedIn, account } = signInOf(state, Date.now());
   const toDo = signedIn === false ? { command: `${own ? 'claude' : JSON.stringify(program)} auth login` } : null;
   return { installed: true, version: /\d+\.\d+\.\d+\S*/.exec(version ?? '')?.[0] ?? null, path: program, signedIn, account, toDo };
+}
+
+/** Takes the sign-in of an account out of the keychain, where its entry would outlive the folder. */
+export async function leaveAccount(given: NodeJS.ProcessEnv): Promise<void> {
+  const environment = environmentFor(given);
+  const program = programOf(environment) ?? programOfSdk();
+  if (program) await promisify(execFile)(program, [...wordsFor(given), 'auth', 'logout'], { env: environment, timeout: 15_000 });
 }

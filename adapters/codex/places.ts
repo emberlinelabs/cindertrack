@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { commonEvents, type HookPlace, type Places, type PluginPlace, type SettingsFile, type Side, type Switch } from '../places.ts';
 import { codexForm, isFields } from '../server-forms.ts';
+import { wordsFor } from './account.ts';
 import { codexIn } from './server.ts';
 
 /** Codex takes the whole path of the file, not of the folder. */
@@ -52,7 +53,7 @@ export const codexPlaces: Places = {
       habits: { file: settings, summary: { at: ['model_reasoning_summary'], names: ['concise', 'detailed', 'none'] } },
       cloud: {
         program: codexIn,
-        begin: ({ environment: to, task }) => ['exec', '--cloud', '--json', '--skip-git-repo-check', '--env', to, '--', task],
+        begin: ({ environment: to, task }, given) => [...wordsFor(given), 'exec', '--cloud', '--json', '--skip-git-repo-check', '--env', to, '--', task],
         // The thread is there before the task is sent to it.
         begunIn: (printed) => (printed.includes('"type":"turn.started"') && /"type":"thread\.started","thread_id":"([\w-]+)"/.exec(printed)?.[1]) || null,
         // Beside its events, one of JSON a line, it says some things in words.

@@ -35,6 +35,7 @@ function worldOf(t: TestContext, before?: { home: string; store: Store }) {
   const agent = (id: string): Adapter => ({
     ...scriptedAdapter(), id, label: id, signIn: `${id} login`, models: async (given) => { const who = whoIn(given); if (!who) throw new Error('not signed in'); return [{ ...(await scriptedAdapter().models({}))[0]!, id: `of ${who}` }]; },
     async find(given): Promise<Found> { const account = whoIn(given); return { installed: true, version: '1', path: '/x', signedIn: account !== null, account, toDo: null }; },
+    async leaveAccount({ HOME }) { ended.push(`signed out, ${existsSync(HOME!) ? 'folder there' : 'folder gone'}`); throw new Error('it does not answer'); },
     async readLimits(given) { const who = whoIn(given)!; asked.push(who); return { limits: [{ id: '7d', share: who.startsWith('robin') ? 0.6 : 0.1, resetsAt: null, blocked: false }] }; },
   });
   const all = [agent('antigravity'), agent('pi')];
@@ -44,7 +45,7 @@ function worldOf(t: TestContext, before?: { home: string; store: Store }) {
   const ended: string[] = [];
   const stuck = new Set<string>();
   const news = () => {};
-  const accounts = accountsOn({ store, home: data, news, endRunner: async (id) => { ended.push(id); if (stuck.has(id)) throw new Error('it does not end'); }, lookAgain: () => {} });
+  const accounts = accountsOn({ store, home: data, news, endRunner: async (id) => { ended.push(id); if (stuck.has(id)) throw new Error('it does not end'); }, signOutOf: (agent, account) => agents.leaveAccount(agent, account), lookAgain: () => {} });
   const { of: environment } = environmentsOn(store, () => ({ HOME: home }), undefined, undefined, accounts.environmentOf);
   const agents = createAgents({ store, cards: ownCardsIn(data), environment, accounts, now: Date.now, news, adapters: { ids: () => all.map(({ id }) => id), of: async (id) => all.find((one) => one.id === id)! } });
   const plan = createPlan({ store, agents, accounts, environment, now: Date.now, news });
@@ -168,7 +169,7 @@ test('an account goes with its sign-in, but not from under a chat at work, and n
   w.store.chats.change('c', { background: [] });
   w.stuck.add('c');
   await w.remove(work);
-  assert.deepEqual([existsSync(w.folderOf(work)), w.ended, existsSync(path.join(w.home, '.gemini/who'))], [false, ['c'], true]);
+  assert.deepEqual([existsSync(w.folderOf(work)), w.ended, existsSync(path.join(w.home, '.gemini/who'))], [false, ['c', 'signed out, folder there'], true], 'first its chats end, then it is signed out, then its folder goes');
   assert.throws(() => w.environment({ agent: 'antigravity', account: work }), { code: 'cannot' });
   assert.equal(w.environment({ agent: 'antigravity', account: ownAccount }).HOME, w.home);
   await assert.rejects(w.remove(ownAccount), { code: 'cannot' });
@@ -177,4 +178,37 @@ test('an account goes with its sign-in, but not from under a chat at work, and n
 test('agents see nothing of the accounts in our data', () => {
   for (const { open, secrets } of closedIn('/data', false)) assert.ok(secrets.includes('accounts/**') && !open.some((one) => one.startsWith('accounts')));
   assert.deepEqual([payerOf('antigravity', undefined), payerOf('antigravity', ownAccount), payerOf('antigravity', 'x')], ['antigravity', 'antigravity', 'antigravity@x']);
+});
+
+test('an account of Codex is signed in, copied into a terminal and signed out with its own folder', { skip }, async (t) => {
+  const home = realpathSync(mkdtempSync(path.join(tmpdir(), 'ct-accounts-')));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const store = openStore('');
+  store.projects.add({ id: 'p', name: 'P', path: home, missing: false });
+  const left: { at: string | undefined; wasThere: boolean }[] = [];
+  const codex: Adapter = {
+    ...scriptedAdapter(), id: 'codex', label: 'Codex', signIn: 'codex login', accountWords: () => ['-c', 'a="it\'s"'],
+    leaveAccount: async ({ CODEX_HOME }) => { left.push({ at: CODEX_HOME, wasThere: existsSync(CODEX_HOME!) }); throw new Error('no network'); },
+  };
+  codex.abilities = { ...codex.abilities, copyInTerminal: 'codex fork {session}' };
+  const given = () => ({ HOME: home });
+  const accounts = accountsOn({ store, home: path.join(home, 'data'), news: () => {}, endRunner: async () => {}, lookAgain: () => {}, signOutOf: (agent, account) => agents.leaveAccount(agent, account) });
+  const { of: environment } = environmentsOn(store, given, undefined, undefined, accounts.environmentOf);
+  const agents = createAgents({ store, cards: ownCardsIn(path.join(home, 'data')), environment, accounts, now: Date.now, news: () => {}, adapters: { ids: () => ['codex'], of: async () => codex } });
+  t.after(() => agents.close());
+  const call = async (method: string, where: string, params: Record<string, string>, body?: unknown) => ((await accounts.routes.find((one) => one.method === method && one.path === where)!.run({ params, body } as never, null as never)) as { body?: { id: string } }).body;
+  const { id: work } = (await call('POST', '/api/agents/:id/accounts', { id: 'codex' }, { name: 'Work' }))!;
+  const folder = path.join(home, 'data/accounts/codex', work);
+  const { id: never } = (await call('POST', '/api/agents/:id/accounts', { id: 'codex' }, { name: 'Never used' }))!;
+  await call('DELETE', '/api/agents/:id/accounts/:account', { id: 'codex', account: never });
+  assert.deepEqual([left, existsSync(path.join(home, '.codex'))], [[], false], 'one nobody has signed in is not signed out, and nothing is made for it');
+
+  assert.equal((await agents.signInOf('codex', false, work)).command, `env CODEX_HOME='${folder}' codex login`);
+  const chat = (account?: string) => ({ adapter: 'codex', projectId: 'p', options: { account } });
+  assert.equal(await agents.copyOf(chat(work)), `env CODEX_HOME='${folder}' codex '-c' 'a="it'\\''s"' fork {session}`);
+  for (const own of [undefined, ownAccount]) assert.equal(await agents.copyOf(chat(own)), null);
+
+  t.mock.method(console, 'error', () => {});
+  await call('DELETE', '/api/agents/:id/accounts/:account', { id: 'codex', account: work });
+  assert.deepEqual([left, existsSync(folder), existsSync(path.join(home, '.codex'))], [[{ at: folder, wasThere: true }], false, true], 'it goes, also where nobody could be told');
 });

@@ -162,8 +162,8 @@ export interface Side {
   /** Of a person: work that runs at the agent's maker, by its own command. */
   cloud?: {
     program(environment: NodeJS.ProcessEnv): string | null | undefined;
-    /** Starts a command that stays until the task is done. */
-    begin(wish: { environment: string; task: string }): string[];
+    /** Starts a command that stays until the task is done. `given`: what it is started with. */
+    begin(wish: { environment: string; task: string }, given: NodeJS.ProcessEnv): string[];
     /** The id of the task, once what the command printed says that it runs there. From then on it needs the command no more. */
     begunIn(printed: string): string | null;
     /** Why it did not begin, as words for a person. */

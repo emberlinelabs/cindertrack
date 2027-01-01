@@ -4,9 +4,12 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- Claude can have several accounts, such as one of your own and one for work: **Add…** beside **Account** on its page in the settings. You choose one for all new chats, for a project or for one chat, and each has its own plan under **Usage**. Settings, `CLAUDE.md`, skills, plugins and MCP servers are the same for all of them. With one account all is as before.
+
 - In the desktop app and in Chrome, **Cancel** at the setup of **Plan and delegate** and an answer under **Always** at a permission no longer end in "This page could not be drawn".
 - After an update, the desktop app and a browser on the same computer open with the new version at once, not with the one from before and a notice to reload. The update that brings this may still show the old one a last time.
 - On a phone, the time the cache lasts has room beside the ring of the context in the message box. Where there is not enough, it goes.
+- Codex can have several accounts, such as one of your own and one for work: **Add…** beside **Account** on its page in the settings. Each has its own sign-in, chats and plan, and all share your `config.toml`, rules, hooks, skills and MCP servers. More in [details](docs/details.md#several-accounts-with-codex).
 - On an iPhone, a press on a line of the list behind "/", "@" and "#" takes it. Before, the list closed and nothing was written.
 - A preset you name with "@" is called also in a chat whose agent may not give work to others, and without asking you again. Before, its agent had no tool for it. The setting stays as it is: by itself the agent still calls nobody. Named while the agent works, such a message waits for the end of the turn.
 

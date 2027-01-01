@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AgentOptions, Permission, StartInput } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
 import type { ModelChoice } from '../contract.ts';
+import { closedFor } from './account.ts';
 
 type Sandbox = 'read-only' | 'workspace-write' | 'fenced' | 'danger-full-access';
 interface Freedom { sandbox: Sandbox; approvalPolicy: 'on-request' | typeof onlyQuestions; approvalsReviewer: 'user' | 'auto_review' }
@@ -45,14 +46,15 @@ const [reads, works, fenced] = ['read', 'work', 'fence'].map((name) => `cindertr
 const nameFor = (sandbox: Sandbox, closed: StartInput['closed'] = []) => (sandbox === 'fenced' ? fenced : closed.length === 0 || sandbox === 'danger-full-access' ? null : sandbox === 'read-only' ? reads : works);
 
 /** The same sandboxes, but with our own data closed. A place counts more than the folder it lies in, so what is open there is named again; no pattern can open one. */
-function profilesFor(closed: NonNullable<StartInput['closed']>, writable: string[], fence: StartInput['fence']) {
-  const filesystem = Object.fromEntries(closed.flatMap(({ folder, open }) => [[folder, 'deny'], ...open.filter((one) => !one.includes('*')).map((one) => [path.join(folder, one), 'read'])]));
+function profilesFor(closed: NonNullable<StartInput['closed']>, writable: string[], fence: StartInput['fence'], signIns: string[]) {
+  const others = signIns.map((one) => [one, 'deny']);
+  const filesystem = Object.fromEntries([...others, ...closed.flatMap(({ folder, open }) => [[folder, 'deny'], ...open.filter((one) => !one.includes('*')).map((one) => [path.join(folder, one), 'read'])])]);
   return {
     [reads]: { extends: ':read-only', filesystem },
     ...(fence && { [fenced]: {
       // The one for working lets it write into `/tmp` as well.
       extends: ':read-only', network: { enabled: true },
-      filesystem: Object.fromEntries([...fence.hidden.map((one) => [one, 'deny']), ...fence.shown.map((one) => [one, 'read']), ...fence.write.map((one) => [one, 'write']), ...fence.closed.map((one) => [one, 'read'])]),
+      filesystem: Object.fromEntries([...others, ...fence.hidden.map((one) => [one, 'deny']), ...fence.shown.map((one) => [one, 'read']), ...fence.write.map((one) => [one, 'write']), ...fence.closed.map((one) => [one, 'read'])]),
     } }),
     [works]: { extends: ':workspace', filesystem: { ...filesystem, ...Object.fromEntries(writable.map((folder) => [folder, 'write'])) } },
   };
@@ -72,7 +74,7 @@ export function permissionIn({ approvalPolicy, approvalsReviewer, sandboxPolicy:
 }
 
 /** For `thread/start`, `thread/resume` and `thread/fork`. */
-export function threadParams({ folder, moreFolders, options, helpers, layers, tools, serversOff = [], closed = [], fence, as, handsOff }: StartInput, projects?: object) {
+export function threadParams({ folder, moreFolders, options, helpers, layers, tools, serversOff = [], closed = [], fence, as, handsOff, environment }: StartInput, projects?: object) {
   const { sandbox, ...approval } = freedoms[options.permission];
   if (options.permission === 'fenced' && !fence) throw Object.assign(new Error('No fence could be put around the agent, so it was not started.'), { code: 'no-fence' });
   const permissions = nameFor(sandbox, closed);
@@ -88,7 +90,7 @@ export function threadParams({ folder, moreFolders, options, helpers, layers, to
       // `--profile` is not for app-server (0.174), so what the profile says is said here.
       ...as?.settings,
       ...(handsOff && { features: { ...othersOff, hooks: false }, notify: [], skills: { include_instructions: false } }),
-      ...((closed.length > 0 || fence) && { permissions: profilesFor(closed, moreFolders, fence) }),
+      ...((closed.length > 0 || fence) && { permissions: profilesFor(closed, moreFolders, fence, closedFor(environment)) }),
       ...(projects && { projects }),
       // Its second way of having helpers (`multi_agent_v2`) does not read `max_depth`.
       ...(helpers ? layers !== undefined && { agents: { max_depth: layers } } : { agents: { enabled: false } }),

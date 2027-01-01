@@ -55,6 +55,7 @@ const messageIn = ({ type, role, content }: Asked['input'][number]): string | nu
  */
 export async function standIn(courses: Record<string, Course>) {
   const asked: Asked[] = [];
+  const bearers: (string | undefined)[] = [];
   const elsewhere: string[] = [];
   const open = new Set<http.ServerResponse>();
   let count = 0;
@@ -64,11 +65,14 @@ export async function standIn(courses: Record<string, Course>) {
       elsewhere.push(`${request.method} ${request.url}`);
       return void response.writeHead(403).end();
     }
+    // At OpenAI itself it first asks for a line that stays open.
+    if (request.headers.upgrade) return void response.writeHead(426).end();
     if (request.url !== '/v1/responses') return void response.writeHead(404).end();
     const pieces: Buffer[] = [];
     for await (const piece of request) pieces.push(piece);
     const question: Asked = JSON.parse(Buffer.concat(pieces).toString());
     asked.push(question);
+    bearers.push(request.headers.authorization);
     const isOutput = (item: Asked['input'][number]) => item.type?.endsWith('_output') ?? false;
     const at = question.input.findLastIndex((item) => Object.hasOwn(courses, messageIn(item) ?? ''));
     const course = at < 0 ? [{ words: 'ok' }] : courses[messageIn(question.input[at]!)!]!;
@@ -141,6 +145,8 @@ export async function standIn(courses: Record<string, Course>) {
   const homes: string[] = [];
   return {
     asked,
+    /** With which key each of them was asked. */
+    bearers,
     elsewhere,
     port,
     /** A home and a project of their own, and an environment in which Codex knows only this provider. */

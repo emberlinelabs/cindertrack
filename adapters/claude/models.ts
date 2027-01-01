@@ -4,7 +4,7 @@ import type { BroughtAgent } from '../../protocol/agent-files.ts';
 import type { AgentCommand } from '../../protocol/services.ts';
 import type { ModelChoice } from '../contract.ts';
 import { asStandard } from '../standard.ts';
-import { environmentFor, withoutKeys } from './environment.ts';
+import { environmentFor, payingAs } from './environment.ts';
 import { programOf } from './find.ts';
 import { sdk } from './sdk.ts';
 
@@ -49,7 +49,7 @@ export async function ask<T>(given: NodeJS.ProcessEnv, cwd: string | undefined, 
     prompt: silence(),
     options: {
       abortController, cwd, env: environment, pathToClaudeCodeExecutable: programOf(environment), persistSession: false, strictMcpConfig: true,
-      settingsDelivery: 'argv', settings: { disableAllHooks: true, env: withoutKeys(given) },
+      settingsDelivery: 'argv', settings: { disableAllHooks: true, ...payingAs(given) },
     },
   });
   const limit = setTimeout(() => abortController.abort(new Error('No answer within 10 s')), 10_000);

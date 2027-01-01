@@ -25,7 +25,7 @@ interface ExtrasPorts { core: Core; shells: Shells; home: string }
 
 /** What the settings of every person hold besides values (`protocol/more-settings.ts`), put together for the door. */
 export function ownExtrasOf({ core, home, systemBin = async () => false, openFolder, isFixed }: Pick<ExtrasPorts, 'core' | 'home'> & Partial<Pick<SpacePorts, 'systemBin' | 'openFolder'>> & Pick<Parameters<typeof environmentRoutes>[0], 'isFixed'>) {
-  const { store, services, environments } = core;
+  const { store, services, environments, accounts } = core;
   const { news } = services;
   const now = Date.now;
   // All of it: what is left out here is missing without a word, such as the places of agents the person has added.
@@ -34,6 +34,7 @@ export function ownExtrasOf({ core, home, systemBin = async () => false, openFol
     ownPlaces: services.agents.ownPlaces,
     agentsOf: services.agents.agentsOf,
     environmentOf: (project) => environments.of({ project }),
+    signedIn: (agent, project) => environments.of({ agent, ...(project !== null && { project }), account: accounts.forNew(agent, project ?? 'all') }),
     projectFolder: (id) => store.projects.list().find((project) => project.id === id)?.path ?? null,
     projects: () => store.projects.list().map(({ id }) => id),
     heard: (server, heard) => servers.heard(server, heard),

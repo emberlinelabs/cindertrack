@@ -1,4 +1,5 @@
 import { keysApartOf } from '../reserved.ts';
+import { heldFor, isAccount, isContested } from './account.ts';
 
 /** What a session of an agent leaves to the programs it starts. With these a new `claude` takes itself for a part of that session. */
 const ofAnotherSession = [
@@ -44,3 +45,14 @@ export function addressOf(environment: Record<string, string | undefined>): URL 
 /** Claude's own settings can bring the same keys in; nothing but an empty value in a stronger place takes them out. */
 export const withoutKeys = (given: NodeJS.ProcessEnv): Record<string, string> =>
   paysWithKey(given) ? {} : Object.fromEntries(keys.map((name) => [name, '']));
+
+/** Who pays, as it stands in the settings of every start. With one of several accounts nothing of the shared settings may sign in or pay in its place, but a key the person has said may. `more`: variables beside. */
+export const payingAs = (given: NodeJS.ProcessEnv, more: Record<string, string> = {}): { env: Record<string, string>; apiKeyHelper?: string } => ({
+  ...(isAccount(given) && !paysWithKey(given) && { apiKeyHelper: '' }),
+  env: { ...more, ...withoutKeys(given), ...heldFor(given) },
+});
+/** The same for a command of its program, before its own words. */
+export const wordsFor = (given: NodeJS.ProcessEnv): string[] => (isAccount(given) ? ['--settings', JSON.stringify(payingAs(given))] : []);
+/** For the person to see, so only as long as it has to be. */
+export const signInFor = (given: NodeJS.ProcessEnv): string =>
+  `claude ${isAccount(given) && isContested(given, keys) ? `--settings '${JSON.stringify(payingAs(given)).replaceAll("'", `'\\''`)}' ` : ''}auth login`;
