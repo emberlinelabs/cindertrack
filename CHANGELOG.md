@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- In the desktop app and in Chrome, **Cancel** at the setup of **Plan and delegate** and an answer under **Always** at a permission no longer end in "This page could not be drawn".
+
 ## 0.2.8 (2027-01-02)
 
 - In the list, the subagents of a chat stand open only while it works or waits for you, and fold by themselves when it is through, in the terminal (`cindertrack`) too. What you fold or open by hand is remembered, for a chat at work and for one that is through separately.

@@ -20,3 +20,6 @@ if (typeof HTMLElement !== 'undefined' && !('showPopover' in HTMLElement.prototy
     },
   });
 }
+
+// As in Chrome since it gives back when it has scrolled: an effect that hands this on takes the page down when it is left.
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = () => Promise.resolve() as never;

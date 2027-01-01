@@ -29,7 +29,7 @@ export function PlanSetup({ here, namesTaken }: { here: SettingsHere; namesTaken
   const [review, setReview] = useState<Builder | null | undefined>(undefined);
   const missing = [plan, ...builders, review].filter((one) => one === null).length;
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => top.current!.scrollIntoView?.({ block: 'nearest' }), []);
+  useEffect(() => { top.current!.scrollIntoView?.({ block: 'nearest' }); }, []);
 
   const leave = () => goUp({ view: 'settings', page: 'work' });
   const take = async () => {

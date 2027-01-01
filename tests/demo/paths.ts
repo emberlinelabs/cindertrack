@@ -300,6 +300,9 @@ onBoth('"Plan and delegate" from a new chat: it asks for the models first, is th
   const use = page.getByRole('button', { name: 'Use for all projects' });
   await use.waitFor();
   assert.equal(await use.isDisabled(), true);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await use.waitFor({ state: 'detached' });
+  await page.getByRole('radio', { name: /^Plan and delegate/ }).click();
   const choose = async (at: number) => {
     await page.getByRole('button', { name: /: Choose a model$/ }).first().click();
     await page.getByRole('tab').filter({ visible: true }).nth(1).click();

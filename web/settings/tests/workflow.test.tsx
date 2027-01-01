@@ -393,6 +393,17 @@ test('each who builds has a card of its own, up to five, and the keys go on wher
   expect(document.activeElement).toBe(add());
 });
 
+test('Cancel leaves the setup of "Plan and delegate" with nothing changed', async () => {
+  const sent = coreOf({ ...keepsSettings(), ...desk, '/api/agents': two });
+  const { rerender } = render(<HowItWorks at="set-up" />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  expect(location.pathname).toBe('/settings/work');
+  rerender(<HowItWorks />);
+  expect(await screen.findByRole('radio', { name: /^Plan and delegate/ })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  expect(sent).toEqual([]);
+});
+
 test('a press on "Plan and delegate" before its models are chosen changes nothing, and asks for them', async () => {
   const sent = coreOf({ ...keepsSettings(), ...desk, '/api/agents': two });
   render(<HowItWorks />);

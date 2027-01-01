@@ -120,7 +120,7 @@ export function PermissionAnswers({ ask, agent, name, busy, onAnswer, hasRules, 
 function Rules({ choices, busy, onChoose }: { choices: Lasting[]; busy: boolean; onChoose(choice: Choice): void }): ReactNode {
   const first = useRef<HTMLDivElement>(null);
   // They open below the buttons, which on a phone is out of sight.
-  useEffect(() => first.current?.scrollIntoView?.({ block: 'nearest' }), []);
+  useEffect(() => { first.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
   return [true, false].map((allows) => {
     const some = choices.filter((choice) => choice.allows === allows);
     return some.length > 0 && (
