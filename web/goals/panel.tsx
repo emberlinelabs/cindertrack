@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { LevelSchema, type GoalLine } from '../../protocol/goals.ts';
 import { askersByGoal } from '../crew/state.ts';
-import { addressOf, usePlace, workflowOf } from '../frame/place.ts';
+import { layWorkflowOf, useLaidFor } from '../frame/laid-for.ts';
+import { addressOf, usePlace } from '../frame/place.ts';
 import { useHasWorkflow } from '../live/machines.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { useChat, useLists } from '../live/use-store.ts';
@@ -21,13 +22,14 @@ import '../layouts/goals.css';
 const SpentSchema = z.object({ level: LevelSchema, workflow: z.string().optional(), used: z.number().nullable(), cap: z.number().nullable(), paid: z.number().nullable().optional() });
 
 function Spent({ chatId, stamp }: { chatId: string; stamp: string }) {
-  const { value } = useAsked(SpentSchema, `/api/chats/${encodeURIComponent(chatId)}/goals`, stamp);
+  const { value } = useAsked(SpentSchema, `/api/chats/${encodeURIComponent(chatId)}/goals`, `${stamp} ${useLaidFor() === chatId}`);
   const isOwn = useHasWorkflow(chatId);
   if (!value) return null;
   const { level, workflow, used, cap, paid } = value;
+  const how = t('goal.level', { level: workflow ?? t(`settings.levels.${level}`) });
   return (
     <>
-      <a href={addressOf(isOwn ? workflowOf(chatId) : { view: 'settings', page: 'work' })}>{t('goal.level', { level: workflow ?? t(`settings.levels.${level}`) })}</a>
+      {isOwn ? <button type="button" /* Safari gives a pressed button no focus, and the dialog could not give it back. */ onClick={(event) => { event.currentTarget.focus(); layWorkflowOf(chatId); }}>{how}</button> : <a href={addressOf({ view: 'settings', page: 'work' })}>{how}</a>}
       {used !== null && <span>{cap === null ? t('goal.share', { share: share(used) }) : t('goal.stopsAt', { share: share(used), cap: share(cap) })}</span>}
       {paid != null && <span>{t('goal.paid', { price: moneyOf(paid) })}</span>}
     </>

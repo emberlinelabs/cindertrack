@@ -5,7 +5,7 @@ import { newId } from '../../protocol/ids.ts';
 import type { Agent, SettingName, SettingsAnswer, Worth } from '../../protocol/services.ts';
 import { asksOthers, mostWorkflows, type StepAgent, type Workflow } from '../../protocol/workflows.ts';
 import { effortWord, nameOfChosen } from '../chat/models.ts';
-import { addressOf, ofChat, settingUp } from '../frame/place.ts';
+import { addressOf, settingUp } from '../frame/place.ts';
 import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
 import { Logo } from '../parts/logo.tsx';
@@ -18,7 +18,6 @@ import { BuiltInSkill } from './built-in-skill.tsx';
 import { CapMenu } from './caps.tsx';
 import { open } from './desk/shared.tsx';
 import { Advanced, AsAll, GiveBack, Leaf, Line, Part, Troubles, useScope } from './pieces.tsx';
-import { ChatWorkflow } from './chat-workflow.tsx';
 import { PlanSetup } from './plan-setup.tsx';
 import { WorkflowPage } from './workflow-page.tsx';
 import { freeName, samples, type Sample } from './workflow-tree.ts';
@@ -333,7 +332,6 @@ function Effort({ settings }: { settings: Here }) {
 
 export function HowItWorks({ at }: { at?: string }) {
   const skill = inOrder.find((id) => id === at);
-  if (at?.startsWith(ofChat)) return <ChatWorkflow key={at} of={at.slice(ofChat.length)} />;
   return skill ? <BuiltInSkill id={skill} /> : at && at !== settingUp ? <WorkflowPage key={at} id={at} /> : <AllOfIt isSettingUp={at === settingUp} />;
 }
 

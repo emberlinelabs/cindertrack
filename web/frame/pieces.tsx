@@ -41,6 +41,7 @@ interface Pieces {
   GoalOnTrack: { goalId: string; chatId: string };
   Compare: { id: string };
   Settings: { page: string | undefined };
+  ChatWorkflow: { of: string };
   Schedules: { id: string | undefined; change: boolean | undefined };
   ChatList: object;
   MarkedBar: { isAway: boolean };
@@ -87,6 +88,7 @@ const later: Record<Exclude<Name, keyof typeof atOnce>, () => Promise<Module>> =
   ChatMenu: press, ChatMenuOf: press, HelperRunsOn: press, Hits: press, UsagePanel: press, BeginIn: press, ProjectMenu: press, MarkedBar: press, TrustCard: press, Knocks: press, UpdateCard: press,
   Track: track, GoalOnTrack: track,
   Settings: () => late(() => import('../settings/settings.tsx')),
+  ChatWorkflow: () => late(() => import('../settings/chat-workflow.tsx')),
   FirstStart: () => late(() => import('../start/first-start.tsx')),
   Bench: () => late(() => import('../start/homes/workbench/workbench.tsx')),
   Compare: () => late(() => import('../compare/page.tsx')),
@@ -122,14 +124,14 @@ function find(name: Name): ComponentType<never> {
 }
 
 /** Most of the time there is nothing of them to see, so nobody misses them. */
-const seldomThere: ReadonlySet<Name> = new Set(['AgentLacks', 'Asks', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track', 'Knocks', 'UpdateCard']);
+const seldomThere: ReadonlySet<Name> = new Set(['AgentLacks', 'Asks', 'ChatWorkflow', 'Queued', 'QuotesHere', 'AsReply', 'GoalMention', 'GoalMenu', 'LandBar', 'Usage', 'ProjectMenu', 'MarkedBar', 'TrustCard', 'Track', 'Knocks', 'UpdateCard']);
 
 /** Before anybody presses a button or opens a chat, so that what comes of it then stands there at once. */
 export async function fetchAhead(): Promise<void> {
   await press().catch(() => {});
   await fetchTalk();
   // They take the place of the whole view, on their way they would leave the window empty; and a subagent is looked at in passing.
-  for (const name of ['Settings', 'SubAgent', 'AgentPage'] as const) await later[name]().then((its) => known.set(name, its[name]!), () => {});
+  for (const name of ['Settings', 'ChatWorkflow', 'SubAgent', 'AgentPage'] as const) await later[name]().then((its) => known.set(name, its[name]!), () => {});
 }
 /** At once, where the address asks for a chat. */
 export async function fetchTalk(): Promise<void> {

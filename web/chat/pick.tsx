@@ -36,7 +36,8 @@ export function move(event: KeyboardEvent<HTMLElement>): void {
 }
 
 /** A button that says what is chosen, and the choices with what each means. Where the words have no room, `icon` stands alone. `hotkey` opens it from elsewhere. */
-export function Pick<T>({ what, hotkey, now, icon: Icon, isQuiet, isDanger, onPick, ...choices }: Choices<T> & {
+export function Pick<T>({ what, hotkey, now, icon: Icon, isQuiet, isDanger, foot, onPick, ...choices }: Omit<Choices<T>, 'foot'> & {
+  /** What opens a dialog from here closes this first, or Safari never opens it again. */ foot?: ReactNode | ((close: () => void) => ReactNode);
   /** What is chosen here, for `list/to-find.ts`. */ what?: 'permission'; hotkey?: string; now: string; icon: LucideIcon; /** Nothing is chosen that has to be said: the drawing stands alone everywhere. */ isQuiet?: boolean; isDanger?: boolean; onPick(value: T): void;
 }): ReactNode {
   const { name } = choices;
@@ -52,7 +53,7 @@ export function Pick<T>({ what, hotkey, now, icon: Icon, isQuiet, isDanger, onPi
         </button>
       }
     >
-      {(close) => <PickSheet {...choices} onPick={(value) => { close(); onPick(value); }} />}
+      {(close) => <PickSheet {...choices} foot={typeof foot === 'function' ? foot(close) : foot} onPick={(value) => { close(); onPick(value); }} />}
     </Over>
   );
 }

@@ -8,6 +8,7 @@ import { lastNote, takeBack } from '../../list/way-back.ts';
 import { closeLive, openLive } from '../../live/here.ts';
 import { FakeSocket, openFake } from '../../live/tests/help.ts';
 import { setLanguage } from '../../words/words.ts';
+import { ChatWorkflow } from '../chat-workflow.tsx';
 import { HowItWorks } from '../how-it-works.tsx';
 import { wayThrough } from '../../../protocol/way-through.ts';
 import { draftOf } from '../../chat/draft.ts';
@@ -476,7 +477,7 @@ test('the workflow of a chat is laid apart from those in the settings, and holds
   const user = userEvent.setup();
   const mine = { id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'run', id: 'a', command: 'npm test', fails: 'back', times: 3 }, { kind: 'land', id: 'z', how: null }] } satisfies Workflow;
   const sent = coreOf({ '/api/settings?project=p': settings({ values: { ...values, workflow: mine, workflows: [mine] } }), ...desk, '/api/agents': two });
-  render(<HowItWorks at="chat:new:p" />);
+  render(<ChatWorkflow of="new:p" />);
   const use = await screen.findByRole('button', { name: 'Use for this chat' });
   expect(use.getAttribute('aria-disabled') ?? (use as HTMLButtonElement).disabled).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Workflow: Mine' }));
@@ -484,17 +485,17 @@ test('the workflow of a chat is laid apart from those in the settings, and holds
   expect(draftOf('new:p').workflow, 'nothing before the press').toBeUndefined();
   await user.click(use);
   await waitFor(() => expect(draftOf('new:p').level, 'as it is drawn it is the level itself').toBe('thorough'));
-  expect(location.pathname).toBe('/new');
+  expect(screen.getByRole('dialog', { hidden: true }).hasAttribute('open'), 'it closes, and the chat stands there').toBe(false);
 
   cleanup();
-  const again = render(<HowItWorks at="chat:new:p" />);
+  const again = render(<ChatWorkflow of="new:p" />);
   await user.click(await screen.findByRole('button', { name: 'Workflow: Thorough' }));
   await user.click((await screen.findAllByRole('menuitemradio', { name: /^Mine/ })).at(-1)!);
   await user.click(await screen.findByRole('button', { name: /^Run a command/, pressed: false }));
   await user.click(screen.getByRole('button', { name: 'Remove' }));
-  // The page is left and comes back: what was laid is still there.
+  // It is closed and opened again: what was laid is still there.
   again.unmount();
-  render(<HowItWorks at="chat:new:p" />);
+  render(<ChatWorkflow of="new:p" />);
   await user.click(await screen.findByRole('button', { name: 'Use for this chat' }));
   await waitFor(() => expect(draftOf('new:p')).toMatchObject({ level: undefined, workflow: { name: 'Mine', steps: [{ kind: 'land' }] } }));
   expect((draftOf('new:p').workflow as Workflow).id, 'it is another than the one in the settings').not.toBe('w');

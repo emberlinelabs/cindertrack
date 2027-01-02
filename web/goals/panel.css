@@ -11,13 +11,13 @@
       padding: var(--space-10) var(--inset); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small);
 
       h2 { margin-inline-end: auto; color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
-      a { border-radius: var(--corner); }
-      @media (hover: hover) { a:hover { color: var(--ink); } }
+      :is(a, button) { border-radius: var(--corner); }
+      @media (hover: hover) { :is(a, button):hover { color: var(--ink); } }
     }
   }
 
   /* the settings are a press away, the money is not */
-  @container goals (width < 440px) { .chat-goals > header > a { display: none; } }
+  @container goals (width < 440px) { .chat-goals > header > :is(a, button) { display: none; } }
 
   .goal-group {
     padding-block-end: var(--space-8);
@@ -41,8 +41,8 @@
   }
 
   @media (width < 760px), (pointer: coarse) {
-    .chat-goals > header a, .goal-group > summary { min-block-size: 44px; align-items: center; }
-    .chat-goals > header a { display: inline-flex; }
+    .chat-goals > header :is(a, button), .goal-group > summary { min-block-size: 44px; align-items: center; }
+    .chat-goals > header :is(a, button) { display: inline-flex; }
     .chat-goals > header { align-items: center; min-block-size: 44px; padding-block: 0; }
   }
   @media (width < 760px) {

@@ -197,7 +197,7 @@
     :is(.used-table, .seen, .plan-periods) thead { color: var(--soft); :is(th, button) { font-weight: 500; } }
     .to-end > .button { border-color: transparent; }
     .keys-sheet { > div { padding: var(--space-24); } h2 { font-weight: 500; } }
-    @media (width >= 760px) { .keys-sheet, .pictures, .markup { box-shadow: var(--deep); &::backdrop { backdrop-filter: blur(8px); } } }
+    @media (width >= 760px) { .keys-sheet, .pictures, .markup, .chat-workflow { box-shadow: var(--deep); &::backdrop { backdrop-filter: blur(8px); } } }
     [data-kind="head"] > .head-words { border-color: transparent; }
     .finder {
       box-shadow: var(--deep); &::backdrop { backdrop-filter: blur(8px); }

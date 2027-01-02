@@ -174,7 +174,7 @@
     @media (prefers-reduced-transparency: no-preference) {
       .suggestions, .find-bar, .aside, .quote, .over-text, .way-back, .knocks, .update-card > .card, .page-list, .address > ul, .keys-sheet, .over-time .here > span, .surface-chart .reading { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); }
     }
-    @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup { &::backdrop { backdrop-filter: blur(6px); } } }
+    @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup, .chat-workflow { &::backdrop { backdrop-filter: blur(6px); } } }
 
     /* quiet cards: two edges with a gap between them */
     .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .card:not([data-over]), .comment-thread, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {

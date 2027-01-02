@@ -2,7 +2,8 @@ import { FileCode, FileDiff, FileDown, FileJson, FileText, Folder, FolderInput, 
 import type { ChatLine } from '../../protocol/wire.ts';
 import { keyFact, keyOf } from '../frame/keys.ts';
 import { late } from '../frame/late.ts';
-import { go, workflowOf } from '../frame/place.ts';
+import { layWorkflowOf } from '../frame/laid-for.ts';
+import { go } from '../frame/place.ts';
 import { useWidth } from '../frame/width.ts';
 import { openPage } from '../list/pages-of.ts';
 import { tell } from '../list/way-back.ts';
@@ -60,7 +61,7 @@ export function useTalkItems(chatId: string): { often: (MenuItem | 'line')[]; re
     ...pages, ...(isPhone ? ['line' as const] : []),
     { label: t('chat.find.menu'), icon: Search, ...keyFact(keyOf('keys.does.findHere')), onPress: () => setFinding(true) },
   ], rest: [
-    ...(hasWorkflow ? [{ label: `${t('settings.flow.forChat')}…`, icon: Workflow, onPress: () => go(workflowOf(chatId)) }] : []),
+    ...(hasWorkflow ? [{ label: `${t('settings.flow.forChat')}…`, icon: Workflow, onPress: () => layWorkflowOf(chatId) }] : []),
     { label: t('chat.aside.menu'), icon: MessageCircleQuestion, onPress: () => ask() },
     ...(canFold && full !== null ? [{ label: t('box.fold'), icon: FoldVertical, fact: t('box.full', { share: full }), off: isAtWork(chat) && t('box.foldLater'), onPress: () => openPage(chatId, 'fold') }] : []),
   ], last: [

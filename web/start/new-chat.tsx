@@ -6,7 +6,8 @@ import type { PullList } from '../../protocol/pulls.ts';
 import { HouseSchema, ProjectsSchema, ProjectStateSchema, SettingsChangedSchema, SettingsSchema } from '../../protocol/services.ts';
 import { Own } from '../frame/own.tsx';
 import { Piece } from '../frame/pieces.tsx';
-import { go, settingUp, workflowOf } from '../frame/place.ts';
+import { layWorkflowOf } from '../frame/laid-for.ts';
+import { go, settingUp } from '../frame/place.ts';
 import { Talk } from '../frame/shell.tsx';
 import { useDevice } from '../frame/device.ts';
 import { useKept } from '../frame/kept.ts';
@@ -282,9 +283,9 @@ function LevelMenu({ projectId }: { projectId: string }) {
         value: one as Parameters<typeof choose>[0], label: t(`frame.levels.${one}`), isOn: !flow && !isGone && one === level,
         hint: t(`settings.work.does.${one}`),
       })), ...(isUnset ? [{ value: settingUp, label: `${t('settings.flow.planned')}…`, isOn: false, hint: t('settings.flow.plannedDoes') }] : [])], workflows.map((one) => ({ value: `flow:${one.id}` as const, label: one.name, isOn: one.id === flow?.id, hint: facts(...(one.builders ? [t('settings.flow.plan'), t('settings.flow.build')] : []), ...one.steps.map(({ kind }) => t(`settings.flow.kind.${kind}`))) }))]}
-      foot={<>
+      foot={(close) => <>
         {isOther && !isGone && (isChanged || !isLoose(projectId)) && <div className="for-new"><span>{t('box.ofThisChat')}</span>{!isChanged && <Button kind="bare" label={t('frame.levelForProject')} onPress={keep} />}</div>}
-        {!isGone && <Button kind="bare" icon={SquarePen} label={`${t('settings.flow.forChat')}…`} onPress={() => go(workflowOf(name))} />}
+        {!isGone && <Button kind="bare" icon={SquarePen} label={`${t('settings.flow.forChat')}…`} onPress={() => { close(); layWorkflowOf(name); }} />}
         {caps.goal !== null && <p>{upperFirst(t('frame.levelStops', { share: share(caps.goal) }))}</p>}
       </>}
       onPick={choose}

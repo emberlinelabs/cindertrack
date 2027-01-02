@@ -342,24 +342,53 @@ onBoth('the workflow of one chat is changed before it begins and while it is the
   const use = page.getByRole('button', { name: 'Use for this chat' });
   await page.getByRole('button', { name: 'New chat', exact: true }).click();
   await page.getByRole('menuitem', { name: 'harbour-board' }).click();
-  await page.locator('.pick:has(.lucide-gauge)').filter({ visible: true }).first().click();
-  await page.getByText('Workflow for this chat…').filter({ visible: true }).click();
-  await use.waitFor();
+  const layNew = async () => {
+    await page.locator('.pick:has(.lucide-gauge)').filter({ visible: true }).first().click();
+    await page.getByText('Workflow for this chat…').filter({ visible: true }).click();
+    await use.waitFor();
+  };
+  await layNew();
   assert.equal(await use.isDisabled(), true);
-  await drop('Good?');
+  // Words that are half written stay with Escape too, and the list it was opened from opens again.
+  await card('Good?').click();
+  await page.locator('.chat-workflow').getByRole('textbox').filter({ visible: true }).fill('Good now?');
+  await page.keyboard.press('Escape');
+  // On a phone the settings of a step lie over the steps, and go first.
+  if (await page.locator('.workflow[data-way="down"]').count()) await page.keyboard.press('Escape');
+  await use.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => document.activeElement!.matches('.pick')), true, 'the keys go on where it was opened');
+  await layNew();
+  await card('Good now?').waitFor();
+  // A press on its empty ground is none beside it.
+  const box = (await page.locator('.chat-workflow').boundingBox())!;
+  await page.mouse.click(box.x + 4, box.y + box.height - 8);
+  assert.equal(await use.isVisible(), true);
+  await drop('Good now?');
   await use.click();
-  await page.waitForURL(/\/new/);
+  await use.waitFor({ state: 'detached' });
   await send(page, 'Say that you are here');
   await page.waitForURL(/\/chat\/\w+/);
   const id = new URL(page.url()).pathname.split('/')[2]!;
   assert.deepEqual((await ofChat(id)).steps.map(({ kind }) => kind), ['run', 'land']);
 
-  await page.goto(`${world.address}/settings/work:chat:${id}`);
+  const lay = async () => {
+    await page.locator('.talk header [aria-haspopup="menu"]').filter({ visible: true }).last().click();
+    await page.getByRole('menuitem', { name: 'More…' }).click();
+    await page.getByRole('menuitem', { name: 'Workflow for this chat…' }).click();
+  };
+  await lay();
   await page.getByRole('button', { name: /^Workflow: / }).click();
   await page.getByRole('menuitemradio', { name: 'Thorough' }).click();
   await drop('Tries to break it');
+  // The way back closes only what lies over the chat, and what was laid is still there.
+  await page.evaluate(() => history.back());
+  await use.waitFor({ state: 'detached' });
+  await lay();
+  await use.waitFor();
+  assert.equal(await card('Tries to break it').count(), 0);
   await use.click();
-  await page.waitForURL(new RegExp(`/chat/${id}`));
+  await use.waitFor({ state: 'detached' });
+  assert.equal(new URL(page.url()).pathname, `/chat/${id}`, 'the chat never left the screen');
   await world.kill('SIGKILL');
   await world.begin();
   const now = await ofChat(id);

@@ -281,7 +281,16 @@ export const screens: Record<string, Screen> = {
     async then(page) { for (let more = 0; more < 4; more++) await press('.plan-setup .plan-build > .plan-more .button')(page); },
   },
   /** That of one chat alone. */
-  'chat-workflow': { at: ({ chat }) => `/settings/work:chat:${chat('A quicker board')}`, waits: '.workflow-card', isTall: true },
+  'chat-workflow': {
+    at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript',
+    async then(page) {
+      // In `track` the head stands on the line.
+      await press(':is(.talk, .track-head) header [aria-haspopup="menu"]', 'last')(page);
+      await press('[role="menuitem"]:has(.lucide-ellipsis)')(page);
+      await press('[role="menuitem"]:has(.lucide-workflow)')(page);
+      await page.locator('.chat-workflow .workflow-card').first().waitFor();
+    },
+  },
   'settings-workflow': workflow(),
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
   'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),

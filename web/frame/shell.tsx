@@ -31,8 +31,9 @@ import { Panels } from './panel-area.tsx';
 import { fetchAhead, Piece } from './pieces.tsx';
 import { openLink } from './open-file.ts';
 import { KeysSheet } from './keys-sheet.tsx';
+import { layWorkflowOf, useLaidFor } from './laid-for.ts';
 import { hearShow, panelStandsAt, shut, type ShowFrame } from './shown.ts';
-import { cameBackFrom, closeOne, focusOn, go, goBack, goUp, isTalk, ofChat, settingsPage, standsAt, takeLinks, talkBehind, talkOf, useBoth, usePlace, type Place } from './place.ts';
+import { cameBackFrom, closeOne, focusOn, go, goBack, goUp, isTalk, settingsPage, standsAt, takeLinks, talkOf, useBoth, usePlace, type Place } from './place.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { keepApp } from '../rings/rings.ts';
 import { OthersWait, WaitsLine } from './waits-line.tsx';
@@ -129,7 +130,6 @@ function upOf(place: Place, chatId: string | null): Place | null {
   if (place.view === 'goal' && chatId) return { view: 'goals', chatId };
   if (place.view === 'settings' && place.page) {
     const { page, thing } = settingsPage(place.page);
-    if (page === 'work' && thing?.startsWith(ofChat)) return talkBehind(thing.slice(ofChat.length));
     // From one thing of a page to that page, and from there to the list of pages.
     return { view: 'settings', ...(thing !== undefined && { page }), ...(place.project && { project: place.project }) };
   }
@@ -257,6 +257,12 @@ export function Shell() {
   useKey('R', () => (panel ? panel.toggle() : false));
   useKey('X', () => (two ? closeOne(two[1]) : false));
 
+  const laidFor = useLaidFor();
+  const newOf = laidFor === null ? null : projectOfNew(laidFor);
+  const isLaid = laidFor !== null && ((two ?? [chatId]).includes(laidFor) || (newOf !== null && (place.view === 'list' || (place.view === 'new' && (place.projectId ?? newOf) === newOf))));
+  // A message from outside may lead away from under it: it is closed then, or it would come up again over another chat.
+  useEffect(() => { if (laidFor !== null && !isLaid) layWorkflowOf(null); }, [laidFor, isLaid]);
+
   const own = { ...(ownList && { '--own-list': `${ownList}px` }), ...(ownPanel && { '--own-panel': `${ownPanel}px` }) } as CSSProperties;
   const bar = place.view === 'list' || place.view === 'all' || (place.view === 'schedules' && !place.id) || (isSettings && !place.page) ? place.view : null;
   return (
@@ -292,6 +298,7 @@ export function Shell() {
       <Piece is="Finder" />
       {/* After the list and the talk, which it would keep waiting over a slow line. */}
       {isAhead && <><Piece is="UpdateCard" /><Piece is="Knocks" /></>}
+      {isLaid && <Piece is="ChatWorkflow" key={laidFor} of={laidFor} />}
       <KeysSheet />
     </AroundContext>
   );

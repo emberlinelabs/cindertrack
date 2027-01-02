@@ -1,0 +1,23 @@
+/* The workflow of one chat, over that chat: as large as it gets beside a mouse, the whole screen under a thumb. */
+@layer screens {
+  .chat-workflow {
+    /* one height, whatever step is open: what one presses does not move away */
+    inline-size: min(90rem, 100% - 2 * max(var(--space-32), var(--safe-side))); max-inline-size: none; block-size: min(46rem, 100dvh - 2 * var(--space-32)); max-block-size: none; margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+    border: 0; outline: 0; border-radius: var(--corner-sheet); background: var(--ground); color: var(--ink); box-shadow: var(--over-shadow);
+    &[open] { transition: opacity var(--open) var(--ease-out); @starting-style { opacity: 0; } }
+    &::backdrop { background: var(--shade); }
+    @media (forced-colors: active) { border: 1px solid; }
+    /* what the keyboard goes to does not stop under the head */
+    scroll-padding-block: calc(var(--safe-top) + 4.5rem) var(--space-24);
+    /* the empty ground under the steps is still the dialog, and a press on it is not one beside it */
+    > .desk { min-block-size: 100%; }
+    .leaf {
+      max-inline-size: none; padding: 0 var(--space-24) var(--space-24);
+      > header { position: sticky; inset-block-start: 0; z-index: 2; flex-wrap: nowrap; padding-block: var(--space-16) var(--space-4); background: var(--ground); h1 { font-size: var(--size-figure); line-height: var(--lead-figure); } }
+      > header ~ .leaf-part { margin-block-start: var(--space-16); }
+    }
+  }
+  @media (width < 760px) {
+    .chat-workflow { inline-size: 100%; block-size: calc(100dvh - var(--keyboard, 0px)); margin-block-start: 0; border-radius: 0; .leaf { padding: 0 max(var(--side), var(--safe-side)) calc(var(--space-24) + var(--safe-bottom)); > header { padding-block-start: calc(var(--safe-top) + var(--space-8)); } } }
+  }
+}

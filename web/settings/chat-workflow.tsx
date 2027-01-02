@@ -1,5 +1,5 @@
-import { Undo2 } from 'lucide-react';
-import { useState } from 'react';
+import { Undo2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { LevelSchema, type Level } from '../../protocol/goals.ts';
 import { SettingsSchema } from '../../protocol/services.ts';
@@ -7,7 +7,7 @@ import { newId } from '../../protocol/ids.ts';
 import { WorkflowSchema, type Workflow } from '../../protocol/workflows.ts';
 import { draftOf, writeDraft, type Draft } from '../chat/draft.ts';
 import { useKept } from '../frame/kept.ts';
-import { goUp, talkBehind } from '../frame/place.ts';
+import { layWorkflowOf } from '../frame/laid-for.ts';
 import { act } from '../live/act.ts';
 import { useAnswer } from '../live/answers.ts';
 import { useHasWorkflow } from '../live/machines.ts';
@@ -16,40 +16,64 @@ import { useAsked } from '../live/use-asked.ts';
 import { useChat } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
-import { Inner, Loaded, Missing } from './desk/shared.tsx';
-import { Part, useAttempt } from './pieces.tsx';
+import { Loaded } from './desk/shared.tsx';
+import { Leaf, Part, useAttempt } from './pieces.tsx';
 import { Laying } from './workflow-page.tsx';
 import { Pick as Choose } from './workflow-step.tsx';
 import { samples } from './workflow-tree.ts';
+import './settings.css';
+import './desk/desk.css';
+import '../layouts/settings.css';
+import './chat-workflow.css';
 
 const OfChatSchema = z.object({ level: LevelSchema, workflow: WorkflowSchema.nullable() });
 /** The schema puts what it reads in one order, whoever wrote it. */
 const asText = (its: Workflow | null) => JSON.stringify(its && WorkflowSchema.parse(its));
 
-/** The workflow of one chat, laid as those in the settings are. `of`: the chat, or the name of a new one (`new:` and its project). */
+/** The workflow of one chat over that chat, laid as those in the settings are. `of`: the chat, or the name of a new one (`new:` and its project). */
 export function ChatWorkflow({ of }: { of: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current!.showModal();
+    // Not its first button: that closes it, and would show its tip.
+    dialog.current!.focus();
+  }, []);
+  const close = () => dialog.current!.close();
+  /** The press began beside it. One that marks words in a field may end there too. */
+  const isBeside = useRef(false);
+  return (
+    <dialog
+      className="chat-workflow" ref={dialog} tabIndex={-1} aria-label={t('settings.flow.forChat')} onClose={() => layWorkflowOf(null)}
+      onPointerDown={(event) => { isBeside.current = event.target === event.currentTarget; }}
+      onClick={(event) => { if (isBeside.current && event.target === event.currentTarget) close(); }}
+    >
+      <div className="desk">
+        <Leaf name={t('settings.flow.forChat')} aside={<Button icon={X} hint={t('chat.close')} onPress={close} />} note={t('settings.flow.forChatNote')}><OfChat of={of} onDone={close} /></Leaf>
+      </div>
+    </dialog>
+  );
+}
+
+function OfChat({ of, onDone }: { of: string; onDone: () => void }) {
   const ofNew = projectOfNew(of);
   const chat = useChat(of);
   const hasOne = useHasWorkflow(of);
   const projectId = ofNew ?? (hasOne ? chat?.projectId : undefined);
   const settings = useAnswer(SettingsSchema, projectId === undefined ? null : `/api/settings?project=${encodeURIComponent(projectId)}`);
   const kept = useAsked(OfChatSchema, ofNew === null && hasOne ? `/api/chats/${encodeURIComponent(of)}/workflow` : null);
-  const name = t('settings.flow.forChat');
-  if (projectId === undefined) return <Missing page="work" back={t('settings.work.name')} name={name} />;
+  if (projectId === undefined) return <p className="desk-empty" role="status">{t('desk.why.not-found')}</p>;
   return (
-    <Inner up={talkBehind(of)} back={chat?.title ?? t('chat.new')} name={name} note={t('settings.flow.forChatNote')}>
-      <Loaded answer={settings}>{({ values: { level: ofProject, workflow, workflows } }) => {
-        if (ofNew === null) return <Loaded answer={kept}>{(its) => <Laid of={of} its={its.workflow} level={its.level} library={workflows} onUse={(to) => act({ type: 'workflow', chatId: of, workflow: to })} />}</Loaded>;
-        const { level, workflow: chosen } = draftOf(of);
-        const its = typeof chosen === 'object' ? chosen : chosen ? workflows.find(({ id }) => id === chosen) ?? null : level ? null : workflow;
-        // As the menu of the new chat keeps it: what its project has anyway is no choice.
-        const asChosen = (to: Workflow | Drawn): Pick<Draft, 'level' | 'workflow'> => {
-          if (typeof to === 'string') return { level: to === ofProject && !workflow ? undefined : to, workflow: undefined };
-          return { level: undefined, workflow: to.id === workflow?.id ? undefined : workflows.some(({ id }) => id === to.id) ? to.id : to };
-        };
-        return <Laid of={of} its={its} level={level ?? ofProject} library={workflows} onUse={async (to) => writeDraft(of, (one) => ({ ...one, ...asChosen(to) }))} />;
-      }}</Loaded>
-    </Inner>
+    <Loaded answer={settings}>{({ values: { level: ofProject, workflow, workflows } }) => {
+      if (ofNew === null) return <Loaded answer={kept}>{(its) => <Laid of={of} its={its.workflow} level={its.level} library={workflows} onDone={onDone} onUse={(to) => act({ type: 'workflow', chatId: of, workflow: to })} />}</Loaded>;
+      const { level, workflow: chosen } = draftOf(of);
+      const its = typeof chosen === 'object' ? chosen : chosen ? workflows.find(({ id }) => id === chosen) ?? null : level ? null : workflow;
+      // As the menu of the new chat keeps it: what its project has anyway is no choice.
+      const asChosen = (to: Workflow | Drawn): Pick<Draft, 'level' | 'workflow'> => {
+        if (typeof to === 'string') return { level: to === ofProject && !workflow ? undefined : to, workflow: undefined };
+        return { level: undefined, workflow: to.id === workflow?.id ? undefined : workflows.some(({ id }) => id === to.id) ? to.id : to };
+      };
+      return <Laid of={of} its={its} level={level ?? ofProject} library={workflows} onDone={onDone} onUse={async (to) => writeDraft(of, (one) => ({ ...one, ...asChosen(to) }))} />;
+    }}</Loaded>
   );
 }
 
@@ -60,8 +84,8 @@ type Drawn = (typeof drawn)[number];
 const drawnNow = () => drawn.map((level) => ({ level, its: { id: newId(), name: t(`frame.levels.${level}`), ...samples[level]() } satisfies Workflow }));
 interface Kept { was: Workflow | null; levels: ReturnType<typeof drawnNow>; all: (Workflow | null)[] }
 
-/** Nothing holds before the press: an agent at work would else be told of every step on the way. Until then it stays when the page is left. */
-function Laid({ of, its, level, library, onUse }: { of: string; its: Workflow | null; /** What holds where there is no workflow. */ level: Level; library: Workflow[]; onUse: (to: Workflow | Drawn) => Promise<unknown> }) {
+/** Nothing holds before the press: an agent at work would else be told of every step on the way. Until then it stays when this is closed. */
+function Laid({ of, its, level, library, onUse, onDone }: { of: string; its: Workflow | null; /** What holds where there is no workflow. */ level: Level; library: Workflow[]; onUse: (to: Workflow | Drawn) => Promise<unknown>; onDone: () => void }) {
   const [first] = useState<Kept>(() => {
     const levels = drawnNow();
     const was = its ?? levels.find((one) => one.level === level)?.its ?? null;
@@ -85,7 +109,7 @@ function Laid({ of, its, level, library, onUse }: { of: string; its: Workflow | 
     const to = levels.find((one) => as(one.its))?.level ?? (library.some(as) ? shown! : { ...WorkflowSchema.parse(shown), id: newId() });
     if (!(await attempt(() => onUse(to)))) return;
     setLaying(null);
-    goUp(talkBehind(of));
+    onDone();
   };
   return (
     <>
