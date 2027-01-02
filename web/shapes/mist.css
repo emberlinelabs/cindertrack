@@ -164,7 +164,7 @@
     [data-kind="head"] > .head-words { border-color: var(--line-strong); }
 
     /* less round than a card; `beside` has them without corners, so only the name is another here */
-    .chat-line { --corner-tray: var(--corner); &[data-on] { background-color: var(--row-on); box-shadow: none; } }
+    .chat-line { --corner-tray: var(--corner); &[data-on] { box-shadow: none; &:not([data-heat="working"], [data-heat="warm"]) { background-color: var(--row-on); } } }
     .tabs, .window-tabs, .model-sheet .column { --corner: var(--corner-pill); }
     .model-sheet [role="tab"][aria-selected="true"] { box-shadow: none; }
     .hello-folder:has(:checked) { background: var(--wash); }

@@ -3,7 +3,7 @@
   [data-layout="beside"] {
     --logo: 16px;
     .list-lines:not(.list-empty) { padding-inline: 0; }
-    .list-head { padding-block: var(--space-12) var(--space-4); padding-inline: var(--space-16) var(--space-8); > button > svg { inset-inline-start: -14px; } }
+    .list-head { padding-inline: var(--space-16) var(--space-8); > button > svg { inset-inline-start: -14px; } }
     .list-helpers, .list-more { border-radius: 0; padding-inline: calc(var(--space-16) + var(--logo) + var(--space-10)) var(--space-16); }
     .list-helpers > svg { inset-inline-start: 16px; }
     .list-seek {
@@ -25,7 +25,9 @@
       }
       > .fuse { inset-inline: 0; }
       &[data-on] { background-color: var(--ground); box-shadow: inset 0 1px var(--line), inset 0 -1px var(--line); }
-      &[data-helper] { > a { padding-inline-start: calc(var(--space-16) + var(--logo) + var(--space-10) + var(--in)); } }
+      &[data-on][data-heat="working"] { background-color: light-dark(color-mix(in oklab, var(--ground), var(--cord) 9%), color-mix(in oklab, var(--ground), var(--cord) 11%)); }
+      &[data-on][data-heat="warm"] { background-color: light-dark(color-mix(in oklab, var(--ground), var(--cord) calc(var(--warm, 0) * 7%)), color-mix(in oklab, var(--ground), var(--cord) calc(var(--warm, 0) * 9%))); }
+      &[data-helper] { --rail: calc(var(--space-16) + 7.5px); > a { padding-inline-start: calc(var(--space-16) + var(--logo) + var(--space-10) + var(--in)); } }
       &[data-helper]:not([data-heat="needs"]) > a { grid-template: "logo name under time" auto / auto fit-content(60%) minmax(0, 1fr) auto; }
       > .chat-menu { inset-inline-end: var(--space-8); }
       /* here the time stands beside the name, and the button under it */
@@ -46,10 +48,8 @@
   }
   @media (width >= 760px) { [data-layout="beside"] .list-order .over-of > button { padding-inline: var(--space-8); > svg:first-child { display: none; } } }
   @media (width >= 760px) { :is([data-layout="inline"], [data-layout="track"]) .list-order .over-of > button > :is(span, svg:last-child) { position: absolute; clip-path: inset(50%); } }
-  /* The heading says that this is what is left. */
   /* Rows have more at their sides here; what stands over and under them keeps to their edge. */
   [data-layout="beside"] .all-goals { padding-inline: calc(var(--side) - var(--space-16)); > section > h2 { padding-inline: var(--space-16); } > .fold > button { padding-inline: calc(var(--space-16) + var(--space-2)) var(--space-16); } }
-  :is([data-layout="inline"], [data-layout="track"]) [data-by="heat"] .chat-line time > .left { position: absolute; clip-path: inset(50%); }
   /* Here the time stands on the second line and would cut what the goals say. */
   :is([data-layout="inline"], [data-layout="track"]) .chat-line[data-goals]:not([data-helper]) { time { display: none; } @media (hover: none) and (width < 760px) { .under { margin-inline-end: var(--space-24); } } }
 }

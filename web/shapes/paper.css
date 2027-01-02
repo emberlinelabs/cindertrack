@@ -221,7 +221,7 @@
     .goal-decided li { margin-inline: var(--inset); padding: var(--space-10) var(--space-12); border-radius: var(--corner); background: var(--wash); + li { margin-block-start: var(--space-6); border: 0; } }
 
     .list-lines { --corner-tray: 12px; }
-    .chat-line[data-on] { background-color: light-dark(var(--lift), var(--raised)); box-shadow: none; }
+    .chat-line[data-on] { box-shadow: none; &:not([data-heat="working"], [data-heat="warm"]) { background-color: light-dark(var(--lift), var(--raised)); } }
     .file-row { border-radius: var(--corner-small); }
     /* paper has room round its rows */
     @media (width >= 760px) { .suggestions:not(.empty), .page-list, .address > ul { padding: var(--space-6); > * > .of-all, > .of-all { inset-block-start: calc(-1 * var(--space-6)); } } }

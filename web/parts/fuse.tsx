@@ -12,5 +12,6 @@ export function Fuse({ left, working = false, rim = false, down = false }: { lef
   // Ten chats at work do not flash in step.
   const [at] = useState(() => Math.random());
   const cold = !working && !left;
-  return <i className="fuse" data-working={working || undefined} data-cold={cold || undefined} data-rim={rim || undefined} data-down={down || undefined} aria-hidden="true" onAnimationStart={rim || down ? byOneClock : undefined} style={{ '--left': left ?? 0, '--at': at } as CSSProperties}>{rim && working && <i />}</i>;
+  const low = !working && left !== undefined && left > 0 && left <= 0.04;
+  return <i className="fuse" data-working={working || undefined} data-cold={cold || undefined} data-low={low || undefined} data-rim={rim || undefined} data-down={down || undefined} aria-hidden="true" onAnimationStart={rim || down ? byOneClock : undefined} style={{ '--left': left ?? 0, '--at': at } as CSSProperties}>{rim && working && <i />}</i>;
 }

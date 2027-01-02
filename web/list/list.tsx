@@ -89,14 +89,14 @@ function ComparedLine({ id, count, isOpen, onFold }: { id: string; count: number
 }
 
 /** One of the agent's own helpers: it has no chat, and leads to its page. */
-function OwnHelper({ entry: { chatId, background, depth }, isOn }: { entry: Extract<Entry, { kind: 'own-helper' }>; isOn: boolean }) {
+function OwnHelper({ entry: { chatId, background, depth }, isOn, isLastHelper }: { entry: Extract<Entry, { kind: 'own-helper' }>; isOn: boolean; isLastHelper: boolean }) {
   // The list may hold still while it goes on.
   const chat = useChat(chatId);
   const its = chat?.background.find(({ id }) => id === background.id) ?? background;
   const { title, since, doing, itemId } = its;
   const text = useClock((now) => goneFor(now - since));
   const line = (
-    <div className="chat-line" data-helper="" data-depth={Math.min(depth, 4) || undefined} data-heat="working">
+    <div className="chat-line" data-helper="" data-helper-end={isLastHelper || undefined} data-depth={Math.min(depth, 4) || undefined} data-heat="working">
       <a href={addressOf(itemId === undefined ? { view: 'chat', chatId } : ownBeside(chatId, itemId))} data-line="" aria-current={isOn ? 'page' : undefined}>
         {chat && <Logo of={chat.adapter} />}
         <b><bdi>{title}</bdi></b>
@@ -234,6 +234,8 @@ export function Chats() {
     if (entry.kind === 'head') section = entry.name;
     else if (entry.kind === 'chat' && section === 'project') underProject.add(entry.chatId);
   }
+  const isHelperEntry = (entry: Entry | undefined) => entry !== undefined && ((entry.kind === 'chat' && entry.isHelper) || entry.kind === 'own-helper');
+  const lastHelpers = new Set(entries.filter((entry, index) => isHelperEntry(entry) && !isHelperEntry(entries[index + 1])).map(({ key }) => key));
   return (
     <div className="list-hold" data-by={by} {...hands}>
       <Lines entries={entries} name={t('list.name')}>
@@ -241,7 +243,7 @@ export function Chats() {
           if (entry.kind === 'head') return <Head entry={entry} project={entry.projectId === undefined ? undefined : projects.get(entry.projectId)} onFold={() => toggle(entry.key, entry.isOpen!)} />;
           if (entry.kind === 'compared') return <ComparedLine id={entry.id} count={entry.count} isOpen={entry.isOpen} onFold={() => toggle(entry.key, entry.isOpen)} />;
           if (entry.kind === 'over') return <OverLine entry={entry} onFold={() => toggle(entry.key, entry.isOpen)} />;
-          if (entry.kind === 'own-helper') return <OwnHelper entry={entry} isOn={entry === read} />;
+          if (entry.kind === 'own-helper') return <OwnHelper entry={entry} isOn={entry === read} isLastHelper={lastHelpers.has(entry.key)} />;
           if (entry.kind === 'older') return <Older of="chats" projectId={entry.projectId} isLookedAt={entry.isLookedAt} />;
           if (entry.kind === 'more') return <button className="list-more" type="button" onClick={() => toggle(entry.key, false)}>{t('list.more', { count: entry.count })}</button>;
           if (entry.kind === 'outside-in') return <h3 className="outside-in"><bdi>{entry.name}</bdi><span>{entry.count}</span></h3>;
@@ -252,7 +254,7 @@ export function Chats() {
           const saysProject = !isHelper && !underProject.has(chatId);
           return (
             <ChatRow
-              chatId={chatId} isHelper={isHelper} isOn={read ? entry === read : chatId === onScreen} isDue={entry === due} heldUntil={heldUntil.get(chatId)}
+              chatId={chatId} isHelper={isHelper} isLastHelper={lastHelpers.has(entry.key)} isOn={read ? entry === read : chatId === onScreen} isDue={entry === due} heldUntil={heldUntil.get(chatId)}
               facts={facts.get(chatId)} isOpen={fold?.isOpen} onFold={(isOpen) => toggle(fold!.key, isOpen)} project={saysProject ? (projects.get(projectOf.get(chatId) ?? '')?.name ?? '') : undefined}
             />
           );

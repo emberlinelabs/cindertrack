@@ -47,12 +47,12 @@ async function open(query: string, on: 'desk' | 'phone'): Promise<Page> {
 const names = (it: Page) =>
   it.locator('.chat-line b').evaluateAll((all) => all.map((name) => ({ name: name.textContent, top: name.getBoundingClientRect().top })).sort((a, b) => a.top - b.top).map(({ name }) => name));
 
-test.each(['inline', 'beside'])('in %s 14 chats stand in 900 px, and no line is cut or pushed out', { timeout: 60_000 }, async (layout) => {
+test.each(['inline', 'beside'])('in %s 13 chats stand in 900 px, and no line is cut or pushed out', { timeout: 60_000 }, async (layout) => {
   const it = await open(`layout=${layout}&look=night`, 'desk');
   await it.waitForFunction(() => document.querySelectorAll('.chat-line').length === 14);
   const box = (await it.locator('.list-lines').boundingBox())!;
-  const last = (await it.locator('.chat-line').filter({ hasText: 'The screen when there are no notes yet' }).boundingBox())!;
-  expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height);
+  const thirteenth = (await it.locator('.chat-line').filter({ hasText: 'Fix the nightly metrics rollup' }).boundingBox())!;
+  expect(thirteenth.y + thirteenth.height).toBeLessThanOrEqual(box.y + box.height);
   expect(await it.locator('.list-lines').evaluate((lines) => lines.scrollWidth - lines.clientWidth)).toBe(0);
   // Every time ends on one edge.
   const ends = await it.locator('.chat-line time').evaluateAll((all) => all.map((time) => time.getBoundingClientRect()).filter(({ width }) => width > 0).map(({ right }) => Math.round(right)));

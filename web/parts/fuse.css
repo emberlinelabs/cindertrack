@@ -11,6 +11,7 @@
       inset-inline-start: calc(var(--left) * 100% - 2px); background: var(--tip);
     }
     &[data-cold]::after { content: none; }
+    &[data-low] { &::before { opacity: 0.45; } &::after { content: none; } }
     &[data-working] { overflow: clip; }
     &[data-working]::before { width: 100%; background: var(--cord-low); }
     &[data-working]::after {

@@ -755,3 +755,17 @@ test('what landed without the person stands in one line over the chats, and lead
   says({ type: 'lists', whole: false, projects: [], chats: [], goals: [line()], gone: [] });
   expect(screen.queryByRole('link', { name: /landed without you/ })).toBeNull();
 });
+
+test('only the last subagent of a chat ends the line under its parent, also before folded finished ones', () => {
+  show([
+    chatLine('a', { title: 'Parent', state: 'working', since: 1 }),
+    helper('first', over, { changedAt: 20 }),
+    helper('second', over, { changedAt: 10 }),
+    chatLine('b', { title: 'Next', state: 'working', since: 2 }),
+    chatLine('c', { title: 'Busy', state: 'working', since: 3 }),
+    helper('live', {}, { parentChatId: 'c', state: 'working', since: 3 }),
+    helper('done', over, { parentChatId: 'c', changedAt: 5 }),
+  ]);
+  const ends = (name: string) => 'helperEnd' in lineOf(name).parentElement!.dataset;
+  expect([ends('Parent'), ends('first'), ends('second'), ends('Next'), ends('live')]).toEqual([false, false, true, false, true]);
+});

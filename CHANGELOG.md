@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- The chat list is calmer and easier to scan: the open chat keeps its warmth while it works or stays cached, subagents hang from a line under their parent with more room for what the parent runs, **Still cached** shows how long is left without a stray dot at the end, **Recent** steps back, and the plan numbers at the foot sit smaller behind a hairline.
 - Claude can have several accounts, such as one of your own and one for work: **Add…** beside **Account** on its page in the settings. You choose one for all new chats, for a project or for one chat, and each has its own plan under **Usage**. Settings, `CLAUDE.md`, skills, plugins and MCP servers are the same for all of them. With one account all is as before.
 
 - In the desktop app and in Chrome, **Cancel** at the setup of **Plan and delegate** and an answer under **Always** at a permission no longer end in "This page could not be drawn".

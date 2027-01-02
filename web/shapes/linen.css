@@ -107,11 +107,12 @@
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: transparent; outline: 2px solid var(--fire-text); outline-offset: -1px; }
       &[aria-invalid] { border-color: var(--minus); }
     }
-    .list-seek { --seek: var(--plain); --seek-line: var(--edge); > button:first-child { @media (hover: hover) { &:hover { background: var(--lift); } } &:active { background: var(--line-strong); } } }
+    .list-seek { --seek: color-mix(in oklab, var(--plain), var(--low) 35%); --seek-line: var(--line); > button:first-child { @media (hover: hover) { &:hover { background: var(--lift); } } &:active { background: var(--line-strong); } } }
     .find-field { border-color: transparent; box-shadow: var(--hair), var(--drop); &:active { background-color: var(--lift); } }
     .ask-more textarea { border-radius: var(--corner); }
     :is(.schedule-prompt, .lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
-    :is(.list-seek, .finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.3 var(--face-app); }
+    :is(.finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.3 var(--face-app); }
+    .list-seek kbd { padding: 0; border: 0; background: none; box-shadow: none; color: var(--faint); font: 400 var(--size-small) / 1.3 var(--face-app); }
 
     /* what lies over the page as a dialog does */
     @media (width >= 760px) { .keys-sheet, .finder, .pictures, .markup { box-shadow: var(--deep); } }

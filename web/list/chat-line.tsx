@@ -40,6 +40,7 @@ export interface ChatRowProps {
   project?: string;
   isOn: boolean;
   isHelper?: boolean;
+  isLastHelper?: boolean;
   /** Whether its helpers stand under it. Left out: it has none, or they have another way to be opened. */
   isOpen?: boolean | undefined;
   onFold?: (isOpen: boolean) => void;
@@ -82,7 +83,7 @@ function Cord({ chat, isWorking }: { chat: ChatLine; isWorking: boolean }) {
   return isWorking || left > 0 ? <Fuse left={left} working={isWorking} /> : null;
 }
 
-function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, isDue = false, heldUntil, machine }: Omit<ChatRowProps, 'chatId'> & { chat: ChatLine; machine: Machine | null }) {
+function Line({ chat, facts, project, isOn, isHelper = false, isLastHelper = false, isOpen, onFold, isDue = false, heldUntil, machine }: Omit<ChatRowProps, 'chatId'> & { chat: ChatLine; machine: Machine | null }) {
   const asked = useAsked(chat);
   const [page, setPage] = useState<MenuPage | null>(null);
   const line = useRef<HTMLDivElement>(null);
@@ -133,7 +134,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isOpen, onFold, is
 
   const row = (
     <div
-      ref={line} className="chat-line" style={{ '--warm': warm } as CSSProperties} data-heat={mine.heat} data-on={isOn || undefined} data-new={isNew || undefined} data-helper={isHelper || undefined} data-over={isOver || undefined} data-held={isHeld || undefined} data-marked={isMarked || undefined} data-bare={(where === undefined && !saying) || undefined}
+      ref={line} className="chat-line" style={{ '--warm': warm } as CSSProperties} data-heat={mine.heat} data-on={isOn || undefined} data-new={isNew || undefined} data-helper={isHelper || undefined} data-helper-end={isLastHelper || undefined} data-over={isOver || undefined} data-held={isHeld || undefined} data-marked={isMarked || undefined} data-bare={(where === undefined && !saying) || undefined}
       data-goals={mine.goals.asking > 0 || undefined} onPointerDown={began} onPointerMove={({ clientX, clientY }) => { if (Math.hypot(clientX - press.current.x, clientY - press.current.y) > trembles) clearTimeout(press.current.timer); }} onPointerUp={over} onPointerCancel={over}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -213,5 +214,5 @@ export const ChatRow = memo(
     const machine = useMachineOf(chatId);
     return chat ? <Line chat={chat} machine={machine} {...more} /> : null;
   },
-  (a, b) => a.chatId === b.chatId && a.project === b.project && a.isOn === b.isOn && a.isHelper === b.isHelper && a.isOpen === b.isOpen && a.isDue === b.isDue && a.heldUntil === b.heldUntil && same(a.facts, b.facts),
+  (a, b) => a.chatId === b.chatId && a.project === b.project && a.isOn === b.isOn && a.isHelper === b.isHelper && a.isLastHelper === b.isLastHelper && a.isOpen === b.isOpen && a.isDue === b.isDue && a.heldUntil === b.heldUntil && same(a.facts, b.facts),
 );

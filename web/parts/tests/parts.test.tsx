@@ -301,10 +301,10 @@ test('a fold draws what is in it only while it is open', async () => {
   expect(button('Worked for 89 min').getAttribute('aria-expanded')).toBe('true');
 });
 
-test('the fuse is as long as the cache time that is left, and cold without any', () => {
-  const at = (it: Element) => [(it as HTMLElement).style.getPropertyValue('--left'), 'working' in (it as HTMLElement).dataset, 'cold' in (it as HTMLElement).dataset];
-  const { container } = render(<><Fuse left={0.4} /><Fuse working /><Fuse /><Fuse left={0} /></>);
-  expect([...container.children].map(at)).toEqual([['0.4', false, false], ['0', true, false], ['0', false, true], ['0', false, true]]);
+test('the fuse is as long as the cache time that is left, low when almost gone, and cold without any', () => {
+  const at = (it: Element) => [(it as HTMLElement).style.getPropertyValue('--left'), 'working' in (it as HTMLElement).dataset, 'cold' in (it as HTMLElement).dataset, 'low' in (it as HTMLElement).dataset];
+  const { container } = render(<><Fuse left={0.4} /><Fuse left={0.02} /><Fuse working left={0.02} /><Fuse /><Fuse left={0} /></>);
+  expect([...container.children].map(at)).toEqual([['0.4', false, false, false], ['0.02', false, false, true], ['0.02', true, false, false], ['0', false, true, false], ['0', false, true, false]]);
 });
 
 test('an agent we do not know has the mark its card brings, or is a letter', async () => {

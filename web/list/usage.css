@@ -1,7 +1,7 @@
 @layer screens {
   .usage-gauge {
-    position: relative; display: flex; flex: none; align-items: center; gap: var(--space-12); min-width: var(--tool); height: var(--tool); padding-inline: var(--space-8); border-radius: var(--corner); color: var(--soft); white-space: nowrap;
-    > span { display: flex; align-items: center; gap: var(--space-6); }
+    position: relative; display: flex; flex: none; align-items: center; gap: var(--space-10); min-width: var(--tool); height: var(--tool); padding-inline: var(--space-8); border-radius: var(--corner); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap;
+    > span { display: flex; align-items: center; gap: var(--space-4); }
     b { font-weight: 400; }
     .logo + .spare { margin-inline-end: calc(-1 * var(--space-2)); }
     b + .spare { margin-inline-start: calc(-1 * var(--space-2)); }
@@ -11,8 +11,9 @@
     /* a plan that is not shown here comes to its end */
     > i { position: absolute; inset-block-start: calc(50% - 10px); inset-inline-end: var(--space-2); width: 7px; height: 7px; border-radius: 50%; background: var(--minus); }
     /* as a line of the list: on `lift` the red would be too weak to read in some palettes */
-    @media (hover: hover) { &:hover { background: var(--low-hover); } }
-    &:active, &[aria-expanded="true"] { background: var(--low-hover); }
+    @media (hover: hover) { &:hover { background: var(--low-hover); color: var(--soft); .logo { opacity: 1; } } }
+    &:active, &[aria-expanded="true"] { background: var(--low-hover); color: var(--soft); .logo { opacity: 1; } }
+    @media (forced-colors: none) { .logo { opacity: 0.85; transition: opacity var(--quick); } }
   }
   /* where it has less room (frame/list-area.tsx): first without the arrow and closer together, then the numbers alone, then of several only the fullest */
   [data-tight]:not([data-tight="no"]) .usage-gauge { gap: var(--space-8); padding-inline: var(--space-6); > .small { display: none; } }

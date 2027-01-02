@@ -121,7 +121,7 @@
     }
     @container used (width < 560px) { .used-table th[data-by] > button { background: var(--ink); color: var(--ground); font-weight: 400; } }
     /* the open line of a list that stays */
-    .chat-line[data-on] { background-color: var(--ground); box-shadow: inset 0 0 0 1px var(--ink); }
+    .chat-line[data-on] { box-shadow: inset 0 0 0 1px var(--ink); &:not([data-heat="working"], [data-heat="warm"]) { background-color: var(--ground); } }
     :is(.level, .hello-folder):has(:checked), .window-tabs > [data-on], .flow-agent[data-on], .model-sheet [role="tab"][aria-selected="true"] { background: var(--ground); box-shadow: inset 0 0 0 1px var(--ink); }
     .plan-periods tr[data-on] { background: none; outline: 1px solid var(--ink); outline-offset: -1px; }
     @media (width >= 760px) { .settings-pages a[aria-current] { background: var(--ground); box-shadow: inset 0 0 0 1px var(--ink); } }
