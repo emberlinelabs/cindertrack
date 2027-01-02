@@ -277,7 +277,7 @@ test('the keyboard of an iPhone lies over the page, and the page ends above it',
 
 test('on a phone the words over the goals of a chat stand on one line', { timeout: 60_000 }, async () => {
   const page = await open(safari, '/chat/smooth/goals', { ...phone, viewport: { width: 480, height: 956 } });
-  await page.locator('.panel .chat-goals > header a').waitFor();
+  await page.locator('.panel .chat-goals > header :is(a, button)').waitFor();
   const middles = await page.locator('.panel .chat-goals > header > *').evaluateAll((all) => all.map((one) => {
     const words = document.createRange();
     words.selectNodeContents(one);
