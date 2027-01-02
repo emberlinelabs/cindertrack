@@ -4,7 +4,8 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
-- **Open in this computer’s browser** stands beside a link you mark in the chat and in the menu of the page open in the browser panel, where until now only files had it.
+- **Open in this computer’s browser** stands beside a link you mark in the chat, also one to an HTML file, and in the menu of the page open in the browser panel, where until now only files had it.
+- **Copy** stands beside the words you mark in a chat.
 
 ## 0.2.9 (2027-01-02)
 

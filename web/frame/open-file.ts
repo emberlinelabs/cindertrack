@@ -53,10 +53,19 @@ export function isForOwnBrowser(address: string, projectId: string): boolean {
 }
 export const openInOwnBrowser = (address: string) => void window.open(address, '_blank', 'noopener,noreferrer');
 
-/** A pressed link to a file: an HTML page is shown in a browser. One of its lines is meant as text, and our browser does not reach the files of another computer. */
+/** One of its lines is meant as text. */
+export const isPage = (path: string) => /\.html?$/i.test(path);
+
+/** A page among the files, in the browser of this computer. Only where `isOnComputer`. */
+export async function openPageOutside(place: FilePlace): Promise<void> {
+  const chat = here().store.chat(place.chatId);
+  if (chat && place.path) await openThere(chat, { path: place.path, program: 'system' }).catch(tellWhy);
+}
+
+/** A pressed link to a file: an HTML page is shown in a browser. Our browser does not reach the files of another computer. */
 export async function openLink(place: FilePlace): Promise<void> {
   const chat = here().store.chat(place.chatId);
-  if (!chat || !place.path || !/\.html?$/i.test(place.path) || machineOf(chat.projectId) !== null) return openFile(place);
+  if (!chat || !place.path || !isPage(place.path) || machineOf(chat.projectId) !== null) return openFile(place);
   const at = placeNow();
   // From one page to the next in the same browser is no step to walk back here.
   const inApp = () => go({ ...place, view: 'browser' }, { replace: at.view === 'browser' && at.chatId === place.chatId });

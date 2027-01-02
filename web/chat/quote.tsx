@@ -1,11 +1,14 @@
-import { CornerLeftUp, ExternalLink, MessageCircleQuestion, MessageSquarePlus, Quote as Mark } from 'lucide-react';
+import { Copy, CornerLeftUp, ExternalLink, MessageCircleQuestion, MessageSquarePlus, Quote as Mark } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { keep, keptNow, useKept } from '../frame/kept.ts';
 import { useKey } from '../frame/keys.ts';
-import { isForOwnBrowser, openInOwnBrowser } from '../frame/open-file.ts';
-import { go } from '../frame/place.ts';
+import { isForOwnBrowser, isOnComputer, isPage, openInOwnBrowser, openPageOutside } from '../frame/open-file.ts';
+import { go, placeAt } from '../frame/place.ts';
+import { tell } from '../list/way-back.ts';
+import { useGuest } from '../live/guest.ts';
 import { Button } from '../parts/button.tsx';
+import { copy } from '../parts/copy-text.ts';
 import { t } from '../words/words.ts';
 import { putBehind } from './draft.ts';
 import { leadsTo } from './links.ts';
@@ -49,21 +52,31 @@ export function QuotesHere({ box, text }: { box: string; text: string }) {
   );
 }
 
-/** The one address in what is marked, also one written as code. Of several nobody knows which is meant. */
-function addressIn(range: Range, words: string): string {
+interface WayOut { to: string; open(): void }
+/** Where the one link in what is marked leads, also an address written as code: to a place the computer's own browser can show. Of several nobody knows which is meant. */
+function wayOutOf(range: Range, words: string, projectId: string, mayOpenFiles: boolean): WayOut | null {
   const around = range.commonAncestorContainer;
   const near = around instanceof Element ? around : around.parentElement!;
-  const links = [near.closest<HTMLAnchorElement>('a'), ...near.querySelectorAll('a')].filter((one) => one?.matches('[target="_blank"][href^="http"]') && range.intersectsNode(one));
-  const all = new Set(links.map((one) => one!.href));
-  if (all.size === 0 && /^https?:\/\/\S+$/.test(words)) return leadsTo(words)?.href ?? '';
-  return all.size === 1 ? [...all][0]! : '';
+  const all = new Map<string, WayOut>();
+  const add = (to: string) => void (isForOwnBrowser(to, projectId) && all.set(to, { to, open: () => openInOwnBrowser(to) }));
+  for (const link of [near.closest('a'), ...near.querySelectorAll('a')]) {
+    if (!link || !range.intersectsNode(link)) continue;
+    if (link.matches('[target="_blank"][href^="http"]')) add(link.href);
+    else if (mayOpenFiles && link.origin === location.origin) {
+      const place = placeAt(link);
+      if (place.view === 'files' && place.path && isPage(place.path)) all.set(place.path, { to: place.path, open: () => void openPageOutside(place) });
+    }
+  }
+  if (all.size === 0 && /^https?:\/\/\S+$/.test(words)) add(leadsTo(words)?.href ?? '');
+  return all.size === 1 ? [...all.values()][0]! : null;
 }
 
 /** Beside words the person has marked in the page: puts them into the message box. `itemId`: the row they stand in, empty where that is none. */
 export function Quote({ within, projectId, onQuote, onNew, onAsk }: { within: RefObject<HTMLElement | null>; projectId: string; onQuote(text: string, itemId: string): void; /** The same in the box of a new chat. */ onNew(text: string, itemId: string): void; /** Asks about them beside the chat. */ onAsk(text: string): void }) {
   const tip = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
-  const [link, setLink] = useState('');
+  const [link, setLink] = useState<WayOut | null>(null);
+  const mayOpenFiles = useGuest() === null && isOnComputer(projectId);
   const row = useRef('');
   useEffect(() => {
     let isDown = false;
@@ -77,9 +90,8 @@ export function Quote({ within, projectId, onQuote, onNew, onAsk }: { within: Re
       if (!words) return it.hidePopover();
       const from = range!.startContainer;
       row.current = (from instanceof Element ? from : from.parentElement)?.closest<HTMLElement>('[data-row]')?.dataset.row ?? '';
-      const address = addressIn(range!, words);
       // At once: its line has to be there when the place is measured.
-      flushSync(() => setLink(isForOwnBrowser(address, projectId) ? address : ''));
+      flushSync(() => setLink(wayOutOf(range!, words, projectId, mayOpenFiles)));
       const { bottom, right, left } = range!.getBoundingClientRect();
       const place = within.current!.getBoundingClientRect();
       it.showPopover();
@@ -106,7 +118,7 @@ export function Quote({ within, projectId, onQuote, onNew, onAsk }: { within: Re
       document.removeEventListener('pointercancel', up);
       page?.removeEventListener('scroll', hide);
     };
-  }, [within, projectId]);
+  }, [within, projectId, mayOpenFiles]);
   const put = (to: (text: string) => void) => {
     if (!text) return;
     // First: it would take the caret out of the field that `to` leads into.
@@ -117,11 +129,12 @@ export function Quote({ within, projectId, onQuote, onNew, onAsk }: { within: Re
   const quote = () => put((words) => onQuote(words, row.current));
   useKey('Q', quote);
   return (
-    <div ref={tip} popover="manual" className="quote" data-link={link ? '' : undefined} onPointerDown={(event) => event.preventDefault()}>
+    <div ref={tip} popover="manual" className="quote" onPointerDown={(event) => event.preventDefault()}>
       <Button icon={Mark} label={t('chat.quote')} hint="Q" onPress={quote} />
       <Button icon={MessageSquarePlus} label={t('chat.quoteNew')} onPress={() => put((words) => onNew(words, row.current))} />
       <Button icon={MessageCircleQuestion} label={t('chat.aside.about')} onPress={() => put(onAsk)} />
-      {link && <Button icon={ExternalLink} label={t('browser.onComputer')} hint={link} onPress={() => put(() => openInOwnBrowser(link))} />}
+      <Button icon={Copy} label={t('frame.copy')} onPress={() => put((words) => void copy(words).then((isThere) => tell(() => t(isThere ? 'chat.copied' : 'chat.notCopied'))))} />
+      {link && <Button icon={ExternalLink} label={t('browser.onComputer')} hint={link.to} onPress={() => put(link.open)} />}
     </div>
   );
 }

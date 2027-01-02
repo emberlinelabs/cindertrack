@@ -634,6 +634,44 @@ test('a marked link opens in the browser of the computer; no link, or two of the
   expect(open.mock.calls.map(([address]) => address)).toEqual(['http://127.0.0.1:4899/a.html', 'http://127.0.0.1:4899/a.html', 'http://localhost:5199/b']);
 });
 
+test('a marked link to an HTML file opens in the browser of the computer too, one to another file or to a line does not', async () => {
+  const asked = vi.fn(async (..._: unknown[]) => new Response('{}', { status: 200 }));
+  vi.stubGlobal('fetch', asked);
+  const it = writer();
+  it.turn();
+  it.asks('Where?');
+  it.says('See `.local/a.html` here.\n\nAnd `src/b.ts` there.\n\nOr `.local/a.html:3` as text.');
+  shows(it.rows);
+  const mark = (node: Node) => acts(() => {
+    getSelection()!.selectAllChildren(node);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const button = () => screen.queryByRole('button', { name: 'Open in this computer’s browser', hidden: true });
+  mark(screen.getByText('src/b.ts'));
+  expect(button()).toBeNull();
+  mark(screen.getByText('.local/a.html:3'));
+  expect(button()).toBeNull();
+  mark(screen.getByText('.local/a.html'));
+  expect(button()!.getAttribute('aria-description')).toBe('.local/a.html');
+  await userEvent.click(button()!);
+  const [address, how] = asked.mock.calls.find(([to]) => String(to).includes('/files/open-in')) as [string, RequestInit];
+  expect(address).toContain(`chat=${chat}`);
+  expect(JSON.parse(String(how.body))).toEqual({ path: '.local/a.html', program: 'system' });
+});
+
+test('marked words are copied as they stand, without the signs of a quote', async () => {
+  const user = userEvent.setup();
+  const { it } = finished();
+  shows(it.rows);
+  acts(() => {
+    getSelection()!.selectAllChildren(screen.getByText(/as fast now/));
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  await user.click(screen.getByRole('button', { name: 'Copy', hidden: true }));
+  expect(await navigator.clipboard.readText()).toBe('It is twice as fast now.');
+  expect(draftOf(chat).text).toBe('');
+});
+
 test('from one request to another by its list', async () => {
   const { it } = finished();
   it.turn();
