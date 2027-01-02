@@ -1,0 +1,14 @@
+@layer screens {
+  .overlap-card {
+    flex: none; max-block-size: 50%; overflow: hidden auto; padding: var(--space-4) var(--space-12) var(--space-12);
+    .none { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-12) var(--in); color: var(--soft); }
+    ul { display: grid; grid-template-columns: minmax(0, 1fr); }
+    li {
+      display: grid; gap: var(--space-6); padding: var(--space-10) var(--in); & + li { border-block-start: 1px solid var(--line); }
+      &.more { color: var(--faint); font-size: var(--size-small); }
+      > p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-8); min-inline-size: 0; > bdi { min-inline-size: 0; overflow: hidden; direction: ltr; text-overflow: ellipsis; white-space: nowrap; } > small { display: inline-flex; align-items: center; gap: var(--space-4); > .mark { inline-size: 12px; block-size: 12px; } } }
+      &[data-clash] > p > small { color: var(--minus); }
+      > span { display: flex; flex-wrap: wrap; gap: var(--space-6); min-inline-size: 0; > * { min-inline-size: 0; max-inline-size: 100%; } .button > span { overflow: hidden; text-overflow: ellipsis; } > .bare { align-self: center; color: var(--soft); } }
+    }
+  }
+}

@@ -1656,7 +1656,8 @@
     "awake": "Bilgisayarı her zaman uyanık tut",
     "awakeAlways": "Zamanında çalışır, çünkü bilgisayar hiçbir şey çalışmazken de uyanık tutulur. Kapağı kapalı dizüstü bilgisayar yine de uyur.",
     "awakeNot": "Hiçbir ajan çalışmazken bilgisayar uykuya geçebilir ve zamanlama yeniden uyanmasını bekler. Bu açılırsa bilgisayar artık kendiliğinden uyumaz.",
-    "awakeCannot": "Bu bilgisayarda onu uyanık tutabilecek bir şey yok, bu yüzden zamanlama yalnızca bilgisayar zaten uyanıkken çalışır."
+    "awakeCannot": "Bu bilgisayarda onu uyanık tutabilecek bir şey yok, bu yüzden zamanlama yalnızca bilgisayar zaten uyanıkken çalışır.",
+    "eachTook": "Her çalışmanın süresi"
   },
   "flow": {
     "name": "Akış",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Sonraki ay",
     "larger": "Yazma alanını büyüt",
     "smaller": "Yazma alanını küçült"
+  },
+  "context": {
+    "of": "/ {size} token",
+    "by": "Göster",
+    "parts": "Türe göre",
+    "turns": "Tura göre",
+    "kinds": { "system": "Sistem promptu", "tools": "Araçlar", "mcp": "MCP sunucuları", "agents": "Alt ajanlar", "memory": "Talimat dosyaları", "skills": "Skill’ler", "messages": "Konuşma", "unknown": "Diğer" },
+    "start": "İlk tur, ajanın getirdiği her şeyle",
+    "kept": "Sıkıştırmadan sonra kalan",
+    "now": "Son turdan beri",
+    "rest": { "one": "{count} tur daha", "other": "{count} tur daha" },
+    "square": "Bir kare {tokens} token",
+    "reckoned": "{agent} tahminine göre",
+    "notSaid": "{agent} bağlamın nelerden oluştuğunu bildirmiyor, bu yüzden turlar gösteriliyor.",
+    "notNoted": "Her turun ne eklediği bir sonraki turdan itibaren kaydedilir.",
+    "left": "{tokens} kaldı",
+    "foldsAt": "{tokens} olunca kendiliğinden sıkışır",
+    "fold": "Sıkıştır…",
+    "fresh": "Yeni oturum"
+  },
+  "now": {
+    "running": { "one": "{count} çalışıyor", "other": "{count} çalışıyor" },
+    "waiting": { "one": "{count} sizi bekliyor", "other": "{count} sizi bekliyor" },
+    "before": "Önceki",
+    "next": "Sonraki",
+    "of": "{at} / {count}",
+    "stop": "Durdur: {name}"
+  },
+  "away": {
+    "name": "Siz yokken",
+    "needs": { "one": "{count} sizi bekliyor", "other": "{count} sizi bekliyor" },
+    "failed": { "one": "{count} başarısız", "other": "{count} başarısız" },
+    "done": { "one": "{count} bitti", "other": "{count} bitti" },
+    "act": { "asks": "Yanıtla", "failed": "Bak", "ready": "İncele" }
+  },
+  "path": {
+    "view": "Görünüm",
+    "views": { "lanes": "Şeritler", "steps": "Adımlar", "costs": "Kullanım" },
+    "split": "Zaman nereye gitti",
+    "idle": "turlar arasında {time}",
+    "kinds": { "model": "Düşünme ve yazma", "tools": "Araçlar", "crew": "Alt ajanları bekleme", "you": "Sizi bekleme" },
+    "waits": { "one": "sizi {count} kez bekledi", "other": "sizi {count} kez bekledi" },
+    "longest": "en uzunu {time}",
+    "name": "Bitişi belirleyen",
+    "gain": "Bu yoldaki daha hızlı bir alt ajan en fazla {time} kazandırırdı.",
+    "nobody": "Kimse çalışmadı",
+    "longestStep": "En çok bekleten",
+    "step": "Adım",
+    "slowest": "En yavaş",
+    "filter": { "all": "Tümü", "slow": "10 sn üstü", "run": "Komutlar", "call": "Alt ajanlar", "failed": "Başarısız" },
+    "measure": "Ölçü",
+    "measures": { "share": "Tarife", "price": "Maliyet", "tokens": "Token" },
+    "noCost": "Buradaki hiçbir tur ne kullandığını söylemiyor",
+    "costOf": { "one": "{count} turda", "other": "{count} turda" },
+    "most": "En çok",
+    "unknown": { "one": "{count} tur bunu söylemiyor ve toplama girmedi.", "other": "{count} tur bunu söylemiyor ve toplama girmedi." }
+  },
+  "figures": {
+    "byAgent": "Ajana göre",
+    "allDays": { "one": "{count} gün", "other": "{count} gün" },
+    "cache": "Önbellekten",
+    "cacheNote": "girdi tokenları",
+    "ofInput": "{tokens} girdi tokenından",
+    "places": { "cacheRead": "Önbellekten okundu", "cacheWritten": "Önbelleğe yazıldı", "input": "Önbelleksiz" },
+    "coldTokens": { "one": "{count} tur soğuk önbellekle başladı: {tokens} token yeniden yazıldı.", "other": "{count} tur soğuk önbellekle başladı: {tokens} token yeniden yazıldı." },
+    "tools": "Kullanılan araçlar",
+    "toolDays": { "one": "son {count} gün", "other": "son {count} gün" },
+    "calls": { "one": "{count} çağrı", "other": "{count} çağrı" },
+    "kinds": { "run": "Komutlar", "read": "Dosya okuma", "change": "Dosya düzenleme", "search": "Arama", "fetch": "Web sayfaları", "helper": "Alt ajanlar", "plan": "Planlar", "unknown": "Diğer araçlar" }
+  },
+  "range": {
+    "name": "Günleri seç",
+    "own": "Başka günler…",
+    "presets": { "yesterday": "Dün", "seven": "Son 7 gün", "fortnight": "Son 14 gün", "month": "Bu ay", "before": "Geçen ay", "year": "Bu yıl" },
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "days": { "one": "{count} gün", "other": "{count} gün" },
+    "wrong": "İlk gün son günden önce olmalı, ikisi de gelecekte olamaz.",
+    "show": "Göster"
+  },
+  "overlap": {
+    "name": "Birden çok worktree’deki dosyalar",
+    "again": "Yeniden bak",
+    "clashes": { "one": "{count} çakışma", "other": "{count} çakışma" },
+    "sameLines": "aynı satırları değiştiriyor",
+    "apart": "farklı satırlar, birleşebilir",
+    "withBase": "{base} ile de",
+    "see": "Değişikliklerini gör",
+    "none": { "one": "Değişiklik olan {count} worktree, kimseye engel değil", "other": "Değişiklik olan {count} worktree, hiçbiri diğerine engel değil" },
+    "advice": "Önce birini birleştirin, sonra diğerinin ajanından değişiklikleri almasını isteyin."
+  },
+  "byTurn": {
+    "name": "Her turda ne değişti",
+    "find": "İstenenlerde bul",
+    "none": "Değişen dosya yok"
+  },
+  "loop": {
+    "name": "Kim ne yaptı"
   }
 }

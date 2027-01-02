@@ -22,9 +22,14 @@ const tool = (name: string, input: object = {}): Line => ({ step: 'tool', name, 
 /** Stands still until the world makes this file: `world.go(name)`. */
 const hold = (name: string): Line => ({ step: 'go', file: `{world}/go/${name}` });
 /** What a turn used, written to the cache for an hour. `context`: tokens of it that are full. */
-const used = (context: number, { output = 2400, written = 5200 } = {}): Line => ({
-  type: 'used', input: 1800, cacheRead: Math.round(context * 0.9), cacheWritten: written, output, cacheMs: 3_600_000, context: { used: context, size: 200_000 },
+const used = (context: number, { output = 2400, written = 5200, more = {} } = {}): Line => ({
+  type: 'used', input: 1800, cacheRead: Math.round(context * 0.9), cacheWritten: written, output, cacheMs: 3_600_000, context: { used: context, size: 200_000, ...more },
 });
+/** What fills it, as Claude says that. */
+const filled = { parts: [
+  { kind: 'system', tokens: 3_100 }, { kind: 'tools', tokens: 11_800 }, { kind: 'mcp', tokens: 4_600, of: [{ name: 'figma', tokens: 3_400 }, { name: 'cindertrack', tokens: 1_200 }] },
+  { kind: 'memory', tokens: 7_400, of: [{ name: 'harbour-board/CLAUDE.md', tokens: 5_900 }, { name: '.claude/CLAUDE.md', tokens: 1_500 }] }, { kind: 'skills', tokens: 900 }, { kind: 'messages', tokens: 30_200 },
+], foldsAt: 167_000 };
 /** `resetsAt` in hours from the start of the world: `world.ts` puts the time in. */
 const limits = (short: [string, number], week: [string, number]): Line => ({
   type: 'limits', limits: [{ id: short[0], share: short[1], resetsAt: '{in 2.4}', blocked: false }, { id: week[0], share: week[1], resetsAt: '{in 76}', blocked: false }] as never,
@@ -202,7 +207,7 @@ export function rowsOf(pier) {
 }
 \`\`\`
 
-The tests pass. Two subagents look at what I might have missed: days with an odd timetable, and a file that is edited while the board runs.`), used(58_000, { output: 160_000, written: 900_000 }), claudeLimits(0.46, 0.41),
+The tests pass. Two subagents look at what I might have missed: days with an odd timetable, and a file that is edited while the board runs.`), used(58_000, { output: 160_000, written: 900_000, more: filled }), claudeLimits(0.46, 0.41),
     plan(['Read the timetable once', 'done'], ['Look only at the rows of a pier', 'done'], ['Odd days, an edited file', 'doing']), hold('rows'), say('Both subagents are through.')),
   '/^Write tests for days with an odd timetable/': turn(
     reads('src/departures.js', 'test/departures.test.js'),

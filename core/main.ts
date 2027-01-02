@@ -139,7 +139,7 @@ else http.listen(port, '127.0.0.1', openForOwner);
 function build(options: Pick<CoreOptions, 'address' | 'guest' | 'mark' | 'person' | 'held'> & { grounds: Grounds }) {
   const core = createCore({ isReal: !options.guest, home, environment: () => process.env, newPlaces: () => addNewPlaces(process.env, process.execPath), outsideOf: adapters, ...options });
   const keys = keysIn(home);
-  const ports = portsOf(core.store, { act: (action, by, id) => core.act(action, by.name, id), bring: core.bring, goalLines: core.goals.lines, onNews: core.services.onNews, surfaces: core.surfaces, shows: core.shows, stuck: core.stuck });
+  const ports = portsOf(core.store, { act: (action, by, id) => core.act(action, by.name, id), bring: core.bring, goalLines: core.goals.lines, onNews: core.services.onNews, surfaces: core.surfaces, shows: core.shows, isThere: core.isThere, stuck: core.stuck });
   const isThere = (projectId: string | null) => projectId !== null && core.far.folderOf(projectId) !== null;
   const shells = createShells({
     there: { run: (projectId, line) => (isThere(projectId) ? core.far.terminalIn(projectId, line) : null), seen: (shell) => (isThere(shell.projectId) ? core.far.seenShell(shell) : shell) },

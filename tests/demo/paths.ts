@@ -931,3 +931,39 @@ for (const device of devices) test(`a second account: signed in here, chosen for
     await its.stop();
   }
 });
+
+test('what only Linen shows: the card of a long absence outlives a killed core until it was seen, and another style takes the turns away without a trace (desk)', limit, async () => {
+  await world.ask('/api/settings', { set: { shape: 'affect' } });
+  try {
+    await open('desk', await world.linkTo(), async (page) => {
+      await page.locator('.app').waitFor();
+      await page.goto('about:blank');
+      await world.pass(3);
+      await page.goto(`${world.address}/new`);
+      const card = page.getByRole('region', { name: 'While you were away' });
+      const first = await card.getByRole('listitem').first().innerText();
+      await world.kill('SIGKILL');
+      await world.begin();
+      await page.reload();
+      assert.equal((await card.getByRole('listitem').first().innerText()).split('\n')[0], first.split('\n')[0]);
+      await card.getByRole('button', { name: 'All seen' }).click();
+      await card.waitFor({ state: 'detached' });
+      await page.reload();
+      await page.getByRole('combobox', { name: /^Message / }).waitFor();
+      assert.equal(await card.count(), 0);
+
+      await page.goto(`${world.address}/chat/${world.chats().find(({ title }) => title === 'Seeds that get too old')!.id}/changes`);
+      await page.getByRole('radio', { name: 'Turns' }).click({ force: true });
+      const turns = page.getByRole('region', { name: 'What each turn changed' });
+      await turns.getByText('4 changed files').waitFor();
+      await world.ask('/api/settings', { set: { shape: 'cinder' } });
+      await turns.waitFor({ state: 'detached' });
+      assert.equal(await page.getByRole('radio', { name: 'Turns' }).count(), 0);
+      await page.getByRole('radio', { name: 'Commits' }).waitFor({ state: 'attached' });
+      await world.ask('/api/settings', { set: { shape: 'affect' } });
+      await turns.getByText('4 changed files').waitFor();
+    });
+  } finally {
+    await world.ask('/api/settings', { set: { shape: 'cinder' } });
+  }
+});

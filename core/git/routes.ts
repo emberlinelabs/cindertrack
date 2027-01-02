@@ -30,6 +30,7 @@ import { Stop } from './stuck.ts';
 import { listTrees } from './trees.ts';
 import { whatComesBack } from './undo.ts';
 import { changesOf, nameIn, workOf } from './whose.ts';
+import { overlapOf } from './overlap.ts';
 import { removeWorktree, wouldLose, worktrees } from './worktree.ts';
 
 export const FileSchema = z.string().max(4096).refine(isName, 'not a path below the folder');
@@ -359,6 +360,7 @@ export function gitRoutes({ ports, grounds, askOnce, acted = () => {}, more }: {
       const all = (await listTrees(spot.top, await defaultBase(spot.top))).filter((one) => grounds.has(one.folder));
       return { worktrees: all.map((tree) => ({ ...tree, ...ports.lodgers.of(tree.folder) })) };
     }),
+    get('worktrees/overlap', async ({ spot: { top } }) => overlapOf(top, await defaultBase(top), grounds.has)),
     // Apart from the list: a folder with all its packages takes a while.
     get('worktrees/size', async ({ spot: { top } }) => ({ bytes: (await weigh(path.dirname(top), [path.basename(top)]))[0]!.bytes })),
     get('worktrees/loss', async ({ spot }) => lossOf(spot.top)),

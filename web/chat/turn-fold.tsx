@@ -2,6 +2,7 @@ import { ChevronRight, CircleSlash, Clock3, FoldVertical, X, type LucideIcon } f
 import { memo, useState, type ReactNode } from 'react';
 import type { ItemOf } from '../../protocol/items.ts';
 import { keep } from '../frame/kept.ts';
+import { Own, useOwn } from '../frame/own.tsx';
 import { addressOf } from '../frame/place.ts';
 import { useNames } from '../goals/names.ts';
 import { Counts } from '../parts/counts.tsx';
@@ -21,7 +22,8 @@ const heads = { done: 'chat.worked', stopped: 'chat.stopped', failed: 'chat.fail
 
 /** The one line a finished turn's work stands behind: how long, and what is still wrong. What changed and when it was over stand under the answer. */
 export const TurnFold = memo(function TurnFold({ entry, onOpen }: { entry: Extract<Entry, { kind: 'fold' }>; onOpen(): void }) {
-  const { fold, isOpen } = entry;
+  const { fold, isOpen, turn } = entry;
+  useOwn('TurnSum');
   return (
     <div className="turn-fold">
       <Fold
@@ -37,6 +39,7 @@ export const TurnFold = memo(function TurnFold({ entry, onOpen }: { entry: Extra
           </>
         }
       />
+      {isOpen && <Own is="TurnSum" turn={turn} time={fold.took} />}
     </div>
   );
 });

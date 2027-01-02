@@ -1,7 +1,7 @@
 import { t } from '../words/words.ts';
 
 /** `month` and `quarter`: 30 and 90 days, up to today. */
-export interface Wish { unit: 'day' | 'week' | 'month' | 'quarter' | 'all'; /** How many of them ago. */ back: number }
+export interface Wish { unit: 'day' | 'week' | 'month' | 'quarter' | 'all'; /** How many of them ago. */ back: number; /** In their place: exactly these. */ days?: Period }
 export interface Period { from: string; to: string }
 
 const week = 7 * 24 * 3_600_000;
@@ -16,7 +16,8 @@ export const daysAfter = (day: string, days: number) => {
 };
 
 /** The days to ask for. `resetsAt`: when the plan's week ends, so that a week here is the same as the provider's; without it the last seven days. */
-export function periodOf({ unit, back }: Wish, now: number, resetsAt: number | null): Period {
+export function periodOf({ unit, back, days: own }: Wish, now: number, resetsAt: number | null): Period {
+  if (own) return own;
   const today = textOf(new Date(now));
   if (unit === 'day') return { from: daysAfter(today, -back), to: daysAfter(today, -back) };
   // Before that there was no agent to use anything.
@@ -48,7 +49,8 @@ export function daysOf({ from, to }: Period, now: number): string[] {
 
 const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(document.documentElement.lang || 'en', options);
 
-export function nameOf({ unit, back }: Wish, { from, to }: Period): string {
+export function nameOf({ unit, back, days }: Wish, { from, to }: Period): string {
+  if (days) return from === to ? nameOfDay(from) : format({ day: 'numeric', month: 'numeric', ...(from.slice(0, 4) !== to.slice(0, 4) && { year: '2-digit' }) }).formatRange(dateOf(from), dateOf(to));
   if (unit === 'all') return t('stats.ever');
   if (back === 0) return t(({ day: 'stats.today', week: 'stats.thisWeek', month: 'stats.lastMonth', quarter: 'stats.lastQuarter' } as const)[unit]);
   if (back === 1 && unit === 'day') return t('stats.yesterday');

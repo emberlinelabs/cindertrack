@@ -1656,7 +1656,8 @@
     "awake": "컴퓨터를 항상 깨어 있게 유지",
     "awakeAlways": "실행 중인 것이 없어도 컴퓨터를 깨어 있게 해서 제시간에 실행돼요. 노트북은 덮으면 그래도 잠들어요.",
     "awakeNot": "일하는 에이전트가 없으면 컴퓨터가 잠들 수 있고, 예약은 다시 깨어날 때까지 기다려요. 켜면 컴퓨터가 저절로 잠들지 않아요.",
-    "awakeCannot": "이 컴퓨터에는 깨어 있게 할 방법이 없어서, 예약은 컴퓨터가 깨어 있을 때만 실행돼요."
+    "awakeCannot": "이 컴퓨터에는 깨어 있게 할 방법이 없어서, 예약은 컴퓨터가 깨어 있을 때만 실행돼요.",
+    "eachTook": "실행별 소요 시간"
   },
   "flow": {
     "name": "흐름",
@@ -2060,5 +2061,103 @@
     "monthAfter": "다음 달",
     "larger": "입력란 넓히기",
     "smaller": "입력란 줄이기"
+  },
+  "context": {
+    "of": "/ {size}토큰",
+    "by": "보기",
+    "parts": "종류별",
+    "turns": "턴별",
+    "kinds": { "system": "시스템 프롬프트", "tools": "도구", "mcp": "MCP 서버", "agents": "서브에이전트", "memory": "지침 파일", "skills": "스킬", "messages": "대화", "unknown": "기타" },
+    "start": "첫 턴(에이전트가 가져온 것 포함)",
+    "kept": "압축 후 남은 것",
+    "now": "마지막 턴 이후",
+    "rest": { "other": "다른 턴 {count}개" },
+    "square": "한 칸은 {tokens}토큰",
+    "reckoned": "{agent}의 추정치",
+    "notSaid": "{agent}은(는) 컨텍스트의 구성을 알려 주지 않아 턴별로 보여 줘요.",
+    "notNoted": "각 턴이 더한 양은 다음 턴부터 기록돼요.",
+    "left": "{tokens} 남음",
+    "foldsAt": "{tokens}에서 자동 압축",
+    "fold": "압축…",
+    "fresh": "새 세션"
+  },
+  "now": {
+    "running": { "other": "{count}개 실행 중" },
+    "waiting": { "other": "응답 필요 {count}개" },
+    "before": "이전",
+    "next": "다음",
+    "of": "{at} / {count}",
+    "stop": "{name} 중지"
+  },
+  "away": {
+    "name": "자리를 비운 동안",
+    "needs": { "other": "응답 필요 {count}개" },
+    "failed": { "other": "실패 {count}개" },
+    "done": { "other": "완료 {count}개" },
+    "act": { "asks": "답하기", "failed": "보기", "ready": "리뷰하기" }
+  },
+  "path": {
+    "view": "보기",
+    "views": { "lanes": "레인", "steps": "단계", "costs": "사용량" },
+    "split": "시간을 쓴 곳",
+    "idle": "턴 사이 {time}",
+    "kinds": { "model": "생각하고 쓰기", "tools": "도구", "crew": "서브에이전트 대기", "you": "응답 대기" },
+    "waits": { "other": "응답 대기 {count}번" },
+    "longest": "가장 길게 {time}",
+    "name": "끝나는 때를 정한 흐름",
+    "gain": "이 흐름의 서브에이전트가 더 빨랐어도 줄일 수 있는 시간은 최대 {time}이에요.",
+    "nobody": "아무도 작업하지 않음",
+    "longestStep": "가장 오래 붙잡음",
+    "step": "단계",
+    "slowest": "가장 느림",
+    "filter": { "all": "전체", "slow": "10초 이상", "run": "명령", "call": "서브에이전트", "failed": "실패" },
+    "measure": "측정",
+    "measures": { "share": "요금제", "price": "비용", "tokens": "토큰" },
+    "noCost": "사용량을 알려 주는 턴이 없어요",
+    "costOf": { "other": "턴 {count}개에서" },
+    "most": "가장 많음",
+    "unknown": { "other": "턴 {count}개는 알 수 없어 합계에서 빠졌어요." }
+  },
+  "figures": {
+    "byAgent": "에이전트별",
+    "allDays": { "other": "{count}일" },
+    "cache": "캐시에서",
+    "cacheNote": "입력 토큰",
+    "ofInput": "입력 {tokens}토큰 중",
+    "places": { "cacheRead": "캐시에서 읽음", "cacheWritten": "캐시에 씀", "input": "캐시 없이" },
+    "coldTokens": { "other": "턴 {count}개가 식은 캐시로 시작해 {tokens}토큰을 다시 썼어요." },
+    "tools": "사용한 도구",
+    "toolDays": { "other": "최근 {count}일" },
+    "calls": { "other": "{count}번 호출" },
+    "kinds": { "run": "명령", "read": "파일 읽기", "change": "파일 수정", "search": "검색", "fetch": "웹 페이지", "helper": "서브에이전트", "plan": "계획", "unknown": "기타 도구" }
+  },
+  "range": {
+    "name": "기간 선택",
+    "own": "다른 기간…",
+    "presets": { "yesterday": "어제", "seven": "최근 7일", "fortnight": "최근 14일", "month": "이번 달", "before": "지난달", "year": "올해" },
+    "from": "시작",
+    "to": "끝",
+    "days": { "other": "{count}일" },
+    "wrong": "시작일은 종료일보다 앞이어야 하고, 둘 다 미래일 수 없어요.",
+    "show": "보기"
+  },
+  "overlap": {
+    "name": "여러 워크트리의 파일",
+    "again": "다시 확인",
+    "clashes": { "other": "충돌 {count}개" },
+    "sameLines": "같은 줄을 수정",
+    "apart": "다른 줄이라 함께 합쳐져요",
+    "withBase": "{base}와도",
+    "see": "변경 사항 보기",
+    "none": { "other": "변경이 있는 워크트리 {count}개, 서로 겹치지 않아요" },
+    "advice": "먼저 하나를 병합한 뒤, 다른 쪽 에이전트에게 변경 사항을 반영하게 하세요."
+  },
+  "byTurn": {
+    "name": "턴마다 바뀐 내용",
+    "find": "요청한 내용에서 찾기",
+    "none": "바뀐 파일 없음"
+  },
+  "loop": {
+    "name": "누가 무엇을 했나"
   }
 }

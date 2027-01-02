@@ -1,7 +1,8 @@
-import { act as inReact, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act as inReact, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 
+import { wear } from '../../frame/look.ts';
 import { go, placeNow } from '../../frame/place.ts';
 import { forgetAnswers } from '../../live/answers.ts';
 import { closeLive, openLive } from '../../live/here.ts';
@@ -90,4 +91,17 @@ test('from day to night: at once, and kept', async () => {
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(sent).toEqual([{ method: 'POST', where: '/api/settings', body: { set: { colours: 'night' } } }]));
   expect(document.documentElement.dataset.look).toBe('night');
+});
+
+test('in Linen the key stands beside what has one, and the turns of the chat are found; elsewhere neither', async () => {
+  const last = () => screen.getAllByRole('option').find((one) => one.textContent!.startsWith('Changes'));
+  await seek('diff');
+  expect(last()!.querySelector('kbd')).toBeNull();
+  expect(screen.queryByText('What each turn changed')).toBeNull();
+  cleanup();
+  wear({ shape: 'affect' });
+  const names = await seek('diff');
+  expect(last()!.querySelector('kbd')!.textContent).toBe('G');
+  expect(names).toContain('What each turn changed');
+  wear({ shape: 'cinder' });
 });

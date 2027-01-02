@@ -4,7 +4,7 @@ import { DatabaseSync, StatementSync } from 'node:sqlite';
 import { test, type TestContext } from 'node:test';
 
 import type { AgentEvent } from '../../../protocol/events.ts';
-import { ActivitySchema, ChatStatsSchema, FlowSchema, StatsSchema } from '../../../protocol/stats.ts';
+import { ActivitySchema, ChatStatsSchema, FlowSchema, StatsSchema, ToolsSchema, TurnsSchema } from '../../../protocol/stats.ts';
 import { openWorld, until } from '../../chats/tests/world.ts';
 import { openStore, type Store } from '../../store/open.ts';
 import { addChat, freshFile } from '../../store/tests/help.ts';
@@ -14,6 +14,7 @@ import { flowOf, flowOfGoal } from '../flow.ts';
 import { costOf } from '../prices.ts';
 import { statsRoutes } from '../routes.ts';
 import { createStats } from '../stats.ts';
+import { turnsOf } from '../turns.ts';
 
 process.env.CINDERTRACK_TEST_ADAPTERS = '1';
 const hour = 60 * 60_000;
@@ -61,6 +62,34 @@ function world(t: TestContext) {
     },
   };
 }
+
+test('each day says which agent used what, and how often agents used each kind of tool, in the days of the person', (t) => {
+  const w = world(t);
+  w.chat('a');
+  w.chat('b', { adapter: 'codex', projectId: 'p' });
+  w.chat('old');
+  w.turn('a', noon - day, hour, { output: 1000 });
+  w.turn('b', noon - day, hour, { output: 200 });
+  w.turn('b', noon, hour, { output: 30 });
+  const [yesterday, today] = w.stats.of({}).days;
+  assert.deepEqual([yesterday!.agents, today!.agents].map((some) => some!.map(({ adapter, tokens, time }) => [adapter, tokens, time])), [[['claude', 1000, hour], ['codex', 200, hour]], [['codex', 30, hour]]]);
+
+  const act = (itemId: string, kind: 'run' | 'read', state: 'ok' | 'failed' = 'ok'): AgentEvent => ({ type: 'act', itemId, act: kind === 'run' ? { kind, command: 'x' } : { kind, path: '/x' }, state });
+  w.tell('a', noon - day, act('1', 'run'), act('2', 'run', 'failed'), act('3', 'read'));
+  w.tell('a', noon, act('4', 'run'));
+  w.tell('b', noon, act('5', 'read'));
+  w.turn('old', noon - 20 * day, hour, {});
+  w.tell('old', noon - 20 * day, act('6', 'run'));
+  const said = ToolsSchema.parse(w.stats.tools({}));
+  assert.deepEqual([said.from, said.to], ['2026-11-18', '2026-12-01'], 'no more than two weeks at once');
+  assert.deepEqual(said.kinds, [
+    { kind: 'run', count: 3, failed: 1, days: [{ day: '2026-11-30', count: 2 }, { day: '2026-12-01', count: 1 }] },
+    { kind: 'read', count: 2, failed: 0, days: [{ day: '2026-11-30', count: 1 }, { day: '2026-12-01', count: 1 }] },
+  ]);
+  assert.equal(w.stats.tools({ adapter: 'codex' }).kinds[0]!.count, 1);
+  assert.deepEqual(w.stats.tools({ from: '2026-11-11', to: '2026-11-11' }).kinds.map(({ count }) => count), [1]);
+  assert.deepEqual(w.stats.tools({ from: '2026-12-05' }).kinds, [], 'days that are still to come, or end before they begin');
+});
 
 test('tokens, time, share of the plan and price by day, project, agent, model, chat, goal and helper', (t) => {
   const w = world(t);
@@ -532,10 +561,15 @@ test('the numbers of one chat are those of the page and of its flow: with its he
   assert.deepEqual([said.own.turns, said.helpers.turns, page.helpers], [2, 2, 2]);
   assert.deepEqual(said.turns.map(({ helper, time, price }) => [helper, time, price === null]), [[null, 1000, false], [null, 2000, false], ['fox', 3000, false], ['deep', 4000, true]]);
   assert.deepEqual(said.takenBack, { turns: 0, tokens: 0 });
+  assert.deepEqual([said.context, said.folds, said.turns.map(({ context }) => context)], [null, [], [undefined, undefined, undefined, undefined]], 'nobody said how full it is');
+  const room = { used: 900, size: 1000, parts: [{ kind: 'system' as const, tokens: 30 }], foldsAt: 950 };
+  w.tell('lead', noon - 100, { type: 'turn-began', turnId: 'full' }, { type: 'used', input: 0, cacheRead: 0, cacheWritten: 0, output: 0, context: room }, { type: 'turn-over', turnId: 'full', how: 'done' }, { type: 'folded', itemId: 'f', reason: 'person' });
+  const full = ChatStatsSchema.parse(chatStatsOf(w.store, 'lead', w.stats.scale));
+  assert.deepEqual([full.context, full.folds.map(({ reason }) => reason), full.turns.find(({ id }) => id === 'full')!.context], [{ used: 900, size: 1000 }, ['person'], 900]);
   // One that still runs counts here as in the flow; on the page once it is over.
   w.tell('lead', noon, { type: 'turn-began', turnId: 'now' }, { type: 'used', ...million, model });
   const now = chatStatsOf(w.store, 'lead', w.stats.scale)!;
-  assert.deepEqual([now.total.turns, tokens(now.total) - tokens(said.total), now.takenBack.turns], [5, 1e6, 0]);
+  assert.deepEqual([now.total.turns, tokens(now.total) - tokens(said.total), now.takenBack.turns], [6, 1e6, 0]);
   assert.equal(tokens(now.total), flowOf(w.store, 'lead', w.stats.scale)!.turns.reduce((sum, turn) => sum + turn.tokens, 0));
   assert.equal(chatStatsOf(w.store, 'nobody', w.stats.scale), null);
 });
@@ -565,4 +599,28 @@ test('a time is told beside as many days before it, and what was done on each of
   assert.equal(w.stats.of({ from: '2026-11-30', to: '2026-12-06' }).before!.days, 2);
   const said = ActivitySchema.parse(activityOf(w.store, noon, null));
   assert.deepEqual([said.from, said.to, said.days.length, said.days.at(-1)], ['2026-09-09', '2026-12-01', 5, { day: '2026-12-01', time: hour, turns: 1 }]);
+});
+
+test('each turn of a chat says what was asked, in which message, and what it did to the files, without the lines themselves', (t) => {
+  const w = world(t);
+  w.chat('a');
+  w.tell('a', noon, { type: 'turn-began', turnId: 't1' });
+  w.tell('a', noon, { type: 'words', itemId: 'm1', who: 'person', full: 'A clock\nwith hands' });
+  w.tell('a', noon + 1000,
+    { type: 'act', itemId: 'x1', act: { kind: 'change', files: [{ path: 'clock.ts', how: 'new', added: 12, removed: 0, diff: '+secret' }] }, state: 'ok' },
+    { type: 'act', itemId: 'x2', act: { kind: 'change', files: [{ path: 'no.ts', how: 'edit', added: 1, removed: 0 }] }, state: 'failed' },
+    { type: 'turn-over', turnId: 't1', how: 'done' });
+  const { turns } = TurnsSchema.parse(turnsOf(w.store, 'a'));
+  assert.deepEqual(turns, [{ id: 't1', itemId: 'm1', asked: 'A clock', at: noon, to: noon + 1000, how: 'done', changes: [{ path: '/w/clock.ts', how: 'new', added: 12, removed: 0 }] }]);
+  assert.equal(turnsOf(w.store, 'nobody'), null);
+});
+
+test('a message written before its turn began is of the next one that came, also where the clock was set back between two', (t) => {
+  const w = world(t);
+  w.chat('a');
+  for (const [n, at] of [[1, noon], [2, noon - hour], [3, noon + hour]] as const) {
+    w.tell('a', at, { type: 'words', itemId: `m${n}`, who: 'person', full: `Ask ${n}` });
+    w.tell('a', at, { type: 'turn-began', turnId: `t${n}` }, { type: 'turn-over', turnId: `t${n}`, how: 'done' });
+  }
+  assert.deepEqual(turnsOf(w.store, 'a')!.turns.map(({ id, itemId, asked }) => [id, itemId, asked]), [['t2', 'm2', 'Ask 2'], ['t1', 'm1', 'Ask 1'], ['t3', 'm3', 'Ask 3']]);
 });

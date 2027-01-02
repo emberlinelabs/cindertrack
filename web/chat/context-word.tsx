@@ -2,9 +2,11 @@ import { FoldVertical, Sunrise } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { ChatLine } from '../../protocol/wire.ts';
+import { Own, useOwn } from '../frame/own.tsx';
 import { act } from '../live/act.ts';
 import { Over } from '../parts/over.tsx';
 import { number, share, t } from '../words/words.ts';
+import type { ContextCardProps } from './context-card.tsx';
 import './context-word.css';
 
 /** From 0 to 1; null when the agent does not tell. */
@@ -22,27 +24,31 @@ const nearlyFull = 0.85;
 /** How full the memory of the agent is, as a small ring with its number. A press asks whether to fold it, or tells why that cannot be now. */
 export function ContextWord({ chat, canFold, onFold, onTrouble }: { chat: ChatLine; canFold: boolean; onFold(): void; onTrouble(text: string): void }): ReactNode {
   const full = fullnessOf(chat);
+  const hasCard = useOwn('ContextCard');
   if (full === null) return null;
   const said = saidFull(chat)!;
   const facts = factsOf(chat);
   const mayFold = canFold && !isAtWork(chat);
   const button = (
-    <button type="button" className="context-word" data-nearly={full >= nearlyFull || undefined} aria-label={t('box.full', { share: said })} title={facts} {...(mayFold && { 'aria-haspopup': 'dialog', onClick: onFold })}>
+    <button type="button" className="context-word" data-nearly={full >= nearlyFull || undefined} aria-label={t('box.full', { share: said })} title={facts} {...(mayFold && !hasCard && { 'aria-haspopup': 'dialog', onClick: onFold })}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><circle cx="8" cy="8" r="6.5" pathLength="100" strokeDasharray={`${Math.floor(full * 100)} 100`} transform="rotate(-90 8 8)" /></svg>
       {said}
     </button>
   );
-  if (mayFold) return button;
+  if (mayFold && !hasCard) return button;
   return (
-    <Over kind="dialog" name={facts} focus="by-key" button={button}>
-      {(close) => <ContextFacts chat={chat} canFold={canFold} onFold={onFold} onTrouble={onTrouble} onClose={close} />}
+    <Over key={String(hasCard)} kind="dialog" name={facts} focus="by-key" button={button} fills={hasCard || undefined}>
+      {(close) => <AboutContext chat={chat} canFold={canFold} onFold={onFold} onTrouble={onTrouble} onClose={close} />}
     </Over>
   );
 }
 const factsOf = ({ context }: ChatLine) => t('box.context', { used: number(context!.used), size: number(context!.size) });
 
-/** How much stands in it, and what helps; also behind the plus of the box. `onFold` asks first. */
-export function ContextFacts({ chat, canFold, onFold, onTrouble, onClose }: { chat: ChatLine; canFold: boolean; onFold(): void; onTrouble(text: string): void; onClose(): void }): ReactNode {
+/** What is behind it, also behind the plus of the box. `onFold` asks first. */
+export const AboutContext = (props: ContextCardProps) => <Own is="ContextCard" {...props} instead={<ContextFacts {...props} />} />;
+
+/** How much stands in it, and what helps. */
+function ContextFacts({ chat, canFold, onFold, onTrouble, onClose }: ContextCardProps): ReactNode {
   // It may be cleared while one looks at it.
   if (!chat.context) return null;
   const say = (error: Error) => onTrouble(t('box.notDone', { reason: error.message }));

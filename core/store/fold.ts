@@ -604,10 +604,12 @@ function foldOne({ sql, tell }: Base, work: Work, event: AgentEvent, at: number,
         for (const name of ['input', 'cacheRead', 'cacheWritten', 'output'] as const) used[name] += event[name];
         if (event.model && !event.aside) turn.item.body.model = event.model;
         if (event.byKey) turn.item.body.byKey = true;
+        if (event.context) turn.item.body.context = event.context.used;
         turn.whole = true;
         touch(turn);
       }
-      if (event.context) set({ context: event.context });
+      // Most answers only say how full it is: what it is made of was told before, and only the talk has grown since.
+      if (event.context) set({ context: event.context.parts ? event.context : { ...chat.context, ...event.context } });
       if (event.cacheMs && event.cacheRead + event.cacheWritten > 0) set({ warmUntil: at + event.cacheMs });
       break;
     }
@@ -619,7 +621,7 @@ function foldOne({ sql, tell }: Base, work: Work, event: AgentEvent, at: number,
       work.foldingOver();
       const row = hold(event.itemId, 'folded', at, null, () => ({ reason: chat.foldsEarly ? 'early' : event.reason }));
       if (event.summary && row.item.body.summary !== event.summary) change(row, { ...row.item.body, summary: event.summary }, false);
-      if (event.blurs) set({ context: null });
+      if (chat.context) set({ context: event.blurs ? null : { used: chat.context.used, size: chat.context.size } });
       break;
     }
     case 'said': {

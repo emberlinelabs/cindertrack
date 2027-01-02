@@ -89,6 +89,8 @@ export interface Ports {
   /** Throws an error with `code` and `text` when it cannot be done. */
   /** `id`: what the page sent it with; the same again does nothing more. */
   act(action: Action, by: By, id?: string): Promise<void>;
+  /** Somebody looks at a page just now. */
+  isThere?(): void;
   /** What agents draw; left out where they cannot. */
   surfaces?: Pick<Surfaces, 'watch' | 'look' | 'leave' | 'page' | 'picture' | 'versions' | 'saved' | 'growingLines' | 'onGrowing'>;
   devices: {

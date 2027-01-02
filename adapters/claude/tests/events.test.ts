@@ -332,6 +332,12 @@ test('how full the context is goes by where Claude folds it, not by all the mode
   assert.deepEqual(only(play(...its), 'used').flatMap(({ context }) => context ?? []), [{ used: 1130, size: 400_000 }], 'told at once, and the end of the turn does not undo it');
 });
 
+test('what fills the context is told once, when it is another than before, and not with each answer', () => {
+  const parts = [{ kind: 'system' as const, tokens: 30 }, { kind: 'messages' as const, tokens: 1100 }];
+  const its = [handed('a'), init(['a']), starts('r'), ends(20), { type: 'window', size: 400_000, parts, foldsAt: 300_000 } as const, { type: 'window', size: 400_000, parts, foldsAt: 300_000 } as const, over(['a'])];
+  assert.deepEqual(only(play(...its), 'used').flatMap(({ context }) => context ?? []), [{ used: 1130, size: 400_000, parts, foldsAt: 300_000 }]);
+});
+
 test('compacting: by the person or by itself; the summary is nobody\'s message', () => {
   const boundary = (trigger: string) => task('compact_boundary', { compact_metadata: { trigger, pre_tokens: 9000, post_tokens: 300 } });
   const summary = heard({ type: 'user', parent_tool_use_id: null, message: { role: 'user', content: 'This session is being continued' } });

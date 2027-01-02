@@ -19,8 +19,8 @@ import { Notice } from '../../parts/notice.tsx';
 import { facts, moment, number, share, short, t } from '../../words/words.ts';
 import { resetOf } from '../fresh-plan.ts';
 import { partOf } from '../numbers.ts';
-import { nameOf, periodOf, type Wish } from '../periods.ts';
-import { PeriodChoice } from '../period-choice.tsx';
+import { nameOf, periodOf } from '../periods.ts';
+import { PeriodChoice, useWish } from '../period-choice.tsx';
 import { useSame } from '../use-same.ts';
 import { UsedTable, type UsedRow } from '../used-table.tsx';
 import { Board, HowCounted } from './board.tsx';
@@ -43,7 +43,7 @@ function Failed({ why, again }: { why: Error; again: () => void }) {
 }
 
 function OfProject({ projectId, chatId, which }: { projectId: string; chatId: string; which: ReactNode }) {
-  const [wish, setWish] = useKept<Wish>(`stats beside wish ${chatId}`, { unit: 'month', back: 0 });
+  const [wish, setWish] = useWish(`stats beside wish ${chatId}`, { unit: 'month', back: 0 });
   const [typed, setTyped] = useState('');
   const find = useDeferredValue(typed.trim());
   const now = useClock((at) => Math.floor(at / minute)) * minute;

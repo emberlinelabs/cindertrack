@@ -1,7 +1,7 @@
 import type { SDKActiveGoalMessage, SDKMessage, SDKTaskNotificationMessage, SessionCronSummary } from '@anthropic-ai/claude-agent-sdk';
 
 import type { Outgoing } from '../../protocol/commands.ts';
-import type { Act, AgentEvent } from '../../protocol/events.ts';
+import type { Act, AgentEvent, Context, ContextPart } from '../../protocol/events.ts';
 import type { Fields } from './acts.ts';
 import { newBackground, type Background } from './background.ts';
 import type { Trouble, Turn } from './turn.ts';
@@ -17,7 +17,7 @@ export type Note =
   | { type: 'gives-way' }
   /** Told by hooks, which know more than the messages. */
   | { type: 'waits'; crons: SessionCronSummary[] }
-  | { type: 'window'; size: number }
+  | { type: 'window'; size: number; parts?: ContextPart[]; foldsAt?: number }
   /** The process has ended: `closed` by us, or by itself, with a reason if it gave one. */
   | { type: 'gone'; closed: boolean; error: Trouble | null };
 
@@ -64,6 +64,9 @@ export interface Course {
   /** How much the context may hold before Claude folds it. */
   window: number | null;
   contextUsed: number | null;
+  /** What Claude said last of what fills it, and where it compacts, until that is told. */
+  filled: Pick<Context, 'parts' | 'foldsAt'> | null;
+  filledTold: string;
   contextTold: string;
   /** The line of a fold whose summary has not come yet. */
   folded: Extract<AgentEvent, { type: 'folded' }> | null;
@@ -83,7 +86,7 @@ export const newCourse = (resumed: boolean): Course => ({
   turn: null, waiting: new Map(), session: null, cost: null, isAsking: null, model: null, reply: null,
   acts: new Map(), quiet: new Map(), refused: new Set(), left: new Set(), made: new Map(), steps: new Map(),
   background: newBackground(), listed: '[]',
-  window: null, contextUsed: null, contextTold: '', folded: null, cacheLife: null, counted: resumed ? null : new Map(),
+  window: null, contextUsed: null, filled: null, filledTold: '', contextTold: '', folded: null, cacheLife: null, counted: resumed ? null : new Map(),
   goal: resumed ? undefined : null, goalIsTold: false,
 });
 

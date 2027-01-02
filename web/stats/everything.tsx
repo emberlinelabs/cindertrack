@@ -17,7 +17,7 @@ import { ProjectMark } from '../parts/project-mark.tsx';
 import { facts, share, t, withMore } from '../words/words.ts';
 import { Board } from './board/board.tsx';
 import { resetOf } from './fresh-plan.ts';
-import { PeriodChoice } from './period-choice.tsx';
+import { PeriodChoice, useWish } from './period-choice.tsx';
 import { agoOf, nameOf, periodOf, type Wish } from './periods.ts';
 import { useSame } from './use-same.ts';
 
@@ -25,7 +25,7 @@ const minute = 60_000;
 
 /** What the work of all agents uses. */
 export function Everything({ agents }: { agents: AgentPlan[] }) {
-  const [wish, setWish] = useKept<Wish>('stats wish', { unit: 'week', back: 0 });
+  const [wish, setWish] = useWish('stats wish', { unit: 'week', back: 0 });
   /** What was looked at before one of its days was opened. */
   const [before, setBefore] = useKept<Wish | null>('stats before', null);
   const [projectId, setProject] = useKept<string | null>('stats project', null);

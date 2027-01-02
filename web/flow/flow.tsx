@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import type { Flow as FlowOf } from '../../protocol/stats.ts';
 import { toldAs } from '../crew/told-as.ts';
 import { Drawn, mostDrawn, useDrawing, useSame } from '../drawn/drawn.tsx';
+import { useFeature } from '../frame/features.ts';
 import { useKept } from '../frame/kept.ts';
+import { Own } from '../frame/own.tsx';
 import { go } from '../frame/place.ts';
 import { Panel } from '../frame/shell.tsx';
 import { useChat, useGoal, useLists } from '../live/use-store.ts';
 import { About, Head, Nothing, Open } from '../panels/head.tsx';
 import { Button } from '../parts/button.tsx';
+import { Choice } from '../parts/choice.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { momentWords } from '../schedules/when.ts';
@@ -26,6 +29,7 @@ import './flow.css';
 /** The core tells no more of them. */
 const mostActs = 10_000;
 const agentsAtFirst = 8;
+const views = ['lanes', 'steps', 'costs'] as const;
 
 /**
  * Everyone who had a part in a turn, a chat or a goal, each with a lane on one axis of time, and under them what they did. Every line leads to its
@@ -90,6 +94,11 @@ function Course({ flow: newest, of, isGoal, isAlive }: { flow: FlowOf; of: strin
   const drawn = drawing !== 'none' && lines > 0 && lines <= mostDrawn ? drawing : null;
   const leader = { agent: agents[0]?.chat.adapter ?? '', name: agents[0] ? nameOf(agents[0]) : '' };
 
+  const hasViews = useFeature('flow-views');
+  const [wanted, setView] = useKept<(typeof views)[number]>('flow view', 'lanes');
+  const view = hasViews ? wanted : 'lanes';
+  const cut = flow.acts.length >= mostActs && <p className="flow-note">{t('flow.last', { count: mostActs })}</p>;
+
   const press = useCallback((key: string) => {
     pick(key === pickedKey ? null : key);
     // In a narrow panel the log may stand under many agents: what was asked for comes into sight.
@@ -103,9 +112,11 @@ function Course({ flow: newest, of, isGoal, isAlive }: { flow: FlowOf; of: strin
 
   return (
     <div className="flow">
-      <div className="flow-in" ref={box}>
+      <div className="flow-in" ref={box} data-view={view === 'lanes' ? undefined : view}>
         <div className="flow-who" ref={who}>
           <Top agents={agents} part={part} parts={parts} isGoal={isGoal} now={flow.at} onPart={(id) => { setPart(id); pick(null); setWhole(false); }} />
+          {hasViews && <div className="flow-views"><Choice name={t('path.view')} value={view} options={views.map((value) => ({ value, label: t(`path.views.${value}`) }))} onChange={setView} /></div>}
+          {view === 'steps' ? <><Own is="FlowSteps" agents={agents} axis={axis} now={flow.at} isLive={isNow} />{cut}</> : view === 'costs' ? <Own is="FlowCosts" agents={agents} /> : <>
           <div className="flow-crew" ref={crew} data-drawn={drawn ?? undefined}>
             <div className="flow-head"><Times axis={axis} now={flow.at} isLive={isNow} />{(['time', 'context', 'tokens'] as const).map((one) => <small key={one} aria-hidden="true">{t(`flow.columns.${one}`)}</small>)}</div>
             <ul aria-label={t('flow.who')} onKeyDown={step}>
@@ -114,11 +125,13 @@ function Course({ flow: newest, of, isGoal, isAlive }: { flow: FlowOf; of: strin
             {drawn && <Drawn key={part.id} id={drawn} leader={leader} figures={figures} list={crew} isTray={false} />}
           </div>
           {shown.length < agents.length && <Button kind="bare" label={t('flow.moreAgents', { count: agents.length - shown.length })} onPress={() => setWhole(true)} />}
+          <Own is="FlowSums" agents={agents} picked={picked} axis={axis} now={flow.at} onPick={press} />
+          </>}
         </div>
-        <div className="flow-what" ref={log}>
+        {view === 'lanes' && <div className="flow-what" ref={log}>
           <Log agents={agents} picked={picked} now={flow.at} onEveryone={() => pick(null)} />
-          {flow.acts.length >= mostActs && <p className="flow-note">{t('flow.last', { count: mostActs })}</p>}
-        </div>
+          {cut}
+        </div>}
       </div>
     </div>
   );

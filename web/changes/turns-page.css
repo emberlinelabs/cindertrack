@@ -1,0 +1,38 @@
+@layer screens {
+  .turns-page {
+    > .scrolls { flex: 1; min-block-size: 0; overflow: hidden auto; padding: var(--space-4) var(--space-12) var(--space-16); overscroll-behavior: contain; }
+    .pointed { max-inline-size: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .none { padding: var(--space-12) var(--in); color: var(--soft); }
+
+    /* a step for each turn: what came stands up, what went hangs down, over one hairline */
+    .steps {
+      display: flex; block-size: 88px; padding: var(--space-10) var(--in); border-block-end: 1px solid var(--line);
+      > span {
+        position: relative; display: grid; flex: 1 1 0; grid-template-rows: minmax(0, 2fr) minmax(0, 1fr); max-inline-size: 28px; padding-inline: 1px;
+        &::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(200% / 3); block-size: 1px; background: var(--line-strong); }
+        &[data-over] { background: var(--lift); }
+        > i { align-self: end; border-start-start-radius: 2px; border-start-end-radius: 2px; background: var(--plus); &[data-gone] { align-self: start; border-radius: 0 0 2px 2px; background: var(--minus); } @media (forced-colors: active) { forced-color-adjust: none; } }
+      }
+    }
+
+    ol > li {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-8); padding-block: var(--space-10); padding-inline: calc(var(--in) + var(--space-20)) var(--space-12);
+      & + li { border-block-start: 1px solid var(--line); }
+      &[data-over] { background: var(--raised); }
+      /* the turns hang on one line, each at its dot */
+      &::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--in) + 3px); inline-size: 1px; background: var(--line-strong); }
+      &:first-child::before { inset-block-start: 1.25rem; }
+      &:last-child::before { inset-block-end: auto; block-size: 1.25rem; }
+      &:only-child::before { content: none; }
+      &::after { content: ""; position: absolute; inset-block-start: calc(var(--space-10) + .4em); inset-inline-start: var(--in); inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--soft); box-shadow: 0 0 0 3px var(--plain, var(--ground)); }
+      &[data-how="running"]::after { background: var(--glow); }
+      &:is([data-how="failed"], [data-how="lost"])::after { background: var(--minus); }
+    }
+    .asked { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; > a { @media (hover: hover) { &:hover { text-decoration: underline; } } } }
+    li > small { grid-column: 1; &.none { padding: var(--space-4) 0 0; } }
+    .ways { grid-area: 1 / 2 / span 2; align-self: center; @media (width < 760px) { .button { min-block-size: 44px; } } }
+    .fold { grid-column: 1 / -1; min-inline-size: 0; margin-block-start: var(--space-4); > button > bdi { display: inline-flex; flex-wrap: wrap; gap: var(--space-8); } }
+    .fold ul { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: var(--space-4); }
+    .fold li { display: flex; align-items: center; gap: var(--space-8); min-block-size: 28px; font-size: var(--size-small); > bdi { min-inline-size: 0; overflow: hidden; direction: ltr; text-overflow: ellipsis; white-space: nowrap; } > .counts { margin-inline-start: auto; } &[data-gone] > bdi { text-decoration: line-through; } }
+  }
+}

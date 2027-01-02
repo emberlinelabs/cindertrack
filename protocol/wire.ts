@@ -252,7 +252,7 @@ export type Action = z.infer<typeof ActionSchema>;
 export type ActionType = Action['type'];
 
 /** What is asked for over HTTP and can change while somebody looks (`services.ts`). */
-export const TopicSchema = z.enum(['projects', 'agents', 'settings', 'plan', 'rounds', 'outside', 'space', 'awake', 'machines', 'asides', 'people', 'credits', 'restart', 'tidied', 'troubles', 'rules', 'room', 'knocks']);
+export const TopicSchema = z.enum(['projects', 'agents', 'settings', 'plan', 'rounds', 'outside', 'space', 'awake', 'machines', 'asides', 'people', 'credits', 'restart', 'tidied', 'troubles', 'rules', 'room', 'knocks', 'away']);
 export type Topic = z.infer<typeof TopicSchema>;
 
 /** Lists are told a part at a time, the last changed first. A place in one: behind it come those that were not told yet. */

@@ -110,8 +110,16 @@ export interface Stretch { kind: Kind; from: number; to: number }
 /** Into this many parts a lane is cut: more could not be seen, and ten thousand acts cost no more to draw than ten. */
 export const cuts = 300;
 
-const isWaiting = ({ kind, text }: FlowAct) => kind === 'helper' || (kind === 'other' && /_wait$/.test(ownTool('other', text) ?? ''));
+/** It only waits for those it has called. */
+export const isWaiting = ({ kind, text }: FlowAct) => kind === 'helper' || (kind === 'other' && /_wait$/.test(ownTool('other', text) ?? ''));
 
+/** When it did something itself: not while it only waited for those it had called. */
+export function activeOf({ worked, acts, act, to }: Agent): Span[] {
+  if (act) return worked;
+  const end = to ?? worked.at(-1)?.to ?? 0;
+  const spansOf = (some: FlowAct[]) => some.map((one) => ({ from: one.from, to: one.to ?? end }));
+  return without(worked, without(spansOf(acts.filter(isWaiting)), spansOf(acts.filter((one) => !isWaiting(one)))));
+}
 /** What stands in the lane of one agent, in parts of `cuts`. */
 export function laneOf({ worked, acts, asks, act, to }: Agent, axis: Axis, now: number): Stretch[] {
   const lanes = { work: new Uint8Array(cuts), waits: new Uint8Array(cuts), failed: new Uint8Array(cuts) };

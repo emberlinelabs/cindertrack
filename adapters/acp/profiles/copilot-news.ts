@@ -1,3 +1,4 @@
+import type { ContextPart } from '../../../protocol/events.ts';
 import { fieldsOf, type Aside, type Failed, type Fields } from '../profile.ts';
 import { usageIn } from './copilot-usage.ts';
 
@@ -10,6 +11,12 @@ export const wanted = ['assistant.usage', 'session.usage_info', 'session.compact
 /** Its kinds of trouble as the numbers the protocol has: to sign in, and the end of the plan. By the types of the SDK; only "query" was seen here. */
 const troubles = new Map([['authentication', -32000], ['quota', -32003], ['rate_limit', -32003]]);
 
+/** What fills its context, where its version says it. */
+function partsIn(told: Fields): { _meta?: { parts: ContextPart[] } } {
+  const parts = ([['system', told.systemTokens], ['tools', told.toolDefinitionsTokens], ['messages', told.conversationTokens]] as const).flatMap(([kind, tokens]) => (typeof tokens === 'number' && tokens > 0 ? [{ kind, tokens }] : []));
+  return parts.length > 0 ? { _meta: { parts } } : {};
+}
+
 /** One of these in our words. `agentId`: it is about a subagent. */
 export function newsOf({ type, data, agentId }: Fields): (Aside | Failed)[] {
   const told = fieldsOf(data);
@@ -21,7 +28,7 @@ export function newsOf({ type, data, agentId }: Fields): (Aside | Failed)[] {
   // How full a subagent is says nothing of the chat, and of its trouble the agent hears in the result of its call.
   if (agentId !== undefined) return used;
   if (type === 'session.error') return [{ type: 'failed', code: troubles.get(String(told.errorType)) ?? -32603, text: String(told.message ?? 'Copilot did not say why') }];
-  if (type === 'session.usage_info') return [{ type: 'update', update: { sessionUpdate: 'usage_update', used: Number(told.currentTokens), size: Number(told.tokenLimit) } }];
+  if (type === 'session.usage_info') return [{ type: 'update', update: { sessionUpdate: 'usage_update', used: Number(told.currentTokens), size: Number(told.tokenLimit), ...partsIn(told) } }];
   const compaction = { sessionUpdate: 'compaction_update' as const, compactionId: String(told.compactionAttemptId) };
   if (type === 'session.compaction_start') return [{ type: 'update', update: { ...compaction, status: 'in_progress' } }];
   if (type !== 'session.compaction_complete') return [];

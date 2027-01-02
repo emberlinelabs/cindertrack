@@ -67,7 +67,7 @@ test('the course over time says what stood where one points or steps, and opens 
 test('the tab of a chat: its sums with its helpers, each turn in a line that leads to it, and the way to the whole project', async () => {
   const turn = (id: string, more: Partial<Said['turns'][number]>): Said['turns'][number] => ({ id, chatId: 'c', helper: null, asked: `ask ${id}`, at: Date.now() - hour, how: 'done', adapter: 'claude', model: null, effort: 'high', time: hour, output: 100, tokens: 1100, share: 0.01, price: 2, byKey: false, ...more });
   const said: Said = {
-    chatId: 'c', projectId: 'p', title: 'C', adapter: 'claude', model: null, at: Date.now() - 2 * hour, total: sum({ turns: 3, time: 3 * hour, share: 0.03, price: 6 }), own: sum({ turns: 2, share: 0.02 }), helpers: sum({ share: 0.01 }), takenBack: { turns: 1, tokens: 70 },
+    chatId: 'c', projectId: 'p', title: 'C', adapter: 'claude', model: null, at: Date.now() - 2 * hour, total: sum({ turns: 3, time: 3 * hour, share: 0.03, price: 6 }), own: sum({ turns: 2, share: 0.02 }), helpers: sum({ share: 0.01 }), takenBack: { turns: 1, tokens: 70 }, context: null, folds: [],
     turns: [turn('t1', { time: 2 * hour }), turn('t2', { asked: 'Something an older CinderTrack said', byApp: true }), turn('h1', { chatId: 'h', helper: 'odd-days', time: 5 * minute })],
   };
   page.core([], { '/api/chats/c/stats': said, '/api/plan': { agents: [] } });

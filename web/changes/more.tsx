@@ -1,4 +1,5 @@
 import type { Commit } from '../../protocol/git.ts';
+import { Own, useOwn } from '../frame/own.tsx';
 import { Choice } from '../parts/choice.tsx';
 import { t } from '../words/words.ts';
 import { AsidePage } from './aside.tsx';
@@ -14,7 +15,7 @@ import './more.css';
  * What can be looked at beside the changes. `of`: a branch by its full name, without it the one that is checked out. `commit`: this one stands open.
  * `toCompare`: a branch is chosen there to see the changes against it.
  */
-export type View = { is: 'history'; of?: string; commit?: Commit } | { is: 'branches'; toCompare?: boolean } | { is: 'aside' | 'trees' | 'pulls' } | { is: 'pull'; number: number };
+export type View = { is: 'history'; of?: string; commit?: Commit } | { is: 'branches'; toCompare?: boolean } | { is: 'aside' | 'trees' | 'pulls' | 'turns' } | { is: 'pull'; number: number };
 
 export interface MoreProps {
   of: { projectId: string; chatId: string };
@@ -22,7 +23,7 @@ export interface MoreProps {
   onView: (view: View | null) => void;
 }
 
-const tabs = ['changes', 'history', 'branches', 'trees', 'pulls'] as const;
+const tabs = ['changes', 'turns', 'history', 'branches', 'trees', 'pulls'] as const;
 
 /** Where a view stands in the row: what is opened from a list belongs to that list. */
 function tabOf(view: View | null): (typeof tabs)[number] {
@@ -33,10 +34,11 @@ function tabOf(view: View | null): (typeof tabs)[number] {
 
 /** The changes and all else that Git holds of the project, one beside the other. */
 export function Views({ view, onView }: { view: View | null; onView: (view: View | null) => void }) {
-  const names = { changes: t('frame.changes'), history: t('change.commits'), branches: t('change.branches'), trees: t('change.worktrees'), pulls: t('pull.short') };
+  const hasTurns = useOwn('TurnsPage');
+  const names = { changes: t('frame.changes'), turns: t('stats.figures.turns'), history: t('change.commits'), branches: t('change.branches'), trees: t('change.worktrees'), pulls: t('pull.short') };
   return (
     <div className="git-views">
-      <Choice name={t('change.sourceControl')} look="pills" value={tabOf(view)} options={tabs.map((value) => ({ value, label: names[value] }))} onChange={(is) => onView(is === 'changes' ? null : { is })} />
+      <Choice name={t('change.sourceControl')} look="pills" value={tabOf(view)} options={tabs.filter((value) => value !== 'turns' || hasTurns).map((value) => ({ value, label: names[value] }))} onChange={(is) => onView(is === 'changes' ? null : { is })} />
     </div>
   );
 }
@@ -48,6 +50,7 @@ export function More({ view, onCompare, ...all }: MoreProps & { view: View; onCo
     case 'trees': return <TreesPage {...all} />;
     case 'pulls': return <PullsPage {...all} />;
     case 'pull': return <PullPage key={view.number} {...all} number={view.number} />;
+    case 'turns': return <Own is="TurnsPage" chatId={all.of.chatId} />;
     case 'aside': return <AsidePage {...all} />;
   }
 }

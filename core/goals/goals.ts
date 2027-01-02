@@ -148,7 +148,8 @@ export function createGoals(ports: Ports) {
    * nothing about the goal's files; of it no round is known, and it stands with the present one.
    */
   function turnsOf(goal: GoalNow): Goal['turns'] {
-    const byChat = new Map(store.goalChats.ofGoal(goal.id).map((one) => [one.chatId, one]));
+    const known = store.goalChats.ofGoal(goal.id);
+    const byChat = new Map(known.map((one) => [one.chatId, one]));
     for (const parentId of [...byChat.keys()]) {
       for (const { id: chatId, goalId } of store.helpers.ofParent(parentId)) {
         if (goalId === goal.id && !byChat.has(chatId)) byChat.set(chatId, { goalId, chatId, round: goal.round, role: 'maker' });
@@ -159,7 +160,8 @@ export function createGoals(ports: Ports) {
       const { share, turns } = caps.spentBy(new Set([chatId]), goal.createdAt, goal.endedAt ?? undefined);
       const pauses = store.pauses(chatId);
       const took = turns.filter((turn) => turn.chatId === chatId).reduce((sum, { from, to }) => sum + workedIn(from, to ?? now(), pauses), 0);
-      return { chatId, round, role, adapter: chat.adapter, model: chat.model ?? chat.options.model, took, used: share };
+      const rounds = [...new Set(known.filter((one) => one.chatId === chatId).map((one) => one.round))];
+      return { chatId, round, ...(rounds.length > 0 && { rounds }), role, adapter: chat.adapter, model: chat.model ?? chat.options.model, took, used: share };
     });
   }
 

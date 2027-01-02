@@ -200,6 +200,19 @@ An agent can show you a table, a chart, a form or a small page inside the app in
 
 In the chat it is a card: press **Open**. With a mouse, the arrow beside it opens the screen in your computer's browser, over the whole window. The same stands in the menu of the screen.
 
+## What only the style Linen shows
+
+Under **Settings**, **Appearance** you choose a **Style**. Most styles change how things look. **Linen** also shows more, drawn from what the app knows anyway; another style hides it again and loses nothing:
+
+- Press the share of the context in the message box to see what fills it, how it grew with each turn and when it was compacted. Claude and Copilot say what the parts are; with the other agents you see the whole.
+- The pill at the top of a chat counts what runs and what waits for you. Press it to answer from there.
+- After an hour without you, the page of a new chat says what came to an end meanwhile.
+- **Flow** also shows where the time went, what decided the end, and under **Steps** and **Usage** each step and the cost of each turn.
+- **Usage** also shows who used it, how much came from the cache, which tools were used each day, and any days you choose.
+- **Changes** has **Turns**: what you asked for, what each turn changed, and the ways back to before it. Above the worktrees stand the files that several of them change, with the conflicts first.
+- An opened "Worked for" says on what the time of the turn went. With four subagents or more, each is a square over the message box. A goal that went back shows who did what in each round, and a schedule how long its last runs took.
+- **Find a chat** shows the key beside what has one.
+
 ## What stays on your computer
 
 CinderTrack has no server and collects no usage data. Everything it keeps is in `~/.cindertrack`: your chats and settings, attached files, and the folders in which goals work. `CINDERTRACK_HOME` names another place, `CINDERTRACK_PORT` another port. In your repositories it adds branches named `feat/…`, `bugfix/…`, `goal/…` and hidden Git references under `refs/cindertrack`, which let you undo a turn. The names of the branches are a setting of the project.

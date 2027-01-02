@@ -153,6 +153,8 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
     });
     socket.on('message', (data) => hear(client, data));
     line.join(client, known ?? null);
+    // Last: what that brings about is told to this page too.
+    if (visible) ports.isThere?.();
   }
 
   function hear(client: Client, data: RawData): void {
@@ -165,6 +167,7 @@ export function createLive(parts: { http: LinesIn; gate: Gate; devices: Devices;
     switch (frame.type) {
       case 'visible':
         client.screen = { ...client.screen, visible: frame.visible, chatId: frame.chatId, ...(frame.visible && { touchedAt: Date.now() }) };
+        if (frame.visible) ports.isThere?.();
         if (client.opens) ports.shows?.look(client);
         return ports.surfaces?.look(client);
       case 'shown':

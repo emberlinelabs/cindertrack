@@ -23,7 +23,7 @@ import { putAside, takeUp, useAsides } from './asides.ts';
 import { useCommands, useSendWith } from './asked.ts';
 import { FileField } from './attachments.tsx';
 import { nowKey } from './box-keys.ts';
-import { ContextFacts, fullnessOf } from './context-word.tsx';
+import { AboutContext, fullnessOf } from './context-word.tsx';
 import { isEmpty, useDraft, writeDraft } from './draft.ts';
 import { Moments, type Later } from './later.tsx';
 import { useUploads } from './uploads.ts';
@@ -127,7 +127,7 @@ export function PlusMenu({ name, chatId, projectId, chat, adapter, agent, option
       <FileField name={name} chatId={chatId}>{(choose) => <Menu button={<Button kind="bare" icon={Plus} hint={t('box.add')} />} items={items(choose)} />}</FileField>
       {page === 'folders' && <Beside name={t('further.head')} onClose={close}><Suspense><FurtherFolders chat={chat!} /></Suspense></Beside>}
       {page === 'later' && <Beside name={t('box.later')} onClose={close}><Suspense><Moments payer={payerOf(adapter, options.account)} beside={projectId} isSet={false} onPick={(later) => { close(); if (later) onSend(later); }} /></Suspense></Beside>}
-      {page === 'context' && chat && <Beside name={t('box.contextIs')} onClose={close}><ContextFacts chat={chat} canFold={agent?.abilities.fold ?? false} onFold={() => setPage('fold')} onTrouble={onTrouble} onClose={close} /></Beside>}
+      {page === 'context' && chat && <Beside name={t('box.contextIs')} onClose={close}><AboutContext chat={chat} canFold={agent?.abilities.fold ?? false} onFold={() => setPage('fold')} onTrouble={onTrouble} onClose={close} /></Beside>}
       {page === 'fold' && <Suspense><FoldQuestion chat={chat!} onTrouble={onTrouble} onClose={close} /></Suspense>}
       {page === 'clear' && <Suspense><ClearQuestion chat={chat!} hasGoal={hasGoal} onTrouble={onTrouble} onClose={close} /></Suspense>}
     </span>

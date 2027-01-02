@@ -1656,7 +1656,8 @@
     "awake": "Manter o computador sempre ativo",
     "awakeAlways": "Ele é executado na hora certa, porque o computador fica ativo mesmo quando nada está em execução. Um notebook fechado ainda entra em repouso.",
     "awakeNot": "Quando nenhum agente trabalha, o computador pode entrar em repouso, e o agendamento espera até ele voltar. Ativado, ele não entra mais em repouso sozinho.",
-    "awakeCannot": "Nada neste computador consegue mantê-lo ativo, então um agendamento só é executado enquanto ele já está ativo."
+    "awakeCannot": "Nada neste computador consegue mantê-lo ativo, então um agendamento só é executado enquanto ele já está ativo.",
+    "eachTook": "Duração de cada execução"
   },
   "flow": {
     "name": "Fluxo",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Próximo mês",
     "larger": "Mais espaço para escrever",
     "smaller": "Menos espaço para escrever"
+  },
+  "context": {
+    "of": "de {size} tokens",
+    "by": "Mostrar",
+    "parts": "Por tipo",
+    "turns": "Por turno",
+    "kinds": { "system": "Prompt do sistema", "tools": "Ferramentas", "mcp": "Servidores MCP", "agents": "Subagentes", "memory": "Arquivos de instruções", "skills": "Skills", "messages": "Conversa", "unknown": "Outros" },
+    "start": "Primeiro turno, com tudo que o agente traz",
+    "kept": "Mantido após compactar",
+    "now": "Desde o último turno",
+    "rest": { "one": "{count} outro turno", "other": "{count} outros turnos" },
+    "square": "Um quadrado são {tokens} tokens",
+    "reckoned": "Segundo a estimativa de {agent}",
+    "notSaid": "{agent} não diz do que o contexto é feito, por isso os turnos são mostrados.",
+    "notNoted": "O que cada turno acrescenta é anotado a partir do próximo.",
+    "left": "restam {tokens}",
+    "foldsAt": "compacta sozinho em {tokens}",
+    "fold": "Compactar…",
+    "fresh": "Sessão nova"
+  },
+  "now": {
+    "running": { "one": "{count} em execução", "other": "{count} em execução" },
+    "waiting": { "one": "{count} espera por você", "other": "{count} esperam por você" },
+    "before": "Anterior",
+    "next": "Próximo",
+    "of": "{at} de {count}",
+    "stop": "Parar {name}"
+  },
+  "away": {
+    "name": "Enquanto você esteve fora",
+    "needs": { "one": "{count} precisa de você", "other": "{count} precisam de você" },
+    "failed": { "one": "{count} falhou", "other": "{count} falharam" },
+    "done": { "one": "{count} concluído", "other": "{count} concluídos" },
+    "act": { "asks": "Responder", "failed": "Ver", "ready": "Revisar" }
+  },
+  "path": {
+    "view": "Visualização",
+    "views": { "lanes": "Faixas", "steps": "Passos", "costs": "Consumo" },
+    "split": "Para onde foi o tempo",
+    "idle": "{time} entre turnos",
+    "kinds": { "model": "Pensar e escrever", "tools": "Ferramentas", "crew": "Espera por subagentes", "you": "Espera por você" },
+    "waits": { "one": "esperou por você {count} vez", "other": "esperou por você {count} vezes" },
+    "longest": "a mais longa {time}",
+    "name": "O que decidiu o fim",
+    "gain": "Um subagente mais rápido neste caminho teria economizado no máximo {time}.",
+    "nobody": "Ninguém trabalhou",
+    "longestStep": "O que mais atrasou",
+    "step": "Passo",
+    "slowest": "O mais lento",
+    "filter": { "all": "Todos", "slow": "Mais de 10 s", "run": "Comandos", "call": "Subagentes", "failed": "Falhou" },
+    "measure": "Medir",
+    "measures": { "share": "Assinatura", "price": "Custo", "tokens": "Tokens" },
+    "noCost": "Nenhum turno aqui diz quanto consumiu",
+    "costOf": { "one": "em {count} turno", "other": "em {count} turnos" },
+    "most": "O maior",
+    "unknown": { "one": "{count} turno não diz isso e falta na soma.", "other": "{count} turnos não dizem isso e faltam na soma." }
+  },
+  "figures": {
+    "byAgent": "Por agente",
+    "allDays": { "one": "{count} dia", "other": "{count} dias" },
+    "cache": "Do cache",
+    "cacheNote": "tokens de entrada",
+    "ofInput": "de {tokens} tokens de entrada",
+    "places": { "cacheRead": "Lido do cache", "cacheWritten": "Gravado no cache", "input": "Sem cache" },
+    "coldTokens": { "one": "{count} turno começou com o cache frio: {tokens} tokens foram gravados de novo.", "other": "{count} turnos começaram com o cache frio: {tokens} tokens foram gravados de novo." },
+    "tools": "Ferramentas usadas",
+    "toolDays": { "one": "último dia", "other": "últimos {count} dias" },
+    "calls": { "one": "{count} chamada", "other": "{count} chamadas" },
+    "kinds": { "run": "Comandos", "read": "Leitura de arquivos", "change": "Edição de arquivos", "search": "Buscas", "fetch": "Páginas da web", "helper": "Subagentes", "plan": "Planos", "unknown": "Outras ferramentas" }
+  },
+  "range": {
+    "name": "Escolher os dias",
+    "own": "Outros dias…",
+    "presets": { "yesterday": "Ontem", "seven": "Últimos 7 dias", "fortnight": "Últimos 14 dias", "month": "Este mês", "before": "Mês passado", "year": "Este ano" },
+    "from": "De",
+    "to": "Até",
+    "days": { "one": "{count} dia", "other": "{count} dias" },
+    "wrong": "O primeiro dia deve vir antes do último, e nenhum no futuro.",
+    "show": "Mostrar"
+  },
+  "overlap": {
+    "name": "Arquivos em várias worktrees",
+    "again": "Olhar de novo",
+    "clashes": { "one": "{count} conflito", "other": "{count} conflitos" },
+    "sameLines": "mudam as mesmas linhas",
+    "apart": "linhas diferentes, combinam",
+    "withBase": "também com {base}",
+    "see": "Ver as alterações",
+    "none": { "one": "{count} worktree com alterações, sem atrapalhar ninguém", "other": "{count} worktrees com alterações, nenhuma atrapalha a outra" },
+    "advice": "Faça o merge de uma primeiro e peça ao agente da outra para incorporar as alterações."
+  },
+  "byTurn": {
+    "name": "O que cada turno mudou",
+    "find": "Buscar no que foi pedido",
+    "none": "Nenhum arquivo mudou"
+  },
+  "loop": {
+    "name": "Quem fez o quê"
   }
 }

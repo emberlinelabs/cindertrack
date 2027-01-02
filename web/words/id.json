@@ -1656,7 +1656,8 @@
     "awake": "Jaga komputer selalu menyala",
     "awakeAlways": "Jadwal berjalan tepat waktu, karena komputer dijaga tetap menyala walaupun tidak ada yang berjalan. Laptop yang ditutup tetap tidur.",
     "awakeNot": "Saat tidak ada agen yang bekerja, komputer bisa tidur, dan jadwal menunggu sampai komputer bangun. Kalau diaktifkan, komputer tidak lagi tidur sendiri.",
-    "awakeCannot": "Tidak ada yang bisa menjaga komputer ini tetap menyala, jadi jadwal hanya berjalan selama komputer memang sedang menyala."
+    "awakeCannot": "Tidak ada yang bisa menjaga komputer ini tetap menyala, jadi jadwal hanya berjalan selama komputer memang sedang menyala.",
+    "eachTook": "Lama tiap proses"
   },
   "flow": {
     "name": "Alur",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Bulan berikutnya",
     "larger": "Perluas ruang menulis",
     "smaller": "Persempit ruang menulis"
+  },
+  "context": {
+    "of": "dari {size} token",
+    "by": "Tampilkan",
+    "parts": "Menurut jenis",
+    "turns": "Per giliran",
+    "kinds": { "system": "Prompt sistem", "tools": "Alat", "mcp": "Server MCP", "agents": "Subagen", "memory": "File instruksi", "skills": "Skill", "messages": "Percakapan", "unknown": "Lainnya" },
+    "start": "Giliran pertama, dengan semua bawaan agen",
+    "kept": "Tersisa setelah diringkas",
+    "now": "Sejak giliran terakhir",
+    "rest": { "other": "{count} giliran lain" },
+    "square": "Satu kotak berarti {tokens} token",
+    "reckoned": "Menurut perkiraan {agent}",
+    "notSaid": "{agent} tidak memberi tahu isi konteksnya, jadi yang ditampilkan adalah gilirannya.",
+    "notNoted": "Tambahan tiap giliran dicatat mulai giliran berikutnya.",
+    "left": "sisa {tokens}",
+    "foldsAt": "diringkas sendiri pada {tokens}",
+    "fold": "Ringkas…",
+    "fresh": "Sesi baru"
+  },
+  "now": {
+    "running": { "other": "{count} berjalan" },
+    "waiting": { "other": "{count} menunggu Anda" },
+    "before": "Sebelumnya",
+    "next": "Berikutnya",
+    "of": "{at} dari {count}",
+    "stop": "Hentikan {name}"
+  },
+  "away": {
+    "name": "Selagi Anda pergi",
+    "needs": { "other": "{count} butuh Anda" },
+    "failed": { "other": "{count} gagal" },
+    "done": { "other": "{count} selesai" },
+    "act": { "asks": "Jawab", "failed": "Lihat", "ready": "Tinjau" }
+  },
+  "path": {
+    "view": "Tampilan",
+    "views": { "lanes": "Jalur", "steps": "Langkah", "costs": "Pemakaian" },
+    "split": "Waktu dipakai untuk apa",
+    "idle": "{time} di antara giliran",
+    "kinds": { "model": "Berpikir dan menulis", "tools": "Alat", "crew": "Menunggu subagen", "you": "Menunggu Anda" },
+    "waits": { "other": "menunggu Anda {count} kali" },
+    "longest": "terlama {time}",
+    "name": "Yang menentukan akhirnya",
+    "gain": "Subagen yang lebih cepat di jalur ini paling banyak menghemat {time}.",
+    "nobody": "Tidak ada yang bekerja",
+    "longestStep": "Paling menahan",
+    "step": "Langkah",
+    "slowest": "Paling lambat",
+    "filter": { "all": "Semua", "slow": "Di atas 10 dtk", "run": "Perintah", "call": "Subagen", "failed": "Gagal" },
+    "measure": "Ukuran",
+    "measures": { "share": "Paket", "price": "Biaya", "tokens": "Token" },
+    "noCost": "Tidak ada giliran di sini yang memberi tahu pemakaiannya",
+    "costOf": { "other": "dalam {count} giliran" },
+    "most": "Terbanyak",
+    "unknown": { "other": "{count} giliran tidak memberi tahu dan tidak masuk jumlah." }
+  },
+  "figures": {
+    "byAgent": "Per agen",
+    "allDays": { "other": "{count} hari" },
+    "cache": "Dari cache",
+    "cacheNote": "token masukan",
+    "ofInput": "dari {tokens} token masukan",
+    "places": { "cacheRead": "Dibaca dari cache", "cacheWritten": "Ditulis ke cache", "input": "Tanpa cache" },
+    "coldTokens": { "other": "{count} giliran dimulai dengan cache dingin: {tokens} token ditulis ulang." },
+    "tools": "Alat yang dipakai",
+    "toolDays": { "other": "{count} hari terakhir" },
+    "calls": { "other": "{count} panggilan" },
+    "kinds": { "run": "Perintah", "read": "Membaca file", "change": "Mengubah file", "search": "Pencarian", "fetch": "Halaman web", "helper": "Subagen", "plan": "Rencana", "unknown": "Alat lain" }
+  },
+  "range": {
+    "name": "Pilih hari",
+    "own": "Hari lain…",
+    "presets": { "yesterday": "Kemarin", "seven": "7 hari terakhir", "fortnight": "14 hari terakhir", "month": "Bulan ini", "before": "Bulan lalu", "year": "Tahun ini" },
+    "from": "Dari",
+    "to": "Sampai",
+    "days": { "other": "{count} hari" },
+    "wrong": "Hari pertama harus sebelum hari terakhir, dan keduanya tidak di masa depan.",
+    "show": "Tampilkan"
+  },
+  "overlap": {
+    "name": "File di beberapa worktree",
+    "again": "Periksa lagi",
+    "clashes": { "other": "{count} konflik" },
+    "sameLines": "mengubah baris yang sama",
+    "apart": "baris berbeda, bisa digabung",
+    "withBase": "juga dengan {base}",
+    "see": "Lihat perubahannya",
+    "none": { "other": "{count} worktree dengan perubahan, tidak saling mengganggu" },
+    "advice": "Gabungkan satu dulu, lalu minta agen yang lain memasukkan perubahannya."
+  },
+  "byTurn": {
+    "name": "Yang diubah tiap giliran",
+    "find": "Cari di yang diminta",
+    "none": "Tidak ada file berubah"
+  },
+  "loop": {
+    "name": "Siapa melakukan apa"
   }
 }

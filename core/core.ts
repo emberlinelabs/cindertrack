@@ -78,6 +78,7 @@ import { type LandingPorts, landingsOn } from './goals/landings.ts';
 import { reopen } from './goals/reopen.ts';
 import { homeOn } from './goals/home.ts';
 import { morningOn } from './goals/morning.ts';
+import { awayOn } from './away.ts';
 import type { GitWays } from './git/routes.ts';
 import { topOf } from './goals/tree.ts';
 import { createLetters, isAboutLetter } from './letters/letters.ts';
@@ -379,6 +380,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
   const terminals = terminalsOn({ ...starts, doorOf: (chatId) => ({ address, token: tokens.give(chatId) }), now, adapterOf: services.agents.adapterFor, heard, say: chats.say });
 
   const morning = morningOn({ store, clock, language: () => wordsIn(language()) });
+  const away = awayOn({ store, now, news: services.news });
   /** For a round that begins without the folder of the one before. */
   const makeFolder: LandingPorts['makeFolder'] = (projectId, title, base) => cutWorktree(store.projects.list().find(({ id }) => id === projectId)!, title, base);
   const landings = landingsOn({
@@ -592,7 +594,7 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
       // Who works on a goal may be the word of its workflow, and is no habit either.
       services.agents[action.type === 'chat-begin' ? 'noteBegun' : 'noteChanged'](chat.projectId, chat.id, action.type === 'chat-begin' ? action : chat);
     };
-    if (id !== undefined) morning.isThere();
+    if (id !== undefined) { morning.isThere(); away.isThere(); }
     return id === undefined ? work() : once(id, action, work);
   }
   const programs = createPrograms({
@@ -646,7 +648,9 @@ export function createCore({ home, address, grounds = groundsOfOwner(home), gues
     /** What else the door has to answer. */
     agentShells,
     devServers,
-    beside: { ...beside.door, routes: [...beside.door.routes, ...roundRoutes(rounds), ...tidy.routes, ...statsRoutes(stats, store), ...creditRoutes(credits), ...helperRoutes({ store, crew }), ...letterRoutes(letters), ...room.routes], git: (ways: GitWays) => [...pullRoutes(pulls)(ways), ...treeRoutes({ trees, home, grounds, valueOf: services.valueOf })(ways), ...identityRoutes(ways)], toPerson: (way: Parameters<typeof rounds.toPerson>[0]) => { rounds.toPerson(way); pulls.toPerson(way); morning.toPerson(way.ring); } },
+    beside: { ...beside.door, routes: [...beside.door.routes, ...roundRoutes(rounds), ...tidy.routes, ...away.routes, ...statsRoutes(stats, store), ...creditRoutes(credits), ...helperRoutes({ store, crew }), ...letterRoutes(letters), ...room.routes], git: (ways: GitWays) => [...pullRoutes(pulls)(ways), ...treeRoutes({ trees, home, grounds, valueOf: services.valueOf })(ways), ...identityRoutes(ways)], toPerson: (way: Parameters<typeof rounds.toPerson>[0]) => { rounds.toPerson(way); pulls.toPerson(way); morning.toPerson(way.ring); } },
+    /** Somebody looks at a page. */
+    isThere: away.isThere,
     goal: opened,
     lately: landings.lately,
     home: homeward,

@@ -23,6 +23,7 @@ import { addressOf, environmentFor, helperFor, paysWithKey, withoutSignIn } from
 import { helperNamed, newCourse, type Heard } from './course.ts';
 import { read } from './events.ts';
 import { inFence, keysOf } from '../fence.ts';
+import { partsIn } from './filled.ts';
 import { programOf } from './find.ts';
 import { bringsCommand, endLeftovers, folderOf, house, noteModOf, pluginOf } from './folder.ts';
 import { contentOf, createInbox, type Inbox } from './message.ts';
@@ -382,7 +383,7 @@ export async function openClaude(start: StartInput, tell: (event: AgentEvent) =>
     measured = { turn, at: Date.now() };
     const usage = await within(live.query.getContextUsage({ detail: 'summary' }), 5_000).catch(() => null);
     const size = usage?.maxTokens ?? context_window?.context_window_size;
-    if (size) hear({ type: 'window', size });
+    if (size) hear({ type: 'window', size, ...(usage && partsIn(usage)) });
   }
 
   const gate = gateOf(start, { options, isInFence: () => isInFence, isClosedTo });

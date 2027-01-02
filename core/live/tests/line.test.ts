@@ -25,6 +25,14 @@ const inStep = (house: House, reader: Reader) => () => {
   return reader.cursor?.seq === cursor?.seq && reader.cursor?.epoch === cursor?.epoch;
 };
 
+test('what changes because somebody is back is told to the very page that brought them', async () => {
+  let back = () => {};
+  const house = await open({ ports: (ports) => ({ ...ports, isThere: () => back() }) });
+  back = () => house.services.news('away');
+  const reader = house.connect((await house.pair()).token, 'a');
+  await until(() => reader.of('changed').some(({ topics }) => topics.includes('away')));
+});
+
 test('hello gives all lists, later only the lines that changed', async () => {
   const house = await open();
   house.addChat('a');

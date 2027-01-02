@@ -1,0 +1,61 @@
+@layer screens {
+  .flow-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); margin-block-start: var(--space-16); }
+  .time-split {
+    display: grid; gap: var(--space-12); padding: var(--space-12) var(--in) var(--space-16);
+    [data-kind="model"] { --hue: var(--series-1); } [data-kind="tools"] { --hue: var(--series-4); } [data-kind="crew"] { --hue: var(--series-3); } [data-kind="you"] { --hue: var(--series-2); }
+    > .ticks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; block-size: 18px; > i { border-radius: 1.5px; background: var(--hue); @media (forced-colors: active) { forced-color-adjust: none; } } }
+    > dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-10) var(--space-16); > div { padding-inline-start: var(--space-10); border-inline-start: 2px solid var(--hue); } dt { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); } b { font-weight: 500; } }
+    > p { display: flex; align-items: center; gap: var(--space-6); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); > .mark { flex: none; inline-size: 14px; block-size: 14px; } }
+  }
+
+  /* a length at its place in time, over a hairline */
+  :is(.path, .flow-steps, .flow-costs) .track {
+    position: relative; block-size: 6px; &::before { content: ""; position: absolute; inset: 2.5px 0 auto; block-size: 1px; background: var(--line); }
+    > i { position: absolute; inset-block: 0; min-inline-size: 3px; max-inline-size: 100%; border-radius: 3px; background: var(--hue, var(--faint)); }
+  }
+  .path {
+    display: grid; padding: var(--space-6) var(--in) var(--space-10);
+    li {
+      position: relative; display: grid; grid-template: "sign name badge time" 2rem "sign track track track" auto / var(--icon) minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-8); padding-block-end: var(--space-6);
+      --hue: var(--series-1); &[data-is="you"] { --hue: var(--series-2); } &[data-is="idle"] { --hue: var(--line-strong); color: var(--faint); }
+      /* each hands over to the next */
+      &:not(:last-child)::before { content: ""; position: absolute; inset-block: 1.75rem -0.25rem; inset-inline-start: calc(var(--icon) / 2 - 0.5px); inline-size: 1px; background: var(--line-strong); }
+      > :is(.logo, .mark) { grid-area: sign; align-self: start; margin-block-start: 0.5rem; }
+      > :is(button, span:not(.badge, .track, .logo)) { grid-area: name; min-inline-size: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+      > button { @media (hover: hover) { &:hover { text-decoration: underline; text-underline-offset: 3px; } } @media (pointer: coarse) { min-block-size: 44px; margin-block: -6px; } }
+      > .badge { grid-area: badge; } > time { grid-area: time; color: var(--faint); font-size: var(--size-small); } > .track { grid-area: track; }
+    }
+  }
+  .pane > footer > p { text-wrap: pretty; }
+
+  .flow-views { padding-block: var(--space-4) var(--space-10); }
+  /* they say all there is, and have the whole width for it */
+  .flow-in[data-view] { @container flow (width >= 860px) { grid-template-columns: minmax(0, 1fr); } }
+  .flow-steps, .flow-costs {
+    > .choice { margin-block-end: var(--space-8); }
+    ol { display: grid; }
+    /* under 560 the length stands under the words */
+    li { display: grid; grid-template: "what end" auto "track track" auto / minmax(0, 1fr) auto; gap: var(--space-4) var(--space-12); align-items: center; padding-block: var(--space-8); border-block-end: 1px solid var(--line); }
+    .what {
+      grid-area: what; display: flex; align-items: center; gap: var(--space-8); min-inline-size: 0;
+      > :is(.logo, .mark) { flex: none; }
+      > a { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; > code { font-size: inherit; } @media (hover: hover) { &:hover { text-decoration: underline; text-underline-offset: 3px; } } @media (pointer: coarse) { padding-block: 10px; margin-block: -10px; } }
+      > small { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .track { grid-area: track; }
+    li > :is(time, b) { grid-area: end; display: inline-flex; align-items: center; justify-content: end; gap: var(--space-6); color: var(--soft); font-size: var(--size-small); font-weight: 400; white-space: nowrap; }
+  }
+  .flow-steps {
+    li { --hue: var(--series-4); &[data-kind="look"] { --hue: var(--faint); } &[data-kind="edit"] { --hue: var(--series-1); } &[data-kind="call"] { --hue: var(--series-3); } &[data-kind="you"] { --hue: var(--series-2); } &[data-wrong] { --hue: var(--minus); } }
+    > .steps-head { display: none; }
+  }
+  .flow-costs {
+    > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); padding-block-end: var(--space-8); b { font-size: var(--size-figure); line-height: var(--lead-figure); font-weight: 500; } }
+    .what { flex-wrap: wrap; > small { flex-basis: 100%; padding-inline-start: calc(var(--icon) + var(--space-8)); } > a { flex: 1; } }
+    .track > i { --hue: var(--series-1); &[data-most] { --hue: var(--series-2); } }
+  }
+  @container flow (width >= 560px) {
+    .flow-steps { li, > .steps-head { grid-template: "what track end" auto / minmax(0, 2fr) minmax(0, 3fr) 7rem; } > .steps-head { display: grid; gap: var(--space-12); align-items: end; color: var(--faint); font-size: var(--size-small); > .flow-times { border: 0; } > :last-child { text-align: end; } } li { padding-block: var(--space-6); } }
+    .flow-costs li { grid-template: "what track end" auto / minmax(0, 2fr) minmax(0, 3fr) 7rem; }
+  }
+}

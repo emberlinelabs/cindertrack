@@ -274,6 +274,25 @@ export type Tree = Worktree & {
 };
 
 /** Who has a folder to work in. */
+/** Files that several worktrees have changed, or that do not fit into the base any more, as they lie there now. */
+export type Overlap = {
+  /** Null: the repository has no base, so nobody can say what is whose. */
+  into: string | null;
+  /** Those with changes. `files`: so many each has changed. */
+  trees: { folder: string; branch: string | null; files: number }[];
+  files: {
+    path: string;
+    /** Which of `trees`, by their place. */
+    in: number[];
+    /** Two versions of it, or one and that of the base, change the same lines: Git cannot bring them together. */
+    clash: boolean;
+    /** Those whose version does not fit into the base. */
+    base: number[];
+  }[];
+  /** So many files more than are told. */
+  more: number;
+};
+
 /** What a worktree would bring to the branch `into` of the main checkout. */
 export type TreeHome = {
   branch: string;

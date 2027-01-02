@@ -1656,7 +1656,8 @@
     "awake": "让电脑始终保持唤醒",
     "awakeAlways": "它会准时运行，因为电脑始终保持唤醒，空闲时也一样。笔记本合上盖子仍会睡眠。",
     "awakeNot": "没有 Agent 工作时，电脑可能会睡眠，定时会等到它再次唤醒。开启后，电脑不再自动睡眠。",
-    "awakeCannot": "这台电脑没有办法保持唤醒，因此定时只在它本来就醒着时运行。"
+    "awakeCannot": "这台电脑没有办法保持唤醒，因此定时只在它本来就醒着时运行。",
+    "eachTook": "每次运行的时长"
   },
   "flow": {
     "name": "流程",
@@ -2060,5 +2061,103 @@
     "monthAfter": "下个月",
     "larger": "放大输入框",
     "smaller": "缩小输入框"
+  },
+  "context": {
+    "of": "/ {size} token",
+    "by": "显示",
+    "parts": "按类型",
+    "turns": "按回合",
+    "kinds": { "system": "系统提示词", "tools": "工具", "mcp": "MCP 服务器", "agents": "子 Agent", "memory": "指令文件", "skills": "Skill", "messages": "对话", "unknown": "其他" },
+    "start": "第一个回合，含 Agent 自带的内容",
+    "kept": "压缩后保留",
+    "now": "上一个回合之后",
+    "rest": { "other": "其他 {count} 个回合" },
+    "square": "每格为 {tokens} 个 token",
+    "reckoned": "由 {agent} 估算",
+    "notSaid": "{agent} 没有说明上下文由什么组成，因此按回合显示。",
+    "notNoted": "从下一个回合开始记录每个回合增加的内容。",
+    "left": "剩余 {tokens}",
+    "foldsAt": "到 {tokens} 时自动压缩",
+    "fold": "压缩…",
+    "fresh": "新会话"
+  },
+  "now": {
+    "running": { "other": "{count} 个运行中" },
+    "waiting": { "other": "{count} 个在等你" },
+    "before": "上一个",
+    "next": "下一个",
+    "of": "{at} / {count}",
+    "stop": "停止 {name}"
+  },
+  "away": {
+    "name": "你不在的时候",
+    "needs": { "other": "{count} 个需要你" },
+    "failed": { "other": "{count} 个失败" },
+    "done": { "other": "{count} 个已完成" },
+    "act": { "asks": "回答", "failed": "查看", "ready": "审查" }
+  },
+  "path": {
+    "view": "视图",
+    "views": { "lanes": "泳道", "steps": "步骤", "costs": "用量" },
+    "split": "时间花在哪里",
+    "idle": "回合之间 {time}",
+    "kinds": { "model": "思考与书写", "tools": "工具", "crew": "等待子 Agent", "you": "等你" },
+    "waits": { "other": "等了你 {count} 次" },
+    "longest": "最长 {time}",
+    "name": "什么决定了结束时间",
+    "gain": "这条路径上的子 Agent 再快，最多也只能节省 {time}。",
+    "nobody": "没有人在工作",
+    "longestStep": "拖得最久",
+    "step": "步骤",
+    "slowest": "最慢",
+    "filter": { "all": "全部", "slow": "超过 10 秒", "run": "命令", "call": "子 Agent", "failed": "失败" },
+    "measure": "衡量方式",
+    "measures": { "share": "套餐", "price": "费用", "tokens": "Token" },
+    "noCost": "这里没有回合说明用量",
+    "costOf": { "other": "共 {count} 个回合" },
+    "most": "最多",
+    "unknown": { "other": "{count} 个回合没有说明，未计入总和。" }
+  },
+  "figures": {
+    "byAgent": "按 Agent",
+    "allDays": { "other": "{count} 天" },
+    "cache": "来自缓存",
+    "cacheNote": "输入 token",
+    "ofInput": "共 {tokens} 个输入 token",
+    "places": { "cacheRead": "从缓存读取", "cacheWritten": "写入缓存", "input": "未经缓存" },
+    "coldTokens": { "other": "{count} 个回合在缓存失效后开始：重新写入了 {tokens} 个 token。" },
+    "tools": "使用的工具",
+    "toolDays": { "other": "最近 {count} 天" },
+    "calls": { "other": "{count} 次调用" },
+    "kinds": { "run": "命令", "read": "读取文件", "change": "编辑文件", "search": "搜索", "fetch": "网页", "helper": "子 Agent", "plan": "计划", "unknown": "其他工具" }
+  },
+  "range": {
+    "name": "选择日期",
+    "own": "其他日期…",
+    "presets": { "yesterday": "昨天", "seven": "最近 7 天", "fortnight": "最近 14 天", "month": "本月", "before": "上个月", "year": "今年" },
+    "from": "从",
+    "to": "到",
+    "days": { "other": "{count} 天" },
+    "wrong": "开始日期要早于结束日期，且都不能在未来。",
+    "show": "显示"
+  },
+  "overlap": {
+    "name": "多个 worktree 里的文件",
+    "again": "重新检查",
+    "clashes": { "other": "{count} 处冲突" },
+    "sameLines": "改了相同的行",
+    "apart": "不同的行，可以合并",
+    "withBase": "也与 {base} 冲突",
+    "see": "查看它的更改",
+    "none": { "other": "{count} 个 worktree 有更改，互不影响" },
+    "advice": "先合并其中一个，再让另一个的 Agent 把更改合进来。"
+  },
+  "byTurn": {
+    "name": "每个回合改了什么",
+    "find": "在提出的要求中查找",
+    "none": "没有文件更改"
+  },
+  "loop": {
+    "name": "谁做了什么"
   }
 }

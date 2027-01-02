@@ -51,10 +51,10 @@ export function chatStatsOf(store: Store, chatId: string, scale: Scale): ChatSta
   const turns = [...found].flatMap(([id, its]) => {
     const asked = askedOf(store.stats.written(id), its);
     return its.map((turn): ChatStats['turns'][number] => {
-      const { used, adapter, model, byKey, from, to, how, effort } = turn;
+      const { used, adapter, model, byKey, from, to, how, effort, context } = turn;
       const share = shareOf(used, model, byKey ? null : (plans[adapter] ?? null));
       return {
-        id: turn.id, chatId: id, helper: id === chatId ? null : (names.get(id) ?? ''), asked: null, ...asked.get(turn.id), at: from, how, adapter, model, effort, byKey,
+        id: turn.id, chatId: id, helper: id === chatId ? null : (names.get(id) ?? ''), asked: null, ...asked.get(turn.id), at: from, to, how, adapter, model, effort, byKey, ...(context !== undefined && { context }),
         time: timeOf(turn), output: used.output, tokens: tokensIn(used), price: costOf(used, model ?? ''), share: share === null ? null : share * onDay(adapter, dayOf(to ?? Date.now(), zone)),
       };
     });
@@ -62,7 +62,7 @@ export function chatStatsOf(store: Store, chatId: string, scale: Scale): ChatSta
 
   const total = summed(parts);
   return {
-    chatId, projectId: chat.projectId, title: chat.title, adapter: chat.adapter, model: chat.model ?? chat.options.model, at: chat.createdAt, turns,
+    chatId, projectId: chat.projectId, title: chat.title, adapter: chat.adapter, model: chat.model ?? chat.options.model, at: chat.createdAt, turns, context: chat.context, folds: store.stats.folds(chatId),
     total, own: summed(parts.filter((part) => !isHelper(part))), helpers: summed(parts.filter(isHelper)),
     takenBack: { turns: Math.max(0, total.turns - turns.length), tokens: Math.max(0, tokensIn(total) - turns.reduce((sum, { tokens }) => sum + tokens, 0)) },
   };

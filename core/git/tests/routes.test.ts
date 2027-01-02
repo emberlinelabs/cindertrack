@@ -77,6 +77,9 @@ test('a worktree is named as Git lists it, and nothing else is taken as a folder
   assert.deepEqual((await get('changes', { folder: tree })).body.files.map((file: { path: string }) => file.path), ['only here.txt']);
   for (const other of [newRepository(), `${tree}/`, `${folder}/../tree`, '/', '']) assert.equal((await get('changes', { folder: other })).status, 404, other);
   assert.equal((await get('worktrees')).body.worktrees.length, 2);
+  put(folder, 'only here.txt', 'by the person\n');
+  assert.deepEqual((await get('worktrees/overlap')).body.files, [{ path: 'only here.txt', in: [0, 1], clash: true, base: [] }]);
+  sh(folder, 'clean', '-fdq');
   assert.equal((await post('worktrees/remove')).body.error.code, 'main-checkout');
   assert.deepEqual((await get('worktrees/loss', { folder: tree })).body.loss.files, ['only here.txt']);
   assert.equal((await post('worktrees/remove', {}, { folder: tree })).body.gone, false);

@@ -26,6 +26,7 @@ import { watchKeyboard } from './keyboard.ts';
 import { useKey } from './keys.ts';
 import { ListArea, PlacesBar } from './list-area.tsx';
 import { keepPanel, usePanelOf } from './open-tabs.ts';
+import { Own } from './own.tsx';
 import { Panels } from './panel-area.tsx';
 import { fetchAhead, Piece } from './pieces.tsx';
 import { openLink } from './open-file.ts';
@@ -69,6 +70,7 @@ export function Talk({ head, children, foot, toPanel }: { head: ReactNode; child
       {up && <span className="on-phone"><Button icon={ChevronLeft} hint={t('frame.back')} onPress={up} /></span>}
       {showList && <span className="on-desk list-folded"><BrandHome /><Button icon={PanelLeft} hint={t('frame.showList')} onPress={showList} /></span>}
       {head}
+      {!ofTwo?.isSecond && <Own is="NowPill" />}
       {findSecond && <span className="on-desk"><Button icon={Columns2} hint={t('frame.findSecond')} onPress={findSecond} /></span>}
       {panel && <span className="on-desk panel-here" data-open={panel.isOpen || undefined}><Button icon={PanelRight} hint={t(panel.isOpen ? 'frame.closePanel' : 'frame.openPanel')} on={panel.isOpen} onPress={panel.toggle} /></span>}
       {ofTwo && <span className="on-desk close-here"><Button icon={X} hint={t('frame.closeOne')} onPress={() => closeOne(ofTwo.chatId)} /></span>}

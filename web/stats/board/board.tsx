@@ -1,5 +1,6 @@
 import type { Stats } from '../../../protocol/stats.ts';
 import { useKept } from '../../frame/kept.ts';
+import { Own } from '../../frame/own.tsx';
 import { Fold } from '../../parts/fold.tsx';
 import { number, t } from '../../words/words.ts';
 import { daysOf, type Period, type Wish } from '../periods.ts';
@@ -36,6 +37,7 @@ export function Board({ stats, unit, period, query, now, onDay, typed, onType, c
     <div className="board">
       <Figures figures={figures} />
       {days.length > 1 && <OverTime chatId={chatId} days={days} total={total} onDay={onDay} />}
+      <Own is="FigurePanes" stats={stats} days={days} query={query} now={now} />
       <div className="board-parts">
         <ByWhat chatId={chatId} stats={stats} query={query} stamp={now} typed={typed} onType={onType} />
         <ActivityPart project={query.project ?? null} now={now} stats={stats} onDay={onDay} />

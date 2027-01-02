@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { AgentEvent } from '../../protocol/events.ts';
-import type { Asked, ByEffort, Course, Efforts, EffortsWishSchema, Stats, StatsWish, Sum } from '../../protocol/stats.ts';
+import type { Asked, ByEffort, Course, Efforts, EffortsWishSchema, Stats, StatsWish, Sum, Tools } from '../../protocol/stats.ts';
 import { workedIn } from '../../protocol/worked.ts';
 import { plans, shareOf, type Used } from '../goals/budget.ts';
 import { Refusal } from '../refusal.ts';
@@ -17,6 +17,8 @@ import { costOf } from './prices.ts';
 import { noonOf, scaleOn, tells, zoneOf } from './scale.ts';
 
 const mostListed = 100;
+/** So many days of acts are read at once. */
+const toolDays = 14;
 /** So many turns say what is usual. */
 const fewest = 10;
 /** Null when it is not known of one of them. */
@@ -184,6 +186,20 @@ export function createStats({ store, now, older }: { store: Store; now(): number
       const sums = [...groups].map(([key, some]): [string, Sum] => [key, sumOf(some, onTheWhole)]).filter(([, sum]) => tokensIn(sum) > 0).sort(byUse);
       return { efforts: sums.map(([key, sum]) => { const [adapter, effort] = JSON.parse(key) as [string, string | null]; return { adapter, effort, ...sum }; }) };
     },
+    tools({ from, to, project, adapter }: StatsWish): Tools {
+      const its = zone();
+      const last = to ?? dayOf(now(), its);
+      const back = dayOf(noonOf(last, its) - (toolDays - 1) * day, its);
+      const first = from && from > back ? from : back;
+      const edges: { day: string; ends: number }[] = [];
+      for (let on = first; on <= last; on = dayOf(noonOf(on, its) + day, its)) edges.push({ day: on, ends: momentOf(`${on}T23:59`, its) + 60_000 });
+      const found = edges.length === 0 ? [] : stats.tools(momentOf(`${first}T00:00`, its), edges.at(-1)!.ends, project ?? null, adapter ?? null);
+      const kinds = [...Map.groupBy(found, ({ kind }) => kind)].map(([kind, some]) => ({
+        kind, count: some.length, failed: some.filter(({ state }) => state === 'failed').length,
+        days: [...Map.groupBy(some, ({ at }) => edges.find(({ ends }) => at < ends)!.day)].map(([on, its]) => ({ day: on, count: its.length })).sort((a, b) => a.day.localeCompare(b.day)),
+      }));
+      return { from: first, to: last, kinds: kinds.sort((a, b) => b.count - a.count || a.kind.localeCompare(b.kind)) };
+    },
     asked({ from, to, project }: { from?: string; to?: string; project?: string }): Asked {
       const its = zone();
       return askedOf(store, { from: from ? momentOf(`${from}T00:00`, its) : now() - 30 * day, to: momentOf(`${to ?? dayOf(now(), its)}T23:59`, its) + 60_000, projectId: project ?? null });
@@ -201,6 +217,9 @@ export function createStats({ store, now, older }: { store: Store; now(): number
       const agents = inGroups(byDay, ({ adapter }) => adapter, byItsDay);
       const onTheWhole = period?.scale ?? onTheWholeOf(byDay, its);
       const names = new Map(store.projects.list().map(({ id, name }) => [id, name]));
+      const agentsOn = new Map([...Map.groupBy(byDay, ({ key }) => key.slice(0, 10))].map(([day, parts]) => [
+        day, inGroups(parts, ({ adapter }) => adapter, byItsDay).map(([adapter, sum]) => ({ adapter, tokens: tokensIn(sum), time: sum.time, price: sum.price })).sort((a, b) => b.tokens - a.tokens),
+      ]));
 
       const wanted = bare(find.trim());
       const isWanted = (name: string | undefined) => !wanted || bare(name ?? '').includes(wanted);
@@ -230,7 +249,7 @@ export function createStats({ store, now, older }: { store: Store; now(): number
         total: sumOf(byDay, byItsDay),
         own: sumOf(byDay.filter((part) => !isHelper(part)), byItsDay),
         helpers: sumOf(byDay.filter(isHelper), byItsDay),
-        days: inGroups(byDay, ({ key }) => key.slice(0, 10), byItsDay).map(([day, sum]) => ({ day, ...sum })).sort((a, b) => a.day.localeCompare(b.day)),
+        days: inGroups(byDay, ({ key }) => key.slice(0, 10), byItsDay).map(([day, sum]) => ({ day, ...sum, agents: agentsOn.get(day)! })).sort((a, b) => a.day.localeCompare(b.day)),
         projects: inGroups(period ? period.by(({ projectId }) => projectId) : stats.byProject(span), ({ key }) => key, onTheWhole).filter(([id]) => isWanted(names.get(id))).sort(byUse).map(([projectId, sum]) => ({ projectId, name: names.get(projectId)!, ...sum })),
         agents: agents.sort(byUse).map(([adapter, sum]) => ({ adapter, ...sum })),
         models: inGroups(byDay, ({ adapter, model }) => JSON.stringify([adapter, model]), byItsDay).filter(([key]) => isWanted((JSON.parse(key) as string[])[1])).sort(byUse).map(([key, sum]) => {

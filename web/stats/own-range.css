@@ -1,0 +1,10 @@
+@layer screens {
+  .own-range {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); inline-size: 440px; max-inline-size: 100%; min-block-size: 0; overflow: hidden auto;
+    > ul { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-8); border-inline-end: 1px solid var(--line); .button { inline-size: 100%; justify-content: start; } }
+    > div { display: grid; align-content: start; gap: var(--space-12); padding: var(--space-16); > p { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); } }
+    label { display: grid; gap: var(--space-4); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
+    > footer { grid-column: 1 / -1; display: flex; justify-content: end; padding: var(--space-10) var(--space-16); border-block-start: 1px solid var(--line); }
+    @media (width < 760px) { inline-size: 100%; grid-template-columns: minmax(0, 1fr); > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); border: 0; } > footer { padding-block-end: max(var(--space-16), var(--safe-bottom)); > .button { flex: 1; } } }
+  }
+}

@@ -1656,7 +1656,8 @@
     "awake": "Toujours garder l’ordinateur éveillé",
     "awakeAlways": "Elle s’exécute à l’heure, car l’ordinateur reste éveillé même quand rien ne tourne. Un portable fermé se met en veille quand même.",
     "awakeNot": "Quand aucun agent ne travaille, l’ordinateur peut se mettre en veille, et la planification attend son réveil. Si vous activez ceci, il ne se met plus en veille tout seul.",
-    "awakeCannot": "Rien sur cet ordinateur ne peut le garder éveillé, une planification ne s’exécute donc que s’il l’est déjà."
+    "awakeCannot": "Rien sur cet ordinateur ne peut le garder éveillé, une planification ne s’exécute donc que s’il l’est déjà.",
+    "eachTook": "Durée de chaque exécution"
   },
   "flow": {
     "name": "Déroulé",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Mois suivant",
     "larger": "Plus de place pour écrire",
     "smaller": "Moins de place pour écrire"
+  },
+  "context": {
+    "of": "sur {size} tokens",
+    "by": "Afficher",
+    "parts": "Par type",
+    "turns": "Par tour",
+    "kinds": { "system": "Prompt système", "tools": "Outils", "mcp": "Serveurs MCP", "agents": "Sous-agents", "memory": "Fichiers d’instructions", "skills": "Skills", "messages": "Échanges", "unknown": "Autre" },
+    "start": "Premier tour, avec tout ce qu’apporte l’agent",
+    "kept": "Conservé après condensation",
+    "now": "Depuis le dernier tour",
+    "rest": { "one": "{count} autre tour", "other": "{count} autres tours" },
+    "square": "Un carré représente {tokens} tokens",
+    "reckoned": "Selon l’estimation de {agent}",
+    "notSaid": "{agent} ne dit pas de quoi se compose le contexte : voici donc les tours.",
+    "notNoted": "Ce que chaque tour ajoute est noté à partir du prochain.",
+    "left": "il reste {tokens}",
+    "foldsAt": "se condense seul à {tokens}",
+    "fold": "Condenser…",
+    "fresh": "Nouvelle session"
+  },
+  "now": {
+    "running": { "one": "{count} en cours", "other": "{count} en cours" },
+    "waiting": { "one": "{count} vous attend", "other": "{count} vous attendent" },
+    "before": "Précédent",
+    "next": "Suivant",
+    "of": "{at} sur {count}",
+    "stop": "Arrêter {name}"
+  },
+  "away": {
+    "name": "Pendant votre absence",
+    "needs": { "one": "{count} a besoin de vous", "other": "{count} ont besoin de vous" },
+    "failed": { "one": "{count} échec", "other": "{count} échecs" },
+    "done": { "one": "{count} terminé", "other": "{count} terminés" },
+    "act": { "asks": "Répondre", "failed": "Voir", "ready": "Relire" }
+  },
+  "path": {
+    "view": "Vue",
+    "views": { "lanes": "Pistes", "steps": "Étapes", "costs": "Consommation" },
+    "split": "Où le temps est passé",
+    "idle": "{time} entre les tours",
+    "kinds": { "model": "Réflexion et rédaction", "tools": "Outils", "crew": "Attente de sous-agents", "you": "Attente de votre part" },
+    "waits": { "one": "vous a attendu {count} fois", "other": "vous a attendu {count} fois" },
+    "longest": "la plus longue {time}",
+    "name": "Ce qui a décidé de la fin",
+    "gain": "Un sous-agent plus rapide sur ce chemin aurait fait gagner {time} au plus.",
+    "nobody": "Personne ne travaillait",
+    "longestStep": "A le plus retardé",
+    "step": "Étape",
+    "slowest": "Le plus lent",
+    "filter": { "all": "Tout", "slow": "Plus de 10 s", "run": "Commandes", "call": "Sous-agents", "failed": "En échec" },
+    "measure": "Mesurer",
+    "measures": { "share": "Forfait", "price": "Coût", "tokens": "Tokens" },
+    "noCost": "Aucun tour ici ne dit ce qu’il a consommé",
+    "costOf": { "one": "en {count} tour", "other": "en {count} tours" },
+    "most": "Le plus",
+    "unknown": { "one": "{count} tour ne le dit pas et manque dans la somme.", "other": "{count} tours ne le disent pas et manquent dans la somme." }
+  },
+  "figures": {
+    "byAgent": "Par agent",
+    "allDays": { "one": "{count} jour", "other": "{count} jours" },
+    "cache": "Depuis le cache",
+    "cacheNote": "tokens d’entrée",
+    "ofInput": "sur {tokens} tokens d’entrée",
+    "places": { "cacheRead": "Lu depuis le cache", "cacheWritten": "Écrit dans le cache", "input": "Hors cache" },
+    "coldTokens": { "one": "{count} tour a commencé avec un cache froid : {tokens} tokens ont été réécrits.", "other": "{count} tours ont commencé avec un cache froid : {tokens} tokens ont été réécrits." },
+    "tools": "Outils utilisés",
+    "toolDays": { "one": "dernier jour", "other": "{count} derniers jours" },
+    "calls": { "one": "{count} appel", "other": "{count} appels" },
+    "kinds": { "run": "Commandes", "read": "Lecture de fichiers", "change": "Modification de fichiers", "search": "Recherches", "fetch": "Pages web", "helper": "Sous-agents", "plan": "Plans d’action", "unknown": "Autres outils" }
+  },
+  "range": {
+    "name": "Choisir les jours",
+    "own": "Autres jours…",
+    "presets": { "yesterday": "Hier", "seven": "7 derniers jours", "fortnight": "14 derniers jours", "month": "Ce mois-ci", "before": "Le mois dernier", "year": "Cette année" },
+    "from": "Du",
+    "to": "Au",
+    "days": { "one": "{count} jour", "other": "{count} jours" },
+    "wrong": "Le premier jour doit précéder le dernier, et aucun dans le futur.",
+    "show": "Afficher"
+  },
+  "overlap": {
+    "name": "Fichiers dans plusieurs worktrees",
+    "again": "Regarder à nouveau",
+    "clashes": { "one": "{count} conflit", "other": "{count} conflits" },
+    "sameLines": "modifient les mêmes lignes",
+    "apart": "lignes différentes, compatibles",
+    "withBase": "aussi avec {base}",
+    "see": "Voir ses modifications",
+    "none": { "one": "{count} worktree avec des modifications, aucune gêne", "other": "{count} worktrees avec des modifications, aucun ne gêne l’autre" },
+    "advice": "Fusionnez d’abord l’un, puis demandez à l’agent de l’autre d’intégrer les modifications."
+  },
+  "byTurn": {
+    "name": "Ce que chaque tour a modifié",
+    "find": "Chercher dans les demandes",
+    "none": "Aucun fichier modifié"
+  },
+  "loop": {
+    "name": "Qui a fait quoi"
   }
 }

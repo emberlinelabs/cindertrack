@@ -5,6 +5,7 @@ import type { Discarded, FileDiff, FolderChanges, KeptStep } from '../../protoco
 import { copy } from '../chat/copy.tsx';
 import { putBehind } from '../chat/draft.ts';
 import { useDevice } from '../frame/device.ts';
+import { useFeature } from '../frame/features.ts';
 import { useKept } from '../frame/kept.ts';
 import { Panel } from '../frame/panel-area.tsx';
 import { go, usePlace } from '../frame/place.ts';
@@ -47,7 +48,10 @@ type Scope = { is: 'chat' | 'folder' } | { is: 'branch'; base?: string } | { is:
 /** What changed: `path` is the file to go to. */
 export function Changes({ chatId, path }: { chatId: string; path?: string }) {
   const chat = useWorkplace(chatId);
-  const [view, setView] = useKept<View | null>(`changes view ${chatId}`, null);
+  const [kept, setView] = useKept<View | null>(`changes view ${chatId}`, null);
+  const hasTurns = useFeature('by-turn');
+  // It stays kept: with the shape that has it, it is open again.
+  const view = kept?.is === 'turns' && !hasTurns ? null : kept;
   // Somebody asked for a file of the changes, from the talk.
   useEffect(() => {
     if (path) setView(null);

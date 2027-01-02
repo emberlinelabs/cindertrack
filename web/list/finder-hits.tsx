@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown, CornerDownRight, File, Folder, GitBranch, GitCommitHorizontal, type LucideIcon } from 'lucide-react';
-import { useEffect, useLayoutEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { newId } from '../../protocol/ids.ts';
 import { idBeside } from '../../protocol/machines.ts';
@@ -7,7 +7,9 @@ import { OutsideSchema } from '../../protocol/outside.ts';
 import { isEnoughToFind } from '../../protocol/plain.ts';
 import { AgentsSchema, FoundSchema, type FoundWords } from '../../protocol/services.ts';
 import { visible } from '../../protocol/visible.ts';
+import { useFeature } from '../frame/features.ts';
 import { useFindsSecond } from '../frame/finding.ts';
+import { everywhere, keyFact, keyOf } from '../frame/keys.ts';
 import { addressOf, go, openBeside, usePlace } from '../frame/place.ts';
 import { isUnderThumb, useRoomForTwo, useWidth } from '../frame/width.ts';
 import { late } from '../frame/late.ts';
@@ -253,6 +255,8 @@ export function Hits({ id, query, onActive, takesKeys, close }: HitsProps) {
   };
   useLayoutEffect(() => takesKeys(onKeyDown));
 
+  const hasKeys = useFeature('found-keys');
+  const keys = useMemo(() => new Map(hasKeys ? Object.values(everywhere).map((word) => [t(word), keyFact(keyOf(word)).fact]) : []), [hasKeys]);
   let index = -1;
   const state = !query.trim() ? '' : said.state === 'looking' ? t('list.finder.looking') : said.state === 'failed' ? t('list.finder.failed') : '';
   return (
@@ -274,6 +278,7 @@ export function Hits({ id, query, onActive, takesKeys, close }: HitsProps) {
                       <Lead hit={hit} group={group.name} />
                       <span className="name"><Marked text={hit.name} marks={hit.marks} />{hit.under.text && <small><Marked {...ledTo(hit.under, width === 'phone' ? 16 : 48)} /></small>}</span>
                       {end && <span className="end">{end}</span>}
+                      {group.name === 'doings' && !end && keys.get(hit.name) && <span className="end"><Kbd>{keys.get(hit.name)!}</Kbd></span>}
                     </div>
                   );
                 })}

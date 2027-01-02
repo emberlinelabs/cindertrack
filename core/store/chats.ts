@@ -169,6 +169,8 @@ export function chatsOf(base: Base) {
     const ownGoal = ownGoalOf(nativeGoal);
     return {
       ...shown,
+      // What it is made of is asked for by whoever looks at it (`/api/chats/:id/stats`).
+      context: shown.context && { used: shown.context.used, size: shown.context.size },
       cursor: { epoch, seq },
       queue: JSON.parse(row.queue as string),
       ...(row.given !== '[]' && { given: JSON.parse(row.given as string) }),

@@ -713,6 +713,22 @@ test('the board of the subagents stands clear of the edges of its tray and of th
   }
 });
 
+test('a long list in the tray scrolls in itself, also in the shape that draws a square for each subagent over it', { timeout: 60_000 }, async () => {
+  for (const shape of ['cinder', 'affect']) {
+    const it = await safari.newPage({ viewport: { width: 1000, height: 700 } });
+    await it.goto(`http://127.0.0.1:${(vite.httpServer!.address() as AddressInfo).port}/chat/show.html?s=called&background=5&shape=${shape}`);
+    if (shape === 'affect') await it.waitForSelector('.background > .task-grid');
+    await it.click('.background > header > .unfold');
+    await it.waitForSelector('.background .going .button');
+    await settled(it);
+    const list = await it.$eval('.background > .body > ul', (one) => ({ height: one.clientHeight, whole: one.scrollHeight, line: getComputedStyle(one.parentElement!).borderTopWidth }));
+    expect(list.height, shape).toBeLessThanOrEqual(280);
+    expect(list.whole, shape).toBeGreaterThan(list.height);
+    expect(list.line, shape).toBe('1px');
+    await it.close();
+  }
+});
+
 test('what stops helpers and commands stands in one column, and where there is nothing to stop the time ends there', { timeout: 60_000 }, async () => {
   const context = await safari.newContext({ viewport: { width: 1000, height: 3000 } });
   try {

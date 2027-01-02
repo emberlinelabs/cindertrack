@@ -1,7 +1,7 @@
 import type { ContentBlock, SessionUpdate, ToolCallContent, ToolCallUpdate } from '@agentclientprotocol/sdk';
 
 import type { Outgoing } from '../../protocol/commands.ts';
-import type { Act, AgentEvent, BackgroundItem, Output } from '../../protocol/events.ts';
+import { ContextSchema, type Act, type AgentEvent, type BackgroundItem, type Context, type Output } from '../../protocol/events.ts';
 import { actOf, outputOf, stepsOf } from './acts.ts';
 import { fieldsOf, type Aside, type Call, type Fields, type Profile } from './profile.ts';
 
@@ -39,7 +39,7 @@ export interface Course {
   readonly children: ReadonlyMap<string, string>;
   /** Helpers whose end was told before their call came back. */
   readonly finished: ReadonlySet<string>;
-  readonly context: { used: number; size: number } | null;
+  readonly context: Context | null;
   /** A person asked for the context to be folded. */
   readonly folding: boolean;
   /** What the agent has told so far of what it will still know after that. */
@@ -259,7 +259,9 @@ export function follow(before: Course, happening: Happening, profile: Profile): 
       const size = update.size || course.context?.size;
       // 0 is what an agent says before it knows.
       if (!update.used || !size || (update.used === course.context?.used && size === course.context.size)) return;
-      set({ context: { used: update.used, size } });
+      // Only a profile that reads it out of its own agent puts it there.
+      const parts = ContextSchema.shape.parts.safeParse(meta.parts).data;
+      set({ context: { used: update.used, size, ...(parts && { parts }) } });
       if (course.turn) events.push({ type: 'used', input: 0, cacheRead: 0, cacheWritten: 0, output: 0, context: course.context! });
       return;
     }

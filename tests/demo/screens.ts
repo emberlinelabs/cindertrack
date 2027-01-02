@@ -1,7 +1,7 @@
 // Every screen of the app and the way to it, for `sheets.ts`. Found by addresses and names in the code, never by words: they are looked at in
 // sixteen languages.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright-core';
 import { newId } from '../../protocol/ids.ts';
@@ -95,6 +95,11 @@ const beside = (title: string, view: string, waits: string, file?: string): Scre
 const settingsPages = ['agent-claude', 'agent-codex', 'add-agent', 'work', 'look', 'notifications', 'chat', 'presets', 'commands', 'keys', 'projects', 'outside', 'rules', 'tools', 'skills', 'servers', 'instructions', 'helpers', 'hooks', 'plugins', 'copies', 'devices', 'people', 'machines', 'api', 'webhooks', 'server', 'space'];
 /** One without a chat has no address that is known before. The panel may lie over the line that leads there, as the picture before has left it. */
 const ownSubagent = (nth: number): Screen => ({ at: ({ chat }) => `/chat/${chat('The busiest pier')}`, waits: '.background', then: (page) => page.locator(`.background li:nth-child(${nth}) a.who`).dispatchEvent('click') });
+/** One of the other views of Flow, in a style that has them. Each picture begins with the first again. */
+const flowView = (nth: number) => async (page: Page): Promise<void> => {
+  const choices = page.locator('.flow-views label');
+  if (await choices.first().waitFor({ timeout: 2_000 }).then(() => true, () => false)) await choices.nth(nth).click();
+};
 export const scenes = ['forge', 'horizon', 'rift', 'track', 'bend', 'lagoon', 'workbench', 'none'];
 
 export const screens: Record<string, Screen> = {
@@ -126,7 +131,46 @@ export const screens: Record<string, Screen> = {
       await page.locator('.aside .attachments img').last().waitFor();
     },
   },
+  context: { at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript table', async then(page) {
+    // On a phone it stands behind the plus.
+    if (await page.locator('.composer .context-word').first().isVisible()) await press('.composer .context-word')(page);
+    else { await press('.composer .button:has(> .lucide-plus)')(page); await press('[role="menuitem"]:has(.lucide-gauge)')(page); }
+    await page.locator('.context-card').waitFor({ timeout: 2_000 }).catch(() => {}); } },
+  /** What only some styles have: in the others the page stands as it is without it. */
+  now: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre', async then(page) { if (await page.locator('.now-pill').waitFor({ timeout: 3_000 }).then(() => true, () => false)) { await press('.now-pill')(page); await page.locator('.now-card article').waitFor(); } } },
+  /** Three hours later: nobody was at a screen meanwhile. */
+  'new-away': { at: ({ project }) => `/new?in=${project('harbour-board')}`, waits: '.composer', async then(page, { world }) {
+    if ((await page.locator('.away-card').count()) === 0) { await page.goto('about:blank'); await world.pass(3); await page.goto(`${world.address}/new`); await page.locator('.composer').waitFor(); }
+    await page.locator('.away-card li').first().waitFor({ timeout: 3_000 }).catch(() => {});
+  } },
+  'flow-steps': { ...beside('A quicker board', 'flow', '.flow-agent'), then: flowView(1) },
+  'flow-costs': { ...beside('A quicker board', 'flow', '.flow-agent'), then: flowView(2) },
+  'statistics-days': { ...settings('stats'), waits: '.stats', async then(page) { const own = page.locator('.stats-choose .button:has(.lucide-calendar-days)'); if (await own.waitFor({ timeout: 2_000 }).then(() => true, () => false)) { await own.click(); await page.locator('.own-range').waitFor(); } } },
+  /** Somebody else has changed two of its files by hand beside it: in the lines that the chat changed, and at the end of another. */
+  worktrees: { ...beside('A quicker board', 'changes', '.git-views'), async then(page, { world }) {
+    const other = path.join(world.work, 'harbour-board-by-hand');
+    if (!existsSync(other)) {
+      execFileSync('git', ['worktree', 'add', '-q', '-b', 'by-hand', other], { cwd: path.join(world.work, 'harbour-board') });
+      writeFileSync(path.join(other, 'src/departures.js'), 'export const nextDepartures = () => [];\n');
+      appendFileSync(path.join(other, 'test/rows.test.js'), '// More to come\n');
+    }
+    await page.locator('.git-views label:has([value="trees"])').click(); await page.locator('.git-rows .tree').first().waitFor(); await page.locator('.overlap-card').waitFor({ timeout: 2_000 }).catch(() => {});
+  } },
+  /** No chat of this world has many turns: the one it has comes again and again, with other numbers. */
+  turns: { ...beside('Seeds that get too old', 'changes', '.git-views'), async then(page) {
+    await page.route('**/api/chats/*/turns', async (route) => {
+      const { turns: [one] } = await (await route.fetch()).json();
+      const lines = [[31, 1], [4, 9], [0, 0], [120, 14], [12, 12], [2, 60], [45, 3], [8, 0], [0, 7]];
+      await route.fulfill({ json: { turns: lines.map(([added, removed], at) => ({ ...one, id: `${one.id}${at}`, at: one.at + at * 600_000, to: one.to + at * 600_000 + at * 20_000, how: at === 5 ? 'stopped' : 'done', changes: added || removed ? one.changes : [], counts: one.changes.map(({ path }: { path: string }, nth: number) => ({ path, added: nth ? 0 : added, removed: nth ? 0 : removed })) })) } });
+    });
+    const its = page.locator('.git-views label:has([value="turns"])');
+    if (!(await its.waitFor({ timeout: 2_000 }).then(() => true, () => false))) return;
+    await its.click();
+    await page.locator('.turns-page ol .fold > button').nth(1).click();
+    if (await page.locator('.turns-page .steps > span').first().isVisible()) await page.locator('.turns-page .steps > span').nth(3).hover();
+  } },
   done: { at: ({ chat }) => `/chat/${chat('Why the board is empty at night')}`, waits: '.transcript pre' },
+  'done-open': { waits: '.turn-fold', at: ({ chat }) => `/chat/${chat('Seeds that get too old')}`, async then(page) { await press('.turn-fold .fold > button')(page); await page.locator('.turn-sum').waitFor({ timeout: 2_000 }).catch(() => {}); } },
   permission: { at: ({ chat }) => `/chat/${chat('The boats of today')}`, waits: '.ask-card' },
   choose: { at: ({ chat }) => `/chat/${chat('A colour for the board')}`, waits: '.ask-card' },
   tests: { at: ({ chat }) => `/chat/${chat('Tests of the board')}`, waits: '.background .share-bar' },
@@ -144,6 +188,17 @@ export const screens: Record<string, Screen> = {
   'goal-working': { at: ({ goal }) => `/goal/${goal('The board reads fewer rows')}` },
   'goal-asks': { at: ({ goal }) => `/goal/${goal('A picture for the front page')}` },
   'goal-ready': { at: ({ goal }) => `/goal/${goal('Warn before a seed gets too old')}` },
+  /** As if it had been sent back once. */
+  'goal-rounds': { at: ({ goal }) => `/goal/${goal('Warn before a seed gets too old')}`, async then(page) {
+    await page.route('**/api/goals/*', async (route) => {
+      const goal = await (await route.fetch()).json();
+      if (!goal.turns) return route.fulfill({ json: goal });
+      const again = <T extends { round: number; kind?: string }>(all: T[]) => [...all, ...all.map((one) => ({ ...one, ...('id' in one && { id: `${one.id}2` }), round: 2 }))];
+      await route.fulfill({ json: { ...goal, round: 2, turns: again(goal.turns), proofs: again(goal.proofs).map((one) => (one.round === 1 && one.kind === 'read' ? { ...one, ok: false, found: 2, fixed: 0 } : one)) } });
+    });
+    await page.reload();
+    await page.locator('.goal-loop').waitFor({ timeout: 2_000 }).catch(() => {});
+  } },
   goals: { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}/goals` },
   all: { at: () => '/goals' },
   helper: { at: ({ chat }) => `/chat/${chat('odd-days')}` },
@@ -159,6 +214,17 @@ export const screens: Record<string, Screen> = {
   flow: beside('A quicker board', 'flow', '.flow-agent'),
   schedules: { at: () => '/schedules' },
   schedule: { at: ({ schedule }) => `/schedules/${schedule}` },
+  /** After many a morning: the one run it has comes again and again, with other times and ends. */
+  'schedule-runs': { at: ({ schedule }) => `/schedules/${schedule}`, async then(page) {
+    await page.route('**/api/rounds/*/runs*', async (route) => {
+      const { runs: [one], ...rest } = await (await route.fetch()).json();
+      const took = [16, 20, 90, 0, 35, 240, 60, 22, 18, 0, 130, 45, 30, 28];
+      await route.fulfill({ json: { ...rest, runs: took.map((seconds, at) => ({ ...one, id: `${one.id}${at}`, dueAt: one.dueAt - at * 86_400_000, beganAt: seconds ? one.beganAt - at * 86_400_000 : null, endedAt: seconds ? one.beganAt - at * 86_400_000 + seconds * 1000 : null, how: seconds === 0 ? 'missed' : at === 5 ? 'failed' : 'done' })) } });
+    });
+    await page.reload();
+    await page.locator('.runs .run').nth(3).waitFor();
+    await page.locator('.run-line').waitFor({ timeout: 2_000 }).catch(() => {});
+  } },
   'schedule-new': { at: () => '/schedules/new' },
   statistics: { ...settings('stats'), waits: '.stats' },
   finder: { at: () => '/', waits: '.chat-line', async then(page) { await page.keyboard.press('Meta+k'); await page.locator('dialog input, [popover] input').filter({ visible: true }).first().fill('board'); } },

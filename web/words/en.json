@@ -1656,7 +1656,8 @@
     "awake": "Always keep the computer awake",
     "awakeAlways": "It runs at its time, because the computer is kept awake even when nothing runs. A closed laptop still sleeps.",
     "awakeNot": "When no agent works the computer may fall asleep, and the schedule waits until it is awake again. Switched on, it no longer falls asleep by itself.",
-    "awakeCannot": "Nothing on this computer can keep it awake, so a schedule runs only while it is awake anyway."
+    "awakeCannot": "Nothing on this computer can keep it awake, so a schedule runs only while it is awake anyway.",
+    "eachTook": "Time of each run"
   },
   "flow": {
     "name": "Flow",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Next month",
     "larger": "More room to write",
     "smaller": "Less room to write"
+  },
+  "context": {
+    "of": "of {size} tokens",
+    "by": "Show",
+    "parts": "By kind",
+    "turns": "By turn",
+    "kinds": { "system": "System prompt", "tools": "Tools", "mcp": "MCP servers", "agents": "Subagents", "memory": "Instruction files", "skills": "Skills", "messages": "Conversation", "unknown": "Other" },
+    "start": "First turn, with all the agent brings",
+    "kept": "Kept after compacting",
+    "now": "Since the last turn",
+    "rest": { "one": "{count} other turn", "other": "{count} other turns" },
+    "square": "One square is {tokens} tokens",
+    "reckoned": "As {agent} estimates it",
+    "notSaid": "{agent} does not say what the context is made of, so its turns are shown.",
+    "notNoted": "What each turn adds is noted from the next turn on.",
+    "left": "{tokens} left",
+    "foldsAt": "compacts by itself at {tokens}",
+    "fold": "Compact…",
+    "fresh": "Fresh session"
+  },
+  "now": {
+    "running": { "one": "{count} running", "other": "{count} running" },
+    "waiting": { "one": "{count} waits for you", "other": "{count} wait for you" },
+    "before": "The one before",
+    "next": "The next one",
+    "of": "{at} of {count}",
+    "stop": "Stop {name}"
+  },
+  "away": {
+    "name": "While you were away",
+    "needs": { "one": "{count} needs you", "other": "{count} need you" },
+    "failed": { "one": "{count} failed", "other": "{count} failed" },
+    "done": { "one": "{count} done", "other": "{count} done" },
+    "act": { "asks": "Answer", "failed": "Look at it", "ready": "Review" }
+  },
+  "path": {
+    "view": "View",
+    "views": { "lanes": "Lanes", "steps": "Steps", "costs": "Usage" },
+    "split": "Where the time went",
+    "idle": "{time} between turns",
+    "kinds": { "model": "Thinking and writing", "tools": "Tools", "crew": "Waited for subagents", "you": "Waited for you" },
+    "waits": { "one": "waited for you {count} time", "other": "waited for you {count} times" },
+    "longest": "the longest {time}",
+    "name": "What decided the end",
+    "gain": "A quicker subagent on this way would have saved {time} at most.",
+    "nobody": "Nobody worked",
+    "longestStep": "Held it up most",
+    "step": "Step",
+    "slowest": "Slowest",
+    "filter": { "all": "All", "slow": "Over 10 sec", "run": "Commands", "call": "Subagents", "failed": "Failed" },
+    "measure": "Measure",
+    "measures": { "share": "Plan", "price": "Cost", "tokens": "Tokens" },
+    "noCost": "No turn here says what it used",
+    "costOf": { "one": "in {count} turn", "other": "in {count} turns" },
+    "most": "Most",
+    "unknown": { "one": "{count} turn does not say it and is missing in the sum.", "other": "{count} turns do not say it and are missing in the sum." }
+  },
+  "figures": {
+    "byAgent": "By agent",
+    "allDays": { "one": "{count} day", "other": "{count} days" },
+    "cache": "From the cache",
+    "cacheNote": "input tokens",
+    "ofInput": "of {tokens} input tokens",
+    "places": { "cacheRead": "Read from the cache", "cacheWritten": "Written to the cache", "input": "Without the cache" },
+    "coldTokens": { "one": "{count} turn began with a cold cache: {tokens} tokens were written again.", "other": "{count} turns began with a cold cache: {tokens} tokens were written again." },
+    "tools": "Tools used",
+    "toolDays": { "one": "last day", "other": "last {count} days" },
+    "calls": { "one": "{count} call", "other": "{count} calls" },
+    "kinds": { "run": "Commands", "read": "Reading files", "change": "Editing files", "search": "Searching", "fetch": "Web pages", "helper": "Subagents", "plan": "Plans", "unknown": "Other tools" }
+  },
+  "range": {
+    "name": "Choose the days",
+    "own": "Other days…",
+    "presets": { "yesterday": "Yesterday", "seven": "Last 7 days", "fortnight": "Last 14 days", "month": "This month", "before": "Last month", "year": "This year" },
+    "from": "From",
+    "to": "To",
+    "days": { "one": "{count} day", "other": "{count} days" },
+    "wrong": "The first day has to come before the last, and neither in the future.",
+    "show": "Show these days"
+  },
+  "overlap": {
+    "name": "Files in several worktrees",
+    "again": "Look again",
+    "clashes": { "one": "{count} conflict", "other": "{count} conflicts" },
+    "sameLines": "change the same lines",
+    "apart": "different lines, they fit together",
+    "withBase": "also with {base}",
+    "see": "See its changes",
+    "none": { "one": "{count} worktree with changes, in nobody’s way", "other": "{count} worktrees with changes, none in the way of another" },
+    "advice": "Merge one of them first, then have the agent of the other one take the changes in."
+  },
+  "byTurn": {
+    "name": "What each turn changed",
+    "find": "Find in what was asked",
+    "none": "No file changed"
+  },
+  "loop": {
+    "name": "Who did what"
   }
 }

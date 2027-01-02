@@ -1,0 +1,47 @@
+@layer screens {
+  /* in the same corner of every page, also where the name does not fill the head */
+  .bar > .over-of:has(> .now-pill) { margin-inline-start: auto; }
+  .now-pill {
+    position: relative; display: inline-flex; flex: none; align-items: center; gap: var(--space-10); block-size: 1.75rem; margin-inline: var(--space-4); padding-inline: var(--space-10); border-radius: var(--corner-pill); background: var(--plain, var(--raised)); box-shadow: var(--hair, 0 0 0 1px var(--line-strong));
+    color: var(--ink); font-size: var(--size-small); line-height: 1; font-weight: 500; white-space: nowrap; outline: 0;
+    > span { display: inline-flex; align-items: center; gap: var(--space-4); &[data-asks] { color: var(--fire-text); } }
+    .mark { inline-size: 14px; block-size: 14px; }
+    &:focus-visible { outline: 2px solid var(--fire-text); outline-offset: 1px; }
+    &[aria-expanded="true"] { background: var(--lift); }
+    @media (hover: hover) { &:hover { background: var(--lift); } }
+    @media (pointer: coarse) { &::after { content: ""; position: absolute; inset: calc((1.75rem - 44px) / 2) 0; } }
+    @media (forced-colors: active) { border: 1px solid; }
+  }
+  .now-card {
+    --in: var(--space-16);
+    display: flex; flex-direction: column; min-block-size: 0; inline-size: 400px; max-inline-size: 100%; overflow: hidden auto; outline: 0;
+    > * { flex: none; }
+    > section { padding: var(--space-10) var(--in) var(--space-12); & + section { border-block-start: 1px solid var(--line); } > header { display: flex; align-items: center; gap: var(--space-8); min-block-size: var(--tall); > span { display: inline-flex; align-items: center; margin-inline-start: auto; } } }
+    h3 { font-weight: 500; }
+    small, time { color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+    a { color: var(--ink); text-underline-offset: 3px; @media (hover: hover) { &:hover { text-decoration: underline; } } }
+
+    /* the others lie under the one that waits longest */
+    .deck { position: relative; margin-block: var(--space-6) var(--space-12); }
+    article {
+      position: relative; z-index: 1; display: grid; gap: var(--space-10); padding: var(--space-12); border-radius: var(--corner-tray); background: var(--over); box-shadow: var(--hair, 0 0 0 1px var(--line-strong));
+      @media (forced-colors: active) { border: 1px solid; }
+      > header { display: flex; align-items: center; gap: var(--space-8); > div { min-inline-size: 0; } a { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; } small { display: flex; gap: var(--space-8); min-inline-size: 0; > :first-child:not(time) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } > time { flex: none; } } }
+      > .asked { display: -webkit-box; max-block-size: 9lh; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+      > .ask-here { display: grid; padding: 0; > pre { max-block-size: 12rem; background: var(--low); } }
+    }
+
+    ul { display: grid; grid-template-columns: minmax(0, 1fr); }
+    li > ul { margin-inline-start: 9px; padding-inline-start: var(--space-12); border-inline-start: 1px solid var(--line-strong); }
+    .one {
+      display: flex; align-items: center; gap: var(--space-8); min-block-size: 2.75rem;
+      > div { flex: 1; min-inline-size: 0; > a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @media (pointer: coarse) { position: relative; overflow: visible; &::after { content: ""; position: absolute; inset: -4px 0 -22px; } > bdi { display: block; overflow: hidden; text-overflow: ellipsis; } } } > small { display: flex; align-items: center; gap: var(--space-6); } }
+      em { min-inline-size: 0; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; code { font-size: inherit; } }
+      small > .mark { flex: none; inline-size: 12px; block-size: 12px; }
+      > time { flex: none; }
+    }
+    .more { color: var(--faint); font-size: var(--size-small); line-height: 2; > a { color: inherit; } }
+    > footer { position: sticky; inset-block-end: 0; z-index: 2; padding: var(--space-8) var(--in); border-block-start: 1px solid var(--line); background: var(--over); > a { display: flex; align-items: center; justify-content: space-between; min-block-size: var(--tall); color: var(--soft); > svg { &:dir(rtl) { scale: -1 1; } } @media (pointer: coarse) { min-block-size: 44px; } } }
+    @media (width < 760px) { inline-size: 100%; > footer { padding-block-end: max(var(--space-8), var(--safe-bottom)); } }
+  }
+}

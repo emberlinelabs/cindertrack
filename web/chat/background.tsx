@@ -12,6 +12,7 @@ import { ownBeside, placeOfChat } from '../crew/where.ts';
 import { Drawn, mostDrawn, useDrawing, useSame } from '../drawn/drawn.tsx';
 import { figureOf, type Figure } from '../drawn/figures.ts';
 import { useKept } from '../frame/kept.ts';
+import { Own } from '../frame/own.tsx';
 import { addressOf, go } from '../frame/place.ts';
 import { useNames } from '../goals/names.ts';
 import { stopInBackground } from '../list/own.ts';
@@ -107,13 +108,13 @@ export function Background({ chatId, rows }: { chatId: string; rows: Item[] }) {
     if (depth === 0) isOfHelper = item.kind === 'helper';
     (isOfHelper ? own : rest).push(ofItem(item, depth));
   }
-  return <Tray chatId={chat.id} leader={{ agent: chat.adapter, name: chat.title }} all={[...own, ...helpers.map(ofHelper), ...rest]} ended={everyone.filter((one) => one.helper && !isUnderWay(one)).map((one) => figureOf(one))} stopAll={stopAll} />;
+  return <Tray chatId={chat.id} rows={rows} leader={{ agent: chat.adapter, name: chat.title }} all={[...own, ...helpers.map(ofHelper), ...rest]} ended={everyone.filter((one) => one.helper && !isUnderWay(one)).map((one) => figureOf(one))} stopAll={stopAll} />;
 }
 
 interface All { all: Going[]; stopAll(): Promise<unknown> }
 
 /** `ended`: they have no line any more, but the drawing tells how they came home. */
-function Tray({ chatId, leader, all, ended, stopAll }: All & { ended: Figure[]; chatId: string; leader: { agent: string; name: string } }) {
+function Tray({ chatId, rows, leader, all, ended, stopAll }: All & { rows: Item[]; ended: Figure[]; chatId: string; leader: { agent: string; name: string } }) {
   const [wantsOpen, setOpen] = useKept(`background ${chatId}`, false);
   const isMany = all.length > mostBare;
   const isOpen = wantsOpen || !isMany;
@@ -136,6 +137,7 @@ function Tray({ chatId, leader, all, ended, stopAll }: All & { ended: Figure[]; 
       onFocus={() => { hasFocus.current = true; }} onBlur={() => { hasFocus.current = false; }}
     >
       {isMany && <Head all={all} stopAll={stopAll} isOpen={isOpen} onOpen={setOpen} />}
+      <Own is="TaskGrid" chatId={chatId} rows={rows} figures={figures} />
       {isOpen && (
         <div className="body" data-glides={!cameOpen || undefined}>
           <ul ref={list} data-drawn={drawn ?? undefined}>

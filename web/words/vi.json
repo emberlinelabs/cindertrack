@@ -1656,7 +1656,8 @@
     "awake": "Giữ máy thức luôn",
     "awakeAlways": "Đến giờ là chạy, vì máy đang được giữ thức cả khi không có việc. Gập máy lại thì máy vẫn ngủ.",
     "awakeNot": "Khi không có agent nào làm thì máy có thể ngủ, và lịch đợi đến khi máy thức lại. Bật thì máy không tự ngủ nữa.",
-    "awakeCannot": "Máy này không có cách giữ thức, nên lịch chỉ chạy khi máy đang thức."
+    "awakeCannot": "Máy này không có cách giữ thức, nên lịch chỉ chạy khi máy đang thức.",
+    "eachTook": "Thời gian mỗi lần chạy"
   },
   "flow": {
     "name": "Flow",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Tháng sau",
     "larger": "Mở rộng ô nhập",
     "smaller": "Thu nhỏ ô nhập"
+  },
+  "context": {
+    "of": "trên {size} token",
+    "by": "Xem theo",
+    "parts": "Theo loại",
+    "turns": "Theo lượt",
+    "kinds": { "system": "System prompt", "tools": "Công cụ", "mcp": "Máy chủ MCP", "agents": "Agent phụ", "memory": "File hướng dẫn", "skills": "Skill", "messages": "Hội thoại", "unknown": "Khác" },
+    "start": "Lượt đầu, cùng mọi thứ agent mang theo",
+    "kept": "Còn lại sau khi nén",
+    "now": "Từ lượt trước đến giờ",
+    "rest": { "other": "{count} lượt khác" },
+    "square": "Mỗi ô là {tokens} token",
+    "reckoned": "Theo ước tính của {agent}",
+    "notSaid": "{agent} không cho biết ngữ cảnh gồm những gì, nên ở đây là từng lượt.",
+    "notNoted": "Mỗi lượt thêm bao nhiêu sẽ được ghi từ lượt tới.",
+    "left": "còn {tokens}",
+    "foldsAt": "tự nén ở {tokens}",
+    "fold": "Nén…",
+    "fresh": "Phiên mới"
+  },
+  "now": {
+    "running": { "other": "{count} đang chạy" },
+    "waiting": { "other": "{count} chờ bạn" },
+    "before": "Cái trước",
+    "next": "Cái tiếp",
+    "of": "{at} trên {count}",
+    "stop": "Dừng {name}"
+  },
+  "away": {
+    "name": "Trong lúc bạn vắng",
+    "needs": { "other": "{count} cần bạn" },
+    "failed": { "other": "{count} bị lỗi" },
+    "done": { "other": "{count} đã xong" },
+    "act": { "asks": "Trả lời", "failed": "Xem", "ready": "Xem lại" }
+  },
+  "path": {
+    "view": "Cách xem",
+    "views": { "lanes": "Làn", "steps": "Từng bước", "costs": "Mức dùng" },
+    "split": "Thời gian đi vào đâu",
+    "idle": "{time} giữa các lượt",
+    "kinds": { "model": "Nghĩ và viết", "tools": "Công cụ", "crew": "Chờ agent phụ", "you": "Chờ bạn" },
+    "waits": { "other": "chờ bạn {count} lần" },
+    "longest": "lâu nhất {time}",
+    "name": "Điều gì quyết định lúc xong",
+    "gain": "Agent phụ trên đường này nhanh hơn thì cũng chỉ xong sớm hơn tối đa {time}.",
+    "nobody": "Không ai làm",
+    "longestStep": "Cản lâu nhất",
+    "step": "Bước",
+    "slowest": "Chậm nhất",
+    "filter": { "all": "Tất cả", "slow": "Trên 10 giây", "run": "Lệnh", "call": "Agent phụ", "failed": "Bị lỗi" },
+    "measure": "Đo theo",
+    "measures": { "share": "Gói", "price": "Chi phí", "tokens": "Token" },
+    "noCost": "Chưa lượt nào ở đây cho biết đã dùng bao nhiêu",
+    "costOf": { "other": "trong {count} lượt" },
+    "most": "Nhiều nhất",
+    "unknown": { "other": "{count} lượt không cho biết nên không có trong tổng." }
+  },
+  "figures": {
+    "byAgent": "Theo agent",
+    "allDays": { "other": "{count} ngày" },
+    "cache": "Từ cache",
+    "cacheNote": "token đầu vào",
+    "ofInput": "trên {tokens} token đầu vào",
+    "places": { "cacheRead": "Đọc từ cache", "cacheWritten": "Ghi vào cache", "input": "Không qua cache" },
+    "coldTokens": { "other": "{count} lượt bắt đầu khi cache đã nguội: {tokens} token phải ghi lại." },
+    "tools": "Công cụ đã dùng",
+    "toolDays": { "other": "{count} ngày cuối" },
+    "calls": { "other": "{count} lần gọi" },
+    "kinds": { "run": "Lệnh", "read": "Đọc file", "change": "Sửa file", "search": "Tìm kiếm", "fetch": "Trang web", "helper": "Agent phụ", "plan": "Kế hoạch", "unknown": "Công cụ khác" }
+  },
+  "range": {
+    "name": "Chọn ngày",
+    "own": "Ngày khác…",
+    "presets": { "yesterday": "Hôm qua", "seven": "7 ngày qua", "fortnight": "14 ngày qua", "month": "Tháng này", "before": "Tháng trước", "year": "Năm nay" },
+    "from": "Từ",
+    "to": "Đến",
+    "days": { "other": "{count} ngày" },
+    "wrong": "Ngày đầu phải trước ngày cuối, và không ngày nào ở tương lai.",
+    "show": "Xem"
+  },
+  "overlap": {
+    "name": "File nằm ở nhiều worktree",
+    "again": "Xem lại lần nữa",
+    "clashes": { "other": "{count} xung đột" },
+    "sameLines": "sửa cùng những dòng",
+    "apart": "khác dòng, gộp được",
+    "withBase": "cả với {base}",
+    "see": "Xem thay đổi của nó",
+    "none": { "other": "{count} worktree có thay đổi, không cái nào vướng cái nào" },
+    "advice": "Gộp một cái trước, rồi bảo agent của cái kia lấy thay đổi đó vào."
+  },
+  "byTurn": {
+    "name": "Mỗi lượt đã thay đổi gì",
+    "find": "Tìm trong điều đã yêu cầu",
+    "none": "Không có file nào thay đổi"
+  },
+  "loop": {
+    "name": "Ai đã làm gì"
   }
 }

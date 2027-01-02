@@ -2,6 +2,7 @@ import type { Agents } from '../../protocol/services.ts';
 import type { ChatLine } from '../../protocol/wire.ts';
 import { exchange } from '../changes/exchange.ts';
 import type { View } from '../changes/more.tsx';
+import { hasFeature } from '../frame/features.ts';
 import { keep } from '../frame/kept.ts';
 import { go, panelViews } from '../frame/place.ts';
 import { isLoose } from '../live/loose.ts';
@@ -51,7 +52,7 @@ export function toFind({ chat, items, agents, settings, isGuest, isThumb }: Here
     ...(chat ? [
       { name: t('change.commit'), also: t('list.finder.also.commit'), ...ofChat, to: () => { keep(`changes commit ${chat.id}`, true); go({ view: 'changes', chatId: chat.id }); } },
       ...(isLoose(chat.projectId) ? [] : (['fetch', 'pull', 'push'] as const).map((what): Doing => ({ name: t(`change.${what}`), also: 'git', ...ofChat, to: () => void exchange(what, { projectId: chat.projectId, chatId: chat.id }) }))),
-      ...(isLoose(chat.projectId) ? [] : ([['history', 'change.history'], ['branches', 'change.allBranches'], ['trees', 'change.trees'], ['pulls', 'pull.all']] as const).map(([is, name]): Doing => ({
+      ...(isLoose(chat.projectId) ? [] : ([...(hasFeature('by-turn') ? [['turns', 'byTurn.name']] as const : []), ['history', 'change.history'], ['branches', 'change.allBranches'], ['trees', 'change.trees'], ['pulls', 'pull.all']] as const).map(([is, name]): Doing => ({
         name: t(name), also: t('list.finder.also.changes'), ...ofChat, to: () => { keep(`changes view ${chat.id}`, { is } satisfies View); go({ view: 'changes', chatId: chat.id }); },
       }))),
       // The page of a subagent is of one of them, which has its line in the chat and in the list.

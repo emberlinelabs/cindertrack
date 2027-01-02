@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { ReadSoFarSchema } from './outside.ts';
 
-import { ActSchema } from './events.ts';
+import { ActSchema, ContextSchema, FileChangeSchema } from './events.ts';
 
 /**
  * What was used, by turns that are over. `share` is of the plan's week, reckoned from tokens, no more than the provider's own meter bears out, and without what a key paid for; null: no plan we can reckon with. `price` is in US
@@ -53,7 +53,8 @@ export const StatsSchema = z.object({
   own: SumSchema,
   helpers: SumSchema,
   /** Only days on which something was used. */
-  days: z.array(SumSchema.extend({ day: z.string() })),
+  /** `agents`: what each of them used on it, the most first. */
+  days: z.array(SumSchema.extend({ day: z.string(), agents: z.array(z.object({ adapter: z.string(), tokens: z.number(), time: z.number(), price: z.number().nullable() })).optional() })),
   projects: z.array(SumSchema.extend({ projectId: z.string(), name: z.string() })),
   agents: z.array(SumSchema.extend({ adapter: z.string() })),
   models: z.array(SumSchema.extend({ adapter: z.string(), model: z.string() })),
@@ -98,6 +99,16 @@ export type Course = z.infer<typeof CourseSchema>;
 export const ByEffortSchema = z.object({ efforts: z.array(SumSchema.extend({ adapter: z.string(), effort: z.string().nullable() })) });
 export type ByEffort = z.infer<typeof ByEffortSchema>;
 
+/**
+ * `GET /api/stats/tools`, asked like `/api/stats`: how often agents used each kind of tool, the most first, on the last 14 days of that time. Read from the acts themselves, so only when
+ * somebody looks.
+ */
+export const ToolsSchema = z.object({
+  from: z.string(), to: z.string(),
+  kinds: z.array(z.object({ kind: z.enum(ActSchema.options.map((one) => one.shape.kind.value) as [string, ...string[]]), count: z.number(), failed: z.number(), days: z.array(z.object({ day: z.string(), count: z.number() })) })),
+});
+export type Tools = z.infer<typeof ToolsSchema>;
+
 /** `GET /api/stats/asked`, asked like `/api/stats`: what came before the person, and what it cost them. */
 export const AskedSchema = z.object({
   count: z.number().int(),
@@ -127,9 +138,29 @@ export const ChatStatsSchema = z.object({
   turns: z.array(z.object({
     id: z.string(), chatId: z.string(), helper: z.string().nullable(), asked: z.string().nullable(), byApp: z.boolean().optional(), at: z.number(), how: z.enum(['running', 'done', 'stopped', 'failed', 'lost']),
     adapter: z.string(), model: z.string().nullable(), effort: z.string().nullable(), time: z.number(), output: z.number(), tokens: z.number(), share: z.number().nullable(), price: z.number().nullable(), byKey: z.boolean(),
+    /** When it was over; null: it runs. */
+    to: z.number().nullable().optional(),
+    /** So many tokens were in the context after it; left out: nobody knows. */
+    context: z.number().optional(),
   })),
+  /** What is in the context of the chat now, and when it was compacted or begun anew; null: its agent does not say. */
+  context: ContextSchema.nullable().default(null),
+  folds: z.array(z.object({ at: z.number(), reason: z.enum(['person', 'full', 'early', 'fresh', 'cleared']) })).default([]),
 });
 export type ChatStats = z.infer<typeof ChatStatsSchema>;
+
+/**
+ * `GET /api/chats/:id/turns`: what each turn of a chat was asked for and did to files, oldest first. `itemId`: the message that began it; null: none did. `changes`: every change
+ * its agent made, in order, without the lines themselves; `counts`: what was left of them in the folder, as the turn keeps it.
+ */
+export const TurnsSchema = z.object({
+  turns: z.array(z.object({
+    id: z.string(), itemId: z.string().nullable(), asked: z.string().nullable(), byApp: z.boolean().optional(), at: z.number(), to: z.number().nullable(), how: z.enum(['running', 'done', 'stopped', 'failed', 'lost']),
+    changes: z.array(FileChangeSchema.omit({ diff: true })),
+    counts: z.array(z.object({ path: z.string(), added: z.number().nullable(), removed: z.number().nullable(), how: z.enum(['new', 'edit', 'delete', 'move']).optional() })).optional(),
+  })),
+});
+export type Turns = z.infer<typeof TurnsSchema>;
 
 /** `POST /api/stats/zone`: from now on a day is one there. Days that are over stay as they were. */
 export const ZoneWishSchema = z.object({ zone: z.string().max(100) });
@@ -194,3 +225,19 @@ export type Flow = z.infer<typeof FlowSchema>;
 export const EffortsWishSchema = z.object({ adapter: z.string().max(100), models: z.array(z.string().max(200)).max(5) });
 export const EffortsSchema = z.object({ efforts: z.array(z.object({ effort: z.string().nullable(), turns: z.number(), tokens: z.number(), share: z.number().nullable(), price: z.number().nullable() })) });
 export type Efforts = z.infer<typeof EffortsSchema>;
+
+/**
+ * `GET /api/away`: what became of the chats and goals while nobody was at any screen, for an hour or longer, until somebody has seen it; null: nothing. Those that
+ * ask or failed first. `said`: what is asked, why it failed, or how the answer began. `landed`: its changes came home. `time`: so long nobody was there
+ * between `from` and `to`, which may hold several absences.
+ */
+export const AwaySchema = z.object({
+  from: z.number(), to: z.number(), time: z.number(),
+  lines: z.array(z.object({
+    is: z.enum(['asks', 'failed', 'ready', 'stopped', 'landed', 'done']), chatId: z.string(), goalId: z.string().nullable(), adapter: z.string(), title: z.string(), at: z.number(), said: z.string().nullable(),
+    files: z.number().optional(), added: z.number().optional(), removed: z.number().optional(),
+  })),
+}).nullable();
+export type Away = NonNullable<z.infer<typeof AwaySchema>>;
+/** `POST /api/away`: the absences up to then were seen. Answers like `GET`. */
+export const AwaySeenSchema = z.object({ to: z.number() });

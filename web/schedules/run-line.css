@@ -1,0 +1,11 @@
+@layer screens {
+  .run-line {
+    margin-block-end: var(--space-16);
+    .bars {
+      display: flex; block-size: 104px; padding: var(--space-12) var(--in) 0;
+      > span { display: grid; flex: 1 1 0; grid-template-rows: minmax(0, 1fr) 20px; justify-items: center; max-inline-size: 36px; min-inline-size: 0; border-radius: var(--corner-small); &[data-over] { background: var(--lift); } > .mark { align-self: center; inline-size: min(12px, 100%); block-size: 12px; } }
+      i { align-self: end; inline-size: min(70%, 18px); border-radius: 2px 2px 0 0; background: var(--series-1); &[data-is="failed"] { background: var(--minus); } &:is([data-is="asks"], [data-is="working"]) { background: var(--glow); } @media (forced-colors: active) { forced-color-adjust: none; } }
+    }
+    .ends { display: flex; justify-content: space-between; gap: var(--space-12); padding: var(--space-4) var(--in) var(--space-10); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); }
+  }
+}

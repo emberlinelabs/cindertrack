@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Branch, Loss, Removed } from '../../protocol/git.ts';
 import { useDevice } from '../frame/device.ts';
 import { useKept } from '../frame/kept.ts';
+import { Own } from '../frame/own.tsx';
 import { go } from '../frame/place.ts';
 import { tell } from '../list/way-back.ts';
 import { useLists } from '../live/use-store.ts';
@@ -77,6 +78,7 @@ export function TreesPage({ of, wayOf, onView }: MoreProps) {
       }} />}
       {stop && <Stopped stop={stop} chatId={of.chatId} onClose={() => setStop(null)} />}
       {error && <Nothing name={t('change.cannotRead')} act={<Button label={t('state.tryAgain')} onPress={again} />}>{stopOf(error).text}</Nothing>}
+      {all.length > 1 && <Own is="OverlapCard" of={of} wayOf={wayOf} trees={all} />}
       <ul className="git-rows">
         {all.map((tree) => {
           const living = tree.chats.filter((chat) => !chat.isAway);

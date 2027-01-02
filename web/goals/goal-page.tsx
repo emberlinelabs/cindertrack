@@ -5,6 +5,7 @@ import { effortWord } from '../chat/models.ts';
 import { useAsker } from '../crew/helpers.ts';
 import { asksPerson, isAtWork, stateOf } from '../crew/state.ts';
 import { ownBeside, placeOfChat } from '../crew/where.ts';
+import { Own } from '../frame/own.tsx';
 import { addressOf } from '../frame/place.ts';
 import { useClock } from '../list/clock.ts';
 import { goneFor } from '../list/times.ts';
@@ -132,6 +133,7 @@ export function GoalBody({ goalId, inList = false }: { goalId: string; /** It st
           <blockquote><bdi>{wish}</bdi></blockquote>
         </section>
       )}
+      <Own is="GoalLoop" goal={goal} />
       <ProofList goal={goal} />
       <Decided goal={goal} />
       <GoalRounds goal={goal} />

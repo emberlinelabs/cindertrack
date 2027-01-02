@@ -157,6 +157,18 @@ export const BackgroundItemSchema = z.object({
 });
 export type BackgroundItem = z.infer<typeof BackgroundItemSchema>;
 
+/** What a context is made of. `messages`: what was said and done in the chat. */
+export const ContextPartSchema = z.object({
+  kind: z.enum(['system', 'tools', 'mcp', 'agents', 'memory', 'skills', 'messages', 'other']).catch('other'),
+  tokens: z.number(),
+  /** The largest of what is in it, where they have names: the files of its memory, the MCP servers. */
+  of: z.array(z.object({ name: z.string(), tokens: z.number() })).optional(),
+});
+export type ContextPart = z.infer<typeof ContextPartSchema>;
+/** In tokens. `parts`: as the agent itself reckons them, left out where it does not say. `foldsAt`: it compacts by itself when so much is in it. */
+export const ContextSchema = z.object({ used: z.number(), size: z.number(), parts: z.array(ContextPartSchema).optional(), foldsAt: z.number().optional() });
+export type Context = z.infer<typeof ContextSchema>;
+
 const grows = { add: maybeText, full: maybeText };
 /** The `helper` act whose agent did this; left out for the chat's own agent. */
 const parent = maybeText;
@@ -200,7 +212,8 @@ export const AgentEventSchema = z.discriminatedUnion('type', [
     cut: z.literal(true).optional(),
     /** How long from now the provider keeps this in its cache, when that is known. */
     cacheMs: z.number().optional(),
-    context: z.object({ used: z.number(), size: z.number() }).optional(),
+    /** Without `parts`: what was said of them last still holds. */
+    context: ContextSchema.optional(),
   }),
   /** The provider's own meters, as it tells them: `share` from 0 to 1. */
   typed('limits', { limits: z.array(z.object({ id: z.string(), share: z.number(), resetsAt: z.number().nullable(), blocked: z.boolean() })) }),

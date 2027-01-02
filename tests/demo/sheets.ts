@@ -103,6 +103,8 @@ async function pageFor(shot: Shot, world: World, isIn: boolean): Promise<Page> {
   context = await browser.newContext({
     ...(isPhone && devices['iPhone 13']), viewport: { width: Number(shot.width), height: heightOf(shot.width) }, deviceScaleFactor: isPhone ? 2 : 1,
     locale: shot.language, colorScheme: shot.look === 'day' ? 'light' : 'dark', reducedMotion: 'reduce',
+    // Once it runs, WebKit asks past the answers that a screen puts in the place of the real ones.
+    serviceWorkers: 'block',
   });
   page = await context.newPage();
   page.setDefaultTimeout(10_000);

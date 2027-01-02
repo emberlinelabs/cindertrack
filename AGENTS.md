@@ -7,7 +7,7 @@ Two more, each at its time: [docs/PRODUCT.md](docs/PRODUCT.md) says what the app
 ## What may go in
 
 - Write it yourself. Take ideas, behaviour and public protocols from others, never their code.
-- One exception to that, decided by the owner: the free items of [affectUI](https://github.com/flohoeller/affectui) (MIT). Copy the file in and make it a part of ours, as DESIGN.md says; its licence lies beside it and is named in `files` of `licences.mjs`. Nothing of its Pro items. A package it imports is a new package. DESIGN.md goes before the rules of its skill.
+- One exception to that, decided by the owner: the free items of [affectUI](https://github.com/flohoeller/affectui) (MIT). Copy the file in and make it a part of ours, as DESIGN.md says; its licence lies beside it and is named in `files` of `licences.mjs`. Nothing of the source of its Pro items: what they look like may be drawn anew by us, from pictures that are public, as the owner decided on 2027-01-02, with our own layout where that serves better. A package it imports is a new package. DESIGN.md goes before the rules of its skill.
 - A new package only after it was agreed to in an issue. Use what is installed, or a few lines of your own. Its licence has to be on the list in `licences.mjs`. [test]
 - Pictures, fonts and sounds: only what you made or what has a licence of that list or the SIL Open Font License. The licence lies beside the file and is named in `files` of `licences.mjs`.
 - One exception, decided by the owner: the official marks of the agents, in `web/parts/logos/`, under their makers' terms, to name the agent only. [test]

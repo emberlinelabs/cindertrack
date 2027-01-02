@@ -3,7 +3,8 @@ import './choice.css';
 
 interface ChoiceProps<T extends string> {
   name: string;
-  value: T;
+  /** Null: none of them. */
+  value: T | null;
   /** `icon`: a mark or a logo before the label. `tip`: what it means, for whoever points at it or listens; a `hint` everybody has to read. */
   options: { value: T; label: string; hint?: string; tip?: string; icon?: ReactNode }[];
   onChange: (value: T) => void;

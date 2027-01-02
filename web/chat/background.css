@@ -43,7 +43,7 @@
     /* in one line with the name, that gives way and not the number; a line of code has no other words beside it */
     @media (width >= 760px) {
       & [data-look="many"] .who:is(:has(.tests-over), :has(> .name > code)) { grid-template-columns: 16px minmax(0, 1fr) auto auto; .at { display: none; } }
-      > header + .body .tests-over > span > span { position: absolute; clip-path: inset(50%); }
+      > header ~ .body .tests-over > span > span { position: absolute; clip-path: inset(50%); }
       @container command (width < 26rem) { [data-look="many"] .tests-over > span > span { position: absolute; clip-path: inset(50%); } }
     }
     & .kinds {
@@ -55,7 +55,7 @@
       display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--slide) var(--ease-out), opacity var(--slide) var(--ease-out);
       > ul { min-height: 0; overflow: hidden; padding-block: var(--space-4); }
     }
-    > header + .body {
+    > header ~ .body {
       border-block-start: 1px solid var(--line); &[data-glides] { @starting-style { grid-template-rows: 0fr; opacity: 0; } }
       /* many are not to push the talk out of sight; at their end the talk goes on scrolling */
       > ul { max-height: 40dvh; overflow-y: auto; }

@@ -1656,7 +1656,8 @@
     "awake": "常にコンピュータをスリープさせない",
     "awakeAlways": "何も動いていないときもスリープさせない設定のため、時刻どおりに実行します。ノートパソコンは、閉じるとスリープします。",
     "awakeNot": "エージェントが作業していないとコンピュータがスリープすることがあり、スケジュールは復帰まで待ちます。オンにすると、自動ではスリープしなくなります。",
-    "awakeCannot": "このコンピュータにはスリープを止める手段がないため、スケジュールは起きている間だけ実行します。"
+    "awakeCannot": "このコンピュータにはスリープを止める手段がないため、スケジュールは起きている間だけ実行します。",
+    "eachTook": "各実行の所要時間"
   },
   "flow": {
     "name": "フロー",
@@ -2060,5 +2061,103 @@
     "monthAfter": "次の月",
     "larger": "入力欄を広げる",
     "smaller": "入力欄を縮める"
+  },
+  "context": {
+    "of": "/ {size}トークン",
+    "by": "表示",
+    "parts": "種類別",
+    "turns": "ターン別",
+    "kinds": { "system": "システムプロンプト", "tools": "ツール", "mcp": "MCPサーバー", "agents": "サブエージェント", "memory": "指示ファイル", "skills": "スキル", "messages": "会話", "unknown": "その他" },
+    "start": "最初のターン（エージェントの持ち込み分を含む）",
+    "kept": "圧縮後に残った分",
+    "now": "前のターン以降",
+    "rest": { "other": "ほか{count}ターン" },
+    "square": "1マスは{tokens}トークン",
+    "reckoned": "{agent}による見積もり",
+    "notSaid": "{agent}はコンテキストの内訳を伝えないため、ターンごとに表示しています。",
+    "notNoted": "各ターンの増分は次のターンから記録されます。",
+    "left": "残り{tokens}",
+    "foldsAt": "{tokens}で自動圧縮",
+    "fold": "圧縮…",
+    "fresh": "新しいセッション"
+  },
+  "now": {
+    "running": { "other": "{count}件実行中" },
+    "waiting": { "other": "要対応{count}件" },
+    "before": "前へ",
+    "next": "次へ",
+    "of": "{at} / {count}",
+    "stop": "{name}を停止"
+  },
+  "away": {
+    "name": "離れていた間",
+    "needs": { "other": "要対応{count}件" },
+    "failed": { "other": "失敗{count}件" },
+    "done": { "other": "完了{count}件" },
+    "act": { "asks": "回答する", "failed": "確認する", "ready": "レビューする" }
+  },
+  "path": {
+    "view": "表示",
+    "views": { "lanes": "レーン", "steps": "ステップ", "costs": "使用量" },
+    "split": "時間の内訳",
+    "idle": "ターン間{time}",
+    "kinds": { "model": "思考と執筆", "tools": "ツール", "crew": "サブエージェント待ち", "you": "あなたの返答待ち" },
+    "waits": { "other": "返答待ち{count}回" },
+    "longest": "最長{time}",
+    "name": "終了時刻を決めた流れ",
+    "gain": "この流れのサブエージェントがより速くても、短縮できるのは最大{time}です。",
+    "nobody": "作業なし",
+    "longestStep": "最大の待ち",
+    "step": "ステップ",
+    "slowest": "最長",
+    "filter": { "all": "すべて", "slow": "10秒以上", "run": "コマンド", "call": "サブエージェント", "failed": "失敗" },
+    "measure": "指標",
+    "measures": { "share": "プラン", "price": "コスト", "tokens": "トークン" },
+    "noCost": "ここには使用量を伝えるターンがありません",
+    "costOf": { "other": "{count}ターン分" },
+    "most": "最多",
+    "unknown": { "other": "{count}ターンは不明のため合計に含まれません。" }
+  },
+  "figures": {
+    "byAgent": "エージェント別",
+    "allDays": { "other": "{count}日間" },
+    "cache": "キャッシュから",
+    "cacheNote": "入力トークン",
+    "ofInput": "入力{tokens}トークンのうち",
+    "places": { "cacheRead": "キャッシュから読み込み", "cacheWritten": "キャッシュに書き込み", "input": "キャッシュなし" },
+    "coldTokens": { "other": "{count}ターンは冷めたキャッシュで始まり、{tokens}トークンを書き直しました。" },
+    "tools": "使ったツール",
+    "toolDays": { "other": "直近{count}日" },
+    "calls": { "other": "{count}回" },
+    "kinds": { "run": "コマンド", "read": "ファイル読み込み", "change": "ファイル編集", "search": "検索", "fetch": "Webページ", "helper": "サブエージェント", "plan": "計画", "unknown": "その他のツール" }
+  },
+  "range": {
+    "name": "期間を選択",
+    "own": "期間を指定…",
+    "presets": { "yesterday": "昨日", "seven": "直近7日", "fortnight": "直近14日", "month": "今月", "before": "先月", "year": "今年" },
+    "from": "開始",
+    "to": "終了",
+    "days": { "other": "{count}日間" },
+    "wrong": "開始日は終了日より前で、どちらも未来の日付にはできません。",
+    "show": "表示する"
+  },
+  "overlap": {
+    "name": "複数のworktreeで変更中",
+    "again": "もう一度確認",
+    "clashes": { "other": "競合{count}件" },
+    "sameLines": "同じ行を変更",
+    "apart": "別の行なので一緒にできます",
+    "withBase": "{base}とも",
+    "see": "変更を見る",
+    "none": { "other": "変更のあるworktree{count}個、重なりなし" },
+    "advice": "先に1つをマージし、もう一方のエージェントに変更を取り込ませてください。"
+  },
+  "byTurn": {
+    "name": "各ターンの変更内容",
+    "find": "依頼内容から検索",
+    "none": "変更されたファイルなし"
+  },
+  "loop": {
+    "name": "誰が何をしたか"
   }
 }

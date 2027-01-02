@@ -1656,7 +1656,8 @@
     "awake": "Nikdy nenechat počítač usnout",
     "awakeAlways": "Poběží včas, protože počítač zůstává vzhůru, i když nic neběží. Zavřený notebook ale usne.",
     "awakeNot": "Když žádný agent nepracuje, počítač může usnout a rozvrh počká, až se zase probudí. Po zapnutí už sám neusne.",
-    "awakeCannot": "Nic v tomto počítači ho neumí udržet vzhůru, takže rozvrh poběží, jen když je zrovna vzhůru."
+    "awakeCannot": "Nic v tomto počítači ho neumí udržet vzhůru, takže rozvrh poběží, jen když je zrovna vzhůru.",
+    "eachTook": "Trvání jednotlivých běhů"
   },
   "flow": {
     "name": "Průběh",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Další měsíc",
     "larger": "Více místa na psaní",
     "smaller": "Méně místa na psaní"
+  },
+  "context": {
+    "of": "z {size} tokenů",
+    "by": "Zobrazit",
+    "parts": "Podle druhu",
+    "turns": "Podle tahů",
+    "kinds": { "system": "Systémový prompt", "tools": "Nástroje", "mcp": "Servery MCP", "agents": "Subagenti", "memory": "Soubory s pokyny", "skills": "Skilly", "messages": "Konverzace", "unknown": "Ostatní" },
+    "start": "První tah se vším, co agent přináší",
+    "kept": "Zůstalo po zkomprimování",
+    "now": "Od posledního tahu",
+    "rest": { "one": "{count} další tah", "few": "{count} další tahy", "other": "{count} dalších tahů" },
+    "square": "Jeden čtvereček je {tokens} tokenů",
+    "reckoned": "Podle odhadu agenta {agent}",
+    "notSaid": "{agent} neříká, z čeho se kontext skládá. Proto jsou tu jednotlivé tahy.",
+    "notNoted": "Kolik který tah přidá, se zapisuje od příštího tahu.",
+    "left": "zbývá {tokens}",
+    "foldsAt": "sám se zkomprimuje při {tokens}",
+    "fold": "Zkomprimovat…",
+    "fresh": "Nová relace"
+  },
+  "now": {
+    "running": { "one": "{count} běží", "few": "{count} běží", "other": "{count} běží" },
+    "waiting": { "one": "{count} čeká na vás", "few": "{count} čekají na vás", "other": "{count} čeká na vás" },
+    "before": "Předchozí, kdo čeká",
+    "next": "Další, kdo čeká",
+    "of": "{at} z {count}",
+    "stop": "Zastavit {name}"
+  },
+  "away": {
+    "name": "Než jste se vrátili",
+    "needs": { "one": "{count} čeká na vás", "few": "{count} čekají na vás", "other": "{count} čeká na vás" },
+    "failed": { "one": "{count} selhal", "few": "{count} selhaly", "other": "{count} selhalo" },
+    "done": { "one": "{count} hotový", "few": "{count} hotové", "other": "{count} hotovo" },
+    "act": { "asks": "Odpovědět", "failed": "Podívat se", "ready": "Zkontrolovat" }
+  },
+  "path": {
+    "view": "Zobrazení",
+    "views": { "lanes": "Dráhy", "steps": "Kroky", "costs": "Spotřeba" },
+    "split": "Kam šel čas",
+    "idle": "{time} mezi tahy",
+    "kinds": { "model": "Přemýšlení a psaní", "tools": "Nástroje", "crew": "Čekání na subagenty", "you": "Čekání na vás" },
+    "waits": { "one": "čekal na vás {count}krát", "few": "čekal na vás {count}krát", "other": "čekal na vás {count}krát" },
+    "longest": "nejdéle {time}",
+    "name": "Co rozhodlo o konci",
+    "gain": "Rychlejší subagent na této cestě by konec posunul nejvýše o {time}.",
+    "nobody": "Nikdo nepracoval",
+    "longestStep": "Zdržel nejvíc",
+    "step": "Krok",
+    "slowest": "Nejpomalejší",
+    "filter": { "all": "Vše", "slow": "Nad 10 s", "run": "Příkazy", "call": "Subagenti", "failed": "Selhalo" },
+    "measure": "Měřit",
+    "measures": { "share": "Tarif", "price": "Náklady", "tokens": "Tokeny" },
+    "noCost": "Žádný tah tu neříká, kolik spotřeboval",
+    "costOf": { "one": "za {count} tah", "few": "za {count} tahy", "other": "za {count} tahů" },
+    "most": "Nejvíc",
+    "unknown": { "one": "{count} tah to neříká a chybí v součtu.", "few": "{count} tahy to neříkají a chybí v součtu.", "other": "{count} tahů to neříká a chybí v součtu." }
+  },
+  "figures": {
+    "byAgent": "Podle agenta",
+    "allDays": { "one": "{count} den", "few": "{count} dny", "other": "{count} dní" },
+    "cache": "Z cache",
+    "cacheNote": "vstupní tokeny",
+    "ofInput": "z {tokens} vstupních tokenů",
+    "places": { "cacheRead": "Přečteno z cache", "cacheWritten": "Zapsáno do cache", "input": "Mimo cache" },
+    "coldTokens": { "one": "{count} tah začal, až když cache vychladla: {tokens} tokenů se zapisovalo znovu.", "few": "{count} tahy začaly, až když cache vychladla: {tokens} tokenů se zapisovalo znovu.", "other": "{count} tahů začalo, až když cache vychladla: {tokens} tokenů se zapisovalo znovu." },
+    "tools": "Použité nástroje",
+    "toolDays": { "one": "poslední den", "few": "poslední {count} dny", "other": "posledních {count} dní" },
+    "calls": { "one": "{count} volání", "few": "{count} volání", "other": "{count} volání" },
+    "kinds": { "run": "Příkazy", "read": "Čtení souborů", "change": "Úpravy souborů", "search": "Hledání", "fetch": "Webové stránky", "helper": "Subagenti", "plan": "Plány", "unknown": "Jiné nástroje" }
+  },
+  "range": {
+    "name": "Vybrat dny",
+    "own": "Vlastní…",
+    "presets": { "yesterday": "Včera", "seven": "Posledních 7 dní", "fortnight": "Posledních 14 dní", "month": "Tento měsíc", "before": "Minulý měsíc", "year": "Letos" },
+    "from": "Od",
+    "to": "Do",
+    "days": { "one": "{count} den", "few": "{count} dny", "other": "{count} dní" },
+    "wrong": "První den má být před posledním a žádný v budoucnu.",
+    "show": "Zobrazit"
+  },
+  "overlap": {
+    "name": "Stejné soubory ve více worktree",
+    "again": "Podívat se znovu",
+    "clashes": { "one": "{count} konflikt", "few": "{count} konflikty", "other": "{count} konfliktů" },
+    "sameLines": "mění stejné řádky",
+    "apart": "různé řádky, jdou dohromady",
+    "withBase": "i s {base}",
+    "see": "Zobrazit jeho změny",
+    "none": { "one": "Ve {count} worktree se nic nekříží", "few": "Ve {count} worktree se nic nekříží", "other": "V {count} worktree se nic nekříží" },
+    "advice": "Nejdřív začleňte jeden a jeho agentovi u druhého řekněte, ať změny převezme."
+  },
+  "byTurn": {
+    "name": "Co který tah změnil",
+    "find": "Najít v zadáních",
+    "none": "Žádný soubor se nezměnil"
+  },
+  "loop": {
+    "name": "Kdo co udělal"
   }
 }

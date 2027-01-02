@@ -191,7 +191,8 @@ export const GoalSchema = GoalLineSchema.extend({
    * commit that is on no server, so that a push takes it along. `late`: it changed after the proof, so it cannot go along. `mark` stands for its content.
    */
   apart: z.array(FileSchema.extend({ mark: z.string(), by: z.array(z.string()), before: z.boolean(), committed: z.boolean(), late: z.boolean() })),
-  turns: z.array(z.object({ chatId: z.string(), round: z.number().int(), role: z.enum(['maker', 'reader', 'breaker']), adapter: z.string(), model: z.string().nullable(), took: z.number(), used: z.number().nullable() })),
+  /** Each agent once: `round` is the last it worked in, `rounds` all that are known, and `took` and `used` are of all of them together. */
+  turns: z.array(z.object({ chatId: z.string(), round: z.number().int(), rounds: z.array(z.number().int()).optional(), role: z.enum(['maker', 'reader', 'breaker']), adapter: z.string(), model: z.string().nullable(), took: z.number(), used: z.number().nullable() })),
   /** US dollars a key paid for it, beside `used`; null where a price is not known. Left out: no key paid for any of it. */
   paid: z.number().nullable().optional(),
   cap: z.number().nullable(),

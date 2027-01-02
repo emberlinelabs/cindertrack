@@ -1,3 +1,4 @@
+import type { FileChange } from '../../protocol/events.ts';
 import type { ItemOf } from '../../protocol/items.ts';
 import { wordsOf } from '../../protocol/reply.ts';
 import type { Asked, FlowAct } from '../../protocol/stats.ts';
@@ -233,16 +234,19 @@ export function statsOf(base: Base) {
     },
 
     /** The turns of these chats as they are now, oldest first. Those that came with the rows of another chat are its own. */
-    turnsOf(chatIds: string[]): (Turn & { id: string; how: ItemOf<'turn'>['body']['how']; byKey: boolean; seq: number; effort: string | null; slept?: ItemOf<'turn'>['body']['slept'] })[] {
+    turnsOf(chatIds: string[]): (Turn & { id: string; how: ItemOf<'turn'>['body']['how']; byKey: boolean; seq: number; effort: string | null; slept?: ItemOf<'turn'>['body']['slept']; context?: number | undefined; counts?: ItemOf<'turn'>['body']['counts'] })[] {
       return sql(`
         SELECT item_id, chat_id, first_seq, coalesce(body ->> '$.effort', options ->> '$.effort') AS effort, coalesce(body ->> '$.adapter', adapter) AS adapter, coalesce(body ->> '$.model', chats.model, options ->> '$.model') AS model, at, body
         FROM items JOIN chats ON chats.id = chat_id
         WHERE chat_id IN (SELECT value FROM json_each(?)) AND items.epoch = chats.epoch AND kind = 'turn' AND at >= created_at ORDER BY at
       `).all(JSON.stringify(chatIds)).map((row) => {
-        const { endedAt: to, used, how, slept, byKey = false } = JSON.parse(row.body as string) as ItemOf<'turn'>['body'];
-        return { id: row.item_id as string, chatId: row.chat_id as string, adapter: row.adapter as string, model: row.model as string | null, from: row.at as number, to, used, how, byKey, seq: row.first_seq as number, effort: row.effort as string | null, slept };
+        const { endedAt: to, used, how, slept, context, counts, byKey = false } = JSON.parse(row.body as string) as ItemOf<'turn'>['body'];
+        return { id: row.item_id as string, chatId: row.chat_id as string, adapter: row.adapter as string, model: row.model as string | null, from: row.at as number, to, used, how, byKey, seq: row.first_seq as number, effort: row.effort as string | null, slept, context, counts };
       });
     },
+    /** When the context of a chat was compacted or begun anew. */
+    folds: (chatId: string): { at: number; reason: ItemOf<'folded'>['body']['reason'] }[] =>
+      sql(`SELECT at, body ->> '$.reason' AS reason FROM items WHERE chat_id = ? AND epoch = ? AND kind = 'folded' ORDER BY first_seq`).all(chatId, cursorOf(base, chatId).epoch).map((row) => ({ ...row })) as never,
     /** The acts of a chat that changed after this seq, without what they printed; the last ones when there are more than `most`. */
     acts(chatId: string, most: number, after = 0): FlowAct[] {
       const { epoch } = cursorOf(base, chatId);
@@ -262,13 +266,28 @@ export function statsOf(base: Base) {
       const row = sql(`SELECT substr(body ->> '$.text', 1, 1000) AS text FROM items WHERE chat_id = ? AND epoch = ? AND kind = 'words' AND parent IS NULL AND body ->> '$.who' = 'agent' ORDER BY first_seq DESC LIMIT 1`).get(chatId, epoch);
       return (row?.text as string | undefined) ?? null;
     },
+    /** The turns of the person's own chats that came to an end in this time, oldest first; not those nobody asked for anything in. */
+    endedIn(from: number, to: number): { chatId: string; at: number; body: ItemOf<'turn'>['body'] }[] {
+      return sql(`
+        SELECT chat_id AS chatId, json_extract(body, '$.endedAt') AS at, body FROM items JOIN chats ON chats.id = items.chat_id
+        WHERE kind = 'turn' AND json_extract(body, '$.endedAt') > ? AND json_extract(body, '$.endedAt') <= ? AND items.epoch = chats.epoch AND items.at >= chats.created_at
+          AND parent_chat_id IS NULL AND archived_at IS NULL AND body ->> '$.folds' IS NULL ORDER BY json_extract(body, '$.endedAt')
+      `).all(from, to).map(({ body, ...row }) => ({ ...row, body: JSON.parse(body as string) })) as never;
+    },
     /** What was written to the agent of a chat, oldest first, each cut short but for what the app told it. */
-    written(chatId: string): { seq: number; turnId: string | null; text: string; byApp: number }[] {
+    written(chatId: string): { itemId: string; seq: number; turnId: string | null; text: string; byApp: number }[] {
       const { epoch } = cursorOf(base, chatId);
       return sql(`
-        SELECT first_seq AS seq, turn_id AS turnId, substr(ltrim(body ->> '$.text', char(9, 10, 13, 32)), 1, iif(body ->> '$.from' = 'app', 20000, 800)) AS text, body ->> '$.from' IS 'app' AS byApp
+        SELECT item_id AS itemId, first_seq AS seq, turn_id AS turnId, substr(ltrim(body ->> '$.text', char(9, 10, 13, 32)), 1, iif(body ->> '$.from' = 'app', 20000, 800)) AS text, body ->> '$.from' IS 'app' AS byApp
         FROM items WHERE chat_id = ? AND epoch = ? AND kind = 'words' AND parent IS NULL AND body ->> '$.who' = 'person' ORDER BY first_seq
-      `).all(chatId, epoch).map((row) => ({ ...row, ...(!row.byApp && { text: wordsOf(row.text as string).slice(0, 400) }) })) as unknown as { seq: number; turnId: string | null; text: string; byApp: number }[];
+      `).all(chatId, epoch).map((row) => ({ ...row, ...(!row.byApp && { text: wordsOf(row.text as string).slice(0, 400) }) })) as unknown as { itemId: string; seq: number; turnId: string | null; text: string; byApp: number }[];
+    },
+    /** What the acts of a chat did to files, oldest first, without the lines themselves. */
+    changes(chatId: string): { turnId: string; changes: Omit<FileChange, 'diff'>[] }[] {
+      return sql(`
+        SELECT turn_id AS turnId, (SELECT json_group_array(json_remove(value, '$.diff') ORDER BY key) FROM json_each(body, '$.act.files')) AS changes
+        FROM items WHERE chat_id = ? AND epoch = ? AND kind = 'act' AND turn_id IS NOT NULL AND body ->> '$.act.kind' = 'change' AND body ->> '$.state' = 'ok' ORDER BY first_seq
+      `).all(chatId, cursorOf(base, chatId).epoch).map((row) => ({ turnId: row.turnId as string, changes: JSON.parse(row.changes as string) }));
     },
     /**
      * Every question of these times that came before a person: what the core answered itself did not, nor what the agent of a helper's parent did.
@@ -281,6 +300,13 @@ export function statsOf(base: Base) {
         FROM asks JOIN chats ON chats.id = asks.chat_id
         WHERE asked_at >= ? AND asked_at < ? AND (answered_by IS NULL OR (answered_by <> 'CinderTrack' AND answered_by NOT LIKE 'the agent of "%'))
       `).all(from, to).map((row) => ({ ...row })) as unknown as ReturnType<typeof this.asks>;
+    },
+    /** Every use of a tool in this time. shortcut: each act of the chats that changed since is looked at, 0.15 s for 50,000; an index by time, once two weeks hold many more. */
+    tools(from: number, to: number, projectId: string | null, adapter: string | null): { at: number; kind: string; state: string }[] {
+      return sql(`
+        SELECT at, body ->> '$.act.kind' AS kind, body ->> '$.state' AS state FROM chats JOIN items ON items.chat_id = chats.id AND items.epoch = chats.epoch
+        WHERE (chats.changed_at >= ?1 OR chats.state <> 'resting') AND kind = 'act' AND at >= ?1 AND at < ?2 AND at >= created_at AND (?3 IS NULL OR project_id = ?3) AND (?4 IS NULL OR adapter = ?4)
+      `).all(from, to, projectId, adapter).map((row) => ({ ...row })) as never;
     },
     /** When the computer slept, as the turns that were not over by then know it. */
     sleeps(since: number): Pause[] {

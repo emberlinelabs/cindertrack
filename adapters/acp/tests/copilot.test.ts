@@ -47,6 +47,11 @@ test('what a request used: each token once, with its price in dollars; a part of
   for (const copilotUsage of [undefined, null, {}, { totalNanoAiu: null }]) assert.deepEqual(usageIn({ ...call, copilotUsage, cacheTtlSeconds: null }, false), [used], 'without a price the tokens count all the same');
   assert.deepEqual(usageIn({ inputTokens: 'many' }, false), []);
   assert.deepEqual(newsOf({ type: 'session.usage_info', agentId: 'a', data: { currentTokens: 1, tokenLimit: 2 } }), [], 'how full a subagent is says nothing of the chat');
+  const room = { currentTokens: 90, tokenLimit: 200 };
+  const [said] = newsOf({ type: 'session.usage_info', data: { ...room, systemTokens: 10, toolDefinitionsTokens: 20, conversationTokens: 60 } });
+  assert.deepEqual(said?.type === 'update' && said.update._meta, { parts: [{ kind: 'system', tokens: 10 }, { kind: 'tools', tokens: 20 }, { kind: 'messages', tokens: 60 }] });
+  const [plain] = newsOf({ type: 'session.usage_info', data: room });
+  assert.equal(plain?.type === 'update' && plain.update._meta, undefined, 'an older one does not say what fills it');
 });
 
 test('what it notes by itself is no word of its model, a patch and a new file are seen as such, and only our own tools have our name', () => {

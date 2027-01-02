@@ -87,11 +87,21 @@ function askIn({ chatId, askId, ask, answer, by, askedAt, answeredAt }: AskRow):
 /** What the page needs to say it in its own words. The news of helpers and the task of one may be long: of the first who is told of, of the other how it begins. */
 const headOf = (text: string) => text.match(/^(?:\(You know this already\.\) )?From CinderTrack.*$/gm)?.join('\n') ?? (orderIn(text) ? text : plain(text, 160));
 
+type Written = ReturnType<Store['stats']['written']>;
+/** Each message with its turn: the one it was written in, or the next one that came where it belongs to none. */
+export function withTurns(written: Written, turns: Pick<FlowTurn, 'id' | 'seq'>[]): { one: Written[number]; id: string | undefined }[] {
+  const inOrder = turns.toSorted((a, b) => a.seq - b.seq);
+  let next = 0;
+  return written.map((one) => {
+    while (next < inOrder.length && inOrder[next]!.seq <= one.seq) next++;
+    return { one, id: one.turnId ?? inOrder[next]?.id };
+  });
+}
+
 /** By turn: the first thing written in it, or before it where that belongs to none. */
-export function askedOf(written: ReturnType<Store['stats']['written']>, turns: Pick<FlowTurn, 'id' | 'seq'>[]): Map<string, Pick<Flow['turns'][number], 'asked' | 'byApp'>> {
+export function askedOf(written: Written, turns: Pick<FlowTurn, 'id' | 'seq'>[]): Map<string, Pick<Flow['turns'][number], 'asked' | 'byApp'>> {
   const asked = new Map<string, Pick<Flow['turns'][number], 'asked' | 'byApp'>>();
-  for (const { seq, turnId, text, byApp } of written) {
-    const id = turnId ?? turns.find((turn) => turn.seq > seq)?.id;
+  for (const { one: { text, byApp }, id } of withTurns(written, turns)) {
     const [line = ''] = text.split('\n');
     if (id && !asked.has(id) && line.trim()) asked.set(id, byApp ? { asked: headOf(text), byApp: true } : { asked: plain(line, 160) });
   }

@@ -23,6 +23,7 @@ import { MomentField } from './moment-field.tsx';
 import { NotificationStack } from './notification-stack.tsx';
 import { OtpInput } from './otp-input.tsx';
 import { Pagination } from './pagination.tsx';
+import { Pane } from './pane.tsx';
 import { ProfileMenu } from './profile-menu.tsx';
 import { ProgressTracker } from './progress-tracker.tsx';
 import { Rating } from './rating.tsx';
@@ -79,6 +80,7 @@ export function MoreParts() {
       <Part name="ContextMenu"><OtherButton /></Part>
       <Part name="ProfileMenu"><ProfileMenu button={<Button label="Ada Lovelace" opens />} name="Ada Lovelace" address="ada@example.com" items={[{ label: 'Settings', onPress: none }, { label: 'Sign out', onPress: none }]} /></Part>
       <Part name="EmptyState"><EmptyState icon={CalendarClock} name="No schedule yet" act={<Button label="Add a schedule" onPress={none} />}>Work that comes back stands here, with its next run.</EmptyState><EmptyState look="row" act={<Button label="Add…" onPress={none} />}>Keys you make for programs stand here.</EmptyState><EmptyState name="Nothing found" /></Part>
+      <Part name="Pane"><Pane name="Runs" note="14" end="the longest 4 min" foot="Yesterday and before"><p>What lies between two hairlines</p></Pane></Part>
       <Part name="Card"><Card name="Reviewer" note="Reads large changes again" aside={<Badge state="working">Working</Badge>} foot={<><span>142 turns this week</span><Button label="Open" onPress={none} /></>} /></Part>
       <Part name="Badge"><div className="line"><Badge>low</Badge><Badge state="working">Working</Badge><Badge state="asks">Needs you</Badge><Badge state="passed">Passed</Badge><Badge state="failed">Failed</Badge></div></Part>
       <Part name="Avatar"><div className="line"><Avatars names={['Ada Lovelace', 'Đỗ Văn An', 'Jo']} /><Avatars most={2} names={['Ada Lovelace', 'Minh Tran', 'Jo', 'Robert King III']} /></div></Part>

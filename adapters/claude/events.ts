@@ -7,7 +7,7 @@ import { call, close, closeOpen, isBehind, takeResults, taskOver, type UserMessa
 import type { Course, Heard, Speech, TaskOver } from './course.ts';
 import { opening } from './early-note.ts';
 import { house } from './folder.ts';
-import { cacheLeft, context, count, settleCost, settleTokens, tellContext, tokensOf } from './tokens.ts';
+import { cacheLeft, context, count, fillWith, settleCost, settleTokens, tellContext, tokensOf } from './tokens.ts';
 import { endsIt, howItEnded, limitsOf, newTurn, type Trouble } from './turn.ts';
 
 const ofHouse = `mcp__${house}__`;
@@ -40,6 +40,7 @@ export function read(course: Course, heard: Heard, now: number): AgentEvent[] {
       break;
     case 'window':
       course.window = heard.size;
+      if (heard.parts) fillWith(course, { parts: heard.parts, ...(heard.foldsAt !== undefined && { foldsAt: heard.foldsAt }) });
       tellContext(course, out);
       break;
     case 'gone':
@@ -91,6 +92,7 @@ export function read(course: Course, heard: Heard, now: number): AgentEvent[] {
       // What was used so far no longer counts in the sums, and the room is empty again.
       course.counted = new Map();
       course.contextUsed = 0;
+      fillWith(course, null);
       setGoal(course, out, null);
       break;
     case 'system':
@@ -284,6 +286,7 @@ function system(course: Course, out: AgentEvent[], message: Extract<SDKMessage, 
       }
       return;
     case 'compact_boundary':
+      fillWith(course, null);
       course.folded = { type: 'folded', itemId: message.uuid, reason: message.compact_metadata.trigger === 'manual' ? 'person' : 'full' };
       out.push(course.folded);
       if (message.compact_metadata.post_tokens !== undefined) course.contextUsed = message.compact_metadata.post_tokens;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { RoundRun, Schedule } from '../../protocol/rounds.ts';
+import { Own } from '../frame/own.tsx';
 import { addressOf } from '../frame/place.ts';
 import { useClock } from '../list/clock.ts';
 import { goneFor } from '../list/times.ts';
@@ -68,6 +69,7 @@ export function RunList({ schedule: { id, isOn }, attempt }: { schedule: Schedul
   return (
     <section className="leaf-part">
       <header><h2>{t('schedule.runs')}</h2></header>
+      <Own is="RunLine" runs={value.runs} />
       <div className="leaf-rows">
         {entries.length === 0 ? <p className="schedules-note">{t('schedule.noRuns')}</p> : (
           <ul className="runs">{entries.slice(0, most).map((one) => (Array.isArray(one) ? <Quiet key={one[0]!.id} runs={one} {...rest} /> : <Run key={one.id} run={one} {...rest} />))}</ul>

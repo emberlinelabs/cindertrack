@@ -188,5 +188,7 @@ test('the page of a goal tells files, who did what for how much, and what is mis
     ['reader', 'reader', 500, 0.01],
   ]);
   assert.deepEqual(page.missing, ['tests']);
+  store.goalChats.add({ goalId: id, chatId: 'maker', round: 2, role: 'maker' });
+  assert.deepEqual((await goals.page(id)).turns.map(({ chatId, round, rounds }) => [chatId, round, rounds]), [['maker', 2, [1, 2]], ['reader', 1, [1]]]);
   await assert.rejects(goals.page('none'), refusedAs('no-goal'));
 });

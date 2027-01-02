@@ -31,11 +31,21 @@ export function cacheLeft(course: Course, { cache_creation: written }: Fields, t
   return course.cacheLife === null ? {} : { cacheMs: Math.max(0, course.cacheLife - took) };
 }
 
+/** What fills it: null once it was compacted, for then it is filled with something else. */
+export function fillWith(course: Course, filled: Course['filled']) {
+  const its = JSON.stringify(filled);
+  if (filled && its === course.filledTold) return;
+  course.filled = filled;
+  course.filledTold = its;
+}
+
 /** Says how full the room is now, when it is not what was said last. */
 export function tellContext(course: Course, out: AgentEvent[]) {
   const now = context(course);
-  if (!now.context || JSON.stringify(now) === course.contextTold) return;
+  if (!now.context || (JSON.stringify(now) === course.contextTold && !course.filled)) return;
   course.contextTold = JSON.stringify(now);
+  if (course.filled) Object.assign(now.context, course.filled);
+  course.filled = null;
   out.push({ type: 'used', input: 0, cacheRead: 0, cacheWritten: 0, output: 0, ...now });
 }
 

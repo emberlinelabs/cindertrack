@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Level } from '../../protocol/goals.ts';
 import type { PullList } from '../../protocol/pulls.ts';
 import { HouseSchema, ProjectsSchema, ProjectStateSchema, SettingsChangedSchema, SettingsSchema } from '../../protocol/services.ts';
+import { Own } from '../frame/own.tsx';
 import { Piece } from '../frame/pieces.tsx';
 import { go, settingUp, workflowOf } from '../frame/place.ts';
 import { Talk } from '../frame/shell.tsx';
@@ -95,6 +96,7 @@ export function NewChat({ projectId }: { projectId: string | undefined }) {
             </nav>
           )}
           {isBench && <Piece is="Bench" key={`bench ${project.id}`} projectId={project.id} />}
+          <Own is="AwayCard" />
           {/* Last: a line that comes and goes must not move the box one is about to press in. */}
           <AwayNotice />
           <MachineNotice beside={project?.id ?? ''} />

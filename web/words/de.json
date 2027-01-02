@@ -1656,7 +1656,8 @@
     "awake": "Computer immer wach halten",
     "awakeAlways": "Er läuft pünktlich, weil der Computer wach gehalten wird, auch wenn nichts läuft. Ein zugeklappter Laptop schläft trotzdem.",
     "awakeNot": "Wenn kein Agent arbeitet, kann der Computer einschlafen, und der Zeitplan wartet, bis er wieder wach ist. Ist das hier an, schläft der Computer nicht mehr von selbst ein.",
-    "awakeCannot": "Auf diesem Computer kann ihn nichts wach halten, ein Zeitplan läuft also nur, wenn er ohnehin wach ist."
+    "awakeCannot": "Auf diesem Computer kann ihn nichts wach halten, ein Zeitplan läuft also nur, wenn er ohnehin wach ist.",
+    "eachTook": "Dauer jedes Laufs"
   },
   "flow": {
     "name": "Ablauf",
@@ -2060,5 +2061,103 @@
     "monthAfter": "Nächster Monat",
     "larger": "Mehr Platz zum Schreiben",
     "smaller": "Weniger Platz zum Schreiben"
+  },
+  "context": {
+    "of": "von {size} Token",
+    "by": "Zeigen",
+    "parts": "Nach Art",
+    "turns": "Nach Durchgang",
+    "kinds": { "system": "System-Prompt", "tools": "Werkzeuge", "mcp": "MCP-Server", "agents": "Subagenten", "memory": "Anweisungsdateien", "skills": "Skills", "messages": "Unterhaltung", "unknown": "Anderes" },
+    "start": "Erster Durchgang mit allem, was der Agent mitbringt",
+    "kept": "Nach dem Verdichten geblieben",
+    "now": "Seit dem letzten Durchgang",
+    "rest": { "one": "{count} weiterer Durchgang", "other": "{count} weitere Durchgänge" },
+    "square": "Ein Quadrat sind {tokens} Token",
+    "reckoned": "Nach der Schätzung von {agent}",
+    "notSaid": "{agent} sagt nicht, woraus der Kontext besteht. Deshalb stehen hier die Durchgänge.",
+    "notNoted": "Was jeder Durchgang hinzufügt, wird ab dem nächsten notiert.",
+    "left": "{tokens} frei",
+    "foldsAt": "wird bei {tokens} von selbst verdichtet",
+    "fold": "Verdichten…",
+    "fresh": "Neue Sitzung"
+  },
+  "now": {
+    "running": { "one": "{count} läuft", "other": "{count} laufen" },
+    "waiting": { "one": "{count} wartet auf dich", "other": "{count} warten auf dich" },
+    "before": "Vorige Anfrage",
+    "next": "Nächste Anfrage",
+    "of": "{at} von {count}",
+    "stop": "{name} stoppen"
+  },
+  "away": {
+    "name": "Während du weg warst",
+    "needs": { "one": "{count} braucht dich", "other": "{count} brauchen dich" },
+    "failed": { "one": "{count} fehlgeschlagen", "other": "{count} fehlgeschlagen" },
+    "done": { "one": "{count} fertig", "other": "{count} fertig" },
+    "act": { "asks": "Antworten", "failed": "Ansehen", "ready": "Prüfen" }
+  },
+  "path": {
+    "view": "Ansicht",
+    "views": { "lanes": "Bahnen", "steps": "Schritte", "costs": "Verbrauch" },
+    "split": "Wohin die Zeit ging",
+    "idle": "{time} zwischen Durchgängen",
+    "kinds": { "model": "Denken und Schreiben", "tools": "Werkzeuge", "crew": "Warten auf Subagenten", "you": "Warten auf dich" },
+    "waits": { "one": "hat {count} Mal auf dich gewartet", "other": "hat {count} Mal auf dich gewartet" },
+    "longest": "am längsten {time}",
+    "name": "Was das Ende bestimmt hat",
+    "gain": "Ein schnellerer Subagent auf diesem Weg hätte höchstens {time} gespart.",
+    "nobody": "Niemand hat gearbeitet",
+    "longestStep": "Hat am meisten aufgehalten",
+    "step": "Schritt",
+    "slowest": "Am langsamsten",
+    "filter": { "all": "Alle", "slow": "Über 10 s", "run": "Befehle", "call": "Subagenten", "failed": "Fehlgeschlagen" },
+    "measure": "Messen",
+    "measures": { "share": "Abo", "price": "Kosten", "tokens": "Token" },
+    "noCost": "Kein Durchgang hier sagt, was er verbraucht hat",
+    "costOf": { "one": "in {count} Durchgang", "other": "in {count} Durchgängen" },
+    "most": "Am meisten",
+    "unknown": { "one": "{count} Durchgang sagt es nicht und fehlt in der Summe.", "other": "{count} Durchgänge sagen es nicht und fehlen in der Summe." }
+  },
+  "figures": {
+    "byAgent": "Nach Agent",
+    "allDays": { "one": "{count} Tag", "other": "{count} Tage" },
+    "cache": "Aus dem Cache",
+    "cacheNote": "Eingabe-Token",
+    "ofInput": "von {tokens} Eingabe-Token",
+    "places": { "cacheRead": "Aus dem Cache gelesen", "cacheWritten": "In den Cache geschrieben", "input": "Ohne Cache" },
+    "coldTokens": { "one": "{count} Durchgang begann mit kaltem Cache: {tokens} Token wurden noch einmal geschrieben.", "other": "{count} Durchgänge begannen mit kaltem Cache: {tokens} Token wurden noch einmal geschrieben." },
+    "tools": "Genutzte Werkzeuge",
+    "toolDays": { "one": "letzter Tag", "other": "letzte {count} Tage" },
+    "calls": { "one": "{count} Aufruf", "other": "{count} Aufrufe" },
+    "kinds": { "run": "Befehle", "read": "Dateien lesen", "change": "Dateien ändern", "search": "Suchen", "fetch": "Webseiten", "helper": "Subagenten", "plan": "Pläne", "unknown": "Andere Werkzeuge" }
+  },
+  "range": {
+    "name": "Tage wählen",
+    "own": "Eigene…",
+    "presets": { "yesterday": "Gestern", "seven": "Letzte 7 Tage", "fortnight": "Letzte 14 Tage", "month": "Dieser Monat", "before": "Letzter Monat", "year": "Dieses Jahr" },
+    "from": "Von",
+    "to": "Bis",
+    "days": { "one": "{count} Tag", "other": "{count} Tage" },
+    "wrong": "Der erste Tag muss vor dem letzten liegen, und keiner in der Zukunft.",
+    "show": "Anzeigen"
+  },
+  "overlap": {
+    "name": "Dateien in mehreren Worktrees",
+    "again": "Erneut prüfen",
+    "clashes": { "one": "{count} Konflikt", "other": "{count} Konflikte" },
+    "sameLines": "ändern dieselben Zeilen",
+    "apart": "verschiedene Zeilen, passen zusammen",
+    "withBase": "auch mit {base}",
+    "see": "Seine Änderungen ansehen",
+    "none": { "one": "{count} Worktree mit Änderungen, niemandem im Weg", "other": "{count} Worktrees mit Änderungen, keiner im Weg des anderen" },
+    "advice": "Bring zuerst einen nach Hause und lass den Agenten des anderen die Änderungen übernehmen."
+  },
+  "byTurn": {
+    "name": "Was jeder Durchgang änderte",
+    "find": "In den Aufträgen suchen",
+    "none": "Keine Datei geändert"
+  },
+  "loop": {
+    "name": "Wer was getan hat"
   }
 }

@@ -165,7 +165,7 @@ test('rows belong to the turn that runs; what the agent used is added to it', (t
   const { chat } = tell(store, { type: 'turn-over', turnId: 't1', how: 'failed', error: { code: 'x', text: 'X' } }, says('w2', 'x'));
   assert.deepEqual(rows(store).map((item) => item.turnId), [null, 't1', 't1', null]);
   assert.deepEqual(row(store, 't1', 'turn').body, {
-    woken: true, endedAt: 6000, how: 'failed', error: { code: 'x', text: 'X' }, model: 'm1', used: { input: 2, cacheRead: 4, cacheWritten: 6, output: 8 },
+    woken: true, endedAt: 6000, how: 'failed', error: { code: 'x', text: 'X' }, model: 'm1', used: { input: 2, cacheRead: 4, cacheWritten: 6, output: 8 }, context: 10,
   });
   assert.deepEqual([chat.state, chat.since, chat.unread], ['resting', null, true]);
   assert.deepEqual(store.chats.get('c')!.context, { used: 10, size: 100 });
@@ -347,6 +347,21 @@ test('how full the context is nobody knows after a fold that does not say it, un
   assert.equal(known(), null);
   tell(store, began('t2'), used(40), { type: 'folded', itemId: 'g', reason: 'full' });
   assert.deepEqual(known(), { used: 40, size: 1000 });
+});
+
+test('what fills the context stays known while it grows, and goes with a fold; the list is not told of it', (t) => {
+  const store = freshStore(t);
+  const parts = [{ kind: 'system' as const, tokens: 30 }, { kind: 'mcp' as const, tokens: 12, of: [{ name: 'figma', tokens: 12 }] }];
+  const used = (now: number, more = {}): AgentEvent => ({ type: 'used', input: 0, cacheRead: 0, cacheWritten: 0, output: 0, context: { used: now, size: 1000, ...more } });
+  const known = () => store.chats.get('c')!.context;
+  tell(store, began(), used(100, { parts, foldsAt: 900 }), used(400), over());
+  assert.deepEqual(known(), { used: 400, size: 1000, parts, foldsAt: 900 });
+  assert.deepEqual(store.chats.lines(['c'])[0]!.context, { used: 400, size: 1000 });
+  tell(store, used(410, { parts }));
+  assert.deepEqual(known(), { used: 410, size: 1000, parts }, 'it compacts by itself no more');
+  tell(store, used(400));
+  tell(store, began('t2'), { type: 'folded', itemId: 'f', reason: 'full' }, over('t2'));
+  assert.deepEqual(known(), { used: 400, size: 1000 }, 'what it was made of then is not what it is made of now');
 });
 
 test('folding the same events twice changes nothing', (t) => {

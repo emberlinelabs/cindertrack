@@ -1,0 +1,25 @@
+@layer screens {
+  .away-card {
+    inline-size: 100%; max-inline-size: 768px; margin-block-start: var(--space-16);
+    .course {
+      display: flex; align-items: center; gap: var(--space-10); padding: var(--space-10) var(--in) var(--space-2);
+      > small { flex: none; }
+      > span { position: relative; flex: 1; block-size: 8px; &::before { content: ""; position: absolute; inset: 3.5px 0 auto; block-size: 1px; background: var(--line-strong); } }
+      i { position: absolute; inset-block-start: 0; inline-size: 8px; block-size: 8px; translate: -50%; border-radius: 50%; background: var(--plus); box-shadow: 0 0 0 2px var(--plain, var(--ground)); &:dir(rtl) { translate: 50%; } &:is([data-is="asks"], [data-is="ready"]) { background: var(--fire-text); } &[data-is="failed"] { background: var(--minus); } }
+    }
+    ul { display: grid; grid-template-columns: minmax(0, 1fr); }
+    li {
+      position: relative; display: flex; align-items: center; gap: var(--space-10); min-block-size: 3.25rem; padding: var(--space-6) var(--in);
+      & + li { border-block-start: 1px solid var(--line); }
+      > .mark { flex: none; }
+      > div { flex: 1; min-inline-size: 0; }
+      a { display: block; overflow: hidden; outline: 0; text-overflow: ellipsis; white-space: nowrap; &::after { content: ""; position: absolute; inset: 0; } &:focus-visible::after { outline: 2px solid var(--fire-text); outline-offset: -2px; } }
+      small { display: flex; gap: var(--space-8); > bdi { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } > span { flex: none; } }
+      > time { flex: none; color: var(--faint); font-size: var(--size-small); }
+      > .button { position: relative; flex: none; }
+      @media (hover: hover) { &:hover { background: var(--lift); } &:last-child { border-radius: 0; } }
+    }
+    /* over the name of the project, for at the foot is the box */
+    @media (width < 760px) { order: -1; margin-block: 0 var(--space-16); ul { max-block-size: 38dvh; overflow: hidden auto; } li > time { display: none; } }
+  }
+}
