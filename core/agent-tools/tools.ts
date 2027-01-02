@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { mostProofPictures, type ProofKind, type ProofPicture, type Proof, type Way } from '../../protocol/goals.ts';
 import { isUnclear, plainly } from '../../protocol/measured.ts';
 import { slugIn } from '../../protocol/preset-names.ts';
-import { calledIn } from '../chats/named-presets.ts';
 import type { Pictures } from '../chats/pictures.ts';
 import { BeforeSchema, type Before } from '../goals/before.ts';
 import { inTurn } from '../goals/check-run.ts';
@@ -323,8 +322,8 @@ const surfaceTools: Tool[] = [
 ];
 
 /** The tools of a chat, by the settings it began with. A helper only shows what it found: goals, questions and helpers are its parent's. */
-export function toolsFor({ delegation, goals, surfaces = false }: Pick<Way, 'delegation' | 'goals'> & Partial<Pick<Way, 'surfaces'>>, { isHelper = false, isCalled = false } = {}): Tool[] {
-  const ofHelpers = delegation.how === 'off' ? (goals || isCalled ? [helperAsk] : []) : helperTools;
+export function toolsFor({ delegation, goals, surfaces = false }: Pick<Way, 'delegation' | 'goals'> & Partial<Pick<Way, 'surfaces'>>, { isHelper = false } = {}): Tool[] {
+  const ofHelpers = delegation.how === 'off' ? [helperAsk] : helperTools;
   const its = isHelper ? (goals ? [proveByHelper] : []) : [...(goals ? goalTools : []), ...ofHelpers];
   return surfaces ? [...its, ...surfaceTools] : its;
 }
@@ -356,7 +355,7 @@ export function deskOf(ports: Ports) {
     const way = settings.ofChat(chat.id, chat.projectId);
     // Whoever opened a goal here, it could never be called ready without them.
     const goals = way.goals || store.goalChats.ofChat(chat.id).length > 0;
-    const its = toolsFor({ ...way, goals }, { isHelper: chat.parentChatId !== null, isCalled: calledIn(store, chat.id) !== null });
+    const its = toolsFor({ ...way, goals }, { isHelper: chat.parentChatId !== null });
     const presets = its.includes(helperStart) ? (ports.presets?.(chat) ?? []) : [];
     return [...its.map((one) => (one === helperStart && presets.length > 0 ? withPresets(presets) : one)), ...(ports.moreTools?.(chat) ?? [])];
   }

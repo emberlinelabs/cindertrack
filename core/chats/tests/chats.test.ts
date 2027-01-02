@@ -35,18 +35,18 @@ test('a chat begins with its first message, and goes on with the next in the sam
   assert.match(preface!, /goal/);
 });
 
-test('a chat with "Nothing added" begins with the screens and pages it can show alone, and without those with nothing of ours, not even a server without tools', async (t) => {
+test('a chat with "Nothing added" begins with the screens and pages it can show alone, and without those with the way to ask for helpers alone', async (t) => {
   const w = await openWorld(t, {});
   const one = await w.begin('one', { level: 'plain' });
   await w.turns(one, 1);
   const drawing = w.startOf(one);
-  assert.deepEqual([drawing.offers?.map(({ name }) => name), drawing.preface, drawing.skills.map(({ id }) => id), drawing.helpers], [['surface_put', 'surface_data', 'surface_wait', 'screen_show', 'screen_propose'], null, ['draw'], true]);
+  assert.deepEqual([drawing.offers?.map(({ name }) => name), drawing.preface, drawing.skills.map(({ id }) => id), drawing.helpers], [['helper_start', 'surface_put', 'surface_data', 'surface_wait', 'screen_show', 'screen_propose'], null, ['draw'], true]);
   w.core.settings.change('all', { surfaces: false });
   w.store.settings.set('all', 'agents-screen', 'off');
   const two = await w.begin('two', { level: 'plain' });
   await w.turns(two, 1);
-  const { offers, tools, preface, skills, helpers } = w.startOf(two);
-  assert.deepEqual([offers, tools, preface, skills, helpers], [undefined, null, null, [], true]);
+  const { offers, preface, skills, helpers } = w.startOf(two);
+  assert.deepEqual([offers?.map(({ name }) => name), preface, skills, helpers], [['helper_start'], null, [], true]);
 });
 
 test('the same chat begun twice, and the same message sent twice, are one', async (t) => {

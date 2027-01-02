@@ -31,9 +31,9 @@ function outlineOf(slug: string, preset: Preset): string {
 /** A file of ours, which has its name from its words (`files.keep`), and not one the person attached. */
 const isOurs = ({ name, path }: Attachment) => presetOfFile(name) !== undefined && /[\\/][0-9a-f]{12}\.md$/.test(path);
 
-/** Under this name stand with a chat the presets its person has called for this turn and that have not begun yet. Once there, it stays, also empty, and with it the tool. */
+/** Under this name stand with a chat the presets its person has called for this turn and that have not begun yet. */
 const calledAs = 'called-presets';
-export const calledIn = (store: Store, chatId: string): string[] | null => store.settings.get(chatId, calledAs) as string[] | null;
+const calledIn = (store: Store, chatId: string): string[] | null => store.settings.get(chatId, calledAs) as string[] | null;
 /** True: the person has called this one, which is their yes, for once. */
 export function takeCall(store: Store, chatId: string, slug: string | undefined): boolean {
   const called = calledIn(store, chatId);
@@ -63,15 +63,14 @@ export const presetsNamedOn = ({ store, files, presets }: { store: Store; files:
 };
 
 /**
- * Delegation that is off keeps an agent from calling others by itself, not the person from having it done. So a chat whose message names a preset gets
- * the tool for it, which comes with the next process of its agent. True: the one that runs has not got it, and the message has to wait for the next.
+ * Every chat has the tool a named preset needs, but for one whose process an older version began: there it comes with the next process of its agent.
+ * True: the one that runs has not got it, and the message has to wait for the next.
  * shortcut: with work still running behind its turn a process is not ended, and the message goes to it without the tool, until such a message can wait.
  */
 export const callsOn = ({ store, presets }: { store: Store; presets(): Preset[] }) => (chatId: string, message: Outgoing): boolean => {
   const { start, runOver, parentChatId } = store.chats.get(chatId)!;
   if (message.from === 'app' || parentChatId !== null) return false;
   if (namedIn(wordsOf(message.text), presets()).length === 0) return false;
-  if (!calledIn(store, chatId)) store.settings.set(chatId, calledAs, []);
   if (!start || start.toolNames.includes('helper_start')) return false;
   if (start.program !== '') store.chats.change(chatId, { start: lookedAtAnew(start), runStale: !runOver });
   return !runOver;

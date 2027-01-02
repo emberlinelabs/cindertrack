@@ -64,6 +64,17 @@ test('where helpers are off the person is asked once for all of them, and with t
   c.go('long');
 });
 
+test('with nothing added and helpers off the person is asked too, and with their yes the level stays', async (t) => {
+  const c = await frugal(t, { level: 'plain', delegation: off });
+  assert.ok(c.w.chat(c.chatId).start!.toolNames.includes('helper_start'));
+  assert.match((await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'reader' })).text, /the person is asked first/);
+  assert.match(c.text().text, /- reader: Scripted.*\n\nSubagents are switched off here\. Allow them in this chat\?$/);
+  assert.equal(c.helpers(c.chatId).length, 0);
+  await c.say('yes');
+  assert.deepEqual([c.helpers(c.chatId).map(({ name }) => name), c.way().level, c.w.core.settings.of('p').delegation.how], [['reader'], 'plain', 'off']);
+  c.go('lead');
+});
+
 test('the several agents of a preset are one question, and one yes begins them all', async (t) => {
   const c = await frugal(t);
   const its = { adapter: 'scripted', model: 'small', effort: null, permission: 'ask' as const };
@@ -84,7 +95,8 @@ test('a preset the person names begins without a question also where helpers are
   c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', ...its, others: [{ ...its, model: 'big' }] }, { id: 'p2', name: 'Other', note: '', ...its }]);
   const chatId = await c.lead();
   const has = () => c.w.chat(chatId).start!.toolNames.includes('helper_start');
-  assert.equal(has(), false, 'nothing is added to a chat that names none');
+  // As an older version began it.
+  c.w.store.chats.change(chatId, { start: { ...c.w.chat(chatId).start!, toolNames: [] } });
 
   // Into the turn that runs: its agent cannot get the tool any more, so the message waits for the next one.
   await c.w.act({ type: 'steer', chatId, message: { id: 'mmmmmmmmmmmm', text: '@review this', files: [] } });
@@ -101,6 +113,17 @@ test('a preset the person names begins without a question also where helpers are
   assert.equal(c.w.core.settings.helpersOf(chatId, 'p').how, 'off', 'the setting stays');
   assert.match((await c.call(chatId, 'helper_start', { task: 'again', name: 'review' })).text, /the person is asked first/);
   c.go('second');
+});
+
+test('a preset named while the agent works begins in that turn, without a question', async (t) => {
+  const c = await frugal(t, { level: 'plain', delegation: off });
+  c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', adapter: 'scripted', model: 'small', effort: null, permission: 'ask' }]);
+  const { turnId } = c.w.chat(c.chatId);
+  await c.w.act({ type: 'steer', chatId: c.chatId, message: { id: 'mmmmmmmmmmmm', text: '@review this', files: [] } });
+  await until('the message went to the agent', () => c.w.store.outbox.next(c.chatId) === null);
+  await c.start(c.chatId, { task: 'quick', name: 'review' });
+  assert.deepEqual([c.w.chat(c.chatId).turnId, c.open().length, c.helpers(c.chatId).map(({ name }) => name)], [turnId, 0, ['review']]);
+  c.go('lead');
 });
 
 test('the yes of a name holds for the turn its message began, neither before it nor after, and a schedule gives none', async (t) => {

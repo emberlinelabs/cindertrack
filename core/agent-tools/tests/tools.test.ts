@@ -22,10 +22,10 @@ test('a helper gets no helpers of its own, and only what counts from it', () => 
   assert.deepEqual(names(toolsFor(levels.thorough, { isHelper: true })), ['goal_prove']);
 });
 
-test('without goals only what has a switch of its own is left: the helpers and the screens', () => {
-  assert.deepEqual(toolsFor(levels.plain), []);
+test('without goals only the helpers, or the way to ask for them, and the screens are left', () => {
+  assert.deepEqual(toolsFor(levels.plain), toolsFor(levels.saver).slice(-1));
   assert.deepEqual(toolsFor(levels.plain, { isHelper: true }), []);
-  for (const isHelper of [false, true]) assert.deepEqual(names(toolsFor({ ...levels.plain, surfaces: true }, { isHelper })), ['surface_put', 'surface_data', 'surface_wait']);
+  for (const isHelper of [false, true]) assert.deepEqual(names(toolsFor({ ...levels.plain, surfaces: true }, { isHelper })), [...(isHelper ? [] : ['helper_start']), 'surface_put', 'surface_data', 'surface_wait']);
   assert.deepEqual(names(toolsFor({ ...levels.plain, delegation: levels.balanced.delegation })), ['helper_start', 'helper_wait', 'helper_look']);
 });
 

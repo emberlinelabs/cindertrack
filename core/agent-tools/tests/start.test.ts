@@ -92,11 +92,13 @@ test('with delegation on the helper tools are there, but not for a helper', (t) 
   assert.doesNotMatch(fox.preface!, /Open a goal/);
 });
 
-test('with "Nothing added" an agent begins as it comes: no tool, no skill, no word, and its own helpers', (t) => {
+test('with "Nothing added" an agent begins as it comes: no skill, its own helpers, no word but of commands in its shell, and with delegation off only the way to ask for others', (t) => {
   for (const abilities of [{ tools: 'mcp', skills: 'per-chat' }, { tools: 'command', skills: 'as-text' }] as const) {
     const { start } = world(t, { level: 'plain' });
     const { offers, skills, preface, helpers } = start('maker', abilities);
-    assert.deepEqual({ offers, skills, preface, helpers }, { offers: [], skills: [], preface: '', helpers: true });
+    assert.deepEqual([offers.map(({ name }) => name), skills, helpers], [['helper_start'], [], true]);
+    if (abilities.tools === 'mcp') assert.equal(preface, '');
+    else assert.match(preface!, /^In your shell you have these commands of CinderTrack:\n\n.*the person is asked first/s);
   }
 });
 
