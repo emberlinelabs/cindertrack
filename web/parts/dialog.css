@@ -1,10 +1,12 @@
 @layer parts {
   .dialog {
     /* As wide as its answers need to stand in one row. */
-    width: fit-content; min-width: min(420px, 100% - var(--space-32)); max-width: min(36rem, 100% - var(--space-32)); max-height: calc(100dvh - var(--space-32)); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+    width: fit-content; min-width: min(420px, 100% - var(--space-32)); max-width: min(36rem, 100% - var(--space-32)); max-height: none; margin: auto; padding: 0; overflow: hidden;
     border: 0; border-radius: var(--corner-sheet); background: var(--over); color: var(--soft); box-shadow: var(--over-shadow);
     opacity: 0; transition: opacity var(--quick), scale var(--quick), display var(--quick), overlay var(--quick); transition-behavior: allow-discrete;
-    > div { display: grid; gap: var(--space-8); padding: var(--space-20); overflow-wrap: anywhere; text-wrap: pretty; > :not(footer) { contain: inline-size; } }
+    > div { display: flex; flex-direction: column; gap: var(--space-8); max-height: calc(100dvh - var(--space-32)); padding: var(--space-20); overflow-wrap: anywhere; text-wrap: pretty; > :not(footer) { contain: inline-size; } }
+    /* long words roll between the name and the answers, which stay in sight */
+    .scroll-area { display: grid; gap: var(--space-8); }
     h2 { color: var(--ink); font-size: var(--size-figure); line-height: var(--lead-figure); text-wrap: balance; }
     footer { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space-6); margin-block-start: var(--space-12); }
     &::backdrop { background: var(--shade); opacity: 0; transition: opacity var(--quick), display var(--quick), overlay var(--quick); transition-behavior: allow-discrete; }

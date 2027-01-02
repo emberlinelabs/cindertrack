@@ -25,7 +25,7 @@ export function LimitsLine({ agent, label }: { agent: string; label: string }) {
       {on && why && <p className="leaf-sum">{t('settings.limits.failed', { why })}</p>}
       {credits && (
         <TextLine
-          label={t('settings.limits.credits')} kind="number" value={most === null ? '' : number(most)} faultOf={(text) => (text === '' ? undefined : wholeFrom(1, 100_000_000)(text))}
+          label={t('settings.limits.credits')} kind="number" step={100} least={1} most={100_000_000} value={most === null ? '' : number(most)} faultOf={(text) => (text === '' ? undefined : wholeFrom(1, 100_000_000)(text))}
           onKeep={(text) => change({ credits: text === '' ? null : countIn(text) })}
           note={most === null ? t('settings.limits.creditsNote', { agent: label }) : t('settings.limits.creditsUsed', { used: number(Math.round(credits.used * 10) / 10) })}
         />

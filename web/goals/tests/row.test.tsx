@@ -137,9 +137,10 @@ test('the rule of a project: off at first, begins small, says what it would have
   rerender(part({ landing: { how: 'merge', into: null, after: null, alone } }));
   expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Another agent has read it and left no fault' }).disabled).toBe(true);
   const never = screen.getByRole('textbox', { name: 'None of these files' });
-  await userEvent.clear(never);
-  await userEvent.type(never, 'db/, *.sql , db/{Enter}');
-  expect(wishes.at(-1)).toEqual({ set: { landing: { how: 'merge', into: null, after: null, alone: { ...alone, never: ['db/', '*.sql'] } } } });
+  await userEvent.type(never, ' *.sql {Enter}');
+  expect(wishes.at(-1)).toEqual({ set: { landing: { how: 'merge', into: null, after: null, alone: { ...alone, never: [...alone.never, '*.sql'] } } } });
+  await userEvent.click(screen.getByRole('button', { name: 'Remove package.json' }));
+  expect((wishes.at(-1) as { set: { landing: { alone: { never: string[] } } } }).set.landing.alone.never).not.toContain('package.json');
   rerender(part({ wants: [] }));
   expect(itself().disabled).toBe(true);
   expect(screen.getByText(/asks for no proof/)).toBeTruthy();

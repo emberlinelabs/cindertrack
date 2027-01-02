@@ -1,0 +1,15 @@
+@layer parts {
+  .step-list {
+    margin: 0; padding: 0;
+    > li {
+      display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: baseline; padding-block: var(--space-2); color: var(--soft); overflow-wrap: anywhere;
+      > :is(svg, i) { align-self: center; justify-self: center; }
+      > svg { color: var(--faint); }
+      > i { width: 9px; height: 9px; border: 1.25px solid var(--edge); border-radius: 50%; }
+      > small { color: var(--faint); font-size: var(--size-small); }
+      &:is([data-state="done"], [data-state="dropped"]) { color: var(--faint); }
+      &[data-state="doing"] { color: var(--ink); font-weight: 500; > i { border-color: var(--fire-text); background: var(--fire-text); } }
+      &[data-state="dropped"] { > i { border-style: dashed; } > span { text-decoration: line-through; } }
+    }
+  }
+}

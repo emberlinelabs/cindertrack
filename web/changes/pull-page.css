@@ -11,13 +11,8 @@
     .pull-remarks {
       margin-block-start: var(--space-12);
       > h3 { margin-block-end: var(--space-6); font-weight: 500; }
-      > ul > li {
-        padding-block: var(--space-8); overflow-wrap: anywhere;
-        &:not(:first-child) { border-block-start: 1px solid var(--line); }
-        > button { max-width: 100%; color: var(--soft); text-align: start; @media (hover: hover) { &:hover { color: var(--ink); } } @media (width < 760px), (pointer: coarse) { min-height: 44px; } }
-        > span { color: var(--soft); }
-        > p { margin-block-start: var(--space-4); white-space: pre-wrap; > small { display: block; color: var(--faint); font-size: var(--size-small); } }
-      }
+      > ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); margin-block-start: var(--space-10); }
+      .comment-thread > header > button { max-width: 100%; text-align: start; @media (hover: hover) { &:hover { color: var(--ink); } } @media (width < 760px), (pointer: coarse) { min-height: 44px; } }
     }
     > .pull-review {
       display: flex; flex: none; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--space-16) var(--space-12); border-block-start: 1px solid var(--line);

@@ -1,0 +1,7 @@
+@layer parts {
+  .tips-panel {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-16); margin: 0; padding: 0;
+    /* no card in the card: they are parted by their room */
+    > li { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; gap: var(--space-4); min-width: 0; > b { display: flex; align-items: center; gap: var(--space-4); font-weight: 500; } > p { margin: 0; color: var(--faint); text-wrap: pretty; } > .button { margin-block-start: var(--space-4); } &[data-done] > b { color: var(--faint); } }
+  }
+}

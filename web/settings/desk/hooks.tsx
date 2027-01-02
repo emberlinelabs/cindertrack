@@ -139,7 +139,7 @@ function Fields({ draft, events, onChange }: { draft: Draft; events: Events; onC
       </Line>
       {matches && <Lines label={t('desk.hooks.matcher')} hint={t('desk.hooks.matcherHint')} rows={1} value={draft.matcher} onChange={(matcher) => set({ matcher: matcher.replaceAll('\n', '') })} />}
       <Lines label={t('desk.hooks.command')} hint={t('desk.hooks.commandHint')} rows={2} value={draft.command} onChange={(command) => set({ command })} />
-      <Field look="row" label={t('desk.hooks.seconds')} kind="number" unit={t('desk.hooks.secondsUnit')} value={draft.timeout} onChange={(timeout) => set({ timeout })} wrong={secondsIn(draft.timeout) === undefined ? t('desk.hooks.secondsWrong') : undefined} />
+      <Field look="row" label={t('desk.hooks.seconds')} kind="number" step={5} least={1} most={86_400} unit={t('desk.hooks.secondsUnit')} value={draft.timeout} onChange={(timeout) => set({ timeout })} wrong={secondsIn(draft.timeout) === undefined ? t('desk.hooks.secondsWrong') : undefined} />
     </>
   );
 }

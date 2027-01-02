@@ -1,0 +1,13 @@
+@layer parts {
+  .field[data-kind="long"] > span {
+    position: relative; display: block; height: auto; padding: 0;
+    > textarea {
+      display: block; width: 100%; min-height: calc(3lh + 2 * var(--space-6)); max-height: 33dvh; padding-block: var(--space-6); padding-inline: var(--space-10) 2.25rem; border: 0; background: none; color: var(--ink); line-height: var(--lead-app); outline: 0;
+      resize: none; overflow-y: auto; overscroll-behavior: contain; field-sizing: content;
+    }
+    &[data-large] > textarea { height: 60dvh; max-height: 60dvh; }
+    > .in-field { position: absolute; inset-block-start: var(--space-4); inset-inline-end: var(--space-8); }
+    /* in its corner, over words that roll under it */
+    > span { position: absolute; inset-block-end: var(--space-2); inset-inline-end: var(--space-8); padding-inline: var(--space-4); border-radius: var(--corner-small); background: var(--ground); }
+  }
+}

@@ -22,6 +22,7 @@ import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
+import { Loading } from '../parts/skeleton.tsx';
 import { facts, moment, number, t } from '../words/words.ts';
 import { useAnswer as useAgents } from '../live/answers.ts';
 import { AgentsSchema } from '../../protocol/services.ts';
@@ -353,7 +354,7 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
         {steps.trouble}
         {steps.list && <Notice level="info" onClose={steps.close}>{steps.list.length === 0 ? t('change.nothingDiscarded') : <ul className="steps">{steps.list.map((one) => <li key={one.id}><span><bdi>{one.files.slice(0, 2).join(', ')}{one.files.length > 2 && ` +${one.files.length - 2}`}</bdi> <small>{moment(one.at)}</small></span><Button kind="bare" label={t('file.restore')} onPress={() => bringBack(one.id).then(steps.open, (error) => setStop(stopOf(error)))} /></li>)}</ul>}</Notice>}
         {failed && !isKnown && <Nothing name={t('change.cannotRead')} act={<Button label={t('state.tryAgain')} onPress={() => (scope.is === 'goal' ? goal.again() : void own.again())} />}>{stopOf(failed).text}</Nothing>}
-        {!isKnown && !failed && <div className="on-its-way" role="status"><Nothing name={t('change.reading')} /></div>}
+        {!isKnown && !failed && <div className="git-reading"><Loading name={t('change.reading')} /></div>}
         {isKnown && files.length === 0 && (
           <Nothing name={t(words ? 'frame.nothingFound' : scope.is === 'goal' ? 'change.nothingByGoal' : scope.is === 'folder' || scope.is === 'branch' ? 'change.nothing' : here?.edited ? 'change.noneLeft' : 'change.nothingByChat')} act={scope.is === 'chat' && here?.others ? <Button label={t('change.seeOthers', { count: here.others })} onPress={() => choose({ is: 'folder' })} /> : undefined}>
             {spaces > 0 ? t('change.onlySpaces', { count: spaces }) : null}

@@ -9,11 +9,6 @@
     /* the panel is low itself: code and what stands out go a step further, or by day nobody sees them */
     .app > .panel { --low: var(--lower); --raised: var(--raised-on-low); }
 
-    .button:not([data-kind="bare"], [data-kind="main"], [data-tool]) {
-      background: none; border-color: var(--line-strong);
-      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
-      &[aria-disabled] { border-color: var(--line-strong); }
-    }
     .fold > button {
       min-height: var(--tall); gap: var(--space-6);
       &:has(> .sum)::after { content: ""; order: 1; flex: 1; height: 1px; background: var(--line); }

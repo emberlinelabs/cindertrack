@@ -2048,5 +2048,17 @@
     "agent": "{agent} přes ssh zatím nefunguje: není jisté, že nechá soubory tohoto počítače na pokoji",
     "changes": "Commity, větve a pull requesty odsud zatím nejdou. Použijte terminál na počítači {machine}.",
     "away": "Tamní soubory a příkazy čekají, než se spojení obnoví. Aplikace se připojí sama."
+  },
+  "parts": {
+    "show": "Zobrazit zadaný text",
+    "hide": "Skrýt zadaný text",
+    "way": "Cesta",
+    "wayMore": "Zobrazit složky mezi nimi",
+    "calendar": "Vybrat v kalendáři",
+    "times": "Vybrat čas",
+    "monthBefore": "Předchozí měsíc",
+    "monthAfter": "Další měsíc",
+    "larger": "Více místa na psaní",
+    "smaller": "Méně místa na psaní"
   }
 }

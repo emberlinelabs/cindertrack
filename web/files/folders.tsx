@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronRight, Ellipsis, File, Link2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../parts/button.tsx';
+import { useContextMenu } from '../parts/context-menu.tsx';
 import { useInText } from '../parts/in-text.ts';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { number, t } from '../words/words.ts';
@@ -47,9 +48,15 @@ export function Folders({ desk, tree, shown, git, naming, onNamed, menuOf, onDro
     else if ('more' in act) desk.readMore(act.more, act.from);
     else desk.setTree(open(desk.now().tree, act.again));
   }
+  /** A letter goes on to the next one whose name begins with it. */
+  function byLetter(key: string): { tree: Tree; act?: Act } | null {
+    if (key.length !== 1 || key === ' ') return null;
+    const next = [...rows.slice(at + 1), ...rows.slice(0, at + 1)].find((row) => row.is === 'entry' && row.entry.name.toLowerCase().startsWith(key.toLowerCase()));
+    return next ? { tree: { ...desk.now().tree, at: next.key } } : null;
+  }
   function press(event: KeyboardEvent): void {
     if (event.target !== box.current || event.metaKey || event.ctrlKey || event.altKey || (event.key === 'Enter' && confirmsWord(event.nativeEvent))) return;
-    const moved = moveBy(desk.now().tree, event.key);
+    const moved = moveBy(desk.now().tree, event.key) ?? byLetter(event.key);
     if (!moved) return;
     event.preventDefault();
     event.stopPropagation();
@@ -67,12 +74,19 @@ export function Folders({ desk, tree, shown, git, naming, onNamed, menuOf, onDro
     setOver(folderAt(event.target));
   };
   const isNew = naming && naming.is !== 'move' ? naming : null;
+  const { onContextMenu, menu } = useContextMenu(t('file.folders'), (target) => {
+    // By its key it is for the row the keyboard stands on.
+    const row = target === box.current ? rows[at] : rows.find(({ key }) => key === target.closest<HTMLElement>('[data-path]')?.dataset.path);
+    if (row?.is !== 'entry') return null;
+    desk.setTree({ ...desk.now().tree, at: row.key });
+    return menuOf(row.key, row.isOpen !== null);
+  });
   return (
     <>
       {isNew && <NameField label={t(isNew.is === 'file' ? 'file.newFileIn' : 'file.newFolderIn', { folder: isNew.folder || t('file.project') })} first="" onDone={onNamed} />}
       <div
         className="folders" ref={box} role="tree" tabIndex={0} aria-label={t('file.folders')} aria-activedescendant={at >= 0 ? idOf(rows[at]!.key) : undefined} data-over={over === '' || undefined}
-        onKeyDown={press} onDragOver={drag} onDragLeave={(event) => event.currentTarget.contains(event.relatedTarget as Node) || setOver(null)}
+        onKeyDown={press} onContextMenu={onContextMenu} onDragOver={drag} onDragLeave={(event) => event.currentTarget.contains(event.relatedTarget as Node) || setOver(null)}
         onDrop={(event) => {
           if (!event.dataTransfer.types.includes('Files')) return;
           event.preventDefault();
@@ -99,6 +113,7 @@ export function Folders({ desk, tree, shown, git, naming, onNamed, menuOf, onDro
             );
           })}
         </div>
+        {menu}
       </div>
     </>
   );

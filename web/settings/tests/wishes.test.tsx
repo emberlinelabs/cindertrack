@@ -191,7 +191,10 @@ test('space: after a clearing the sizes are read again, and all that stayed is c
     'POST /api/space/chats': () => { isCleared = true; return { pieces: [], stays: 7, gone: ['c7'], left: pieces.slice(0, 7).map(({ id }) => ({ id, why: 'It holds work' })) }; },
   });
   await press(/^Chat/);
-  await press('Choose all');
+  const all = await screen.findByRole('checkbox', { name: 'Choose all' }) as HTMLInputElement;
+  await userEvent.click(screen.getAllByRole('checkbox', { name: /^Chat/ })[0]!);
+  expect([all.checked, all.indeterminate]).toEqual([false, true]);
+  await userEvent.click(all);
   await press('Clear 8 MB');
   await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear 8 MB' }));
   expect(await screen.findAllByText('Chat stays: It holds work')).toHaveLength(5);

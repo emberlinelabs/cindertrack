@@ -2048,5 +2048,17 @@
     "agent": "{agent} geht über ssh noch nicht: Es ist nicht sicher, dass die Dateien dieses Computers unberührt bleiben",
     "changes": "Commits, Branches und Pull Requests gehen von hier aus noch nicht. Nimm dafür ein Terminal auf {machine}.",
     "away": "Dateien und Befehle dort warten, bis die Verbindung wieder steht. Die App verbindet sich von selbst."
+  },
+  "parts": {
+    "show": "Eingabe anzeigen",
+    "hide": "Eingabe verbergen",
+    "way": "Pfad",
+    "wayMore": "Ordner dazwischen anzeigen",
+    "calendar": "Im Kalender wählen",
+    "times": "Uhrzeit wählen",
+    "monthBefore": "Voriger Monat",
+    "monthAfter": "Nächster Monat",
+    "larger": "Mehr Platz zum Schreiben",
+    "smaller": "Weniger Platz zum Schreiben"
   }
 }

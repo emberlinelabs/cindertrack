@@ -1,0 +1,17 @@
+@layer parts {
+  .card {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); min-width: 0; padding: var(--space-16); border: 1px solid var(--line-strong); border-radius: var(--corner-tray); background: var(--ground); color: var(--ink);
+    /* its border is seen only where the reader brings their own colours, which paint the shadow away */
+    &[data-over] { border-color: transparent; background: var(--over); box-shadow: var(--over-shadow); > header p { color: var(--soft); } }
+    > header {
+      display: flex; align-items: start; gap: var(--space-8);
+      > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      > span:not(.tip-of) { flex: none; color: var(--faint); }
+      b { font-weight: 500; }
+      p { margin-block-start: var(--space-4); color: var(--faint); text-wrap: pretty; }
+      /* its sign, not its ground, stands on the line of the name and on the edge of the card */
+      > .tip-of > .button[data-tool] { margin-block: calc((1lh - var(--tool)) / 2); margin-inline-end: calc((var(--icon) - var(--tool)) / 2); }
+    }
+    > footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); color: var(--faint); }
+  }
+}

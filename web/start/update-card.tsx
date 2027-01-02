@@ -6,6 +6,7 @@ import { go, usePlace } from '../frame/place.ts';
 import { ask } from '../live/ask.ts';
 import { useGuest } from '../live/guest.ts';
 import { Button } from '../parts/button.tsx';
+import { Card } from '../parts/card.tsx';
 import { ShareBar } from '../parts/share-bar.tsx';
 import { said, share, t } from '../words/words.ts';
 import { useAppUpdate } from './app-update.ts';
@@ -16,10 +17,10 @@ import './update-card.css';
 export function UpdateCard() {
   const place = usePlace();
   // Not only unseen there: whoever comes back from that page finds what was pressed on it.
-  return place.view === 'settings' && place.page === 'server' ? null : <Card />;
+  return place.view === 'settings' && place.page === 'server' ? null : <Newer />;
 }
 
-function Card() {
+function Newer() {
   const guest = useGuest();
   const { value } = useRestart(!guest);
   const app = useAppUpdate(10_000);
@@ -60,11 +61,13 @@ function Card() {
   }
   const page = newer?.version === version && newer.page;
   return (
-    <section className="update-card" ref={card} tabIndex={-1} aria-label={t('settings.newer.name')}>
-      <div role="status"><b>{name}</b>{note && <p>{note}</p>}</div>
-      <Button icon={X} hint={t('frame.close')} onPress={hear} />
-      {next?.step === 'fetching' && <div className="comes"><ShareBar value={next.share} aria-hidden />{t('settings.newer.comes', { share: share(next.share) })}</div>}
-      {(page || act) && <footer>{page && <a href={page} target="_blank" rel="noreferrer">{t('settings.newer.page')}</a>}{act}</footer>}
-    </section>
+    <div className="update-card">
+      <Card
+        ref={card} isOver label={t('settings.newer.name')} name={name} note={note} aside={<Button icon={X} hint={t('frame.close')} onPress={hear} />}
+        foot={(page || act) && <>{page && <a href={page} target="_blank" rel="noreferrer">{t('settings.newer.page')}</a>}{act}</>}
+      >
+        {next?.step === 'fetching' && <div className="comes"><ShareBar value={next.share} aria-hidden />{t('settings.newer.comes', { share: share(next.share) })}</div>}
+      </Card>
+    </div>
   );
 }

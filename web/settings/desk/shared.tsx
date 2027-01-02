@@ -9,6 +9,7 @@ import { Fold } from '../../parts/fold.tsx';
 import { Logo } from '../../parts/logo.tsx';
 import { Menu } from '../../parts/menu.tsx';
 import { Notice } from '../../parts/notice.tsx';
+import { Loading } from '../../parts/skeleton.tsx';
 import { Tip } from '../../parts/tip.tsx';
 import { number, t } from '../../words/words.ts';
 import { mostSeen, useInUse } from '../in-use.ts';
@@ -41,7 +42,7 @@ export function Outer({ name, note, children }: { name: string; note?: ReactNode
 export function Loaded<T>({ answer: { value, error, again }, children }: { answer: { value: T | null; error: Error | null; again: () => void }; children: (value: T) => ReactNode }) {
   if (value !== null) return children(value);
   if (error) return <Notice level="trouble" answers={<Button kind="bare" label={t('state.tryAgain')} onPress={again} />}>{t('settings.loadFailed', { why: whyOf(error) })}</Notice>;
-  return <p className="desk-empty" role="status">{t('settings.loading')}</p>;
+  return <Loading name={t('settings.loading')} />;
 }
 
 /** One thing is not in the list. It may have been made a moment ago, so that is said only after a while. */

@@ -1,6 +1,7 @@
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ChevronDown, type LucideIcon } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { Button } from '../parts/button.tsx';
+import { EmptyState } from '../parts/empty-state.tsx';
 import './head.css';
 
 /** The first line of a page of the panel: what is open, a few words about it, and what one can do. */
@@ -26,10 +27,4 @@ export const Back = ({ name, hint, onBack }: { name: string; hint: string; onBac
 export const About = ({ children }: { children?: ReactNode }) => <span className="panel-about">{children}</span>;
 
 /** In the middle of a page with nothing on it: what will stand here, and the first act. */
-export const Nothing = ({ name, children, act }: { name: string; children?: ReactNode; act?: ReactNode }) => (
-  <div className="panel-nothing">
-    <h3>{name}</h3>
-    {children && <p>{children}</p>}
-    {act}
-  </div>
-);
+export const Nothing = (its: { icon?: LucideIcon; name: string; children?: ReactNode; act?: ReactNode }) => <div className="panel-nothing"><EmptyState {...its} /></div>;

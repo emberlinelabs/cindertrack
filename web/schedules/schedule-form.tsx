@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { machineOf } from '../../protocol/machines.ts';
 import type { AgentOptions } from '../../protocol/commands.ts';
 import type { Schedule } from '../../protocol/rounds.ts';
@@ -15,14 +15,15 @@ import { Menu } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { ProjectMark } from '../parts/project-mark.tsx';
 import { ProjectPicker } from '../list/project-picker.tsx';
+import { PickOne } from '../parts/select.tsx';
 import { Switch } from '../parts/switch.tsx';
+import { TextArea } from '../parts/text-area.tsx';
 import { Line, Stepper } from '../settings/pieces.tsx';
 import '../settings/settings.css';
 import { duration, t, upperFirst } from '../words/words.ts';
 import { addressOfOne, send, whyNot } from './ask.ts';
 import { AwakeSwitch } from './awake-line.tsx';
 import { asksFirst, draftKey, draftOf, emptyDraft, lateOf, type Draft } from './draft.ts';
-import { PickOne } from './pick-one.tsx';
 import { WhenLines } from './when-lines.tsx';
 
 /** Each shows one thing a clock and a prompt alone cannot do: a measure to reach, a goal with proof, a call from outside, a check that spends nothing. */
@@ -53,7 +54,6 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
   const [wrong, setWrong] = useState<Partial<Record<'name' | 'prompt' | 'project' | 'goal' | 'cap', string>>>({});
   const [trouble, setTrouble] = useState('');
   const form = useRef<HTMLFormElement>(null);
-  const promptId = useId();
   const draft = kept ?? (schedule ? draftOf(schedule) : emptyDraft(mine.find(({ missing }) => !missing)?.id ?? '', ''));
   // The one it has keeps its name, though its folder is gone.
   const project = mine.find(({ id }) => id === draft.projectId);
@@ -127,14 +127,10 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
         </div>
       )}
       <Field label={t('schedule.label')} value={draft.name} onChange={(name) => change({ name: name.slice(0, 80) })} wrong={wrong.name} />
-      <div className="schedule-prompt">
-        <label htmlFor={promptId}>{t('schedule.prompt')}</label>
-        <textarea
-          id={promptId} className="wrote" rows={4} value={draft.prompt} maxLength={100_000} placeholder={opens.kind === 'goal' ? t('schedule.goalWish') : undefined}
-          aria-invalid={wrong.prompt ? true : undefined} aria-describedby={wrong.prompt ? `${promptId}-wrong` : undefined} onChange={(event) => change({ prompt: event.target.value })}
-        />
-        {wrong.prompt && <small id={`${promptId}-wrong`} role="alert">{wrong.prompt}</small>}
-      </div>
+      <TextArea
+        label={t('schedule.prompt')} className="wrote" rows={4} value={draft.prompt} maxLength={100_000} placeholder={opens.kind === 'goal' ? t('schedule.goalWish') : undefined} wrong={wrong.prompt}
+        onChange={(event) => change({ prompt: event.target.value })}
+      />
 
       <div className="schedule-lines">
         <WhenLines begins={begins} zone={draft.zone} onChange={change} />
@@ -172,7 +168,7 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
           <Switch label={t('schedule.quiet')} hint={t('schedule.quietWhy')} on={draft.quiet} onChange={(quiet) => change({ quiet })} />
           <Switch label={t('schedule.folder')} hint={t('schedule.folderWhy')} on={draft.ownFolder} onChange={(ownFolder) => change({ ownFolder })} />
           <div className="schedule-text"><Field label={t('schedule.check')} value={draft.checkFirst ?? ''} onChange={(checkFirst) => change({ checkFirst })} /><small>{t('schedule.checkWhy')}</small></div>
-          <div className="schedule-text"><Field label={t('schedule.cap')} kind="number" unit={t('schedule.capUnit')} value={cap} onChange={(text) => { setCap(text); change({ cap: capOf(text) ?? null }); }} wrong={wrong.cap} /><small>{t(opens.kind === 'goal' ? 'schedule.capGoal' : 'schedule.capNote')}</small></div>
+          <div className="schedule-text"><Field label={t('schedule.cap')} kind="number" step={1} least={0.1} most={100} unit={t('schedule.capUnit')} value={cap} onChange={(text) => { setCap(text); change({ cap: capOf(text) ?? null }); }} wrong={wrong.cap} /><small>{t(opens.kind === 'goal' ? 'schedule.capGoal' : 'schedule.capNote')}</small></div>
           <Line name={t('schedule.until')}>
             <PickOne
               name={t('schedule.until')} value={until.kind} options={(['off', 'rounds', ...(opens.kind === 'goal' ? ['measure' as const] : [])] as const).map((value) => ({ value, label: t(`schedule.untils.${value}`) }))}

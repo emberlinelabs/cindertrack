@@ -2048,5 +2048,17 @@
     "agent": "{agent} chưa dùng được qua ssh: chưa chắc nó không đụng tới file trên máy này",
     "changes": "Chưa commit, tạo nhánh hay mở PR từ đây được. Hãy dùng terminal trên {machine}.",
     "away": "File và lệnh ở đó phải chờ đến khi nối lại được. App tự nối lại."
+  },
+  "parts": {
+    "show": "Hiện chữ đã nhập",
+    "hide": "Ẩn chữ đã nhập",
+    "way": "Đường dẫn",
+    "wayMore": "Hiện các thư mục ở giữa",
+    "calendar": "Chọn trên lịch",
+    "times": "Chọn giờ",
+    "monthBefore": "Tháng trước",
+    "monthAfter": "Tháng sau",
+    "larger": "Mở rộng ô nhập",
+    "smaller": "Thu nhỏ ô nhập"
   }
 }

@@ -22,11 +22,14 @@ export function Board({ stats, unit, period, query, now, onDay, typed, onType, c
   const { total, before, chatCount } = stats;
   // A day that has only begun is no match for a whole one.
   const isFair = before !== null && !(before.days === 1 && period.from === days.at(-1)!.day && unit === 'day');
-  const compared = (value: number | null, was: number | null | undefined) => (isFair ? comparedWith(changeOf(value, was), before!.days) : null);
+  const compared = (value: number | null, was: number | null | undefined, known: string | null): Pick<Figure, 'under' | 'way'> => {
+    const change = isFair ? changeOf(value, was) : null;
+    return { under: comparedWith(change, before?.days ?? 0) ?? known, way: change?.startsWith('+') ? 'up' : change?.startsWith('−') ? 'down' : undefined };
+  };
   const courseOf = (measure: 'time' | 'price' | 'tokens') => days.map(({ sum }) => (sum ? valueOf(measure, sum) : 0));
-  const figure = (of: 'time' | 'price' | 'tokens', known: string | null): Figure => ({ of, name: t(`stats.figures.${of}`), value: textOf(of, valueOf(of, total)), under: compared(valueOf(of, total), before && valueOf(of, before)) ?? known, course: courseOf(of) });
+  const figure = (of: 'time' | 'price' | 'tokens', known: string | null): Figure => ({ of, name: t(`stats.figures.${of}`), value: textOf(of, valueOf(of, total)), ...compared(valueOf(of, total), before && valueOf(of, before), known), course: courseOf(of) });
   const figures: Figure[] = [
-    { of: 'chats', name: t('stats.chats'), value: number(chatCount), under: compared(chatCount, before?.chatCount) ?? t('stats.acrossTurns', { count: total.turns }), course: days.map(({ sum }) => sum?.turns ?? 0) },
+    { of: 'chats', name: t('stats.chats'), value: number(chatCount), ...compared(chatCount, before?.chatCount, t('stats.acrossTurns', { count: total.turns })), course: days.map(({ sum }) => sum?.turns ?? 0) },
     figure('time', null), figure('price', t(total.price === null ? 'stats.noPriceShort' : 'stats.listPrice')), figure('tokens', total.output > 0 ? t('stats.output', { tokens: textOf('tokens', total.output) }) : null),
   ];
   return (

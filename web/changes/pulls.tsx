@@ -4,6 +4,7 @@ import { Nothing } from '../panels/head.tsx';
 import { Seek } from '../panels/seek.tsx';
 import { Button } from '../parts/button.tsx';
 import { Row } from '../parts/row.tsx';
+import { Loading } from '../parts/skeleton.tsx';
 import { facts, moment, said, t } from '../words/words.ts';
 import { useAnswer } from './answer.ts';
 import type { MoreProps } from './more.tsx';
@@ -21,7 +22,7 @@ export function PullsPage({ of, wayOf, onView }: MoreProps) {
       <Seek name={t('pull.find')} value={text} onChange={(next) => { setText(next); if (!next) setWanted(''); }} onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) setWanted(text.trim()); }} focus={false} onClose={() => { setText(''); setWanted(''); }} />
       {error && <Nothing name={t('pull.cannotAsk')} act={<Button label={t('state.tryAgain')} onPress={again} />}>{stopOf(error).text}</Nothing>}
       {answer && answer.state !== 'list' && <Nothing name={t('pull.cannotAsk')} act={<Button label={t('state.tryAgain')} onPress={again} />}>{said(saidOfHub(answer))}</Nothing>}
-      {!answer && !error && <div className="on-its-way" role="status"><Nothing name={t('change.reading')} /></div>}
+      {!answer && !error && <div className="git-reading"><Loading name={t('change.reading')} /></div>}
       {answer?.state === 'list' && answer.pulls.length === 0 && <Nothing name={t(wanted ? 'frame.nothingFound' : 'pull.none')} />}
       {answer?.state === 'list' && (
         <ul className="git-rows">

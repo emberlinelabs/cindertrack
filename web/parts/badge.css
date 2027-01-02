@@ -1,0 +1,10 @@
+@layer parts {
+  .badge {
+    display: inline-flex; align-items: center; gap: var(--space-4); flex: none; max-width: 100%; padding: 1px var(--space-6); border-radius: var(--corner-small); background: var(--lift); color: var(--ink);
+    font-size: var(--size-small); line-height: var(--lead-small); font-weight: 500; white-space: nowrap;
+    > .mark { width: 12px; height: 12px; }
+    &[data-state="passed"] { background: var(--plus-row); color: var(--plus); }
+    &[data-state="failed"] { background: var(--minus-row); color: var(--minus); }
+    @media (forced-colors: active) { border: 1px solid; }
+  }
+}

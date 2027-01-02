@@ -1,0 +1,7 @@
+@layer parts {
+  .separator {
+    display: flex; align-items: center; gap: var(--space-10); min-height: 1px; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small);
+    &::before, &:has(> span)::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    &[data-upright] { align-self: center; display: inline-block; width: 1px; height: 1em; background: var(--line-strong); &::before { content: none; } }
+  }
+}

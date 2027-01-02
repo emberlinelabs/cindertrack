@@ -4,6 +4,7 @@ import { useWidth } from '../frame/width.ts';
 import { ModelName } from '../goals/names.ts';
 import { useChat } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
+import { HoverCard } from '../parts/hover-card.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { moment, t } from '../words/words.ts';
 import { useBackHere } from './back-here.tsx';
@@ -27,6 +28,7 @@ export const Tools = memo(function Tools({ entry, later }: { entry: Extract<Entr
   const isBusy = chat?.state === 'working' || chat?.state === 'asking';
   const { branch, folderItems, backItems, asks } = useBackHere(chatId, next, later);
   const text = () => answer.map(({ body }) => body.text.trim()).join('\n\n');
+  const by = <>{model && <ModelName adapter={adapter ?? chat?.adapter ?? ''} model={model} />} {endedAt !== null && !isWhenSaid && <time>{moment(endedAt)}</time>}</>;
   return (
     <div className="tools">
       <CopyButton label={t('chat.copyAnswer')} text={text} />
@@ -34,8 +36,8 @@ export const Tools = memo(function Tools({ entry, later }: { entry: Extract<Entr
       {chatId && !isPart && <Button icon={GitFork} hint={t('chat.branch')} off={isBusy} onPress={branch} />}
       {chatId && !isPart && next !== null && !isBelow && <Menu button={<Button icon={Ellipsis} hint={t('chat.moreTools')} off={isBusy} />} items={[...folderItems, ...backItems]} />}
       <Sources items={turn.items} />
-      <span className="by" title={isPart ? undefined : t('chat.used', { input: used.input, cached: used.cacheRead, written: used.cacheWritten, output: used.output })}>
-        {model && <ModelName adapter={adapter ?? chat?.adapter ?? ''} model={model} />} {endedAt !== null && !isWhenSaid && <time>{moment(endedAt)}</time>}
+      <span className="by">
+        {isPart ? by : <HoverCard card={() => <p>{t('chat.used', { input: used.input, cached: used.cacheRead, written: used.cacheWritten, output: used.output })}</p>}>{by}</HoverCard>}
       </span>
       {asks}
     </div>

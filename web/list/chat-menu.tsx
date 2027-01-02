@@ -24,6 +24,7 @@ import { copy } from '../parts/copy-text.ts';
 import { Dialog } from '../parts/dialog.tsx';
 import { HoldButton } from '../parts/hold-button.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
+import { MomentField } from '../parts/moment-field.tsx';
 import { Stop } from '../parts/stop.ts';
 import { useMoments } from '../chat/later.tsx';
 import { useTalkItems } from '../chat/talk-menu.ts';
@@ -101,7 +102,7 @@ function SleepPage({ chat, onClose }: { chat: ChatLine; onClose: () => void }) {
       ))}
       <hr />
       <form className="page" onSubmit={(event) => { event.preventDefault(); if (isRight) choose(until); }}>
-        <input type="datetime-local" aria-label={t('list.sleep.own')} min={asField(now + soonest)} value={own} aria-invalid={(own !== '' && !isRight) || undefined} onChange={(event) => setOwn(event.target.value)} />
+        <MomentField type="datetime-local" aria-label={t('list.sleep.own')} min={asField(now + soonest)} value={own} aria-invalid={(own !== '' && !isRight) || undefined} onChange={(event) => setOwn(event.target.value)} />
         <Button label={t('list.sleep.set')} off={!isRight} onPress={() => choose(until)} />
         {own !== '' && !isRight && <p role="alert">{t('list.sleep.wrong')}</p>}
       </form>

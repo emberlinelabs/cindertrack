@@ -11,7 +11,7 @@ import type { Agent, Preset } from '../../protocol/services.ts';
 import type { Action, ChatLine, ProjectLine } from '../../protocol/wire.ts';
 import { placeOfChat } from '../crew/where.ts';
 import { useKept } from '../frame/kept.ts';
-import { does, keyOf, keyWords } from '../frame/keys.ts';
+import { does, keyOf } from '../frame/keys.ts';
 import { late } from '../frame/late.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { takePanelAlong } from '../frame/open-tabs.ts';
@@ -32,6 +32,7 @@ import { Button } from '../parts/button.tsx';
 import { Switch } from '../parts/switch.tsx';
 import type { MenuItem } from '../parts/menu.tsx';
 import { Fuse } from '../parts/fuse.tsx';
+import { Kbd } from '../parts/kbd.tsx';
 import { Stop } from '../parts/stop.ts';
 import { facts, number, said, share, t } from '../words/words.ts';
 import { openOf, useAsks, useOfWindow } from './asks.ts';
@@ -719,7 +720,7 @@ function Composer({ name, chatId, projectId, chat, project, adapter, agents, isK
             onCompositionEnd={(event) => void (composedAt.current = event.timeStamp)}
           />
         </div>
-        {vim.isNormal ? <kbd className="way-in mode">NORMAL</kbd> : isEmpty(draft) && !hint && <kbd className="way-in" aria-hidden="true">{keyWords(keyOf('keys.does.write'))}</kbd>}
+        {vim.isNormal ? <kbd className="way-in mode">NORMAL</kbd> : isEmpty(draft) && !hint && <span className="way-in"><Kbd quiet>{keyOf('keys.does.write')}</Kbd></span>}
         {hint && <button type="button" className="take" aria-label={t('box.takeSuggested')} title={`${t('box.takeSuggested')} (Tab)`} onClick={takeHint}><ArrowRightToLine aria-hidden="true" /></button>}
         {!isPhone && memory}
       </div>

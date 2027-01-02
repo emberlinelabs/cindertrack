@@ -6,6 +6,7 @@ import type { SettingName, SettingsAnswer } from '../../protocol/services.ts';
 import { ProjectPicker } from '../list/project-picker.tsx';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
+import { EmptyState } from '../parts/empty-state.tsx';
 import { Field } from '../parts/field.tsx';
 import { Fold } from '../parts/fold.tsx';
 import { Notice } from '../parts/notice.tsx';
@@ -66,7 +67,7 @@ export function Part({ name, note, aside, onAdd, form, picker, none, children }:
       {name && <header><div><h2>{name}</h2>{note && <p>{typeof note === 'string' ? upperFirst(note) : note}</p>}</div>{aside}{!none && add}</header>}
       {form && <div className="leaf-rows">{form}</div>}
       {picker && <div className="leaf-picker">{picker}</div>}
-      <div className="leaf-rows">{none && !isAdding && <div className="leaf-none"><p>{none}</p>{add}</div>}{children}</div>
+      <div className="leaf-rows">{none && !isAdding && <EmptyState look="row" act={add}>{none}</EmptyState>}{children}</div>
     </section>
   );
 }
@@ -151,7 +152,7 @@ export function Stepper({ name, text, onStep, end }: { name: string; text: strin
  * Text that is kept when one leaves the field or presses Enter, not at every letter, and then says so. `faultOf`: what cannot be is not kept, stays in the field, and says
  * why. `onKeep` gives back false for what the core has refused: that stays in the field too. Null: there is nothing to keep, and what was there before comes back.
  */
-export function TextLine({ label, note, value, onKeep, faultOf = () => undefined, kind, unit }: { label: string; note?: ReactNode; value: string; onKeep: (value: string) => unknown; faultOf?: (value: string) => string | undefined; kind?: 'number'; unit?: string }) {
+export function TextLine({ label, note, value, onKeep, faultOf = () => undefined, ...its }: { label: string; note?: ReactNode; value: string; onKeep: (value: string) => unknown; faultOf?: (value: string) => string | undefined; kind?: 'number' } & Pick<Parameters<typeof Field>[0], 'unit' | 'step' | 'least' | 'most'>) {
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string>();
   const [isKept, setKept] = useState(false);
@@ -192,7 +193,7 @@ export function TextLine({ label, note, value, onKeep, faultOf = () => undefined
   }, [isKept]);
   return (
     <form onBlur={() => void keep()} onSubmit={(event) => { event.preventDefault(); void keep(); }}>
-      <Field look="row" label={label} note={note} value={draft ?? value} onChange={(text) => { now.isAsked = false; write(text); setWrong(undefined); }} kind={kind} unit={unit} wrong={wrong} isKept={draft === null && isKept} />
+      <Field look="row" label={label} note={note} value={draft ?? value} onChange={(text) => { now.isAsked = false; write(text); setWrong(undefined); }} {...its} onStepped={() => void keep()} wrong={wrong} isKept={draft === null && isKept} />
     </form>
   );
 }

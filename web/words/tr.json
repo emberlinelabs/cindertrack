@@ -2048,5 +2048,17 @@
     "agent": "{agent} henüz ssh ile çalışmıyor: bu bilgisayarın dosyalarına dokunmayacağı kesin değil",
     "changes": "Commit, dal ve pull request işlemleri henüz buradan yapılamıyor. {machine} üzerinde bir terminal kullanın.",
     "away": "Oradaki dosyalar ve komutlar bağlantı geri gelene kadar bekler. Uygulama kendiliğinden bağlanır."
+  },
+  "parts": {
+    "show": "Yazılanı göster",
+    "hide": "Yazılanı gizle",
+    "way": "Yol",
+    "wayMore": "Aradaki klasörleri göster",
+    "calendar": "Takvimden seç",
+    "times": "Saat seç",
+    "monthBefore": "Önceki ay",
+    "monthAfter": "Sonraki ay",
+    "larger": "Yazma alanını büyüt",
+    "smaller": "Yazma alanını küçült"
   }
 }

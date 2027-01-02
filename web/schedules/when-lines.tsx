@@ -2,11 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { TimesSchema, type Begins } from '../../protocol/rounds.ts';
 import { ask } from '../live/ask.ts';
 import { Field } from '../parts/field.tsx';
+import { MomentField } from '../parts/moment-field.tsx';
+import { PickOne } from '../parts/select.tsx';
 import { Line } from '../settings/pieces.tsx';
 import { t } from '../words/words.ts';
 import { whyNot } from './ask.ts';
 import type { Draft } from './draft.ts';
-import { PickOne } from './pick-one.tsx';
 import { againOf, cronOf, momentWords, nameOfWeekday, steps, whenWords, zoneHere, type Again } from './when.ts';
 
 const two = (part: number) => String(part).padStart(2, '0');
@@ -33,7 +34,7 @@ export function WhenLines({ begins, zone, onChange }: { begins: Begins; zone: st
       <Line name={t('schedule.begins')}>
         <PickOne name={t('schedule.begins')} value={begins.kind} options={(['clock', 'once', 'github', 'call', 'hand'] as const).map((value) => ({ value, label: t(`schedule.kinds.${value}`) }))} onChange={choose} />
         {begins.kind === 'github' && <PickOne name={t('schedule.what')} value={begins.what} options={(['checks', 'review'] as const).map((value) => ({ value, label: t(`schedule.whats.${value}`) }))} onChange={(what) => set({ kind: 'github', what })} />}
-        {begins.kind === 'once' && <input type="datetime-local" className="schedule-time" aria-label={t('schedule.date')} value={begins.at} onChange={(event) => event.target.value && set({ kind: 'once', at: event.target.value.slice(0, 16) })} />}
+        {begins.kind === 'once' && <MomentField type="datetime-local" aria-label={t('schedule.date')} value={begins.at} onChange={(event) => event.target.value && set({ kind: 'once', at: event.target.value.slice(0, 16) })} />}
       </Line>
       {begins.kind === 'clock' && <AgainLine again={isOwn ? { how: 'own', cron: begins.cron } : againOf(begins.cron)} onChange={(again) => { setOwn(again.how === 'own'); set({ kind: 'clock', cron: cronOf(again) }); }} />}
       <Comes begins={begins} zone={zone} />
@@ -50,7 +51,7 @@ function AgainLine({ again, onChange }: { again: Again; onChange: (again: Again)
         <PickOne name={t('schedule.again')} value={again.how} options={(['hours', 'daily', 'weekdays', 'weekly', 'own'] as const).map((value) => ({ value, label: t(`schedule.agains.${value}`) }))} onChange={choose} />
         {again.how === 'hours' && <PickOne name={t('schedule.every')} value={String(again.every)} options={steps.map((every) => ({ value: String(every), label: t('schedule.everyHours', { count: every }) }))} onChange={(every) => onChange({ how: 'hours', every: Number(every) })} />}
         {again.how === 'weekly' && <PickOne name={t('schedule.day')} value={String(again.day)} options={days.map((day) => ({ value: String(day), label: nameOfWeekday(day) }))} onChange={(day) => onChange({ ...again, day: Number(day) })} />}
-        {'time' in again && <input type="time" className="schedule-time" aria-label={t('schedule.at')} value={again.time} onChange={(event) => event.target.value && onChange({ ...again, time: event.target.value })} />}
+        {'time' in again && <MomentField type="time" aria-label={t('schedule.at')} value={again.time} onChange={(event) => event.target.value && onChange({ ...again, time: event.target.value })} />}
       </Line>
       {again.how === 'own' && <div className="schedule-text schedule-cron"><Field label={t('schedule.cron')} value={again.cron} onChange={(cron) => onChange({ how: 'own', cron })} /></div>}
     </>

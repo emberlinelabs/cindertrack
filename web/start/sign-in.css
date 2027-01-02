@@ -8,13 +8,7 @@
     > .button { width: 100%; height: 44px; }
     > form {
       display: grid; gap: var(--space-6);
-      > label { color: var(--faint); font-size: var(--size-small); }
-      > input {
-        height: 52px; padding-inline: var(--space-12); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--raised); outline: 0;
-        font-family: var(--face-code); font-size: var(--size-figure); font-weight: 500;
-        &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; }
-        &[aria-invalid] { border-color: var(--minus); }
-      }
+      > label { font-weight: 500; }
       > p { color: var(--minus); font-size: var(--size-small); }
       > .button { width: 100%; height: 44px; margin-block-start: var(--space-6); }
     }

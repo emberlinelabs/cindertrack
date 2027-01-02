@@ -8,7 +8,6 @@
     dl > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); min-block-size: var(--tall); padding-block: var(--space-4); border-block-start: 1px solid var(--line); }
     dt { min-inline-size: 0; }
     dd { flex: none; margin: 0; }
-    kbd { color: var(--soft); font-size: var(--size-small); }
   }
   .keys-sheet {
     inline-size: 460px; max-inline-size: calc(100% - var(--space-32)); max-block-size: calc(100dvh - var(--space-32)); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;

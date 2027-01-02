@@ -8,6 +8,7 @@ import { Button } from '../../parts/button.tsx';
 import { Choice } from '../../parts/choice.tsx';
 import { Field } from '../../parts/field.tsx';
 import { Notice } from '../../parts/notice.tsx';
+import { Kbd } from '../../parts/kbd.tsx';
 import { Switch } from '../../parts/switch.tsx';
 import { shortcutOf, shownKey, signed } from '../../shells/quick.ts';
 import { t } from '../../words/words.ts';
@@ -54,7 +55,7 @@ function List({ isOwn }: { isOwn: boolean }) {
               {all.map((one) => (open === keyOf(one) ? <CommandForm key={keyOf(one)} all={all} was={one} isOwn={isOwn} onDone={() => setOpen(null)} /> : (
                 <Line key={keyOf(one)} name={<bdi>{one.line.name}</bdi>} note={one.is === 'command' ? <code dir="ltr">{visible(one.line.command)}</code> : <bdi>{visible(one.line.prompt)}</bdi>}>
                   {one.is === 'prompt' && <small>{t(one.line.send ? 'desk.prompts.sent' : 'desk.prompts.put')}</small>}
-                  {one.line.shortcut && <kbd>{shownKey(one.line.shortcut)}</kbd>}
+                  {one.line.shortcut && <Kbd>{signed(one.line.shortcut)}</Kbd>}
                   <Button kind="bare" icon={Pencil} hint={t('desk.commands.change', { name: one.line.name })} onPress={() => setOpen(keyOf(one))} />
                   <Button kind="bare" icon={Trash2} hint={t('desk.commands.remove', { name: one.line.name })} onPress={() => remove(one)} />
                 </Line>
@@ -122,7 +123,7 @@ function CommandForm({ all, was, isOwn, onDone }: { all: One[]; was?: One; isOwn
             setTaking(false);
           }}
         >
-          {shortcut && !isTaking ? <kbd>{shownKey(shortcut)}</kbd> : t('desk.commands.press')}
+          {shortcut && !isTaking ? <Kbd>{signed(shortcut)}</Kbd> : t('desk.commands.press')}
         </button>
         {shortcut && <Button kind="bare" icon={X} hint={t('desk.commands.noKey')} onPress={() => setShortcut(undefined)} />}
       </Line>

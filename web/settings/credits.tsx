@@ -6,11 +6,11 @@ import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Field } from '../parts/field.tsx';
 import { Menu } from '../parts/menu.tsx';
+import { MomentField } from '../parts/moment-field.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { creditsAt, moneyOf } from '../stats/numbers.ts';
 import { facts, t } from '../words/words.ts';
 import { Line, Part, TextLine, useAttempt } from './pieces.tsx';
-import './credits.css';
 
 /** A comma is a point to some; null: that is no amount. */
 const amountIn = (text: string): number | null => {
@@ -81,7 +81,7 @@ export function CreditsPart({ agent }: { agent: string }) {
           />
           <TextLine label={t('settings.credits.given')} kind="number" unit="$" value={written(given)} faultOf={faultOf('given')} onKeep={(text) => keepAmount('given', text)} />
           <Line name={t('settings.credits.ends')} note={t('settings.credits.endsNote')}>
-            <span className="credits"><input type="date" aria-label={t('settings.credits.ends')} value={day ?? endsOn ?? ''} onChange={(event) => setDay(event.target.value)} onBlur={keepDay} /></span>
+            <MomentField type="date" aria-label={t('settings.credits.ends')} value={day ?? endsOn ?? ''} onChange={(event) => setDay(event.target.value)} onBlur={keepDay} onPicked={async (picked) => { await set({ endsOn: picked }); setDay((now) => (now === picked ? null : now)); }} />
           </Line>
           <p className="leaf-sum"><span>{t('settings.credits.truth')} <a className="leaf-link" href={pages.bill} target="_blank" rel="noreferrer">{t('settings.credits.bill')}</a></span></p>
         </>

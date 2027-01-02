@@ -8,7 +8,8 @@
     .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); margin-block-end: var(--space-8); }
     .line > .mark + span { color: var(--soft); margin-inline-end: var(--space-8); }
     .cord { position: relative; height: 22px; margin-block-end: var(--space-6); color: var(--faint); font-size: var(--size-small); }
-    .stack { display: grid; gap: var(--space-12); }
+    .low-box { display: grid; height: 6rem; }
+    .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
     .narrow { max-inline-size: 260px; margin-block-start: var(--space-8); }
   }
 }

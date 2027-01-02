@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ThumbsUp } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { visible } from '../../protocol/visible.ts';
 import { t } from '../words/words.ts';
@@ -41,7 +41,7 @@ export function Options({ about, options, chosen, many = false, isCode = false, 
                 <span className="said">
                   {isCode ? <code dir="ltr">{visible(label)}</code> : <bdi>{visible(label)}</bdi>}
                   {note && <small><bdi>{note}</bdi></small>}
-                  {advised.includes(id) && <small>{t('ask.recommended')}</small>}
+                  {advised.includes(id) && <small className="advised"><ThumbsUp className="small" aria-hidden="true" />{t('ask.recommended')}</small>}
                 </span>
                 {chosen ? <span className="tick" aria-hidden="true" /> : <span className="go" aria-hidden="true"><ArrowRight /></span>}
               </button>

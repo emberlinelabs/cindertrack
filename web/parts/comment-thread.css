@@ -1,0 +1,14 @@
+@layer parts {
+  .comment-thread {
+    min-width: 0; border: 1px solid var(--line); border-radius: var(--corner-tray); overflow-wrap: anywhere;
+    > header { padding: var(--space-8) var(--space-12); border-block-end: 1px solid var(--line); color: var(--soft); }
+    > ol { margin: 0; padding: var(--space-4) var(--space-12); }
+    li {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2) var(--space-8); align-items: center; padding-block: var(--space-8);
+      > b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; white-space: nowrap; }
+      > time { color: var(--faint); font-size: var(--size-small); }
+      > p { grid-column: 2 / -1; margin: 0; white-space: pre-wrap; }
+    }
+    > footer { padding: var(--space-8) var(--space-12); border-block-start: 1px solid var(--line); }
+  }
+}

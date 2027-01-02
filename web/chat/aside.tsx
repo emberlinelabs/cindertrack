@@ -10,6 +10,7 @@ import { useChat, useChatRows, useIsAbsent, useWaiting } from '../live/use-store
 import { Button } from '../parts/button.tsx';
 import { Fuse } from '../parts/fuse.tsx';
 import { Notice } from '../parts/notice.tsx';
+import { ThinkingLoader } from '../parts/thinking-loader.tsx';
 import { moment, t } from '../words/words.ts';
 import { useAgentsAsked } from './asked.ts';
 import { asideNow, besideBox, keepAside, takeOut, useAside, type KeptAside } from './asides.ts';
@@ -207,7 +208,7 @@ function SideChat({ from, kept, keep, agent }: { from: string; kept: KeptAside; 
       </header>
       {newest && (
         <Said asked={isOnItsWay ? newest : null} talk={talk} isAnswered={isAnswered || isHeld}>
-          {isHeld ? <Held chat={side} why={why} agent={agent} /> : !isAnswered && !isGone && <p className="works">{t(side?.state === 'asking' ? 'chat.aside.waits' : 'chat.aside.works', { agent })} {!isOnItsWay && last && <Clock since={last.turn.at} />}</p>}
+          {isHeld ? <Held chat={side} why={why} agent={agent} /> : !isAnswered && !isGone && <p className="works"><ThinkingLoader phase={t(side?.state === 'asking' ? 'chat.aside.waits' : 'chat.aside.works', { agent })} end={!isOnItsWay && last && <Clock since={last.turn.at} />} /></p>}
           {older === 'failed' && <Notice level="trouble">{t('chat.olderFailed')} <Button kind="bare" label={t('state.tryAgain')} onPress={() => loadOlder()} /></Notice>}
         </Said>
       )}

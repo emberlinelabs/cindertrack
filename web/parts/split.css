@@ -1,12 +1,13 @@
 @layer parts {
   .split {
-    /* the ground between them is the hairline */
+    /* the ground between them is the hairline; where they have one of their own it is one for both */
     display: inline-flex; gap: 1px; max-width: 100%;
+    &:not(:has([data-kind="main"])) { gap: 0; .button[data-tool] { border-inline-start: 0; } }
     > .button:first-child { flex: 1 1 auto; min-width: 0; }
     /* its arrow is as high as the act beside it, and never a round tool */
     & .button[data-tool] {
       width: 36px; height: var(--tall);
-      &:not([data-kind="main"], [data-kind="bare"]) { background: var(--lift); &:not([aria-disabled]) { color: var(--soft); } }
+      &:not([data-kind="main"], [data-kind="bare"]) { border-color: var(--line-strong); background: var(--lift); &:not([aria-disabled]) { color: var(--soft); } }
       &[data-kind="main"][aria-expanded="true"] { background: var(--fire-press); color: var(--on-fire); }
       > svg { --icon: 14px; }
       @media (pointer: coarse) { width: 44px; }

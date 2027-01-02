@@ -7,6 +7,7 @@ import { useKept } from '../frame/kept.ts';
 import { Button as Press } from '../parts/button.tsx';
 import { Code as CodePart } from '../parts/code.tsx';
 import { Mark, type MarkState } from '../parts/mark.tsx';
+import { Separator } from '../parts/separator.tsx';
 import { ShareBar } from '../parts/share-bar.tsx';
 import { t } from '../words/words.ts';
 import { agreedWords } from './asks.tsx';
@@ -179,7 +180,7 @@ const List = ({ its, spot }: Drawn) => <div className={its.direction === 'horizo
 const Grid = ({ its, spot }: Drawn) => <div className="surface-grid" data-columns={typeof its.columns === 'number' ? Math.min(6, Math.max(1, Math.round(its.columns))) : undefined}><Children of={its.children} spot={spot} /></div>;
 /** A group: a hairline over it, no box. The surface itself is one already. */
 const Card = ({ its, spot }: Drawn) => <div className="surface-card"><Part id={String(its.child)} spot={spot} /></div>;
-const Divider = ({ its }: Drawn) => (its.axis === 'vertical' ? <span className="surface-upright" aria-hidden /> : <hr className="surface-line" />);
+const Divider = ({ its }: Drawn) => <Separator upright={its.axis === 'vertical'} />;
 
 function Tabs({ its, spot }: Drawn) {
   const { surfaceId } = useGround();

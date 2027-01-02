@@ -1,6 +1,7 @@
-import { Check, ListChecks } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import { memo } from 'react';
 import type { ItemOf } from '../../protocol/items.ts';
+import { StepList } from '../parts/progress-tracker.tsx';
 import { t } from '../words/words.ts';
 import { ActLine } from './act-row.tsx';
 import type { Entry } from './entries.ts';
@@ -18,17 +19,7 @@ export const Steps = memo(function Steps({ entry, isOpen, onOpen }: { entry: Ext
       <ActLine icon={<ListChecks aria-hidden />} isOpen={isOpen} onOpen={onOpen} end={t('act.steps', { done: kept.filter(({ state }) => state === 'done').length, count: kept.length })}>
         {t('act.plan')}{!isOpen && now && <span className="gist"> <bdi>{now.text}</bdi></span>}
       </ActLine>
-      {isOpen && (
-        <ol>
-          {steps.map(({ text, state, was }, index) => (
-            <li key={index} data-state={was === 'dropped' ? 'dropped' : state}>
-              {state === 'done' && was !== 'dropped' ? <Check aria-hidden /> : <i aria-hidden />}
-              <span dir="auto">{text}</span>
-              {was ? <small>{t(was === 'new' ? 'act.newStep' : 'act.droppedStep')}</small> : <span className="sr-only">{t(`act.stepState.${state}`)}</span>}
-            </li>
-          ))}
-        </ol>
-      )}
+      {isOpen && <StepList steps={steps.map(({ text, state, was }) => ({ text, state: was === 'dropped' ? was : state, end: was && t(was === 'new' ? 'act.newStep' : 'act.droppedStep'), said: t(`act.stepState.${state}`) }))} />}
     </div>
   );
 });

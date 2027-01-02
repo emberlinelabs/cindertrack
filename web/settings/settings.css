@@ -100,8 +100,6 @@
       > .end { align-self: center; }
     }
     .fold { border-block-start: 1px solid var(--line); > button { min-block-size: var(--high); color: var(--ink); > bdi { overflow: visible; white-space: normal; } > .sum { color: var(--faint); } } }
-    /* nothing is there yet: what will be, and the first act */
-    .leaf-none { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8) var(--space-16); min-block-size: 4.5rem; padding-block: var(--space-12); > p { flex: 1 1 12rem; max-inline-size: 68ch; color: var(--soft); text-wrap: pretty; } > .button { margin-inline-start: auto; } }
     .leaf-words { max-inline-size: 68ch; color: var(--soft); text-wrap: pretty; overflow-wrap: anywhere; }
     .leaf-words + .code { margin-block-start: var(--space-8); }
     .leaf-notices { max-block-size: 60dvh; overflow: auto; padding: var(--space-12); border-radius: var(--corner); background: var(--low); font-family: var(--face-code); font-size: var(--size-small); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -148,7 +146,7 @@
   /* The way back stands at the end of the words, before what one presses, in room that is always kept for it: so nothing moves when it comes or goes. */
   .leaf-switch:has(> .leaf-back), .leaf-line > :has(> .leaf-back) { position: relative; }
   .leaf-back { position: absolute; inset-block: 0; inset-inline-end: 0; display: grid; align-content: center; pointer-events: none; > * { pointer-events: auto; } }
-  .leaf-switch > .leaf-back { inset-inline-end: 38px; }
+  .leaf-switch > .leaf-back { inset-inline-end: 40px; }
   .leaf-switch:has(> .leaf-back) > .switch > :not(input), .leaf-line > :has(> .leaf-back) { padding-inline-end: calc(var(--tool) + var(--space-4)); }
   /* the row a person looked for, until they do something else */
   .talk-body [data-found] { border-radius: var(--corner); background: var(--raised); box-shadow: 0 0 0 var(--space-8) var(--raised); }
@@ -168,7 +166,6 @@
   .space-pieces { padding-block-end: var(--space-16); }
   .space-piece {
     display: flex; align-items: center; gap: var(--space-10); min-block-size: var(--tall); padding-block: var(--space-4); border-block-start: 1px solid var(--line); cursor: pointer;
-    > input { flex: none; inline-size: 16px; block-size: 16px; margin: 0; accent-color: var(--ink); }
     > span { flex: 1; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     > small, > output { flex: none; color: var(--faint); font-size: var(--size-small); }
     > output { min-inline-size: 64px; text-align: end; color: var(--soft); }

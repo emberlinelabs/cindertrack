@@ -1,10 +1,11 @@
 import { Archive, ChevronDown, Search, TextAlignStart, WifiOff } from 'lucide-react';
 import { useFinding } from '../frame/finding.ts';
-import { keyOf, keyWords } from '../frame/keys.ts';
+import { keyOf } from '../frame/keys.ts';
 import { Piece } from '../frame/pieces.tsx';
 import { useLineState, useLists, useOlder } from '../live/use-store.ts';
-import { Mark } from '../parts/mark.tsx';
+import { Kbd } from '../parts/kbd.tsx';
 import { Menu } from '../parts/menu.tsx';
+import { Spinner } from '../parts/spinner.tsx';
 import { useReconnecting } from '../start/away.tsx';
 import { t } from '../words/words.ts';
 import { Archived, Chats, useOrder } from './list.tsx';
@@ -23,7 +24,7 @@ function Seek() {
   const { state } = useOlder({ of: 'away', projectId: null }, false);
   return (
     <div className="list-seek">
-      <button type="button" onClick={() => setFinding(true)}><Search /><span>{t('list.find')}</span><kbd aria-hidden="true" dir="ltr">{keyWords(keyOf('keys.does.find'))}</kbd></button>
+      <button type="button" onClick={() => setFinding(true)}><Search /><span>{t('list.find')}</span><Kbd quiet>{keyOf('keys.does.find')}</Kbd></button>
       <div className="list-order">
         <Menu
           button={<button type="button" aria-description={t('list.orderBy')}><TextAlignStart /><span>{t(by === 'heat' ? 'list.byHeat' : 'list.byProject')}</span><ChevronDown /></button>}
@@ -50,7 +51,7 @@ export function ChatList() {
       {marked.size > 0 ? <Piece is="MarkedBar" isAway={isAway} /> : <Seek />}
       {(isTrying || (line.is === 'away' && !line.trying)) && (
         // Beside a chat its notice is read aloud already.
-        <p className="list-old" role={matchMedia('(width < 760px)').matches ? 'status' : undefined}>{isTrying ? <><Mark state="working" />{t('frame.reconnecting')}</> : <><WifiOff />{t('state.away')}</>}</p>
+        <p className="list-old" role={matchMedia('(width < 760px)').matches ? 'status' : undefined}>{isTrying ? <Spinner label={t('frame.reconnecting')} /> : <><WifiOff />{t('state.away')}</>}</p>
       )}
       {!isAway && <Tidied />}
       {isAway ? <Archived onBack={() => setAway(false)} /> : <Chats />}

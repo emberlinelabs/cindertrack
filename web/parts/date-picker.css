@@ -1,0 +1,19 @@
+@layer parts {
+  .date-picker {
+    display: grid; gap: var(--space-4); width: max-content; padding: var(--space-4);
+    > header { display: flex; align-items: center; justify-content: space-between; > b { font-weight: 500; } }
+    table { border-collapse: separate; border-spacing: 1px; }
+    th { padding-block: var(--space-4); color: var(--faint); font-size: var(--size-small); font-weight: 400; text-align: center; }
+    td { padding: 0; }
+    td > button {
+      display: grid; place-items: center; width: 2.125rem; height: 2rem; border-radius: var(--corner); color: var(--ink);
+      &[data-other] { color: var(--faint); }
+      &[aria-current] { box-shadow: inset 0 0 0 1px var(--edge); font-weight: 600; }
+      @media (hover: hover) { &:hover:not(:disabled) { background: var(--lift); } }
+      &:active:not(:disabled) { background: var(--line-strong); }
+      &:disabled { color: var(--line-strong); }
+      @media (pointer: coarse) { width: 44px; height: 44px; }
+    }
+    [aria-selected="true"] > button { background: var(--ink); color: var(--ground); font-weight: 500; @media (hover: hover) { &:hover:not(:disabled) { background: var(--ink); } } @media (forced-colors: active) { outline: 2px solid Highlight; } }
+  }
+}

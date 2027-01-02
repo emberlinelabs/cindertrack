@@ -2048,5 +2048,17 @@
     "agent": "{agent} belum bisa dipakai lewat ssh: belum pasti file komputer ini tidak akan disentuh",
     "changes": "Commit, cabang, dan pull request belum bisa dibuat dari sini. Gunakan terminal di {machine}.",
     "away": "File dan perintah di sana menunggu sampai tersambung lagi. Aplikasi akan tersambung sendiri."
+  },
+  "parts": {
+    "show": "Tampilkan yang ditulis",
+    "hide": "Sembunyikan yang ditulis",
+    "way": "Jalur",
+    "wayMore": "Tampilkan folder di antaranya",
+    "calendar": "Pilih di kalender",
+    "times": "Pilih jam",
+    "monthBefore": "Bulan sebelumnya",
+    "monthAfter": "Bulan berikutnya",
+    "larger": "Perluas ruang menulis",
+    "smaller": "Persempit ruang menulis"
   }
 }

@@ -1,0 +1,25 @@
+@layer parts {
+  .checkbox {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-10); align-items: center; min-height: var(--tall); padding-block: var(--space-4); cursor: pointer;
+    > bdi { overflow-wrap: anywhere; }
+    > small { grid-column: 2; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
+    &:has(:disabled) { color: var(--faint); cursor: not-allowed; }
+    @media (width < 760px), (pointer: coarse) { min-height: 44px; }
+  }
+  .checkbox-tick {
+    appearance: none; display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--edge); border-radius: var(--corner-small); background: var(--ground); color: var(--ground); cursor: inherit;
+    transition: background-color var(--quick), border-color var(--quick);
+    /* a tick, and a stroke where only some are chosen */
+    &::before {
+      content: ""; width: 10px; height: 10px; background: currentColor; opacity: 0; scale: 0.6; transition: opacity var(--quick), scale var(--open) var(--ease-out);
+      clip-path: polygon(14% 47%, 4% 58%, 38% 91%, 97% 24%, 86% 14%, 37% 69%);
+    }
+    &:is(:checked, :indeterminate) { border-color: var(--ink); background: var(--ink); &::before { opacity: 1; scale: 1; } }
+    &:indeterminate::before { clip-path: inset(42% 8% round 1px); }
+    &[aria-invalid], &:user-invalid { border-color: var(--minus); }
+    &:disabled { border-color: var(--line-strong); cursor: not-allowed; &:is(:checked, :indeterminate) { background: var(--edge); } }
+    /* there the browser draws its own, in the colours of whoever reads */
+    @media (forced-colors: active) { appearance: auto; &::before { content: none; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .checkbox-tick::before { transition: none; } }
+}

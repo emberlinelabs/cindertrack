@@ -68,7 +68,7 @@ A person reads "Style"; in the code it is a shape, as `style` is taken by HTML. 
 | `lower` | a pit in what is `low` itself: the panel of `beside` sets `low` to it |
 | `ground` | a sheet: the talk, the panel, a page |
 | `raised` | what lies on a sheet: a request, the head of a tray, the message box, an open goal; and the open line of the list |
-| `lift` | what is pointed at or pressed, a plain button |
+| `lift` | what is pointed at or pressed, and what is chosen of a few |
 | `over` | what lies over the page: a menu, a dialog |
 | `glow` | the ground of what is at work, made of `low` and `cord`. How strong it is, is one number: `--heat` |
 
@@ -177,6 +177,11 @@ Groups in this order: Awaiting decision, Ready for review, Working, Done (closed
 **Button**: plain, `bare` (tools, a way out), `main`. **Row**: one line of any list. **Fold**: work already done. **Choice**: up to five, all seen. **Menu**: more, or acts; with a field to find in over ten, or in groups. What one of its lines opens has that line's name on top, which leads back. **PageTabs**: what belongs to one page and has addresses of its own; each says itself in a word or two. **Switch**: acts at once.
 **Field**: a name or a number; in the settings a row like the others (`look="row"`). **FileSign**: the kind of a file before its name, one drawing in a colour of code; a test is green.
 **ShareBar**: how much of a thing is done, always with the number beside it. **ProjectMark**: before the name of a project wherever it is named, but in a line that the mark of an agent leads, and not as a first letter over a new chat. **ProjectPicker**: wherever a project is chosen. **Notice**: the app's own trouble, in place, one line. **Tip**: the name and key of a mark without words. **AskMore**: opens under a button that ends in "…".
+A plain button has a `line-strong` round it and no ground; so has each of a **Choice**, and the one that holds is filled with `lift` and has no line. A [shape](#shapes) may cut both in its own way: Linen gives a button a ground and a breath of shadow, and most lay a choice into one track.
+**Checkbox**: a yes that counts only with the act under it, or one of many; **Tick** is its box alone, for a line with words of its own. **ToggleGroup**: a few, of which any number hold. **PickOne**: one of many behind a button, with the mark of what is chosen before its name; **FormSelect** the same in a form the browser checks. **FilterMenu**: what narrows a list, in groups.
+**Field** with a `step` has − and +. **TagInput**: several short values. **TextArea**: words of several lines. **OtpInput**: a code, a cell for each letter. **MomentField**: a day, a time or both; under a finger the field of the system, where there is a mouse our calendar beside it. **FormField** is the frame of those with a name: name, note, fault.
+**EmptyState**: what will stand here, and the first act. **Loading**: bars where words will stand, and they lie still. **Breadcrumb**: a path, each step a press. **Kbd**: a key, as this keyboard has it. **HoverCard**: a look at what a name stands for, which one can go into. **useContextMenu**: the other button on what has three dots; it stands round nothing, for how a list is laid out may hang on its place. **Card**, **Badge**, **Avatar** (a person, never an agent), **Separator**, **ScrollArea**, **CommentThread**, **Trend**, **StepList**, **Behind** (more wait under this one), **Spinner** and **ThinkingLoader** (our ember with its words, and nothing that turns).
+`web/parts/show.html` also has parts no screen uses yet: ProgressTracker, ChangeSummary, NotificationStack, TipsPanel, Pagination, FilterMenu, ColorPicker, Rating, ReactionBar, ProfileMenu, EmailDraft. Take one of these before you draw another.
 **Options** (with **AskedText** over it and **OwnWords** as its last line): the answers to a question, wherever it is asked: in a goal, in a chat, in the list, over its pictures. One frame, a line for each answer, so that all begin on one edge and what is pressed ends on the other [test]; an answer is never cut, for one agrees to it. An arrow sends at once, a tick only chooses and a button sends: so it is with several questions or answers at once, with commands, and where an answer has a picture of its own. What is due has its arrow on `fire`, what the agent recommends says so under its words. The question itself stands out from what leads to it. Short acts with a verb of their own (a permission, a plan) stay buttons.
 **Dialog**: only before something is lost for good. **HoldButton**: its act, where a chat is lost: held until it is full, and one press with the keyboard.
 **Swipe** (`list/swipe.tsx`): under a finger a line of the list uncovers what is done most with it. All of that stands in its menu too, and what is done at once has a way back.
@@ -229,7 +234,6 @@ In every layout what is asked, the words, tables, cards and the message box stan
 | What was asked | a thing on the right that goes with the text | a box as wide as the talk that stays while one reads its answer; on a phone a band across the sheet |
 | Goals | in the talk, opened where they stand | a line in the talk; in the panel, whose first tab is "Goal", they lie on the coal and glow as chats do |
 | Tabs of the panel | the open one is filled | the open one is cut out of the head and stands on the ground it opens |
-| A plain button | filled with `lift` | a `line-strong` around it |
 | Phone | finding and new chat at the foot | a bar of four at the foot |
 
 `track` is `inline` with the goals taken out of the words and hung on a line over the sheets. What the table does not say of it is as in `inline`.

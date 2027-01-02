@@ -1,0 +1,9 @@
+@layer parts {
+  .avatar {
+    display: inline-grid; place-items: center; flex: none; min-width: 1.5rem; height: 1.5rem; padding-inline: 2px; border-radius: 1lh; background: var(--lift); color: var(--soft);
+    font-size: var(--size-small); font-weight: 500; line-height: 1; white-space: nowrap; user-select: none;
+    @media (forced-colors: active) { border: 1px solid; }
+  }
+  /* each cut out of the one before */
+  .avatars { display: inline-flex; > .avatar { box-shadow: 0 0 0 2px var(--ground); & + .avatar { margin-inline-start: calc(-1 * var(--space-2)); } } }
+}

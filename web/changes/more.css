@@ -1,5 +1,6 @@
 @layer screens {
   /* the first word stands on the edge that all below it have */
   .git-views { flex: none; padding-block: var(--space-6) var(--space-2); padding-inline: var(--space-6); overflow: auto hidden; scrollbar-width: none; > .choice { flex-wrap: nowrap; max-width: none; } @media (width < 760px) { position: relative; z-index: 1; /* the room of the fingers lies over the rows beside it, which stand as near as before */ margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)); padding-block: var(--space-10); padding-inline: var(--side); > .choice > label { padding-inline: var(--space-8); } } }
+  .git-reading { padding: var(--space-12) var(--space-16); }
   .git-stopped { flex: none; padding: var(--space-8) var(--space-12) 0; }
 }

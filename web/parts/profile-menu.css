@@ -1,0 +1,9 @@
+@layer parts {
+  .profile-menu {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-10); align-items: center; padding: var(--space-6) var(--space-8);
+    > .avatar { grid-row: span 2; }
+    > :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    > b { font-weight: 500; }
+    > small { color: var(--faint); font-size: var(--size-small); }
+  }
+}

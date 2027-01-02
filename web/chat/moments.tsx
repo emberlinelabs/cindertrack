@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useClock } from '../list/clock.ts';
 import { clockOf } from '../list/times.ts';
 import { Button } from '../parts/button.tsx';
+import { MomentField } from '../parts/moment-field.tsx';
 import { t } from '../words/words.ts';
 import { useMoments, type Later } from './later.tsx';
 import './later.css';
@@ -29,7 +30,7 @@ export default function Moments({ payer, beside, isSet, onPick }: { payer: strin
       {isSet && <button type="button" role="menuitem" onClick={() => onPick(null)}><bdi>{t('box.notLater')}</bdi></button>}
       {/* No form: it stands in the one of the message box. */}
       <div className="own">
-        <input
+        <MomentField
           type="datetime-local" aria-label={t('list.sleep.own')} min={local(now + minute)} max={local(now + year)} value={own} onChange={(event) => setOwn(event.target.value)}
           onKeyDown={(event) => { if (event.key !== 'Enter') return; event.preventDefault(); if (isRight) onPick({ at }); }}
         />

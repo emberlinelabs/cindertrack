@@ -1,8 +1,10 @@
 import { useId, useRef, useState, type FocusEvent, type ReactNode } from 'react';
-import { Button } from '../parts/button.tsx';
+import { Tick as Ticked } from '../parts/checkbox.tsx';
 import { Choice } from '../parts/choice.tsx';
 import { Field } from '../parts/field.tsx';
-import { Menu } from '../parts/menu.tsx';
+import { MomentField } from '../parts/moment-field.tsx';
+import { PickOne } from '../parts/select.tsx';
+import { ToggleGroup } from '../parts/toggle-group.tsx';
 import { t } from '../words/words.ts';
 import { useFault, useField, useGround, useReader, useText, useValue } from './ground.ts';
 import { asText, exact, isFields } from './values.ts';
@@ -87,7 +89,7 @@ export function TextField(props: Drawn) {
 }
 
 function Tick({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
-  return <label className="surface-tick"><input type="checkbox" checked={on} onChange={({ target }) => onChange(target.checked)} /><bdi>{label}</bdi></label>;
+  return <label className="surface-tick"><Ticked checked={on} onChange={({ target }) => onChange(target.checked)} /><bdi>{label}</bdi></label>;
 }
 
 export function CheckBox(props: Drawn) {
@@ -114,6 +116,16 @@ export function ChoicePicker(props: Drawn) {
   if (its.variant === 'multipleSelection') {
     const shown = options.filter((one) => one.label.toLowerCase().includes(wanted.toLowerCase()));
     const set = (one: string, on: boolean) => choose(options.map((option) => option.value).filter((option) => (option === one ? on : chosen.includes(option))));
+    // A few short ones stand in a row, as they do where only one can be chosen.
+    if (its.filterable !== true && options.length <= mostSeen && options.every((one) => one.label.length <= 24)) {
+      return (
+        <div className="surface-choice">
+          {label && <span aria-hidden>{label}</span>}
+          <ToggleGroup name={label || t('surface.values')} value={chosen} options={options} onChange={choose} />
+          <Under fault={fault} />
+        </div>
+      );
+    }
     return (
       <fieldset className="surface-choice">
         {label && <legend>{label}</legend>}
@@ -132,7 +144,7 @@ export function ChoicePicker(props: Drawn) {
       {options.length <= mostSeen ? (
         <Choice name={label || t('surface.values')} value={now} options={options} onChange={pick} />
       ) : (
-        <Menu button={<Button label={options.find((one) => one.value === now)?.label ?? '…'} opens />} find={options.length > mostUnsearched} items={options.map((one) => ({ label: one.label, on: one.value === now, onPress: () => pick(one.value) }))} />
+        <PickOne name={label || t('surface.values')} value={now} none="…" options={options} onChange={pick} />
       )}
       <Under fault={fault} />
     </div>
@@ -186,7 +198,7 @@ export function DateTimeInput(props: Drawn) {
   return (
     <div className="surface-field" {...around}>
       <label htmlFor={id}>{useText(its.label, spot) || t('surface.values')}</label>
-      <input id={id} type={type} value={shown} min={useText(its.min, spot) || undefined} max={useText(its.max, spot) || undefined} onChange={({ target }) => write(target.value)} />
+      <MomentField id={id} type={type} value={shown} min={useText(its.min, spot) || undefined} max={useText(its.max, spot) || undefined} onChange={({ target }) => write(target.value)} />
       <Under fault={useFault(its['@checks'], spot)} />
     </div>
   );

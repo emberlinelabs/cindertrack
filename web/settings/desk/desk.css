@@ -9,7 +9,6 @@
     .leaf > p > a { min-block-size: 0; }
     .about { max-inline-size: 68ch; margin-block-start: var(--space-12); color: var(--soft); }
     code { font-size: var(--size-small); }
-    kbd { padding: 1px var(--space-6); border: 1px solid var(--line-strong); border-radius: var(--corner-small); color: var(--soft); font: inherit; font-size: var(--size-small); white-space: nowrap; }
     output { color: var(--faint); font-size: var(--size-small); white-space: nowrap; }
   }
   .settings-pages a > .under { grid-column: 2 / -1; display: -webkit-box; overflow: hidden; padding-block-end: var(--space-6); line-height: var(--lead-small); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -24,7 +23,7 @@
     > .switch ~ :is(.tip-of, .over-of, .button) { flex: none; }
     /* the number stands before the switch, which is a part of the label */
     &:has(> output) { position: relative; > .switch { column-gap: 72px; } }
-    > output { position: absolute; inset-inline-end: calc(var(--tall) + 30px + 2 * var(--space-10)); pointer-events: none; }
+    > output { position: absolute; inset-inline-end: calc(var(--tall) + 32px + 2 * var(--space-10)); pointer-events: none; }
     > .logo { flex: none; }
   }
 

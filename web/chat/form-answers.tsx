@@ -3,6 +3,9 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import type { Ask } from '../../protocol/events.ts';
 import { visible } from '../../protocol/visible.ts';
 import { Button } from '../parts/button.tsx';
+import { Checkbox } from '../parts/checkbox.tsx';
+import { MomentField } from '../parts/moment-field.tsx';
+import { FormSelect } from '../parts/select.tsx';
 import { t } from '../words/words.ts';
 import type { AnswerProps } from './ask-card.tsx';
 import { useUnsent } from './asks.ts';
@@ -60,7 +63,7 @@ function Line({ entry, kept }: { entry: Entry; kept: string[] | undefined }): Re
   const begins = (otherwise: string) => (kept ? (kept[0] ?? '') : otherwise);
   const given = { id, name, required, 'aria-describedby': note ? `${id}-note` : undefined };
   const told = note && <small id={`${id}-note`}><bdi>{note}</bdi></small>;
-  if (kind === 'yes-no') return <div className="entry"><label><input {...given} required={false} type="checkbox" defaultChecked={kept ? kept.length > 0 : first === true} /> <bdi>{label}</bdi></label>{told}</div>;
+  if (kind === 'yes-no') return <div className="entry"><Checkbox {...given} required={false} label={label} defaultChecked={kept ? kept.length > 0 : first === true} />{told}</div>;
   if (kind === 'some') {
     const least = entry.min ?? (required ? 1 : 0);
     const check = (field: HTMLElement) => {
@@ -71,7 +74,7 @@ function Line({ entry, kept }: { entry: Entry; kept: string[] | undefined }): Re
       <fieldset className="entry" ref={(field) => void (field && check(field))} onChange={(event) => check(event.currentTarget)}>
         <legend><bdi>{label}</bdi></legend>
         {told}
-        {options.map((option) => <label key={option.value}><input type="checkbox" name={name} value={option.value} defaultChecked={kept ? kept.includes(option.value) : Array.isArray(first) && first.includes(option.value)} /> <bdi>{option.label}</bdi></label>)}
+        {options.map((option) => <Checkbox key={option.value} label={option.label} name={name} value={option.value} defaultChecked={kept ? kept.includes(option.value) : Array.isArray(first) && first.includes(option.value)} />)}
       </fieldset>
     );
   }
@@ -80,13 +83,13 @@ function Line({ entry, kept }: { entry: Entry; kept: string[] | undefined }): Re
       <label htmlFor={id}><bdi>{label}</bdi></label>
       {told}
       {kind === 'one' ? (
-        <select {...given} defaultValue={begins(typeof first === 'string' ? first : '')}>
+        <FormSelect {...given} defaultValue={begins(typeof first === 'string' ? first : '')}>
           <option value="" disabled={required}>{t('ask.choose')}</option>
           {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
+        </FormSelect>
       ) : kind === 'raw' ? (
         <textarea {...given} rows={3} spellCheck={false} defaultValue={begins(first === undefined ? '' : JSON.stringify(first, null, 2))} ref={(field) => void (field && checkJson(field))} onChange={({ currentTarget }) => checkJson(currentTarget)} />
-      ) : (
+      ) : entry.input === 'date' || entry.input === 'datetime-local' ? <MomentField {...given} type={entry.input} defaultValue={begins(first === undefined ? '' : String(first))} autoComplete="off" /> : (
         <input
           {...given} type={kind === 'number' ? 'number' : entry.input} defaultValue={begins(first === undefined ? '' : String(first))} autoComplete="off"
           {...(kind === 'number' ? { min: entry.min, max: entry.max, step: entry.whole ? 1 : 'any' } : { minLength: entry.shortest, maxLength: entry.longest, pattern: entry.pattern })}

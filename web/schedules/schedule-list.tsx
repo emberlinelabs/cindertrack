@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { CalendarClock, Plus } from 'lucide-react';
 import type { Schedule } from '../../protocol/rounds.ts';
 import type { ProjectLine } from '../../protocol/wire.ts';
 import { addressOf, go } from '../frame/place.ts';
@@ -6,6 +6,7 @@ import { useClock } from '../list/clock.ts';
 import { goneFor } from '../list/times.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
+import { EmptyState } from '../parts/empty-state.tsx';
 import { Mark } from '../parts/mark.tsx';
 import { ProjectName } from '../parts/project-mark.tsx';
 import { Row } from '../parts/row.tsx';
@@ -36,10 +37,7 @@ export function ScheduleList({ schedules }: { schedules: Schedule[] }) {
   const byId = new Map(projects.map((project) => [project.id, project]));
   if (schedules.length === 0) {
     return (
-      <div className="schedules-none">
-        <p>{t('schedule.none')}</p>
-        <Button icon={Plus} label={t('schedule.new')} onPress={() => go({ view: 'schedules', id: 'new' })} />
-      </div>
+      <EmptyState icon={CalendarClock} act={<Button icon={Plus} label={t('schedule.new')} onPress={() => go({ view: 'schedules', id: 'new' })} />}>{t('schedule.none')}</EmptyState>
     );
   }
   const groups = Map.groupBy(schedules, groupOf);

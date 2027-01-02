@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { visible } from '../../protocol/visible.ts';
 import { Pieces } from '../parts/code.tsx';
 import type { CodePiece } from '../parts/code-pieces.ts';
+import { FileSign } from '../parts/file-sign.tsx';
 import { highlight } from '../parts/highlight.ts';
 import { t } from '../words/words.ts';
 import { CopyButton } from './copy.tsx';
@@ -57,12 +58,16 @@ const Line = memo(function Line({ pieces, isLast }: { pieces: CodePiece[]; isLas
   return <span><Pieces pieces={pieces} />{isLast ? '' : '\n'}</span>;
 }, (before, after) => before.isLast === after.isLast && (before.pieces === after.pieces || (before.pieces.length === 1 && after.pieces.length === 1 && before.pieces[0]!.text === after.pieces[0]!.text && before.pieces[0]!.kind === after.pieces[0]!.kind)));
 
-/** Code in an answer, and a command: whole, in its colours also while it is being written, with one press to copy it. It looks as the part `Code` does. */
-export function CodeBlock({ text, language = '', isCommand }: { text: string; language?: string; isCommand?: boolean }) {
+/**
+ * Code in an answer, and a command: whole, in its colours also while it is being written, with one press to copy it. It looks as the part `Code` does. `name`: the file
+ * it is of, where the agent said one; it stands over it then, and the lines have their numbers.
+ */
+export function CodeBlock({ text, language = '', isCommand, name }: { text: string; language?: string; isCommand?: boolean; name?: string | undefined }) {
   // Seen are all its signs, copied is the text itself.
   const lines = useColours(visible(text), language);
   return (
-    <div className="code" data-one={lines.length === 1 || undefined} dir="ltr">
+    <div className="code" data-one={(lines.length === 1 && !name) || undefined} data-numbered={name ? '' : undefined} dir="ltr">
+      {name && <header><FileSign path={name} /><bdi>{visible(name)}</bdi></header>}
       {/* A region one can scroll has to be reachable by the keyboard. */}
       <pre tabIndex={0}><code>{lines.map((pieces, index) => <Line key={index} pieces={pieces} isLast={index === lines.length - 1} />)}</code></pre>
       <CopyButton text={text} label={t(isCommand ? 'chat.copyCommand' : 'chat.copyCode')} />

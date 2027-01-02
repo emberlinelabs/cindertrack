@@ -4,6 +4,9 @@
  */
 @layer worn {
   @scope ([data-shape="cult"]) to ([data-shape]) {
+    .page-tabs { --in: 2px; gap: 2px; > a { box-shadow: none; } }
+    .choice { > label { box-shadow: none; } &:not([data-long], [data-pills]) { gap: var(--space-2); } }
+
     /* here, so that a layout still sets its own */
     :scope { --to-work: var(--space-10); --from-work: var(--space-10); @media (width >= 760px) and (pointer: fine) { --tall: 2.125rem; } @media (width < 760px) { --row: 3.625rem; --row-rest: 3.25rem; } }
 
@@ -104,10 +107,10 @@
     .field > span { --rest: var(--edge); }
     /* the fields that screens draw themselves, as the part is */
     :where(
-      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
-      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      .settings-find, .desk-find, .stats-find, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field, .otp-input i, .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .moment-field, .beside .page, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.lines, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       --rest: var(--edge);
       border: 1px solid transparent; box-shadow: var(--drop);
@@ -119,7 +122,7 @@
     .form .entry select { border-color: var(--edge); background: linear-gradient(45deg, transparent 50%, var(--faint) 50%) calc(100% - 17px) 50% / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--faint) 50%) calc(100% - 12px) 50% / 5px 5px no-repeat, var(--box); &:dir(rtl) { background-position: 12px 50%, 17px 50%, 0 0; } }
     .find-field { --rest: var(--line-strong); &:active { background: var(--lift); } }
     .ask-more textarea { border-radius: var(--corner); }
-    :is(.schedule-prompt, .lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+    :is(.lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
 
     /* a plain button, also where a screen or a layout has one of its own, and what is pressed as one */
     :is(
@@ -169,12 +172,12 @@
     /* the window one finds everything with is of the same glass as the menus; on a phone it is the whole page, and no glass */
     @media (width >= 760px) and (prefers-reduced-transparency: no-preference) { .finder { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); } }
     @media (prefers-reduced-transparency: no-preference) {
-      .suggestions, .find-bar, .aside, .quote, .over-text, .way-back, .knocks, .update-card, .page-list, .address > ul, .keys-sheet, .over-time .here > span, .surface-chart .reading { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); }
+      .suggestions, .find-bar, .aside, .quote, .over-text, .way-back, .knocks, .update-card > .card, .page-list, .address > ul, .keys-sheet, .over-time .here > span, .surface-chart .reading { background: color-mix(in oklab, var(--over), transparent 8%); backdrop-filter: blur(24px) saturate(150%); }
     }
     @media (width >= 760px) { .finder, .keys-sheet, .pictures, .markup { &::backdrop { backdrop-filter: blur(6px); } } }
 
     /* quiet cards: two edges with a gap between them */
-    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .plan-card, .card:not([data-over]), .comment-thread, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: light-dark(var(--over), var(--box));
       border: 0; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); > :is(header, h3) { background: none; }
     }
@@ -186,7 +189,7 @@
     /* the halo lies in the edge of the card, which the plate would cover */
     .workflow-card[aria-pressed="true"]:not(:focus-visible) > .workflow-head { border-color: transparent; background-clip: padding-box; box-shadow: none; }
     /* where the reader brings their own colours a shadow is painted away */
-    @media (forced-colors: active) { .turn-files, .surface-mention, .background, .leaf-rows, .goal-row[data-open], .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
+    @media (forced-colors: active) { .turn-files, .surface-mention, .background, .leaf-rows, .goal-row[data-open], .plan-card, .card:not([data-over]), .comment-thread, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .level, .surface:is([data-in="talk"], [data-in="goal"]) { border: 1px solid; } }
     .turn-files > header { border-block-end: 1px solid var(--line); }
     .goal-files .goal-file:not([open]) > summary:not(:hover, :active) { background: light-dark(var(--over), var(--box)); }
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: transparent; background: light-dark(var(--over), var(--box)); box-shadow: var(--edges); } }

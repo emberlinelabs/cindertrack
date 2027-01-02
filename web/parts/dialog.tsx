@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useOnScreen } from '../live/on-screen.ts';
+import { ScrollArea } from './scroll-area.tsx';
 import './dialog.css';
 
 /** Only before something is lost for good. Esc, a press beside it and the way back of the phone all mean no. */
@@ -9,7 +10,12 @@ export function Dialog({ name, open, onClose, answers, children }: { name: strin
   // In a panel nobody sees it would hold the whole page, and nobody could answer it.
   const isSeen = useOnScreen() && open;
   useEffect(() => {
-    if (isSeen && !dialog.current!.open) dialog.current!.showModal();
+    if (isSeen && !dialog.current!.open) {
+      dialog.current!.showModal();
+      // What is longer than its place can be rolled by the keyboard too. Only now, or it would take the focus from the first answer.
+      const words = dialog.current!.querySelector<HTMLElement>('.scroll-area');
+      if (words && words.scrollHeight > words.clientHeight) words.tabIndex = 0;
+    }
     if (!isSeen && dialog.current!.open) dialog.current!.close();
   }, [isSeen]);
   return (
@@ -19,7 +25,7 @@ export function Dialog({ name, open, onClose, answers, children }: { name: strin
     >
       <div>
         <h2 id={id}>{name}</h2>
-        {children}
+        {children && <ScrollArea>{children}</ScrollArea>}
         <footer>{answers}</footer>
       </div>
     </dialog>

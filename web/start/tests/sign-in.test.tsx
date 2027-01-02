@@ -54,16 +54,16 @@ test('a code that did not go in stays: the next letter replaces a wrong one, and
   answer = refused;
   render(<SignIn wasIn={false} />);
   await userEvent.type(field(), 'k7q4m2xp');
-  expect(field().value).toBe('K7Q4 M2XP');
+  expect(field().value).toBe('K7Q4M2XP');
   await userEvent.keyboard('{Enter}');
   expect((await screen.findByRole('alert')).textContent).toContain('does not work');
-  expect(field().value).toBe('K7Q4 M2XP');
+  expect(field().value).toBe('K7Q4M2XP');
   expect(document.activeElement).toBe(field());
   answer = () => Promise.reject(new TypeError('no line'));
   await userEvent.keyboard('ABCD2345');
   await userEvent.click(screen.getByRole('button', { name: 'Go in' }));
   expect((await screen.findByRole('alert')).textContent).toContain('did not answer');
-  expect(field().value).toBe('ABCD 2345');
+  expect(field().value).toBe('ABCD2345');
   expect(connect).not.toHaveBeenCalled();
 });
 

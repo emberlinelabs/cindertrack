@@ -86,6 +86,8 @@ for (const [name, browserType, options] of [
       // The way to the file is open, what is new says so, what Git ignores is there and dim.
       await row('a.ts').and(page.locator('[aria-selected=true]')).waitFor();
       await row('new.ts').getByText('new', { exact: true }).waitFor();
+      // How much room it has, and that it stands beside the text where there is room for both, hangs on this.
+      assert.deepEqual(await tree.evaluate((it) => [it.parentElement!.className, it.nextElementSibling?.className]), ['files-body', 'file-open'], 'nothing stands between the folders and the page');
       await tree.focus();
       await page.keyboard.press('Home');
       await row('docs').and(page.locator('[data-at]')).waitFor();

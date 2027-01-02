@@ -1,0 +1,10 @@
+@layer parts {
+  .skeleton {
+    display: grid; gap: var(--space-4); padding-block: var(--space-10);
+    opacity: 1; transition: opacity var(--open) var(--ease-out) 200ms;
+    @starting-style { opacity: 0; }
+    /* a bar in the middle of a line of text: the line has its height before the words are there */
+    > i { display: flex; align-items: center; height: 1lh; &::before { content: ""; width: min(13rem, 70%); height: 0.625rem; border-radius: var(--corner-small); background: var(--lift); } &:nth-of-type(3n + 2)::before { width: min(10rem, 54%); } &:nth-of-type(3n)::before { width: min(11rem, 60%); } }
+    @media (forced-colors: active) { > i::before { border: 1px solid GrayText; } }
+  }
+}

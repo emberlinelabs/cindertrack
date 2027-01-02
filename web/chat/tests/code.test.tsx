@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { CodePiece } from '../../parts/code-pieces.ts';
 import { highlight } from '../../parts/highlight.ts';
 import { CodeBlock } from '../code.tsx';
+import { Prose } from '../markdown.tsx';
 
 vi.mock('../../parts/highlight.ts', () => ({ highlight: vi.fn() }));
 
@@ -42,4 +43,12 @@ test('a long piece of code that grows does not push the colours of others out', 
   vi.mocked(highlight).mockClear();
   render(other);
   expect(asked()).toEqual([]);
+});
+
+test('the file an agent names with a block stands over it, and a version is no file', () => {
+  const over = (fence: string) => { const { container, unmount } = render(<Prose text={`\`\`\`${fence}\na\n\`\`\``} />); const name = container.querySelector('.code header')?.textContent; unmount(); return name; };
+  expect(over('ts title="src/a.ts"')).toBe('src/a.ts');
+  expect(over('ts src/a.ts')).toBe('src/a.ts');
+  expect(over('ts')).toBeUndefined();
+  expect(over('ts v1.2')).toBeUndefined();
 });

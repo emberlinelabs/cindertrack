@@ -134,8 +134,8 @@ export const Head = memo(function Head({ item, asked, isComplete, isPinned, late
               find={asked.length > 10}
               items={asked.map(({ id, text, at: when }) => ({ label: text.length > 52 ? `${text.slice(0, 50).trimEnd()}…` : text, fact: moment(when), on: id === item.itemId, onPress: () => goTo(id) }))}
             />
-            <Button icon={ChevronUp} hint={`${t('chat.askedBefore')} ${keyWords(keyOf('chat.askedBefore'))}`} off={!before} onPress={() => before && goTo(before.id)} />
-            <Button icon={ChevronDown} hint={`${t('chat.askedAfter')} ${keyWords(keyOf('chat.askedAfter'))}`} off={!after} onPress={() => after && goTo(after.id)} />
+            <Button icon={ChevronUp} hint={t('chat.askedBefore')} keys={keyWords(keyOf('chat.askedBefore'))} off={!before} onPress={() => before && goTo(before.id)} />
+            <Button icon={ChevronDown} hint={t('chat.askedAfter')} keys={keyWords(keyOf('chat.askedAfter'))} off={!after} onPress={() => after && goTo(after.id)} />
           </div>
         )}
         <time>{moment(item.at)}</time>

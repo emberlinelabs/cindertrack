@@ -2048,5 +2048,17 @@
     "agent": "{agent} 还不能通过 ssh 使用：无法确定它不会动这台电脑上的文件",
     "changes": "还不能从这里提交、建分支或发起 PR。请使用 {machine} 上的终端。",
     "away": "那边的文件和命令会等到重新连接。应用会自动连接。"
+  },
+  "parts": {
+    "show": "显示输入内容",
+    "hide": "隐藏输入内容",
+    "way": "路径",
+    "wayMore": "显示中间的文件夹",
+    "calendar": "在日历中选择",
+    "times": "选择时间",
+    "monthBefore": "上个月",
+    "monthAfter": "下个月",
+    "larger": "放大输入框",
+    "smaller": "缩小输入框"
   }
 }

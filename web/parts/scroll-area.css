@@ -1,0 +1,14 @@
+@layer parts {
+  @property --fade-before { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fade-after { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  .scroll-area {
+    min-height: 0; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain;
+    /* nothing moves by itself: how far it was rolled says how much of an edge fades. Where all has room nothing does, nor in a browser that cannot. */
+    @supports (animation-timeline: scroll()) {
+      mask-image: linear-gradient(to bottom, transparent, black var(--fade-before), black calc(100% - var(--fade-after)), transparent);
+      animation: scroll-edges linear both; animation-timeline: scroll(self);
+    }
+    @media (forced-colors: active) { mask-image: none; }
+  }
+  @keyframes scroll-edges { from { --fade-before: 0px; --fade-after: 20px; } 10%, 90% { --fade-before: 20px; --fade-after: 20px; } to { --fade-before: 20px; --fade-after: 0px; } }
+}

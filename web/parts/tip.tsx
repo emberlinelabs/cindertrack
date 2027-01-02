@@ -11,7 +11,7 @@ let of: HTMLElement | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let hiddenAt = 0;
 
-function show(target: HTMLElement, text: string | HTMLElement, quick: boolean): void {
+function show(target: HTMLElement, text: string | HTMLElement, keys: string | undefined, quick: boolean): void {
   // It went while somebody rested on it.
   if (!target.isConnected) return;
   shown ??= Object.assign(document.createElement('div'), { className: 'tip', popover: 'manual' });
@@ -19,7 +19,7 @@ function show(target: HTMLElement, text: string | HTMLElement, quick: boolean): 
   hide();
   of = target;
   target.dataset.tipped = '';
-  shown.replaceChildren(text);
+  shown.replaceChildren(text, ...(keys ? [Object.assign(document.createElement('span'), { textContent: keys })] : []));
   // What is more than words lies on the ground of a menu, as each style draws it.
   shown.classList.toggle('over', typeof text !== 'string');
   shown.toggleAttribute('data-quick', quick);
@@ -38,7 +38,7 @@ export function hide(): void {
 const first = (event: SyntheticEvent) => event.currentTarget.firstElementChild as HTMLElement | null;
 
 /** Says in a few words what stands around it does not say: the name of a drawing, a name that was cut. Never the only place for something. */
-export function Tip({ text, children }: { /** Or what is drawn in the place of words. */ text: string | HTMLElement; children: ReactNode }) {
+export function Tip({ text, keys, children }: { /** Or what is drawn in the place of words. */ text: string | HTMLElement; /** The key that does the same, as it stands on this keyboard. */ keys?: string | undefined; children: ReactNode }) {
   return (
     <span
       className="tip-of"
@@ -48,14 +48,14 @@ export function Tip({ text, children }: { /** Or what is drawn in the place of w
         const quick = Date.now() - hiddenAt < goesOn;
         // One within another: the inner one speaks.
         clearTimeout(timer);
-        timer = setTimeout(() => show(target, text, quick), quick ? 0 : rest);
+        timer = setTimeout(() => show(target, text, keys, quick), quick ? 0 : rest);
       }}
       onPointerLeave={hide}
       onPointerDown={hide}
       onFocus={(event) => {
         const target = first(event);
         // A menu that closes gives the focus back in the middle of closing, when the browser opens nothing else.
-        if (target?.matches(':focus-visible') && text) timer = setTimeout(() => show(target, text, true));
+        if (target?.matches(':focus-visible') && text) timer = setTimeout(() => show(target, text, keys, true));
       }}
       onBlur={hide}
       onKeyDown={hide}

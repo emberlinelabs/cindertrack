@@ -5,6 +5,7 @@ import { CopyButton } from '../chat/copy.tsx';
 import { putAnswer, useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { Button } from '../parts/button.tsx';
+import { Tick } from '../parts/checkbox.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Fold } from '../parts/fold.tsx';
 import { Logo } from '../parts/logo.tsx';
@@ -43,9 +44,15 @@ function Pieces({ kind, canComeBack, onCleared }: { kind: SpaceKind; /** Some of
   return (
     <div className="space-pieces">
       <p className="leaf-words">{t(`settings.space.tells.${kind}`)}</p>
+      {value.pieces.length > 1 && (
+        <label className="space-piece">
+          <Tick checked={mine.length === value.pieces.length} some={mine.length > 0 && mine.length < value.pieces.length} onChange={({ target }) => setChosen(new Set(target.checked ? value.pieces.map(({ id }) => id) : []))} />
+          <span>{t('settings.space.all')}</span>
+        </label>
+      )}
       {value.pieces.map((piece) => (
         <label key={piece.id} className="space-piece">
-          <input type="checkbox" checked={chosen.has(piece.id)} onChange={() => turn(piece.id)} />
+          <Tick checked={chosen.has(piece.id)} onChange={() => turn(piece.id)} />
           {piece.adapter && <Logo of={piece.adapter} />}
           <span><bdi>{nameOf(kind, piece)}</bdi></span>
           {piece.at !== null && <small>{moment(piece.at)}</small>}
@@ -57,7 +64,6 @@ function Pieces({ kind, canComeBack, onCleared }: { kind: SpaceKind; /** Some of
       {value.pieces.length > 0 && (
         <div className="leaf-acts">
           <Button label={t('settings.space.chosen', { size })} off={mine.length === 0} onPress={() => setAsking(true)} />
-          {mine.length < value.pieces.length && <Button kind="bare" label={t('settings.space.all')} onPress={() => setChosen(new Set(value.pieces.map(({ id }) => id)))} />}
         </div>
       )}
       {said && canComeBack && <Notice level="info" onClose={() => setSaid(null)}>{t('settings.space.cleared', { count: said.gone })}</Notice>}

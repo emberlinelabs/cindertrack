@@ -15,6 +15,7 @@ const files = [
   ['Marks of the agents, each from its maker', 'web/parts/logos/LICENSE'],
   ['Apache License 2.0, for some of those marks', 'web/parts/logos/APACHE-2.0.txt'],
   ['Functional Source License, for the mark of Crush', 'web/parts/logos/FSL-1.1-MIT-crush.txt'],
+  ['affectUI, after whose free items many parts of the screens are made', 'web/parts/affectui-LICENSE.txt'],
   ...fs.globSync('web/styles/fonts/OFL-*.txt', { cwd: root }).sort().map((file) => [`Font ${path.basename(file, '.txt').slice(4)}`, file]),
 ];
 

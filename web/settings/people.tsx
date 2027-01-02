@@ -1,4 +1,4 @@
-import { Ellipsis, UserRound } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { machineOf } from '../../protocol/machines.ts';
@@ -7,6 +7,7 @@ import { useAnswer } from '../live/answers.ts';
 import { ask } from '../live/ask.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { useLists } from '../live/use-store.ts';
+import { Avatar } from '../parts/avatar.tsx';
 import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Field } from '../parts/field.tsx';
@@ -62,7 +63,7 @@ function PersonLine({ person, onLeave }: { person: Person; onLeave: () => void }
   const more = projects.filter((project) => !project.missing && machineOf(project.id) === null && !shared.some(({ path }) => path === project.path));
   return (
     <div role="group" aria-label={name}>
-      <Line lead={<UserRound />} name={<bdi>{name}</bdi>} note={[factsOf(person), space].filter(Boolean).join(', ')}>
+      <Line lead={<Avatar name={name} />} name={<bdi>{name}</bdi>} note={[factsOf(person), space].filter(Boolean).join(', ')}>
         {more.length > 0 && <ProjectPicker button={<Button kind="bare" opens label={t('settings.people.share')} />} only={(one) => more.includes(one)} onPick={(project) => void wish({ do: 'share', project })} />}
         <Menu button={<Button icon={Ellipsis} hint={name} />} items={[
           { label: t('settings.people.moreWays'), onPress: () => void attempt(async () => setCode({ invite: await ask(InviteSchema, wayOf(id), { method: 'POST', body: { do: 'code' } }), before: devices })) },
@@ -89,7 +90,7 @@ function PersonLine({ person, onLeave }: { person: Person; onLeave: () => void }
 function GoneLine({ person: { id, name }, onDelete }: { person: Person; onDelete: (size: string | null) => void }) {
   const space = useSpace(id);
   return (
-    <Line lead={<UserRound />} name={<bdi>{name}</bdi>} note={space ? t('settings.people.folderLeft', { size: space }) : t('settings.people.measuring')}>
+    <Line lead={<Avatar name={name} />} name={<bdi>{name}</bdi>} note={space ? t('settings.people.folderLeft', { size: space }) : t('settings.people.measuring')}>
       <Button kind="bare" label={t('settings.people.deleteFolder')} onPress={() => onDelete(space)} />
     </Line>
   );

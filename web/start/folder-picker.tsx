@@ -7,6 +7,7 @@ import { late } from '../frame/late.ts';
 import { ask } from '../live/ask.ts';
 import { wayOn } from '../live/machines.ts';
 import { useAsked } from '../live/use-asked.ts';
+import { Breadcrumb, crumbsOf } from '../parts/breadcrumb.tsx';
 import { Button } from '../parts/button.tsx';
 import { Notice } from '../parts/notice.tsx';
 import { Row } from '../parts/row.tsx';
@@ -40,7 +41,7 @@ export function FolderPicker({ machine = null, beside, onChosen = () => {}, onFo
     <section className="folder-picker" aria-label={machine ? t('frame.chooseFolderOn', { machine: machine.name }) : t('frame.chooseFolder')}>
       <header>
         <Button icon={CornerLeftUp} hint={t('frame.folderUp')} off={!here?.parent} onPress={() => open(here!.parent!)} />
-        <code>{here ? short(here.path, here.home) : '…'}</code>
+        {here ? <Breadcrumb steps={crumbsOf(here.path, open, here.home)} /> : <code>…</code>}
         {machine && <span className="on-machine"><bdi>{t('list.onMachine', { machine: machine.name })}</bdi></span>}
         {desktop && !machine && <Button icon={FolderSearch} hint={t('frame.systemFolder')} onPress={async () => { const chosen = await desktop!.chooseFolder(); if (chosen) open(chosen); }} />}
       </header>

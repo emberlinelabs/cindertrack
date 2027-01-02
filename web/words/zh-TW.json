@@ -2048,5 +2048,17 @@
     "agent": "{agent} 還不能透過 ssh 使用：無法確定它不會動這台電腦上的檔案",
     "changes": "還不能從這裡 commit、建立分支或發起 PR。請使用 {machine} 上的終端機。",
     "away": "那邊的檔案和指令會等到重新連線。App 會自動連線。"
+  },
+  "parts": {
+    "show": "顯示輸入內容",
+    "hide": "隱藏輸入內容",
+    "way": "路徑",
+    "wayMore": "顯示中間的資料夾",
+    "calendar": "在日曆中選擇",
+    "times": "選擇時間",
+    "monthBefore": "上個月",
+    "monthAfter": "下個月",
+    "larger": "放大輸入框",
+    "smaller": "縮小輸入框"
   }
 }

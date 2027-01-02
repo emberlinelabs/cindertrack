@@ -1,0 +1,13 @@
+@layer parts {
+  .rating {
+    display: inline-flex;
+    > label {
+      position: relative; display: grid; place-items: center; width: var(--tool); height: var(--tool); border-radius: var(--corner); color: var(--edge); cursor: pointer;
+      > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+      &[data-on] { color: var(--ink); > .lucide { fill: currentColor; } }
+      &:has(:focus-visible) { outline: 2px solid var(--fire-text); outline-offset: 1px; }
+      @media (hover: hover) { &:hover { background: var(--lift); } }
+      @media (pointer: coarse) { width: 44px; height: 44px; }
+    }
+  }
+}

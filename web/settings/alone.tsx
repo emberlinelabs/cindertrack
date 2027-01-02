@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Alone } from '../../protocol/goals.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { Switch } from '../parts/switch.tsx';
+import { TagInput } from '../parts/tag-input.tsx';
 import { t } from '../words/words.ts';
 import type { SettingsHere } from './ask.ts';
 import { Part, TextLine } from './pieces.tsx';
@@ -29,9 +30,9 @@ export function AlonePart({ project, settings: { answer, change } }: { project: 
       {rule && (
         <>
           <div className="leaf-switch"><Switch label={t('settings.projects.alone.read')} on={rule.read} off={delegation.how === 'off' ? t('settings.projects.alone.readNeeds') : undefined} onChange={(read) => void keep({ read })} /></div>
-          <TextLine label={t('settings.projects.alone.lines')} kind="number" value={String(rule.lines)} faultOf={isWhole(100_000)} onKeep={(lines) => keep({ lines: Number(lines) })} />
-          <TextLine label={t('settings.projects.alone.files')} kind="number" value={String(rule.files)} faultOf={isWhole(10_000)} onKeep={(files) => keep({ files: Number(files) })} />
-          <TextLine label={t('settings.projects.alone.never')} note={t('settings.projects.alone.neverNote')} value={rule.never.join(', ')} onKeep={(never) => keep({ never: [...new Set(never.split(',').map((one) => one.trim()).filter(Boolean))] })} />
+          <TextLine label={t('settings.projects.alone.lines')} kind="number" step={50} least={1} most={100_000} value={String(rule.lines)} faultOf={isWhole(100_000)} onKeep={(lines) => keep({ lines: Number(lines) })} />
+          <TextLine label={t('settings.projects.alone.files')} kind="number" step={1} least={1} most={10_000} value={String(rule.files)} faultOf={isWhole(10_000)} onKeep={(files) => keep({ files: Number(files) })} />
+          <TagInput look="row" label={t('settings.projects.alone.never')} note={t('settings.projects.alone.neverNote')} value={rule.never} onChange={(never) => keep({ never })} />
         </>
       )}
       <Lately project={project} rule={rule ?? first} isOn={rule !== null} />

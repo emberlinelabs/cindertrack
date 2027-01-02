@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { UndoPlanSchema, type UndoPlan } from '../../protocol/talk.ts';
 import { ask } from '../live/ask.ts';
+import { Tick } from '../parts/checkbox.tsx';
 import { Counts } from '../parts/counts.tsx';
 import { t } from '../words/words.ts';
 import './files-back.css';
@@ -67,7 +68,7 @@ export function FilesBack({ chatId, itemId, before, onWay }: { chatId: string; i
             return (
               <li key={path}>
                 {why
-                  ? <label><input type="checkbox" checked={also.includes(path)} onChange={(event) => pick(path, event.target.checked)} />{line}<small>{t(`chat.filesBack.ask.${why}`)}</small></label>
+                  ? <label><Tick checked={also.includes(path)} onChange={(event) => pick(path, event.target.checked)} />{line}<small>{t(`chat.filesBack.ask.${why}`)}</small></label>
                   : line}
               </li>
             );

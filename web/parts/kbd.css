@@ -1,0 +1,7 @@
+@layer parts {
+  .kbd {
+    flex: none; padding: 1px 5px; border-radius: var(--corner-small); background: color-mix(in oklab, var(--ink), transparent 91%); color: var(--soft);
+    font-family: var(--face-app); font-size: var(--size-small); font-weight: 500; line-height: 1.3; white-space: nowrap;
+    @media (forced-colors: active) { border: 1px solid; }
+  }
+}

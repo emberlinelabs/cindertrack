@@ -2,7 +2,10 @@
   .code {
     /* a style chooses its ground, which the button has too, and by `--to-edge` leaves uncovered what it draws inside the edge */
     --pit: var(--low); --to-edge: var(--space-4);
-    position: relative; min-width: 0; border-radius: var(--corner-tray); background: var(--pit); font-size: var(--size-app); line-height: var(--lead-app);
+    position: relative; min-width: 0; border-radius: var(--corner-tray); background: var(--pit); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--size-app); line-height: var(--lead-app);
+    /* the file it is of */
+    > header { display: flex; align-items: center; gap: var(--space-8); min-width: 0; min-height: calc(var(--tool) + 2 * var(--space-4)); padding-inline: var(--space-12) calc(var(--tool) + var(--space-12)); border-block-end: 1px solid var(--line); color: var(--soft); font-size: var(--size-small); > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    &[data-numbered] > pre > code { counter-reset: line; > span { counter-increment: line; &::before { content: counter(line); display: inline-block; min-width: 2ch; margin-inline-end: var(--space-16); color: var(--faint); text-align: end; user-select: none; } } }
     > pre { overflow-x: auto; overscroll-behavior-x: contain; padding-block: var(--space-8); padding-inline: var(--space-12) 0; border-radius: inherit; tab-size: 2; scrollbar-width: none;
       /* at the end of a long line there is room for the button over it */
       > code { display: inline-block; padding-inline-end: calc(var(--tool) + var(--space-12)); } }

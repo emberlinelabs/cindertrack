@@ -4,6 +4,9 @@
  */
 @layer worn {
   @scope ([data-shape="shadcn"]) to ([data-shape]) {
+    .page-tabs { --in: 2px; gap: 2px; > a { box-shadow: none; } }
+    .choice { border-radius: var(--corner); > label { box-shadow: none; } &:not([data-long], [data-pills]) { gap: var(--space-2); } }
+
     /* here, so that a layout still sets its own */
     :scope { @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.625rem; } }
 
@@ -115,7 +118,7 @@
     .head-words h2, .said-words { --corner-small: 22px; --corner-box: 22px; }
 
     /* a card has no edge between its head and what is in it; its lines light up as those of a menu do */
-    :is(.turn-files, .surface-mention, .asks-over li, .goal-body > .goal-files, .background, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
+    :is(.turn-files, .surface-mention, .asks-over li, .goal-body > .goal-files, .background, .leaf-rows, .workflow[data-way="across"], .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .card:not([data-over]), .comment-thread, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"])) {
       --surface-ground: var(--over);
       border-color: transparent; border-radius: var(--corner-sheet); background: var(--over); box-shadow: var(--hair), 0 1px 3px var(--shade); > :is(header, h3) { background: none; }
     }
@@ -161,10 +164,10 @@
     .prose { :not(pre) > code { border-radius: var(--corner-small); } th { color: var(--ink); font-size: var(--size-app); font-weight: 500; } td { padding-block: var(--space-8); } }
     /* the fields that screens draw themselves, as the part is; a key in the settings stays quiet until one comes near */
     :where(
-      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
-      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      .settings-find, .desk-find, .stats-find, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field, .otp-input i, .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .moment-field, .beside .page, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.lines, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid transparent; background-color: var(--wash);
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 3px solid var(--halo); outline-offset: 0; }
@@ -174,7 +177,7 @@
     .find-field:active { background-color: var(--lift); }
     .ask-more textarea { border-radius: var(--corner); }
     :is(.list-seek, .finder, .desk) kbd { border: 0; font: 500 var(--size-small) / 1.6 var(--face-app); }
-    :is(.schedule-prompt, .lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
+    :is(.lines:not(.leaf-rows *), .sign-in > form) > label { color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 500; }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre { background: var(--raised); box-shadow: var(--hair); }
 
     /* one soft track, as the choice has */

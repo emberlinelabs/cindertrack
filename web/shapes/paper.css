@@ -5,6 +5,14 @@
  */
 @layer worn {
   @scope ([data-shape="assistant"]) to ([data-shape]) {
+    /* a track that holds them all, in place of a hairline round each */
+    .choice > label, .page-tabs > a { box-shadow: none; }
+    .page-tabs { --in: 2px; gap: 2px; }
+    .choice:not([data-long], [data-pills]) {
+      gap: var(--space-2); padding: var(--space-2);
+      > label { min-height: calc(var(--tall) - 2 * var(--space-2)); > input { inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); } }
+    }
+
     /* here, so that `beside` still sets its own, one step denser */
     :scope { --to-work: var(--space-10); --from-work: var(--space-10); @media (width >= 760px) { --size-app: 0.84375rem; --lead-app: 1.4815; } @media (width >= 760px) and (pointer: fine) { --tall: 2rem; } @media (width < 760px) { --row: 3.875rem; --row-rest: 3.5rem; } }
 
@@ -55,7 +63,7 @@
       hr { margin-block: var(--space-6); }
     }
     .notice { border-radius: var(--corner-tray); background: var(--wash); &[data-named] { border-color: transparent; } }
-    .code { --pit: color-mix(in oklab, var(--ground), var(--ink) 5%); }
+    .code { --pit: color-mix(in oklab, var(--ground), var(--ink) 5%); box-shadow: none; }
     .row { padding-inline: var(--space-10); &[data-on] { background: var(--wash); } }
 
     kbd, .button > kbd { padding: 1px 5px; border-radius: var(--corner-small); background: var(--wash); color: var(--faint); font: 400 var(--size-small) / 1.3 var(--face-code); }
@@ -111,10 +119,10 @@
 
     /* what one writes in is filled and has no line, until somebody is in it */
     :where(
-      .settings-find, .desk-find, .stats-find, .schedule-time, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
-      .address:not(:has(> input:read-only)), .key-field, .credits input[type="date"], .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
-      :is(.keys-table, .keep-preset, .later > .own, .beside .page, .sign-in > form, .surface-table > header, .surface-choice, .surface-field) > input,
-      :is(.lines, .schedule-prompt, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
+      .settings-find, .desk-find, .stats-find, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,
+      .address:not(:has(> input:read-only)), .key-field, .otp-input i, .form .entry :is(input:not([type="checkbox"]), select, textarea), .ask-more textarea,
+      :is(.keys-table, .keep-preset, .moment-field, .beside .page, .surface-table > header, .surface-choice, .surface-field) > input,
+      :is(.lines, .pull-review, .new-request, .aside form, .browser-notes li, .surface-field) > textarea
     ) {
       border: 1px solid transparent; background-color: var(--wash);
       &:is(:focus-visible, :has(> :is(input, textarea):focus)) { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; }
@@ -160,7 +168,7 @@
     .model-sheet .column [role="tab"] { box-shadow: none; }
 
     /* paper: whatever is a thing */
-    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .workflow[data-way="across"], .figures > div, .plan-card, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .workflow[data-way="across"], .figures > div, .plan-card, .card:not([data-over]), .comment-thread, .folder-picker, .hello-how, .agent-sign-in > div, .surface:is([data-in="talk"], [data-in="goal"]):not([data-kind="page"]) {
       --surface-ground: var(--paper);
       border: 1px solid var(--line); background: var(--paper); > :is(header, h3) { background: none; }
     }

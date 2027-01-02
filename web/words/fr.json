@@ -2048,5 +2048,17 @@
     "agent": "{agent} ne fonctionne pas encore par ssh : il n’est pas certain que les fichiers de cet ordinateur restent intacts",
     "changes": "Commits, branches et pull requests ne se font pas encore d’ici. Utilisez un terminal sur {machine}.",
     "away": "Là-bas, fichiers et commandes attendent le retour de la connexion. L’app se reconnecte seule."
+  },
+  "parts": {
+    "show": "Afficher la saisie",
+    "hide": "Masquer la saisie",
+    "way": "Chemin",
+    "wayMore": "Afficher les dossiers intermédiaires",
+    "calendar": "Choisir dans un calendrier",
+    "times": "Choisir une heure",
+    "monthBefore": "Mois précédent",
+    "monthAfter": "Mois suivant",
+    "larger": "Plus de place pour écrire",
+    "smaller": "Moins de place pour écrire"
   }
 }

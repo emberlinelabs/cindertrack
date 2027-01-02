@@ -1,9 +1,10 @@
 import { Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useKey } from '../frame/keys.ts';
+import { Behind } from '../parts/behind.tsx';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
-import { drop, failed, lastNote, takeBack, useNote } from './way-back.ts';
+import { drop, failed, lastNote, takeBack, useNote, useNotesBehind } from './way-back.ts';
 import './way-back-bar.css';
 
 const stays = 8000;
@@ -11,6 +12,7 @@ const stays = 8000;
 /** What was just done, with the way back. It waits as long as somebody points at it or has the focus in it. */
 export function WayBack() {
   const note = useNote();
+  const behind = useNotesBehind();
   const [isWatched, setWatched] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const undo = () => {
@@ -48,6 +50,7 @@ export function WayBack() {
         >
           {/* Drawn anew whenever its time begins anew. */}
           {note.back && !isWatched && <i key={note.id} aria-hidden="true" />}
+          <Behind count={behind} />
           <span><bdi>{note.text}</bdi></span>
           {note.offer && <Button kind="bare" label={note.offer.label} onPress={() => { drop(note.id); note.offer!.go(); }} />}
           {note.back && <Button kind="bare" icon={Undo2} label={t('list.undo')} hint="⌘Z" onPress={undo} />}

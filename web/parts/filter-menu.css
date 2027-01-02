@@ -1,0 +1,17 @@
+@layer parts {
+  .filter-menu {
+    display: grid; gap: var(--space-8); min-width: 240px; padding: var(--space-4) var(--space-8);
+    > .held {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding-block-end: var(--space-8); border-block-end: 1px solid var(--line);
+      > button:not(.button) {
+        position: relative; display: inline-flex; align-items: center; gap: var(--space-4); min-height: 1.5rem; max-width: 100%; padding-inline: var(--space-8) var(--space-6); border-radius: var(--corner); background: var(--lift); font-size: var(--size-small); font-weight: 500;
+        > .lucide { color: var(--faint); }
+        @media (hover: hover) { &:hover > .lucide { color: var(--ink); } }
+        @media (pointer: coarse) { &::after { content: ""; position: absolute; inset: calc((1.5rem - 44px) / 2) 0; } }
+      }
+      > .button { margin-inline-start: auto; }
+    }
+    > fieldset { min-width: 0; margin: 0; padding: 0; border: 0; > legend { padding-block: var(--space-4); color: var(--faint); font-size: var(--size-small); font-weight: 500; } }
+    .checkbox > bdi { display: flex; align-items: center; gap: var(--space-8); > span:not(.logo) { flex: 1; } > small { color: var(--faint); font-size: var(--size-small); } }
+  }
+}

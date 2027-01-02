@@ -27,7 +27,7 @@
       @media (hover: hover) { &:hover { background: var(--lift); } }
     }
     .foot > p { padding: var(--space-6) var(--space-8); color: var(--faint); font-size: var(--size-small); text-wrap: pretty; }
-    .foot > .key { display: flex; justify-content: space-between; > kbd { font: inherit; } }
+    .foot > .key { display: flex; justify-content: space-between; }
   }
   /* what was changed here, and one press more for all that begin from now on */
   .for-new { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-12); padding-inline: var(--space-8) 0; border-block-start: 1px solid var(--line); > .button { color: var(--ink); font-weight: 500; } }

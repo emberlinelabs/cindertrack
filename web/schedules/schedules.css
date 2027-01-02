@@ -5,7 +5,6 @@
   .schedules small { display: block; color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; > [role="alert"] { color: var(--minus); } }
   .schedule-back { display: block; margin-inline-start: calc(-1 * var(--space-10)); }
   .schedules-note { color: var(--faint); max-inline-size: 68ch; text-wrap: pretty; }
-  .schedules-none { display: grid; justify-items: start; gap: var(--space-16); max-inline-size: 60ch; padding-block: var(--space-8); color: var(--soft); text-wrap: pretty; }
 
   /* names stand on the edge of the head; the ground of a line reaches a little further */
   .schedule-group {
@@ -68,19 +67,12 @@
   .schedules:has(> .schedule-form) { margin-inline: auto; }
   .schedule-form {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); max-inline-size: 640px; padding-block-start: var(--space-8);
-    .schedule-time { min-block-size: var(--tall); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); }
     > footer { display: flex; flex-wrap: wrap; gap: var(--space-8); }
   }
   /* Above the label of the name, which is as wide as the sheet and would take its presses. */
   .schedule-from { position: relative; justify-self: end; margin-block-end: calc(-1 * (var(--tall) / 2 + var(--space-24))); }
   .schedule-lines { > .switch, > .schedule-text { border-block-start: 1px solid var(--line); } > .schedule-text { padding-block: var(--space-10); } > .schedule-cron { border: 0; padding-block-start: 0; } }
-  .schedule-text > small, .schedule-prompt > small { display: block; margin-block-start: var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
-  .schedule-prompt {
-    display: grid; gap: var(--space-4);
-    > label { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
-    > textarea { inline-size: 100%; min-block-size: 96px; padding: var(--space-8) var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); resize: vertical; field-sizing: content; max-block-size: 50vh; &[aria-invalid] { border-color: var(--minus); } }
-    > small { color: var(--minus); }
-  }
+  .schedule-text > small { display: block; margin-block-start: var(--space-4); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
   .schedule-comes { padding-block-end: var(--space-10); color: var(--faint); text-wrap: pretty; &[data-wrong] { color: var(--minus); } }
 
   @media (width < 760px), (pointer: coarse) { .schedule-page a { position: relative; &::after { content: ""; position: absolute; inset: -12px -6px; } } }

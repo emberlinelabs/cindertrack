@@ -1,0 +1,20 @@
+@layer parts {
+  .moment-field {
+    display: inline-grid; align-items: center; min-width: 0;
+    > input {
+      grid-area: 1 / 1; width: 100%; min-width: 0; height: max(2rem, calc(var(--tall) + 2px)); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink);
+      &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); outline-offset: 0; }
+      &[aria-invalid] { border-color: var(--minus); }
+    }
+    > .over-of { display: none; grid-area: 1 / 1; justify-self: end; margin-inline-end: 1px; }
+    /* shortcut: Firefox names no part of its own sign, so there the calendar stays the browser's; ours once it does */
+    @supports selector(::-webkit-calendar-picker-indicator) {
+      @media (hover: hover) and (pointer: fine) {
+        > input { padding-inline-end: calc(var(--tool) + var(--space-4)); &::-webkit-calendar-picker-indicator { display: none; } }
+        > .over-of { display: inline-flex; }
+      }
+    }
+  }
+  .moment-of { display: flex; > * + .time-picker { margin-inline-start: var(--space-4); padding-inline-start: var(--space-4); border-inline-start: 1px solid var(--line); } }
+  .over:has(> .moment-of) { min-width: 0; max-width: none; }
+}

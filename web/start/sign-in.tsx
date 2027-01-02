@@ -9,6 +9,7 @@ import { here } from '../live/here.ts';
 import { hmac } from '../live/hmac.ts';
 import { byOurClock, isFromFar, isOverWifi, keepKey, meet, programThere } from '../live/key.ts';
 import { Button } from '../parts/button.tsx';
+import { OtpInput } from '../parts/otp-input.tsx';
 import { moment, t, type WordKey } from '../words/words.ts';
 import { codeIn, dropTicket, isInstalled, isThisComputer, leaveCode, newTicket, noteScanned, scannedWith, shouldInstallFirst, takeCode, takeLeftCode, ticketHere, written } from './code.ts';
 import { Scan, useCanScan } from './scan.tsx';
@@ -113,7 +114,7 @@ export function SignIn({ wasIn }: { wasIn: boolean }) {
       going.current = false;
       setGoing(false);
       // One that never got there is as good as before. Of a wrong one a letter is put right, or the next one takes its place.
-      flushSync(() => setText(written(code)));
+      flushSync(() => setText(code));
       field.current?.focus();
       if (why) field.current?.select();
     }
@@ -188,10 +189,10 @@ export function SignIn({ wasIn }: { wasIn: boolean }) {
       {/* The button does not take the focus: on a phone the keyboard would go, and come again after a wrong code. */}
       <form onSubmit={(event) => { event.preventDefault(); void begin(codeIn(text)); }} onMouseDown={(event) => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault(); }}>
         <label htmlFor="code">{t('frame.code')}</label>
-        <input
-          ref={field} id="code" value={text} dir="ltr" autoFocus autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
+        <OtpInput
+          ref={field} id="code" value={codeIn(text)} length={8} group={4} autoFocus autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} enterKeyHint="go"
           aria-invalid={trouble !== null || undefined} aria-describedby={trouble ? 'code-trouble' : undefined}
-          onChange={(event) => { noteScanned(event.target.value); setText(written(codeIn(event.target.value))); setTrouble(null); }}
+          onChange={(typed) => { noteScanned(typed); setText(codeIn(typed)); setTrouble(null); }}
         />
         {trouble && <p id="code-trouble" role="alert">{trouble}</p>}
         <Button kind="main" label={t('frame.enter')} busy={isGoing && t('frame.entering')} off={codeIn(text).length < 8} onPress={() => begin(codeIn(text))} />

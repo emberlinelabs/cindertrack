@@ -73,8 +73,7 @@
     > .surface-column { gap: var(--space-12); }
     .prose > h4:first-child, .prose > h3:first-child { font-family: var(--face-app); font-size: var(--size-app); line-height: var(--lead-app); font-weight: 600; }
   }
-  .surface-line { width: 100%; height: 1px; border: 0; background: var(--line); }
-  .surface-upright { align-self: stretch; width: 1px; min-height: 1lh; background: var(--line); }
+  .surface > .separator, .surface .separator { &:not([data-upright]) { width: 100%; } &[data-upright] { align-self: stretch; height: auto; min-height: 1lh; } }
 
   .surface-tabs {
     min-width: 0;
@@ -126,7 +125,7 @@
   .surface-field {
     max-width: 480px;
     > label { display: block; margin-block-end: var(--space-4); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
-    > :is(textarea, input) {
+    > textarea {
       min-height: max(2rem, var(--tall)); padding: var(--space-6) var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground);
       &:focus { border-color: var(--fire-text); outline: 1px solid var(--fire-text); }
       &[aria-invalid] { border-color: var(--minus); }
@@ -142,7 +141,6 @@
   }
   .surface-tick {
     display: flex; align-items: center; gap: var(--space-8); min-height: max(28px, var(--tall)); cursor: pointer;
-    > input { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--ink); cursor: inherit; }
   }
   .surface-slider {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-12); max-width: 480px;

@@ -10,6 +10,9 @@
   .file-row {
     display: flex; align-items: center; gap: var(--space-8); height: 1.625rem; padding-inline: calc(var(--space-8) + var(--depth, 0) * var(--space-16)) var(--space-8);
     border-radius: var(--corner); cursor: pointer; white-space: nowrap; user-select: none;
+    /* the depth of a folder is a line one can follow */
+    background-image: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px var(--space-16)); background-repeat: no-repeat; background-position: 15px 0; background-size: calc(var(--depth, 0) * var(--space-16)) 100%;
+    &:dir(rtl) { background-image: repeating-linear-gradient(to left, var(--line) 0 1px, transparent 1px var(--space-16)); background-position: right 15px top 0; }
     > .lead { display: grid; place-items: center; flex: none; width: var(--icon); color: var(--faint); }
     > bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     > small { flex: none; color: var(--faint); font-size: var(--size-small); }
@@ -17,10 +20,10 @@
     > .over-of { flex: none; margin-block: -1px; margin-inline: 0 calc(-1 * var(--space-6)); }
     &:not([data-is="entry"]) > bdi, &[data-ignored] > bdi { color: var(--faint); }
     &[aria-disabled] { cursor: default; > bdi { color: var(--faint); } }
-    &[aria-selected="true"] { background: light-dark(var(--lift), var(--raised)); }
+    &[aria-selected="true"] { background-color: light-dark(var(--lift), var(--raised)); }
     &[data-over] { box-shadow: inset 0 0 0 1px var(--fire-text); }
-    &:active:not([aria-disabled]) { background: var(--lift); }
-    @media (hover: hover) { &:hover:not([aria-selected="true"], [aria-disabled]) { background: light-dark(var(--raised), var(--low-hover)); } }
+    &:active:not([aria-disabled]) { background-color: var(--lift); }
+    @media (hover: hover) { &:hover:not([aria-selected="true"], [aria-disabled]) { background-color: light-dark(var(--raised), var(--low-hover)); } }
     @media (width < 760px), (pointer: coarse) { height: 2.75rem; }
   }
   .mirrored:dir(rtl) { scale: -1 1; }

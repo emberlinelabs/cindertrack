@@ -2,6 +2,7 @@
   .files-page {
     .files-body, .file-open { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
     .file-open { border-block-start: 1px solid var(--line); }
+    .file-way { display: flex; align-items: center; gap: var(--space-8); min-width: 0; > bdi { flex: none; &:empty { display: none; } } }
     /* without an open file the folders have all the room */
     .folders:last-child { flex: 1; max-height: none; }
     /* over the keyboard of a phone there is room for one of them */

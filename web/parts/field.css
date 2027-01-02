@@ -1,13 +1,23 @@
 @layer parts {
   .field {
     display: grid; gap: var(--space-4); min-width: 0;
-    > label { color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); }
+    > label { color: var(--ink); font-weight: 500; }
+    &:not([data-look="row"]) { gap: var(--space-6); }
     > span {
       display: flex; align-items: center; gap: var(--space-6); height: max(2rem, calc(var(--tall) + 2px)); padding-inline: var(--space-10); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground);
       &:focus-within { border-color: var(--fire-text); outline: 1px solid var(--fire-text); }
       &:has([aria-invalid]) { border-color: var(--minus); }
       > input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; }
       > span { flex: none; color: var(--faint); font-size: var(--size-small); }
+      /* what one presses in it: − and +, what shows a secret */
+      > .in-field {
+        position: relative; display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; margin-inline-end: calc(-1 * var(--space-4)); border-radius: var(--corner-small); color: var(--faint); user-select: none; -webkit-touch-callout: none;
+        & + .in-field { margin-inline-start: calc(-1 * var(--space-2)); }
+        @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); color: var(--ink); } }
+        &:active:not([aria-disabled]) { background: var(--line-strong); color: var(--ink); }
+        &[aria-disabled] { color: var(--line-strong); }
+        @media (width < 760px), (pointer: coarse) { width: 44px; &::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc((1.5rem - 46px) / 2); } }
+      }
     }
     &[data-kind="number"] > span {
       width: fit-content; > input { width: 7ch; text-align: end; }
@@ -20,7 +30,7 @@
 
     &[data-look="row"] {
       grid-template-columns: minmax(0, 1fr) 17.5rem; align-content: center; align-items: center; gap: var(--space-2) var(--space-16);
-      > label { grid-column: 1; color: var(--ink); font-size: inherit; line-height: inherit; cursor: pointer; }
+      > label { grid-column: 1; font-weight: inherit; cursor: pointer; }
       &:not(:has(> .note)) > label { grid-row: 1 / span 2; }
       > .note { grid-column: 1; }
       > span { grid-area: 1 / 2 / span 2; }

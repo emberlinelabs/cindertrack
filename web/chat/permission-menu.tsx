@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { AgentOptions, Permission } from '../../protocol/commands.ts';
 import type { Agent } from '../../protocol/services.ts';
 import { keyFact, keyOf } from '../frame/keys.ts';
+import { Kbd } from '../parts/kbd.tsx';
 import { t } from '../words/words.ts';
 import { Pick, type Option } from './pick.tsx';
 
@@ -23,7 +24,7 @@ export function PermissionMenu({ agent, options: { permission: now }, foot, onCh
     <Pick
       name={t('box.permissionNow', { permission: t(`box.permissions.${now}`) })} what="permission" hotkey={hotkey} now={t(`box.permissions.${now}`)} icon={icons[now]} isDanger={now === 'free'}
       head={agent && t('box.mayDo', { agent: agent.label })} groups={[first, free, [...plan, ...can(rare).filter(({ isOn }) => isOn)]]} more={can(rare).filter(({ isOn }) => !isOn)}
-      foot={<>{foot}{fact && <p className="key">{t('box.opensWith')} <kbd>{fact}</kbd></p>}</>} onPick={(permission) => onChange({ permission })}
+      foot={<>{foot}{fact && <p className="key">{t('box.opensWith')} <Kbd>{fact}</Kbd></p>}</>} onPick={(permission) => onChange({ permission })}
     />
   );
 }

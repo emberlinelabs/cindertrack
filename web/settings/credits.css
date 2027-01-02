@@ -1,5 +1,0 @@
-@layer screens {
-  .credits > input[type='date'] {
-    block-size: max(2rem, calc(var(--tall) + 2px)); padding-inline: var(--space-8); border: 1px solid var(--edge); border-radius: var(--corner); background: var(--ground); color: var(--ink); font: inherit; color-scheme: inherit;
-  }
-}

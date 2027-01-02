@@ -15,7 +15,7 @@
   /* walking through the folders of the computer; a column, for the rows of a grid do not keep to a greatest height, and the list ran out of the box */
   .folder-picker {
     display: flex; flex-direction: column; flex: 1 0 100%; gap: var(--space-4); max-height: 420px; margin-block-start: var(--space-8); padding: var(--space-8); border-radius: var(--corner-tray); background: var(--raised);
-    > header { display: flex; align-items: center; gap: var(--space-8); min-width: 0; > code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); direction: ltr; } > .on-machine { color: var(--faint); white-space: nowrap; } }
+    > header { display: flex; align-items: center; gap: var(--space-8); min-width: 0; > :is(code, .breadcrumb) { flex: 1; direction: ltr; } > .on-machine { color: var(--faint); white-space: nowrap; } }
     > .folders { overflow-y: auto; overscroll-behavior: contain; .row { min-height: var(--tall); } }
     footer { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space-6); }
     > footer > :first-child:not(:nth-last-child(2)) { margin-inline-end: auto; }

@@ -14,6 +14,7 @@ import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Switch } from '../parts/switch.tsx';
+import { TagInput } from '../parts/tag-input.tsx';
 import { facts, number, t } from '../words/words.ts';
 import { useAgents } from './ask.ts';
 import { useDesk } from './desk/ask.ts';
@@ -263,11 +264,15 @@ function conditionOf(kind: Condition['kind'], was: Condition | null): Condition 
   }
 }
 
-const patternsIn = (text: string) => text.split(',').map((one) => one.trim()).filter(Boolean);
+/** A condition without a file is none: the last one that is taken off stays what it was until another is there. */
+function Patterns({ files, onKeep }: { files: string[]; onKeep: (files: string[]) => void }) {
+  const [isEmpty, setEmpty] = useState(false);
+  return <TagInput look="row" label={t('settings.flow.files')} note={t('settings.flow.filesNote')} value={isEmpty ? [] : files} wrong={isEmpty ? t('settings.flow.empty') : undefined} onChange={(next) => { setEmpty(next.length === 0); if (next.length > 0) onKeep(next); }} />;
+}
 
 function Conditions({ step: { cases }, onChange }: { step: Extract<Step, { kind: 'branch' }>; onChange: (cases: Case[]) => void }) {
   const set = (id: string, when: Condition) => onChange(cases.map((one) => (one.id === id ? { ...one, when } : one)));
-  const count = (label: string, value: number, most: number, onKeep: (count: number) => void) => <TextLine kind="number" label={label} value={number(value)} faultOf={wholeFrom(0, most)} onKeep={(text) => onKeep(countIn(text)!)} />;
+  const count = (label: string, value: number, most: number, onKeep: (count: number) => void) => <TextLine kind="number" step={most > 100_000 ? 50 : 1} least={0} most={most} label={label} value={number(value)} faultOf={wholeFrom(0, most)} onKeep={(text) => onKeep(countIn(text)!)} />;
   const free = conditions.find((kind) => cases.every(({ when }) => when?.kind !== kind))!;
   return (
     <>
@@ -275,7 +280,7 @@ function Conditions({ step: { cases }, onChange }: { step: Extract<Step, { kind:
         <section key={id} className="workflow-case">
           <Pick name={t(at === 0 ? 'settings.flow.when.if' : 'settings.flow.when.else')} value={when.kind} options={conditions.map((kind) => ({ value: kind, label: t(`settings.flow.choose.${kind}`) }))} onPick={(kind) => set(id, conditionOf(kind, when))} />
           {'lines' in when && <>{count(t('settings.flow.lines'), when.lines, 1_000_000, (lines) => set(id, { ...when, lines }))}{count(t('settings.flow.files'), when.files, 100_000, (files) => set(id, { ...when, files }))}</>}
-          {when.kind === 'files' && <TextLine label={t('settings.flow.files')} note={t('settings.flow.filesNote')} value={when.files.join(', ')} faultOf={(text) => (patternsIn(text).length === 0 ? t('settings.flow.empty') : undefined)} onKeep={(text) => set(id, { ...when, files: patternsIn(text) })} />}
+          {when.kind === 'files' && <Patterns files={when.files} onKeep={(files) => set(id, { ...when, files })} />}
           {when.kind === 'command' && <TextLine label={t('settings.agent.command')} note={t('settings.flow.commandNote')} value={when.command} faultOf={(text) => (text === '' ? t('settings.flow.empty') : undefined)} onKeep={(command) => set(id, { ...when, command })} />}
           {cases.length > 2 && <div className="leaf-acts"><Button kind="bare" label={t('settings.flow.removeCase')} onPress={() => onChange(cases.filter((one) => one.id !== id))} /></div>}
         </section>

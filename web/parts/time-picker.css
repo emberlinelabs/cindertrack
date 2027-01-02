@@ -1,0 +1,3 @@
+@layer parts {
+  .time-picker { position: relative; min-width: 7.5rem; max-height: 17rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+}

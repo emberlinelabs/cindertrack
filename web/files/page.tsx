@@ -23,11 +23,12 @@ import { About, Head, Nothing, Open } from '../panels/head.tsx';
 import { quoteOf } from '../panels/into-chat.ts';
 import { useOpened } from '../panels/opened.tsx';
 import { OverText } from '../panels/over-text.tsx';
+import { Breadcrumb, crumbsOf } from '../parts/breadcrumb.tsx';
 import { Button } from '../parts/button.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
-import { facts, share, t } from '../words/words.ts';
+import { share, t } from '../words/words.ts';
 import { allSafe, byItselfKey, deskOf, folderOf, hasPage, nameOf, saveAll, savesByItself, type FilesDesk, type Where } from './desk.ts';
 import { editorLook, markChanged } from './editor-look.ts';
 import { bytesOf, FileView } from './file-view.tsx';
@@ -187,7 +188,7 @@ function Page({ projectId, chatId, folder, path }: { projectId: string; chatId: 
     <div className="panel-page files-page">
       <Head>
         <Menu button={<Open name={tab ? nameOf(tab.path) : t('frame.files')} hint={t('file.openFiles')} />} items={fileMenu} />
-        <About>{tab && <bdi>{facts(folderOf(tab.path), stateOf(tab))}</bdi>}</About>
+        <About>{tab && <span className="file-way">{folderOf(tab.path) && <Breadcrumb most={3} steps={crumbsOf(folderOf(tab.path), (path) => { setTreeSeen(true); openFound(path, true); })} />}<bdi>{stateOf(tab)}</bdi></span>}</About>
         {tab && hasPage(tab) && <Button icon={tab.view === 'page' ? FileCode : BookOpen} hint={t(tab.view === 'page' ? 'file.seeSource' : 'file.seePage')} onPress={() => desk.show(tab.path, tab.view === 'page' ? 'source' : 'page')} />}
         {tab && <Button icon={FolderTree} hint={t('file.folders')} on={isTreeSeen} onPress={() => setTreeSeen(!isTreeSeen)} />}
         <Button icon={Search} hint={t('file.findName')} on={isFinding} onPress={() => setFinding(!isFinding)} />

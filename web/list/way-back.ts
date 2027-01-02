@@ -31,6 +31,8 @@ const subscribe = (listener: () => void) => {
 
 /** The newest one is shown; the one before it comes back when that is over. */
 export const useNote = (): Note | undefined => useSyncExternalStore(subscribe, () => notes.at(-1));
+/** How many more wait behind it. */
+export const useNotesBehind = (): number => useSyncExternalStore(subscribe, () => Math.max(0, notes.length - 1));
 export const lastNote = (): Note | undefined => notes.at(-1);
 export const drop = (id: number): void => become(notes.filter((note) => note.id !== id));
 export const dropAll = (): void => become([]);

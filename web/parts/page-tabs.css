@@ -1,12 +1,15 @@
 /* links that look like one choice: each is an address of its own */
 @layer parts {
   .page-tabs {
-    display: flex; gap: var(--space-2); inline-size: fit-content; max-inline-size: 100%; padding: var(--space-2); border-radius: var(--corner); background: light-dark(var(--raised), var(--low)); overflow-x: auto; scrollbar-width: none;
+    /* a shape that holds them on a track says how far they stand from its edge */
+    --in: 0px;
+    display: flex; gap: var(--space-6); inline-size: fit-content; max-inline-size: 100%; padding: var(--in); border-radius: var(--corner); overflow-x: auto; scrollbar-width: none;
     > a {
-      flex: none; display: flex; align-items: center; gap: var(--space-6); min-block-size: calc(var(--tall) - 2 * var(--space-2)); padding-inline: var(--space-12); border-radius: calc(var(--corner) - var(--space-2)); outline-offset: -2px; color: var(--soft);
-      &[aria-current] { background: light-dark(var(--over), var(--lift)); color: var(--ink); font-weight: 500; }
+      flex: none; display: flex; align-items: center; gap: var(--space-6); min-block-size: calc(var(--tall) - 2 * var(--in)); padding-inline: var(--space-12); border-radius: calc(var(--corner) - var(--in)); box-shadow: inset 0 0 0 1px var(--line-strong); outline-offset: -2px; color: var(--soft); font-weight: 500;
+      &[aria-current] { background: var(--lift); box-shadow: none; color: var(--ink); }
       @media (hover: hover) { &:hover { color: var(--ink); } }
       @media (width < 760px), (pointer: coarse) { min-block-size: 44px; }
+      @media (forced-colors: active) { border: 1px solid ButtonBorder; &[aria-current] { border: 2px solid Highlight; } }
     }
   }
 }

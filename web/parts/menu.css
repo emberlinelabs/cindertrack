@@ -31,7 +31,7 @@
       &::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; height: var(--space-6); background: var(--over); }
     }
     &:has(> .back) { scroll-padding-block-start: calc(var(--tall) + var(--space-6)); }
-    hr { height: 1px; margin: var(--space-4) var(--space-8); border: 0; background: var(--line); }
+    hr { height: 1px; margin: var(--space-4) calc(-1 * var(--space-4)); border: 0; background: var(--line); @media (width < 760px) { margin-inline: var(--space-8); } }
     > input[type="search"] {
       position: sticky; top: calc(-1 * var(--space-4)); z-index: 1; width: calc(100% + 2 * var(--space-4)); height: var(--tall);
       margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4); padding: 0 var(--space-12);

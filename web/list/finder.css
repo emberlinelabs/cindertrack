@@ -10,7 +10,7 @@
       &:has(> input:focus) { border-color: var(--edge); }
       > .lucide { color: var(--faint); }
       > input { flex: 1; min-width: 0; height: 100%; background: none; font-size: var(--size-read); outline: 0; }
-      > button { color: var(--faint); > kbd { font: inherit; font-size: var(--size-small); } > span { display: none; } }
+      > button { color: var(--faint); > span { display: none; } }
     }
     .hits { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-8) var(--space-8); scroll-padding-block: var(--space-8); > p { padding: var(--space-12) var(--space-10); color: var(--faint); overflow-wrap: anywhere; } }
     /* what is not looked through: a note at the end, no result */
@@ -34,7 +34,7 @@
     mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
     footer {
       display: flex; gap: var(--space-16); flex: none; padding: var(--space-8) var(--space-16); border-block-start: 1px solid var(--line); color: var(--faint); font-size: var(--size-small); line-height: 1rem;
-      kbd { margin-inline-end: var(--space-2); font: inherit; color: var(--soft); }
+      kbd { margin-inline-end: var(--space-2); }
       > [role="status"] { margin-inline-start: auto; }
     }
     @media (width < 760px) {

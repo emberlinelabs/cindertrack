@@ -28,9 +28,12 @@ export function Edge({ name, area, app, onWidth }: EdgeProps) {
     app.current!.style.setProperty(`--own-${area}`, isMoved ? `${width}px` : drag.before);
     if (isMoved) onWidth(width);
   };
+  /** Measured only for whoever comes to it. */
+  const tell = (edge: HTMLElement) => { edge.ariaValueMin = '0'; edge.ariaValueMax = String(innerWidth); edge.ariaValueNow = String(Math.round(widthNow())); };
   return (
     <div
       className="edge" data-area={area} role="separator" aria-orientation="vertical" aria-label={name} tabIndex={0}
+      onFocus={({ currentTarget }) => tell(currentTarget)}
       onPointerDown={(event) => {
         if (event.button !== 0 || from.current) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -51,8 +54,18 @@ export function Edge({ name, area, app, onWidth }: EdgeProps) {
         const step = event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0;
         if (step) onWidth(Math.round(widthNow() + step * side()));
         else if (event.key === 'Enter') onWidth(null);
+        // As narrow and as wide as it gets: the sheet of the page holds it within its limits, and what stands there then is kept.
+        else if (event.key === 'Home' || event.key === 'End') {
+          app.current!.style.setProperty(`--own-${area}`, event.key === 'Home' ? '0px' : '100vw');
+          const width = Math.round(widthNow());
+          // Where that is its width already nothing is drawn anew, and it must not go on to grow with the window.
+          app.current!.style.setProperty(`--own-${area}`, `${width}px`);
+          onWidth(width);
+        }
         else return;
         event.preventDefault();
+        const edge = event.currentTarget;
+        requestAnimationFrame(() => { if (edge.isConnected) tell(edge); });
       }}
     />
   );

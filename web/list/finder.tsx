@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useFinding, useFindsSecond } from '../frame/finding.ts';
 import { useKey } from '../frame/keys.ts';
 import { Piece } from '../frame/pieces.tsx';
+import { Kbd } from '../parts/kbd.tsx';
 import { t } from '../words/words.ts';
 import { WayBack } from './way-back-bar.tsx';
 import './finder.css';
@@ -33,7 +34,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             type="text" autoFocus role="combobox" aria-expanded aria-controls={id} aria-activedescendant={active} aria-label={t('list.finder.name')} placeholder={t('list.finder.name')}
             value={query} enterKeyHint="go" autoComplete="off" autoCapitalize="off" spellCheck={false} onChange={(event) => setQuery(event.target.value)}
           />
-          <button type="button" aria-label={t('frame.close')} onClick={close}><kbd>Esc</kbd><span>{t('frame.close')}</span></button>
+          <button type="button" aria-label={t('frame.close')} onClick={close}><Kbd>Esc</Kbd><span>{t('frame.close')}</span></button>
         </label>
         <Piece is="Hits" id={id} query={query} onActive={setActive} takesKeys={(take) => { onKey.current = take; }} close={close} />
       </div>

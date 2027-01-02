@@ -2,9 +2,9 @@
 @layer layouts {
   [data-layout="beside"] {
     .folders, .changed-files, .file-finder > ul { padding-inline: 0; }
-    .file-row { padding-inline: calc(var(--space-16) + var(--depth, 0) * var(--space-16)) var(--space-16); }
+    .file-row { padding-inline: calc(var(--space-16) + var(--depth, 0) * var(--space-16)) var(--space-16); background-position: 23px 0; &:dir(rtl) { background-position: right 23px top 0; } }
     .changed-files > li, .file-finder li { padding-inline: var(--space-16); }
     .file-row, .changed-files > li, .file-finder li { border-radius: 0; }
-    .file-row[aria-selected="true"] { background: var(--lift); }
+    .file-row[aria-selected="true"] { background-color: var(--lift); }
   }
 }

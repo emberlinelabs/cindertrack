@@ -3,6 +3,7 @@ import { boxKeys, moreBoxKeys } from '../chat/box-keys.ts';
 import { answerNow } from '../live/answers.ts';
 import type { SettingsAnswer } from '../../protocol/services.ts';
 import { Button } from '../parts/button.tsx';
+import { Kbd } from '../parts/kbd.tsx';
 import { t, type WordKey } from '../words/words.ts';
 import { canChange, everywhere, keyOf, keyWords, noKey, onCard, onLine, onQuestion, onText, useKey } from './keys.ts';
 import './keys-sheet.css';
@@ -27,7 +28,7 @@ export function KeysTable({ change }: { change?: (does: WordKey) => ReactNode })
         <section key={where}>
           <h3>{t(`keys.where.${where}`)}</h3>
           {/* On its page in the settings a group is a card as every other one there. */}
-          <dl className={change && 'leaf-rows'}>{rows.map(({ key, does }) => <div key={does}><dt>{t(does)}</dt><dd>{(canChange(does) && change?.(does)) || (key === noKey ? t('keys.off') : <kbd dir="ltr">{keyWords(key)}</kbd>)}</dd></div>)}</dl>
+          <dl className={change && 'leaf-rows'}>{rows.map(({ key, does }) => <div key={does}><dt>{t(does)}</dt><dd>{(canChange(does) && change?.(does)) || (key === noKey ? t('keys.off') : <Kbd>{key}</Kbd>)}</dd></div>)}</dl>
         </section>
       ))}
       {groups.length === 0 && <p>{t('keys.nothing')}</p>}

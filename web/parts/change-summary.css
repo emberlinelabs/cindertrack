@@ -1,0 +1,13 @@
+@layer parts {
+  .trend {
+    display: inline-grid; place-items: center; flex: none; width: 1.125rem; height: 1.125rem; margin-inline-end: var(--space-6); border-radius: var(--corner-small); background: var(--lift); color: var(--soft); vertical-align: middle;
+    &[data-tone="good"] { background: var(--plus-row); color: var(--plus); }
+    &[data-tone="bad"] { background: var(--minus-row); color: var(--minus); }
+  }
+  .change-summary {
+    margin: 0;
+    > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4) var(--space-16); align-items: center; padding-block: var(--space-10); border-block-start: 1px solid var(--line); &:last-child { padding-block-end: 0; } }
+    dt { overflow-wrap: anywhere; }
+    dd { margin: 0; color: var(--faint); }
+  }
+}

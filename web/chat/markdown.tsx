@@ -148,13 +148,16 @@ const cell = (Tag: 'th' | 'td') =>
 /** The block it stands in is still being written. */
 const GrowsContext = createContext(false);
 
-function Fence({ text, language }: { text: string; language: string }) {
+/** The file a block is of, where its first line names one: "title=a.ts", or only "src/a.ts". A version such as "v1.2" is none. */
+const fileOf = (told: string | null | undefined): string | undefined => /(?:^|\s)(?:(?:title|file|filename)=)?["']?([\w./@-]*\w\.[a-z]\w*)["']?(?=\s|$)/i.exec(told ?? '')?.[1];
+
+function Fence({ text, language, name }: { text: string; language: string; name?: string | undefined }) {
   const grows = use(GrowsContext);
   if (language === 'mermaid' && !grows) return <Diagram text={text} />;
   const page = grows ? null : pageOf(text, language);
   return (
     <>
-      <CodeBlock text={text} language={language} />
+      <CodeBlock text={text} language={language} name={name} />
       {page && <ShownPage html={page} />}
     </>
   );
@@ -167,7 +170,7 @@ const components: Components = {
   pre({ node }) {
     const code = node?.children[0] as Node | undefined;
     const names = code?.properties?.className as string[] | undefined;
-    return <Fence text={asWritten(textOf(code)).replace(/\n$/, '')} language={names?.[0]?.replace('language-', '').toLowerCase() ?? ''} />;
+    return <Fence text={asWritten(textOf(code)).replace(/\n$/, '')} language={names?.[0]?.replace('language-', '').toLowerCase() ?? ''} name={fileOf((code as { data?: { meta?: string | null } } | undefined)?.data?.meta)} />;
   },
   table: ({ children, dir }) => <div className="sideways goes-on" dir={dir} tabIndex={0} role="region" aria-label={t('chat.table')}><table>{children}</table></div>,
   th: cell('th'),

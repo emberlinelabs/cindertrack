@@ -5,6 +5,7 @@ import { KeysTable } from '../frame/keys-sheet.tsx';
 import { firstKeyOf, isSameKey, keyOf, keyWords, layKeys, noKey, pressedAs, whyNot } from '../frame/keys.ts';
 import { signed } from '../shells/quick.ts';
 import { Button } from '../parts/button.tsx';
+import { Kbd } from '../parts/kbd.tsx';
 import { t, withMore, type WordKey } from '../words/words.ts';
 import { useSettings } from './ask.ts';
 import { GiveBack, Leaf, Troubles } from './pieces.tsx';
@@ -63,7 +64,7 @@ function KeyChoice({ does, keys, onChange }: { does: WordKey; keys: Keys; onChan
           if (key) take(key);
         }}
       >
-        {isTaking ? t('desk.commands.press') : now === noKey ? t('keys.off') : <kbd dir="ltr">{keyWords(now)}</kbd>}
+        {isTaking ? t('desk.commands.press') : now === noKey ? t('keys.off') : <Kbd>{now}</Kbd>}
       </button>
       {why && <small role="alert">{why}</small>}
     </span>

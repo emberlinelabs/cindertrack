@@ -1,0 +1,7 @@
+@layer parts {
+  /* only its lower edge is seen, a step narrower for each that lies further back */
+  .behind {
+    position: absolute; inset-inline: var(--space-10); inset-block-end: calc(-1 * var(--space-6)); height: var(--space-6); border: 1px solid var(--line-strong); border-block-start: 0; border-radius: 0 0 var(--corner-tray) var(--corner-tray); background: var(--over); pointer-events: none;
+    &[data-second] { inset-inline: var(--space-20); inset-block-end: calc(-1 * var(--space-12)); }
+  }
+}

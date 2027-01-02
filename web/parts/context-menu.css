@@ -1,0 +1,7 @@
+@layer parts {
+  .context-menu {
+    outline: 0;
+    /* on a phone it is the sheet every menu is */
+    @media (width >= 760px) { position: fixed; inset: auto; inset-block-start: var(--at-y, 0); inset-inline-start: var(--at-x, 0); margin: 0; position-area: none; transform-origin: 0 0; }
+  }
+}

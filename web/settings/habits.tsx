@@ -9,6 +9,7 @@ import { Button } from '../parts/button.tsx';
 import { Code } from '../parts/code.tsx';
 import { Menu } from '../parts/menu.tsx';
 import { Switch } from '../parts/switch.tsx';
+import { TagInput } from '../parts/tag-input.tsx';
 import { number, t, upperFirst } from '../words/words.ts';
 import { useShort } from './desk/ask.ts';
 import { countIn, Line, Part, TextLine, useAttempt, useScope, wholeFrom } from './pieces.tsx';
@@ -45,7 +46,7 @@ export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
       )}
       {foldAt && (
         <TextLine
-          label={t('settings.habits.foldAt')} note={t('settings.habits.foldAtNote', { least: number(foldAt.least) })} kind="number" unit={t('settings.habits.tokens')} value={foldAt.now === null ? '' : String(foldAt.now)}
+          label={t('settings.habits.foldAt')} note={t('settings.habits.foldAtNote', { least: number(foldAt.least) })} kind="number" step={10_000} least={foldAt.least} most={10_000_000} unit={t('settings.habits.tokens')} value={foldAt.now === null ? '' : String(foldAt.now)}
           faultOf={(text) => (text === '' ? undefined : wholeFrom(foldAt.least, 10_000_000)(text))} onKeep={(text) => keep({ foldAt: countIn(text) })}
         />
       )}
@@ -53,10 +54,7 @@ export function HabitsPart({ agent: { id, label, models } }: { agent: Agent }) {
       {sandbox && sandboxMore && (
         <>
           <div className="leaf-switch"><Switch label={t('settings.habits.auto')} on={sandboxMore.auto} onChange={(auto) => void keep({ auto })} /></div>
-          <TextLine
-            label={t('settings.habits.excluded')} note={t('settings.habits.excludedNote')} value={sandboxMore.excluded.join(', ')}
-            onKeep={(text) => keep({ excluded: text.split(',').map((one) => one.trim()).filter(Boolean) })}
-          />
+          <TagInput look="row" label={t('settings.habits.excluded')} note={t('settings.habits.excludedNote')} value={sandboxMore.excluded} onChange={(excluded) => keep({ excluded })} />
         </>
       )}
       {summary && (

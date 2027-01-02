@@ -27,6 +27,7 @@ import { PageTabs } from './page-tabs.tsx';
 import { Row } from './row.tsx';
 import { HoldButton } from './hold-button.tsx';
 import { Switch } from './switch.tsx';
+import { MoreParts } from './show-more.tsx';
 import '../layouts/parts.css';
 import './show.css';
 
@@ -128,7 +129,7 @@ function Show() {
       </Part>
       <Part name="Field"><div className="stack">
         <Field label="Name of this computer" value={text} onChange={setText} />
-        <Field label="Stop to ask at" kind="number" unit="% of the week" value={text} onChange={setText} />
+        <Field label="Stop to ask at" kind="number" step={5} least={0} most={100} unit="% of the week" value={text} onChange={setText} />
         <Field label="Code" kind="password" value="wrong" onChange={() => {}} wrong="This code has expired, get a new one on the computer" />
         <Field look="row" label="Command after a merge" note="Runs where the code has landed" value={text} onChange={setText} isKept />
         <Field look="row" label="Spend at most" unit="$" value="lots" onChange={() => {}} wrong="Enter an amount above 0" />
@@ -154,6 +155,7 @@ function Show() {
       </Part>
       <Part name="ShareBar"><div className="stack">{[0, 0.02, 0.68, 1].map((value) => <span key={value}>{share(value)}<ShareBar value={value} aria-hidden /></span>)}</div></Part>
       <Part name="Code, Counts"><div className="stack"><Code text="node scripts/measure-frames.mjs --hz 120" /><Code text={sample} language="ts" /><span><Counts added={1290} removed={50} /></span></div></Part>
+      <MoreParts />
     </main>
   );
 }

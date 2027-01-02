@@ -198,7 +198,7 @@ function ChecksPart({ settings }: { settings: SettingsHere }) {
     <Part name={t('settings.projects.commands')} aside={<AsAll settings={settings} names={['tests', 'checkMinutes']} of={t('settings.projects.commands')} />}>
       <TextLine label={t('settings.projects.tests')} note={t('settings.projects.testsNote')} value={tests ?? ''} onKeep={(command) => change({ set: { tests: command || null } })} />
       <TextLine
-        label={t('settings.projects.minutes')} kind="number" unit={t('settings.projects.minutesUnit')} value={String(checkMinutes)}
+        label={t('settings.projects.minutes')} kind="number" step={5} least={1} most={240} unit={t('settings.projects.minutesUnit')} value={String(checkMinutes)}
         faultOf={(minutes) => (/^\d+$/.test(minutes) && Number(minutes) >= 1 && Number(minutes) <= 240 ? undefined : t('settings.wholeFrom', { least: 1, most: 240 }))}
         onKeep={(minutes) => change({ set: { checkMinutes: Number(minutes) } })}
       />

@@ -2048,5 +2048,17 @@
     "agent": "{agent} does not work over ssh yet: it is not certain that it leaves the files of this computer alone",
     "changes": "Commits, branches and pull requests cannot be made from here yet. Use a terminal on {machine}.",
     "away": "Files and commands there wait until it is connected again. The app connects by itself."
+  },
+  "parts": {
+    "show": "Show what is written",
+    "hide": "Hide what is written",
+    "way": "Path",
+    "wayMore": "Show the folders between",
+    "calendar": "Choose in a calendar",
+    "times": "Choose a time",
+    "monthBefore": "Previous month",
+    "monthAfter": "Next month",
+    "larger": "More room to write",
+    "smaller": "Less room to write"
   }
 }

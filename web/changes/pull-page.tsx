@@ -10,6 +10,8 @@ import { askCore } from '../panels/ask-core.ts';
 import { About, Back, Head, Nothing } from '../panels/head.tsx';
 import { Button } from '../parts/button.tsx';
 import { Choice } from '../parts/choice.tsx';
+import { CommentThread } from '../parts/comment-thread.tsx';
+import { Loading } from '../parts/skeleton.tsx';
 import type { BranchName } from '../start/new-chat.tsx';
 import { facts, moment, said, t } from '../words/words.ts';
 import { useAnswer } from './answer.ts';
@@ -39,7 +41,7 @@ export function PullPage({ of, wayOf, onView, number }: MoreProps & { number: nu
       </Head>
       {error && <Nothing name={t('pull.cannotAsk')} act={<Button label={t('state.tryAgain')} onPress={again} />}>{stopOf(error).text}</Nothing>}
       {answer && answer.state !== 'pull' && <Nothing name={t('pull.cannotAsk')} act={<Button label={t('state.tryAgain')} onPress={again} />}>{said(saidOfHub(answer))}</Nothing>}
-      {!answer && !error && <div className="on-its-way" role="status"><Nothing name={t('change.reading')} /></div>}
+      {!answer && !error && <div className="git-reading"><Loading name={t('change.reading')} /></div>}
       {pull && <Read pull={pull} of={of} wayOf={wayOf} isWide={isWide} onSent={again} />}
     </div>
   );
@@ -90,10 +92,7 @@ function Read({ pull, of: { projectId, chatId }, wayOf, isWide, onSent }: Pick<M
             <Button label={t('pull.giveRemarks', { count: remarks.length })} onPress={give} />
             <ul>
               {remarks.map(({ path, line, said: all }, index) => (
-                <li key={index}>
-                  {path === null ? <span>{t('pull.aboutAll')}</span> : <button type="button" onClick={() => goTo.current(path)}><bdi>{path}{line !== null && `:${line}`}</bdi></button>}
-                  {all.map((one, at) => <p key={at} className="wrote"><small><bdi>{one.author}</bdi>, {moment(one.at)}</small><bdi>{one.text}</bdi></p>)}
-                </li>
+                <li key={index}><CommentThread messages={all} about={path === null ? t('pull.aboutAll') : <button type="button" onClick={() => goTo.current(path)}><bdi>{path}{line !== null && `:${line}`}</bdi></button>} /></li>
               ))}
             </ul>
           </section>

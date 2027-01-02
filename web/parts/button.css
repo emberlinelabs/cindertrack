@@ -2,34 +2,35 @@
   .button {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6); flex: none; max-width: 100%;
     height: var(--tall); padding-inline: calc(var(--space-12) - 1px); border: 1px solid transparent; border-radius: var(--corner);
-    background: var(--lift); color: var(--ink); font-weight: 500; white-space: nowrap; user-select: none;
+    background: none; color: var(--ink); font-weight: 500; white-space: nowrap; user-select: none;
     transition: background-color var(--quick), border-color var(--quick), color var(--quick), scale var(--open) var(--ease-out);
     > span { overflow: hidden; text-overflow: ellipsis; }
     > .small { color: var(--faint); margin-inline-start: calc(-1 * var(--space-2)); }
-    > kbd { font: inherit; font-size: var(--size-small); font-weight: 400; color: var(--faint); }
+    > kbd { padding: 0; background: none; font: inherit; font-size: var(--size-small); font-weight: 400; color: var(--faint); }
 
-    &[data-kind="bare"] { background: none; color: var(--soft); padding-inline: calc(var(--space-8) - 1px); font-weight: 400; }
+    /* plain: a hairline round its words and no ground */
+    &:not([data-kind="bare"], [data-kind="main"], [data-tool]) { border-color: var(--line-strong); }
+    &[data-kind="bare"] { color: var(--soft); padding-inline: calc(var(--space-8) - 1px); font-weight: 400; }
     &[data-kind="main"] {
       background: var(--fire); color: var(--on-fire); font-weight: 600;
       > kbd { color: inherit; font-weight: 500; }
     }
     &[data-tool] {
       width: var(--tool); height: var(--tool); padding: 0;
-      &:not([data-kind="main"]) { background: none; color: var(--faint); }
+      &:not([data-kind="main"]) { color: var(--faint); }
     }
-    &[aria-pressed="true"]:not([data-kind="main"]) { color: var(--ink); }
+    &[aria-pressed="true"]:not([data-kind="main"]) { background: var(--lift); color: var(--ink); }
 
     @media (hover: hover) {
       &:hover:not([aria-disabled]) {
         transition-duration: 0s, 0s, 0s, var(--open);
-        background: var(--line-strong);
-        &[data-kind="bare"], &[data-tool] { background: var(--lift); color: var(--ink); }
+        background: var(--lift); color: var(--ink);
         &[data-kind="main"] { background: var(--fire-hover); color: var(--on-fire); }
       }
     }
-    &:active:not([aria-disabled]) { scale: 0.97; &[data-kind="main"] { background: var(--fire-press); } }
+    &:active:not([aria-disabled]) { scale: 0.97; background: var(--line-strong); &[data-kind="main"] { background: var(--fire-press); } }
     /* a drawer or a menu that is open keeps its button lit */
-    &[aria-expanded="true"] { color: var(--ink); &[data-kind="bare"], &[data-tool] { background: var(--lift); } }
+    &[aria-expanded="true"]:not([data-kind="main"]) { background: var(--lift); color: var(--ink); }
 
     &[aria-disabled] {
       color: var(--faint);

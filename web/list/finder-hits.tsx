@@ -8,7 +8,6 @@ import { isEnoughToFind } from '../../protocol/plain.ts';
 import { AgentsSchema, FoundSchema, type FoundWords } from '../../protocol/services.ts';
 import { visible } from '../../protocol/visible.ts';
 import { useFindsSecond } from '../frame/finding.ts';
-import { keyWords } from '../frame/keys.ts';
 import { addressOf, go, openBeside, usePlace } from '../frame/place.ts';
 import { isUnderThumb, useRoomForTwo, useWidth } from '../frame/width.ts';
 import { late } from '../frame/late.ts';
@@ -21,6 +20,7 @@ import { outsideWay } from '../outside/in-list.tsx';
 import { ReadSoFar } from '../outside/read-so-far.tsx';
 import { Logo } from '../parts/logo.tsx';
 import { Mark, type MarkState } from '../parts/mark.tsx';
+import { Kbd } from '../parts/kbd.tsx';
 import { ProjectMark } from '../parts/project-mark.tsx';
 import { useSettings } from '../settings/ask.ts';
 import { runQuick, sayQuick, useQuickCommands } from '../shells/quick.ts';
@@ -284,9 +284,9 @@ export function Hits({ id, query, onActive, takesKeys, close }: HitsProps) {
           {query.trim() && <ReadSoFar reading={said.found.reading} />}
         </div>
         <footer>
-          <span aria-hidden="true"><kbd>↑↓</kbd> {t('list.finder.choose')}</span>
-          <span aria-hidden="true"><kbd>⏎</kbd> {t('list.finder.open')}</span>
-          <span aria-hidden="true"><kbd dir="ltr">{keyWords('⌘⏎')}</kbd> {t(besideOf(hits[at]) ? 'frame.openBeside' : 'list.finder.openNew')}</span>
+          <span aria-hidden="true"><Kbd>↑↓</Kbd> {t('list.finder.choose')}</span>
+          <span aria-hidden="true"><Kbd>⏎</Kbd> {t('list.finder.open')}</span>
+          <span aria-hidden="true"><Kbd>⌘⏎</Kbd> {t(besideOf(hits[at]) ? 'frame.openBeside' : 'list.finder.openNew')}</span>
           <span role="status">{state || (query.trim() && t('list.finder.found', { count: hits.filter(({ isMore }) => !isMore).length }))}</span>
         </footer>
     </>
