@@ -5,7 +5,7 @@ import type { Ask } from '../../protocol/events.ts';
 import type { GoalLine } from '../../protocol/goals.ts';
 import type { ItemOf } from '../../protocol/items.ts';
 import type { FoundSchema, Plan } from '../../protocol/services.ts';
-import type { Action, ChatLine, ClientFrame, HelperLine, ServerFrame } from '../../protocol/wire.ts';
+import type { Action, ChatLine, ClientFrame, HelperLine, ProjectLine, ServerFrame } from '../../protocol/wire.ts';
 import { wear, type Layout, type Look, type Palette } from '../layouts/layout.ts';
 import type { Shape } from '../frame/shape.ts';
 import { openLive } from '../live/here.ts';
@@ -23,7 +23,7 @@ const now = Date.now();
 const ago = (time: number) => now - time;
 
 const names = ['cindertrack', 'pocket-notes', 'aurora-shop', 'pulse-api'];
-const projects = names.map((name) => ({ id: name, name, path: `/Users/sam/code/${name}`, missing: false }));
+const projects: ProjectLine[] = names.map((name) => ({ id: name, name, path: `/Users/sam/code/${name}`, missing: false }));
 projects.push({ id: 'old-site', name: 'old-site', path: '/Volumes/Backup/old-site', missing: true });
 
 let count = 0;
@@ -104,8 +104,13 @@ const plan: Plan = {
     ...(wish.has('plans') ? ['Codex', 'OpenCode', 'Antigravity', 'GitHub Copilot'].map((label) => ({ adapter: label.toLowerCase(), label, held: [], meters: (['5h', 'week', 'month'] as const).map((span, at) => ({ id: span, span, only: null, share: 0.2 * at, resetsAt: now + (at + 1) * 20 * hour, blocked: false, at: ago(minute) })) })) : []),
   ],
 };
-const made: typeof fetch = async (where) => {
+const made: typeof fetch = async (where, init) => {
   const address = String(where);
+  if (address === '/api/projects/order' && init?.method === 'POST') {
+    const { ids } = JSON.parse(String(init.body ?? '{}')) as { ids: string[] };
+    core?.order(ids);
+    return Response.json({ projects, clones: [] });
+  }
   if (address.startsWith('/api/plan')) return Response.json(plan);
   if (address === '/api/outside') return Response.json({ chats: [] });
   if (!address.startsWith('/api/find')) return Response.json({ items: openOf(address.split('/')[3]!), epoch: 0, more: false });
@@ -133,6 +138,15 @@ class Line {
     });
   }
   says(frame: ServerFrame) { this.onmessage?.({ data: JSON.stringify(frame) }); }
+  order(ids: string[]) {
+    const at = new Map(ids.map((id, place) => [id, place]));
+    for (const one of projects) {
+      const place = at.get(one.id);
+      if (place === undefined) delete one.place;
+      else one.place = place;
+    }
+    this.says({ type: 'lists', whole: true, projects: [...projects], chats, goals: state === 'empty' ? [] : goals, gone: [] });
+  }
   change(chatId: string, part: Partial<ChatLine>) {
     chats = chats.map((one) => (one.id === chatId ? { ...one, ...part } : one));
     this.says({ type: 'lists', whole: false, projects: [], chats: chats.filter(({ id }) => id === chatId), goals: [], gone: [] });
@@ -159,14 +173,15 @@ wear({ layout: (wish.get('layout') as Layout) ?? 'inline', look: (wish.get('look
 // A trial page has every text at once.
 void wantWords(2);
 await setLanguage(wish.get('language') ?? 'en');
+let core: Line | null = null;
 let lines = 0;
 if (wish.has('core')) openLive();
 else {
   window.fetch = made;
-  const core = new Line();
+  core = new Line();
   openLive({ open: () => (lines++ === 0 ? core : { close() {} }) as unknown as WebSocket });
   /** For the tests in a browser. */
-  Object.assign(window, { changeChat: (title: string, part: Partial<ChatLine>) => core.change(chats.find((one) => one.title === title)!.id, part) });
+  Object.assign(window, { changeChat: (title: string, part: Partial<ChatLine>) => core!.change(chats.find((one) => one.title === title)!.id, part) });
 }
 takeLinks();
 history.replaceState(null, '', wish.get('open') === 'none' ? '/' : `/chat/${smooth.id}`);

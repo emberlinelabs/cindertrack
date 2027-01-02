@@ -769,3 +769,46 @@ test('only the last subagent of a chat ends the line under its parent, also befo
   const ends = (name: string) => 'helperEnd' in lineOf(name).parentElement!.dataset;
   expect([ends('Parent'), ends('first'), ends('second'), ends('Next'), ends('live')]).toEqual([false, false, true, false, true]);
 });
+
+test('by project: a star pins and unpins a project at the top, empty projects hide zero counts, and missing or loose ones have no star', async () => {
+  localStorage.setItem('cindertrack.list.by', JSON.stringify('project'));
+  const sent: { address: string; body?: unknown }[] = [];
+  vi.stubGlobal('fetch', async (address: string, init?: RequestInit) => {
+    sent.push({ address: String(address), ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+    return Response.json(answer(String(address)));
+  });
+  const list = [
+    { id: 'p', name: 'cindertrack', path: '/p', missing: false },
+    { id: 'q', name: 'quickcar', path: '/q', missing: false },
+    { id: 'r', name: 'empty-app', path: '/r', missing: false },
+    { id: 'g', name: 'gone-app', path: '/g', missing: true },
+    { id: looseProject, name: 'loose', path: '/loose', missing: false },
+  ];
+  render(<ChatList />);
+  inReact(() => FakeSocket.last.opens());
+  says({
+    type: 'lists', whole: true, projects: list, goals: [], gone: [],
+    chats: [chatLine('a', { projectId: 'p', changedAt: 20 }), chatLine('b', { projectId: 'p', changedAt: 10 }), chatLine('c', { projectId: 'q', changedAt: 5 }), chatLine('w', { projectId: 'g', state: 'working', since: 1 }), chatLine('l', { projectId: looseProject, changedAt: 1 })],
+  });
+  // Populated projects show their count; empty ones stay free of "0" or "0+" noise.
+  expect(screen.getByRole('button', { name: /^cindertrack\s*2$/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^empty-app$/ }).querySelector('.count')).toBeNull();
+  // Missing and loose projects cannot be pinned.
+  expect(screen.queryByRole('button', { name: 'Pin to the top, gone-app' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Pin to the top, No project/ })).toBeNull();
+  // Adjacent folded projects sit tight; one following chats gets breathing room (`data-apart`).
+  const headOf = (pattern: RegExp) => screen.getByRole('button', { name: pattern }).closest<HTMLElement>('.list-head')!;
+  expect(headOf(/^cindertrack/).hasAttribute('data-apart')).toBe(false);
+  expect(headOf(/^quickcar/).hasAttribute('data-apart')).toBe(false);
+  await userEvent.click(screen.getByRole('button', { name: /^cindertrack\s*2$/ }));
+  expect(headOf(/^quickcar/).hasAttribute('data-apart')).toBe(true);
+  // One press pins quickcar to the top.
+  await userEvent.click(screen.getByRole('button', { name: 'Pin to the top, quickcar' }));
+  expect(sent.filter(({ address }) => address === '/api/projects/order').map(({ body }) => body)).toEqual([{ ids: ['q'] }]);
+  // Once pinned, its star is filled and a second press unpins it.
+  says({ type: 'lists', whole: true, projects: list.map((one) => (one.id === 'q' ? { ...one, place: 0 } : one)), chats: [chatLine('a', { projectId: 'p', changedAt: 20 }), chatLine('c', { projectId: 'q', changedAt: 5 })], goals: [], gone: [] });
+  const unpin = screen.getByRole('button', { name: 'Unpin, quickcar' });
+  expect(unpin.querySelector('.pin-star')?.hasAttribute('data-pinned')).toBe(true);
+  await userEvent.click(unpin);
+  expect(sent.filter(({ address }) => address === '/api/projects/order').map(({ body }) => body)).toEqual([{ ids: ['q'] }, { ids: [] }]);
+});

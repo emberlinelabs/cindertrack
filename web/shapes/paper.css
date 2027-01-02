@@ -97,7 +97,7 @@
     }
 
     /* what one looks up is told in the face of code, close together */
-    :is(.chat-line, .background, .ask-card, .head-words, .said-words) time, .list-head, .settings-pages h2, .goal-group > h3, .track-stop > h2, .schedule-group > h2, .finder h2, .over > h3, .pick-sheet .head, .of-all,
+    :is(.chat-line, .background, .ask-card, .head-words, .said-words) time, .list-head:not([data-name="project"]), .list-head[data-name="project"] :is(.count, .on-machine, .gone), .settings-pages h2, .goal-group > h3, .track-stop > h2, .schedule-group > h2, .finder h2, .over > h3, .pick-sheet .head, .of-all,
     .row > .end, .hit > .end, .goal-end, .counts, .file-counts, .meters, .warm, :is(.act-line, .helper-row) .end, .diff-hidden, :is(.used-table, .seen, .plan-periods) thead, .prose th,
     .tools time, .model-sheet :is(.head, .dear), .steps-row small, .find-bar [role="status"], .suggestions .of, .usage-gauge b, .usage-panel :is(h4, li > :not(.sr-only, svg)), .all-goals :is(h2, time), .git-rows h3,
     .outside-in, .finder footer, .keys-table h3, .file-row > small, .sheet-heads, .flow-times > small, .flow-day, .flow-entry > time, .flow-agent > :is(.time, .context, .tokens) {

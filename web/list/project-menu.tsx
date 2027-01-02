@@ -2,28 +2,15 @@ import { Archive, ArrowDown, ArrowUp, Clock, MoreHorizontal, Pencil, Pin, PinOff
 import { useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import type { ProjectLine } from '../../protocol/wire.ts';
-import { idThere, machineOf } from '../../protocol/machines.ts';
-import { here } from '../live/here.ts';
+import { idThere } from '../../protocol/machines.ts';
 import { ask } from '../live/ask.ts';
 import { wayBeside } from '../live/machines.ts';
 import { Button } from '../parts/button.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { t } from '../words/words.ts';
 import { Beside } from './beside.tsx';
-import { layOut } from './order.ts';
-import { putAway, renameProject } from './project-acts.ts';
-import { movedTo } from './projects.ts';
+import { moveProject, orderProjects, putAway, renameProject } from './project-acts.ts';
 import { tellFailed } from './way-back.ts';
-
-const post = (project: ProjectLine, what: string, body: object) => ask(z.unknown(), wayBeside(project.id, `/api/projects/${what}`), { method: 'POST', body }).then(() => {}, tellFailed);
-/** The projects of one computer as they stand now, those of the list and in its order, and how many of them stand first by hand. */
-function standing(of: ProjectLine): { ids: string[]; placed: number } {
-  const { projects, chats } = here().store.lists();
-  const mine = projects.filter(({ id, missing }) => !missing && machineOf(id) === machineOf(of.id));
-  const families = chats.filter(({ archivedAt }) => archivedAt === null).map((chat) => ({ chat, helpers: [], heat: 'older' as const, since: chat.changedAt, goals: { asking: 0, ready: 0, working: 0 }, helpersAsking: 0, helpersWorking: 0 }));
-  const ids = layOut(families, mine, { by: 'project', opened: {}, onScreen: null, now: Date.now() }).flatMap((entry) => (entry.kind === 'head' && entry.projectId ? [entry.projectId] : []));
-  return { ids, placed: mine.filter(({ place }) => place !== undefined).length };
-}
 
 /** What a person can do with a project where it stands in the list: its name, a sign for it, its place, and away with it. */
 export function ProjectMenu({ project }: { project: ProjectLine }) {
@@ -31,17 +18,13 @@ export function ProjectMenu({ project }: { project: ProjectLine }) {
   const [text, setText] = useState('');
   const write = (what: 'name' | 'sign') => { setText(project[what] ?? ''); setWrites(what); };
   const isPinned = project.place !== undefined;
-  const move = (to: 1 | -1 | 'top' | 'free') => {
-    const { ids, placed } = standing(project);
-    const next = movedTo(ids, placed, project.id, to);
-    return next && post(project, 'order', { ids: next.map(idThere) });
-  };
+  const move = (to: 1 | -1 | 'top' | 'free') => void moveProject(project, to).catch(tellFailed);
   const keep = (event: FormEvent) => {
     event.preventDefault();
     const said = text.trim();
     if (writes === 'name' && !said) return;
     setWrites(null);
-    void (writes === 'name' ? renameProject(project.id, said).catch(tellFailed) : post(project, encodeURIComponent(idThere(project.id)), { sign: said || null }));
+    void (writes === 'name' ? renameProject(project.id, said) : ask(z.unknown(), wayBeside(project.id, `/api/projects/${encodeURIComponent(idThere(project.id))}`), { method: 'POST', body: { sign: said || null } })).catch(tellFailed);
   };
   const items: (MenuItem | 'line')[] = [
     { label: t('settings.people.rename'), icon: Pencil, onPress: () => write('name') },
@@ -49,7 +32,7 @@ export function ProjectMenu({ project }: { project: ProjectLine }) {
     isPinned ? { label: t('list.menu.unpin'), icon: PinOff, onPress: () => move('free') } : { label: t('row.toTop'), icon: Pin, onPress: () => move('top') },
     { label: t('row.up'), icon: ArrowUp, onPress: () => move(-1) },
     { label: t('row.down'), icon: ArrowDown, onPress: () => move(1) },
-    ...(isPinned ? [{ label: t('row.byUse'), icon: Clock, onPress: () => post(project, 'order', { ids: [] }) }] : []), 'line',
+    ...(isPinned ? [{ label: t('row.byUse'), icon: Clock, onPress: () => void orderProjects(project, []).catch(tellFailed) }] : []), 'line',
     { label: t('row.putAway'), fact: t('row.putAwayWith'), icon: Archive, onPress: () => putAway([project]) },
   ];
   const [name, label] = writes === 'name' ? [t('settings.projects.label'), t('settings.projects.label')] : [t('row.sign'), t('row.signOf', { project: project.name })];

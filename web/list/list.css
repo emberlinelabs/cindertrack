@@ -38,7 +38,11 @@
       animation: list-end 1s linear both; animation-timeline: scroll(self block); animation-range: calc(100% - var(--space-24)) 100%;
     }
     > [role="list"] { position: relative; }
-    > [role="list"] > [role="listitem"] { position: absolute; inset-block-start: 0; inset-inline: 0; }
+    > [role="list"] > [role="listitem"] {
+      position: absolute; inset-block-start: 0; inset-inline: 0;
+      &:has(> .list-head[data-name="project"]) { padding-block: 1px; }
+      &:has(> .list-head[data-apart]) { padding-block-start: var(--space-10); }
+    }
     /* the one that goes furthest passes over the others, and nothing of them shows through */
     > [role="list"] > [data-leads] { z-index: 1; border-radius: var(--corner-tray); background: var(--low); }
   }
@@ -46,24 +50,56 @@
   .list-head {
     display: flex; align-items: center; gap: var(--space-6); padding-block: var(--space-16) var(--space-6); padding-inline: var(--space-10) var(--space-4);
     color: var(--soft); font-size: var(--size-small); font-weight: 500; line-height: 1rem;
-    .count { color: var(--faint); font-weight: 400; }
+    .count { color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; }
     &[data-name="needs"] { color: var(--fire-text); .count { color: inherit; font-weight: 500; } }
     > span, > button, .tip-of > span { display: flex; align-items: center; gap: var(--space-6); min-width: 0; }
-    > .gone { margin-inline-start: auto; font-weight: 400; }
-    .on-machine { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+    > .gone { margin-inline-start: auto; font-size: var(--size-small); font-weight: 400; color: var(--faint); }
+    .on-machine { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--size-small); font-weight: 400; color: var(--faint); }
     > button { position: relative; flex: 1; color: inherit; font: inherit; text-align: start; }
-    > button > svg:first-child { position: absolute; inset-inline-start: -14px; }
+    &:not([data-name="project"]) > button > svg:first-child { position: absolute; inset-inline-start: -14px; }
     bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &[data-name="project"] {
+      position: relative; min-height: 2.25rem; padding-block: 0; border-radius: var(--corner-tray);
+      color: var(--ink); font-size: var(--size-app); line-height: var(--lead-app); transition: background-color var(--quick);
+      &[data-empty] { color: var(--soft); font-weight: 400; }
+      > button {
+        align-self: stretch; border-radius: var(--corner); outline: 0;
+        &:focus-visible { outline: 2px solid var(--fire-text); outline-offset: -2px; }
+        > svg:first-child { flex: none; color: var(--faint); }
+      }
+      .count { font-size: var(--size-small); }
+      .project-acts { display: flex; align-items: center; gap: 0; flex: none; }
+      .pin-star { width: 14px; height: 14px; &[data-pinned] { fill: currentColor; color: var(--soft); } }
+      @media (forced-colors: none) { &[data-empty] .project-mark { opacity: 0.72; transition: opacity var(--quick); } }
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--low-hover); color: var(--ink); transition-duration: 0s;
+          > button > svg:first-child { color: var(--soft); }
+          .project-mark { opacity: 1; }
+        }
+        .project-pin:hover .pin-star[data-pinned] { color: inherit; }
+        .project-acts {
+          position: absolute; inset-inline-end: var(--space-4); inset-block: 0;
+          > * { opacity: 0; transition: opacity var(--quick); }
+          > .project-pin[data-pinned] { opacity: 1; }
+        }
+        &[data-pinned] > button { padding-inline-end: var(--tool); }
+        &:has(> .project-acts):is(:hover, :has(:focus-visible), :has(.over-of :is([aria-expanded="true"], .beside))) {
+          > button { padding-inline-end: calc(3 * var(--tool)); }
+          &[data-loose] > button { padding-inline-end: var(--tool); }
+          .project-acts > * { opacity: 1; transition-duration: 0s; }
+        }
+      }
+      /* A touch tablet keeps the list narrow beside the talk, where three 44 px tools squeeze the name; pinning stays in its menu. */
+      @media (hover: none) and (width >= 760px) { .project-pin:not([data-pinned]) { display: none; } }
+    }
   }
-  [role="listitem"]:first-child > .list-head { padding-block-start: var(--space-6); }
+  [role="listitem"]:first-child > .list-head:not([data-name="project"]) { padding-block-start: var(--space-6); }
   .list-head > button, .list-helpers, .crew-fold {
     @media (hover: hover) { &:hover { color: var(--ink); } }
     > svg { width: 12px; height: 12px; transition: rotate var(--quick) var(--ease-out); &:dir(rtl) { scale: -1 1; } }
     &[aria-expanded="true"] > svg { rotate: 90deg; &:dir(rtl) { rotate: -90deg; } }
   }
-
-  /* What is done with a project shows where one points; under a finger it is always there. */
-  @media (hover: hover) { .list-head:not(:hover, :focus-within, :has(.over-of :is([aria-expanded="true"], .beside))) > .over-of { opacity: 0; } }
   .list-helpers, .list-more {
     position: relative; display: flex; align-items: center; gap: var(--space-6); width: 100%; min-height: 28px; padding-inline: calc(var(--space-10) + 16px + var(--space-10)) var(--space-8);
     border-radius: var(--corner); color: var(--faint); font-size: var(--size-small); line-height: var(--lead-small); text-align: start; white-space: nowrap;
@@ -101,13 +137,13 @@
     /* Finding has its place at the thumb or in the head there; the order has the line for itself. */
     .list-seek { margin: 0 var(--side); > button:first-child { display: none; } }
     .list-order .over-of > button { padding: 0; }
-    .list-head { padding-inline-start: var(--space-8); }
+    .list-head { padding-inline-start: var(--space-8); &[data-name="project"] { padding-inline-end: var(--space-2); .project-acts { inset-inline-end: var(--space-2); } } }
     .list-helpers, .list-more { padding-inline-start: calc(var(--space-8) + 16px + var(--space-10)); }
     .list-helpers > svg { inset-inline-start: var(--space-8); }
     .list-landed { padding-inline: var(--space-8); }
   }
   @media (width < 760px), (pointer: coarse) {
-    .list-helpers, .list-more, .list-landed, .list-head:has(> button) { min-height: 44px; }
+    .list-helpers, .list-more, .list-landed, .list-head:has(> button), .list-head[data-name="project"] { min-height: 44px; }
     .list-seek > button:first-child { height: 2.75rem; > kbd { display: none; } }
   }
   @media (prefers-reduced-motion: reduce) { :is(.list-head > button, .list-helpers, .crew-fold) > svg { transition: none; } }

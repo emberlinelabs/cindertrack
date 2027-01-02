@@ -3,7 +3,7 @@
   [data-layout="beside"] {
     --logo: 16px;
     .list-lines:not(.list-empty) { padding-inline: 0; }
-    .list-head { padding-inline: var(--space-16) var(--space-8); > button > svg { inset-inline-start: -14px; } }
+    .list-head { padding-inline: var(--space-16) var(--space-8); &:not([data-name="project"]) > button > svg { inset-inline-start: -14px; } &[data-name="project"] { border-radius: 0; .project-acts { inset-inline-end: var(--space-8); } } }
     .list-helpers, .list-more { border-radius: 0; padding-inline: calc(var(--space-16) + var(--logo) + var(--space-10)) var(--space-16); }
     .list-helpers > svg { inset-inline-start: 16px; }
     .list-seek {

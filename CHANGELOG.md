@@ -4,6 +4,8 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- **Workflow for this chat** opens large over the chat and no longer leads to the settings. Closed without a press on **Use for this chat**, it keeps what was changed until you come back.
+- **By project**, projects stand in tighter, aligned rows without `0+` clutter, and a star beside **+** pins or unpins a project at the top in one press.
 - Claude no longer hears twice of a subagent it waited for longer than two minutes. The second time came as a message of its own and began a turn for nothing.
 - With many agents, **View details** under **Usage** at the foot of the list is no longer cut off: it stands still with the heading, and only the plans between them scroll.
 - The style **Linen** shows more than the others, drawn from what the app knows anyway; every other style stays as it was. What fills the context and how it grew, behind its share in the message box. What runs and what waits for you, in a pill at the top of every chat. What came to an end while you were away. In **Flow**, where the time went and what decided the end. In **Usage**, the cache, the tools of each day and any days you choose. In **Changes**, what each turn changed with the ways back, and the files that several worktrees change. Also the time of a turn by kind of work, a square for each of many subagents, the rounds of a goal, the runs of a schedule side by side, and the key beside a line in **Find a chat**. More in [details](docs/details.md#what-only-the-style-linen-shows).

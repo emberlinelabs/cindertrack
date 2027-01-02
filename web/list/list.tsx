@@ -1,5 +1,5 @@
 import { defaultRangeExtractor, measureElement, useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowLeft, Check, ChevronRight, Columns3, Plus } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Columns3, Plus, Star } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Piece } from '../frame/pieces.tsx';
 import { addressOf, go, usePlace } from '../frame/place.ts';
@@ -29,6 +29,7 @@ import { useHold } from './hold.ts';
 import { showsChats } from './marked.ts';
 import { archivedOf, calm, crewOf, familiesOf, isAsleep, isWarm, layOut, type Entry, type Family, type View } from './order.ts';
 import { own } from './own.ts';
+import { moveProject } from './project-acts.ts';
 import { useRemembered } from './remembered.ts';
 import { nowAt } from './saying.ts';
 import { goneFor } from './times.ts';
@@ -46,22 +47,37 @@ function useOnScreen(): string | null {
 const headWords = (entry: Extract<Entry, { kind: 'head' }>): string =>
   entry.name === 'needs' ? t('goal.groups.needsYou') : entry.name === 'outside' ? t('outside.name') : entry.name === 'project' ? '' : t(`list.groups.${entry.name}`);
 
-function Head({ entry, project, onFold }: { entry: Extract<Entry, { kind: 'head' }>; project?: ProjectLine; onFold: () => void }) {
+function Head({ entry, project, apart, onFold }: { entry: Extract<Entry, { kind: 'head' }>; project?: ProjectLine; apart?: boolean; onFold: () => void }) {
   const { name, count, isOpen, isPartial } = entry;
   const machine = useMachineOf(project?.id ?? '');
-  const words = <><ProjectMark of={project} /><bdi>{project ? project.name : headWords(entry)}</bdi>{machine && <span className="on-machine"><bdi>{t('list.onMachine', { machine: machine.name })}</bdi></span>}<span className="count">{count}{isPartial && '+'}</span></>;
+  const isPinned = project !== undefined && !project.missing && project.place !== undefined;
+  const loose = project !== undefined && isLoose(project.id);
+  const isEmpty = name === 'project' && count === 0 && !isOpen && !isPinned;
+  const words = (
+    <>
+      <ProjectMark of={project} />
+      <bdi>{project ? project.name : headWords(entry)}</bdi>
+      {machine && <span className="on-machine"><bdi>{t('list.onMachine', { machine: machine.name })}</bdi></span>}
+      {(name !== 'project' || count > 0) && <span className="count">{count}{isPartial && '+'}</span>}
+    </>
+  );
   return (
-    <h2 className="list-head" data-name={name}>
+    <h2 className="list-head" data-name={name} data-pinned={isPinned || undefined} data-empty={isEmpty || undefined} data-apart={apart || undefined} data-loose={loose || undefined}>
       {isOpen === undefined ? (
         name === 'warm' ? <Tip text={t('list.warmMeans')}><span tabIndex={0} aria-description={t('list.warmMeans')}>{words}</span></Tip> : <span>{words}</span>
       ) : (
         <button type="button" aria-expanded={isOpen} onClick={onFold}><ChevronRight />{words}</button>
       )}
       {project && (project.missing ? <span className="gone">{t('list.groups.gone')}</span> : (
-        <>
-          {!isLoose(project.id) && <Piece is="ProjectMenu" project={project} />}
-          <Button kind="bare" icon={Plus} hint={t('list.newIn', { project: project.name })} onPress={() => go({ view: 'new', projectId: project.id })} />
-        </>
+        <span className="project-acts">
+          {!loose && <Piece is="ProjectMenu" project={project} />}
+          <span className="project-new"><Button kind="bare" icon={Plus} hint={t('list.newIn', { project: project.name })} onPress={() => go({ view: 'new', projectId: project.id })} /></span>
+          {!loose && (
+            <span className="project-pin" data-pinned={isPinned || undefined}>
+              <Button kind="bare" icon={<Star className="pin-star" data-pinned={isPinned || undefined} />} hint={facts(t(isPinned ? 'list.menu.unpin' : 'row.toTop'), project.name)} onPress={() => moveProject(project, isPinned ? 'free' : 'top')} />
+            </span>
+          )}
+        </span>
       ))}
     </h2>
   );
@@ -236,11 +252,12 @@ export function Chats() {
   }
   const isHelperEntry = (entry: Entry | undefined) => entry !== undefined && ((entry.kind === 'chat' && entry.isHelper) || entry.kind === 'own-helper');
   const lastHelpers = new Set(entries.filter((entry, index) => isHelperEntry(entry) && !isHelperEntry(entries[index + 1])).map(({ key }) => key));
+  const apartHeads = new Set(entries.filter((entry, index) => entry.kind === 'head' && entry.name === 'project' && index > 0 && entries[index - 1]?.kind !== 'head').map(({ key }) => key));
   return (
     <div className="list-hold" data-by={by} {...hands}>
       <Lines entries={entries} name={t('list.name')}>
         {(entry) => {
-          if (entry.kind === 'head') return <Head entry={entry} project={entry.projectId === undefined ? undefined : projects.get(entry.projectId)} onFold={() => toggle(entry.key, entry.isOpen!)} />;
+          if (entry.kind === 'head') return <Head entry={entry} project={entry.projectId === undefined ? undefined : projects.get(entry.projectId)} apart={apartHeads.has(entry.key)} onFold={() => toggle(entry.key, entry.isOpen!)} />;
           if (entry.kind === 'compared') return <ComparedLine id={entry.id} count={entry.count} isOpen={entry.isOpen} onFold={() => toggle(entry.key, entry.isOpen)} />;
           if (entry.kind === 'over') return <OverLine entry={entry} onFold={() => toggle(entry.key, entry.isOpen)} />;
           if (entry.kind === 'own-helper') return <OwnHelper entry={entry} isOn={entry === read} isLastHelper={lastHelpers.has(entry.key)} />;
