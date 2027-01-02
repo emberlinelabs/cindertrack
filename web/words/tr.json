@@ -375,6 +375,8 @@
     "head": "Bu klasörle gelenlere güveniyor musunuz?",
     "why": "Bunlar bilgisayarınızda kendiliğinden başlar ya da bir ajana daha çok yetki verir. Siz yanıtlayana kadar hiçbiri kullanılmaz; sohbet yine de çalışır.",
     "see": "Tek tek bak",
+    "look": "Bak, sonra güven…",
+    "unseen": "Kalanını görmeden güven",
     "yes": "Güveniyorum, hepsini kullan",
     "no": "Yalnızca dosyalar, hiçbir şeyi başlatma",
     "line": "Klasörle gelenler",

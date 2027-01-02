@@ -11,9 +11,10 @@ const lineOf = (part: Element): number => parseFloat(getComputedStyle(part).line
 
 /**
  * Nobody agrees to what stood out of sight. `mayAgree` is asked before a yes: a key brings what is further down until its end was seen, and a press is told first
- * how much more there is, unless `pressIsEnough`. `more`: so many lines are to be said beside the buttons.
+ * how much more there is, unless `pressIsEnough`. `more`: so many lines are to be said beside the buttons. `tell` says it before any press, for a button that
+ * names what it leaves unseen.
  */
-export function useWhole(root: RefObject<HTMLElement | null>): { mayAgree(pressIsEnough?: boolean): boolean; more: number } {
+export function useWhole(root: RefObject<HTMLElement | null>): { mayAgree(pressIsEnough?: boolean): boolean; more: number; tell(): void } {
   const seen = useRef(new WeakSet<Element>());
   const told = useRef(new WeakMap<Element, number>());
   /** `of`: another card or command that takes this place has not been counted. */
@@ -34,6 +35,10 @@ export function useWhole(root: RefObject<HTMLElement | null>): { mayAgree(pressI
 
   return {
     more: more.of === root.current ? more.count : 0,
+    tell() {
+      if (rest().length > 0) told.current.set(root.current!, performance.now());
+      count();
+    },
     mayAgree(pressIsEnough = false) {
       const now = performance.now();
       const [first] = rest();

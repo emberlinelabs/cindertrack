@@ -375,6 +375,8 @@
     "head": "Você confia no que esta pasta traz?",
     "why": "Isto roda sozinho no seu computador ou dá mais permissões a um agente. Enquanto você não responder, nada disso é usado; o chat funciona do mesmo jeito.",
     "see": "Ver um por um",
+    "look": "Ver e depois confiar…",
+    "unseen": "Confiar sem ver o resto",
     "yes": "Confio, usar tudo",
     "no": "Só os arquivos, não executar nada",
     "line": "O que ela traz",

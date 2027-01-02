@@ -375,6 +375,8 @@
     "head": "Bạn có tin những gì thư mục này mang theo không?",
     "why": "Những thứ này tự chạy trên máy bạn, hoặc cho agent thêm quyền. Khi bạn chưa trả lời thì không thứ nào được dùng; chat vẫn chạy bình thường.",
     "see": "Xem từng thứ",
+    "look": "Xem rồi mới tin…",
+    "unseen": "Tin mà không xem phần còn lại",
     "yes": "Tin, dùng tất cả",
     "no": "Chỉ dùng file, không chạy gì",
     "line": "Mang theo",

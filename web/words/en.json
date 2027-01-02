@@ -375,6 +375,8 @@
     "head": "Do you trust what this folder brings along?",
     "why": "These start by themselves on your computer, or let an agent do more. Until you answer, none of them is used; the chat works all the same.",
     "see": "Look at each",
+    "look": "Look, then trust…",
+    "unseen": "Trust without seeing the rest",
     "yes": "I trust it, use all of it",
     "no": "Files only, start nothing",
     "line": "Brought along",

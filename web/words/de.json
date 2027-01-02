@@ -375,6 +375,8 @@
     "head": "Vertraust du dem, was dieser Ordner mitbringt?",
     "why": "Das hier startet von selbst auf deinem Computer oder gibt einem Agenten mehr Rechte. Bis du antwortest, wird nichts davon benutzt. Der Chat funktioniert trotzdem.",
     "see": "Einzeln ansehen",
+    "look": "Ansehen, dann vertrauen…",
+    "unseen": "Vertrauen, ohne den Rest zu sehen",
     "yes": "Ich vertraue dem, alles benutzen",
     "no": "Nur Dateien, nichts starten",
     "line": "Mitgebracht",

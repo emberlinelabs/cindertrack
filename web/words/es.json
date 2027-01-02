@@ -375,6 +375,8 @@
     "head": "¿Confías en lo que trae esta carpeta?",
     "why": "Esto se ejecuta solo en tu equipo o da más permisos a un agente. Mientras no respondas, no se usa nada de ello; el chat funciona igual.",
     "see": "Ver uno por uno",
+    "look": "Ver y luego confiar…",
+    "unseen": "Confiar sin ver el resto",
     "yes": "Confío, usarlo todo",
     "no": "Solo los archivos, no ejecutar nada",
     "line": "Lo que trae",

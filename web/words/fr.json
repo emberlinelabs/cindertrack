@@ -375,6 +375,8 @@
     "head": "Faites-vous confiance à ce que ce dossier apporte ?",
     "why": "Ces éléments se lancent tout seuls sur votre ordinateur, ou donnent plus de droits à un agent. Tant que vous n’avez pas répondu, aucun n’est utilisé. La discussion marche quand même.",
     "see": "Voir un par un",
+    "look": "Voir, puis faire confiance…",
+    "unseen": "Faire confiance sans voir le reste",
     "yes": "J’ai confiance, tout utiliser",
     "no": "Fichiers seulement, ne rien lancer",
     "line": "Apporté par le dossier",

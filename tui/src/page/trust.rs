@@ -8,7 +8,7 @@ use crate::{
     look::{BOLD, FAINT, FIRE, INK, SOFT},
     shapes::*,
     t,
-    text::{Row, lines, span},
+    text::{Row, lines, span, wrap},
     words,
 };
 use serde::Deserialize;
@@ -33,19 +33,29 @@ pub struct Trust {
     pub state: String,
     brought: Vec<Brought>,
 }
-/// One thing that several agents would start is one thing to a person.
+/// One thing that several agents would start is one thing to a person, and so are hooks of Git with the same words in one folder, as husky writes them.
 struct Shown {
     one: Brought,
+    /// Of such hooks `one.file` is their folder.
+    is_hook: bool,
+    names: Vec<String>,
     agents: Vec<String>,
 }
 fn shown(trust: &Trust) -> Vec<Shown> {
     let mut all: Vec<Shown> = Vec::new();
     for one in &trust.brought {
-        let same = |known: &&mut Shown| (&known.one.kind, &known.one.name, &known.one.runs, &known.one.file) == (&one.kind, &one.name, &one.runs, &one.file);
-        let agent = one.agent.as_deref().map(clean::line);
+        let folder = one.file.strip_suffix(&one.name).and_then(|file| file.strip_suffix('/')).filter(|_| one.kind == "git");
+        let (is_hook, file) = (folder.is_some(), folder.unwrap_or(&one.file));
+        let same = |known: &&mut Shown| (&known.one.kind, &known.one.runs, known.one.file.as_str(), known.is_hook) == (&one.kind, &one.runs, file, is_hook) && (is_hook || known.one.name == one.name);
+        let (name, agent) = (clean::line(&one.name), one.agent.as_deref().map(clean::line));
         match all.iter_mut().find(same) {
-            Some(known) => known.agents.extend(agent.filter(|agent| !known.agents.contains(agent))),
-            None => all.push(Shown { one: one.clone(), agents: agent.into_iter().collect() }),
+            Some(known) => {
+                known.agents.extend(agent.filter(|agent| !known.agents.contains(agent)));
+                if !known.names.contains(&name) {
+                    known.names.push(name);
+                }
+            }
+            None => all.push(Shown { one: Brought { file: file.into(), ..one.clone() }, is_hook, names: vec![name], agents: agent.into_iter().collect() }),
         }
     }
     all
@@ -56,8 +66,8 @@ fn summary(shown: &[Shown]) -> String {
     for one in shown {
         let agents = words::facts(&one.agents);
         match groups.iter_mut().find(|(kind, known, _)| *kind == one.one.kind && *known == agents) {
-            Some((.., count)) => *count += 1,
-            None => groups.push((one.one.kind.clone(), agents, 1)),
+            Some((.., count)) => *count += one.names.len(),
+            None => groups.push((one.one.kind.clone(), agents, one.names.len())),
         }
     }
     words::facts(groups.iter().map(|(kind, agent, count)| t!(&format!("trust.count.{}", clean::line(kind)), count = *count, agent = agent.as_str())))
@@ -118,7 +128,8 @@ impl App {
         for one in &shown {
             sheet.rows.push(Row::default());
             let place = words::facts([clean::line(&one.one.file)].into_iter().chain(one.agents.clone()));
-            sheet.rows.push(Row::new(vec![span(clean::line(&one.one.name), INK), span(format!("  {place}"), FAINT)]).indent(2));
+            let head = [span(words::facts(&one.names), INK), span(format!("  {place}"), FAINT)];
+            sheet.rows.extend(wrap(&head, wide).into_iter().map(|row| Row::new(row).indent(2)));
             for line in clean::whole(&one.one.runs).lines() {
                 sheet.rows.extend(lines(line, SOFT, wide.saturating_sub(4)).into_iter().map(|row| row.indent(4)));
             }
@@ -146,5 +157,9 @@ mod tests {
         let all = shown(&trust);
         assert_eq!((all.len(), all[0].agents.len()), (3, 2));
         assert_eq!(summary(&all), "1 MCP server, 2 quick commands");
+        let hook = |name: &str, runs: &str| Brought { runs: runs.into(), file: format!(".git/hooks/{name}"), ..one(name, "git", None, name) };
+        let all = shown(&Trust { state: "open".into(), brought: vec![hook("pre-commit", "x"), hook("pre-push", "x"), hook("commit-msg", "y")] });
+        assert_eq!((all.len(), all[0].names.len(), all[0].one.file.as_str()), (2, 2, ".git/hooks"));
+        assert_eq!(summary(&all), "3 commands of Git");
     }
 }

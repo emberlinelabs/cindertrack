@@ -62,15 +62,41 @@ test('a yes to what stands folded only unfolds it, twice in a row too; the next 
   vi.useFakeTimers({ toFake: ['performance'] });
   render(<TrustCard of={{ projectId: 'p6' }} />);
   await card();
-  const yes = screen.getByRole('button', { name: 'I trust it, use all of it' });
+  const yes = screen.getByRole('button', { name: 'Look, then trust…' });
   fireEvent.click(yes);
   expect(screen.getByText('sh a.sh')).toBeTruthy();
+  expect(yes.textContent).toBe('I trust it, use all of it');
   fireEvent.click(yes);
   expect(sent).toEqual([]);
   vi.advanceTimersByTime(1000);
   fireEvent.click(yes);
   await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
   expect(sent).toEqual([{ ids: ['a', 'b', 'c', 'd'], yes: true }]);
+});
+
+test('a yes names what stands out of sight, and then one press is the answer', async () => {
+  vi.useFakeTimers({ toFake: ['performance'] });
+  const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return this.matches('.brought') ? 400 : 0; });
+  render(<TrustCard of={{ projectId: 'p7' }} />);
+  await card();
+  const yes = screen.getByRole('button', { name: 'Look, then trust…' });
+  fireEvent.pointerDown(yes);
+  fireEvent.click(yes);
+  expect(yes.textContent).toBe('Trust without seeing the rest');
+  expect(screen.getByRole('status').textContent).toContain('20 more lines');
+  vi.advanceTimersByTime(1000);
+  fireEvent.click(yes);
+  await waitFor(() => expect(sent).toEqual([{ ids: ['a', 'b', 'c', 'd'], yes: true }]));
+  tall.mockRestore();
+});
+
+test('hooks of Git with the same words are one entry with all their names, and each still counts', async () => {
+  const hook = (name: string, runs: string) => it(name, { kind: 'git', name, runs, file: `.git/hooks/${name}` });
+  trust.brought = [it('path', { kind: 'git', name: 'core.hookspath', runs: '.husky/_', file: '.git/config' }), hook('pre-commit', 'sh h'), hook('pre-push', 'sh h'), hook('commit-msg', 'sh other')];
+  render(<TrustCard of={{ projectId: 'p8' }} />);
+  expect((await card()).textContent).toContain('4 commands of Git');
+  fireEvent.click(screen.getByRole('button', { name: 'Look at each' }));
+  expect(screen.getAllByRole('listitem').map((one) => one.textContent)).toEqual(['core.hookspath .git/config.husky/_', 'pre-commit and pre-push .git/hookssh h', 'commit-msg .git/hookssh other']);
 });
 
 test('no stray key answers, and a refusal is said in place', async () => {

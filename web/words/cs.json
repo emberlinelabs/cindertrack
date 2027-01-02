@@ -375,6 +375,8 @@
     "head": "Důvěřujete tomu, co s sebou tato složka přináší?",
     "why": "Tyto věci se na vašem počítači spouštějí samy nebo dávají agentovi víc oprávnění. Dokud neodpovíte, žádná se nepoužije; chat funguje i tak.",
     "see": "Projít jednotlivě",
+    "look": "Projít a pak důvěřovat…",
+    "unseen": "Důvěřovat i bez zobrazení zbytku",
     "yes": "Důvěřuji, použít všechno",
     "no": "Jen soubory, nic nespouštět",
     "line": "Co složka přináší",
