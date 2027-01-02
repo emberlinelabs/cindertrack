@@ -2,6 +2,10 @@
 
 What a person can do with each release. The newest stands first.
 
+## Next
+
+- **Open in this computer’s browser** stands beside a link you mark in the chat and in the menu of the page open in the browser panel, where until now only files had it.
+
 ## 0.2.9 (2027-01-02)
 
 - **Workflow for this chat** shows what its goal went through: **This goal** draws the way it took, a line back for each step that failed with how often, what came of each step, and below it what each turn used. A workflow is now drawn from the top down with its ways beside each other, and the settings of a step stay in sight beside it.

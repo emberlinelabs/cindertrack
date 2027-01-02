@@ -7,7 +7,7 @@ import { boxHere } from '../chat/box-here.ts';
 import { putBehind, writeDraft } from '../chat/draft.ts';
 import { useKept } from '../frame/kept.ts';
 import { Panel } from '../frame/panel-area.tsx';
-import { isOnComputer } from '../frame/open-file.ts';
+import { isForOwnBrowser, isOnComputer, openInOwnBrowser } from '../frame/open-file.ts';
 import { go, usePlace } from '../frame/place.ts';
 import { useWidth } from '../frame/width.ts';
 import { act } from '../live/act.ts';
@@ -257,6 +257,7 @@ function Windows({ chat }: { chat: ChatLine }) {
             'line',
             { label: t('browser.new'), icon: Plus, onPress: () => void open('about:blank').then(() => address.current?.focus()) },
             ...(shown?.address.startsWith('file:') && isBefore ? [{ label: t('browser.onComputer'), icon: ExternalLink, onPress: () => openOnComputer(shown.address) }] : []),
+            ...(shown && isForOwnBrowser(shown.address, projectId) ? [{ label: t('browser.onComputer'), icon: ExternalLink, onPress: () => openInOwnBrowser(shown.address) }] : []),
             ...(shown ? [{ label: t('browser.closeThis'), icon: X, onPress: () => void close(shown.id) }] : []),
             'line',
             ...(shown && hasServers && width === 'phone' ? [{ label: t('browser.servers'), icon: Server, onPress: () => setServing(!isServing) }] : []),

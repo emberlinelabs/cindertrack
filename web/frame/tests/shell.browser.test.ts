@@ -953,6 +953,23 @@ test('on a phone the way back stands at the same place on every page, in every l
   }
 });
 
+test('beside a marked link stands its way out too, and all of it stays in the talk', { timeout: 60_000 }, async () => {
+  for (const layout of ['inline', 'beside', 'track']) {
+    const page = await open(chrome, '/chat/e2e', desk, layout);
+    const words = page.locator('.transcript .prose p').last();
+    await words.evaluate((at) => at.insertAdjacentHTML('beforeend', ' <a target="_blank" href="http://127.0.0.1:4899/a.html">http://127.0.0.1:4899/a.html</a>'));
+    const bar = page.locator('.quote:popover-open');
+    // The talk may still be on its way to its end, and whatever scrolls hides it.
+    await expect.poll(async () => {
+      await words.evaluate((at) => { document.getSelection()!.removeAllRanges(); document.getSelection()!.selectAllChildren(at.lastElementChild!); });
+      return bar.getByRole('button', { name: 'Open in this computer’s browser' }).waitFor({ timeout: 1000 }).then(() => true, () => false);
+    }, { timeout: 20_000 }).toBe(true);
+    const [its, talk] = [(await bar.boundingBox())!, (await page.locator('.talk').first().boundingBox())!];
+    expect(its.x >= talk.x && its.x + its.width <= talk.x + talk.width && its.y + its.height <= talk.y + talk.height, layout).toBe(true);
+    await page.context().close();
+  }
+});
+
 test('who quotes marked words writes on behind them at once', { timeout: 60_000 }, async () => {
   const box = (page: Page) => page.locator('.talk .composer textarea');
   const mark = (page: Page) => page.locator('.transcript .prose p').last().evaluate((words) => {

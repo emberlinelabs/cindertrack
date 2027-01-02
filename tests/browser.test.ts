@@ -385,6 +385,9 @@ test('an address of this computer that a link in the talk names opens as a page 
       await isGreen(page);
     }
     assert.deepEqual((await browser.lines('chatwithlink')).map(({ by, address }) => [by, address]), [['person', `http://${at}/next`]]);
+    await page.getByRole('button', { name: 'Page size, windows, permissions', exact: true }).click();
+    const [out] = await Promise.all([outer.waitForEvent('page'), page.getByRole('menuitem', { name: 'Open in this computer’s browser' }).click()]);
+    await out.waitForURL(`http://${at}/next`);
     assert.deepEqual(faults, []);
   } finally {
     await outer.close();

@@ -7,6 +7,7 @@ import { ask } from '../live/ask.ts';
 import { here } from '../live/here.ts';
 import { tell } from '../list/way-back.ts';
 import { t } from '../words/words.ts';
+import { desktop } from './desktop.ts';
 import { go, placeNow, type Place } from './place.ts';
 
 /** The pages of the panel are one kind of place, whatever pages there are. */
@@ -42,6 +43,15 @@ export function isServedHere(address: string, projectId: string): boolean {
   if (!isLoopback(hostname) || machineOf(projectId) !== null || (isLoopback(location.hostname) && port === location.port)) return false;
   return settingsNow()?.htmlIn !== 'computer' || !isOnComputer(projectId);
 }
+
+/** An address the browser of the computer one sits at can open: one of the web, or of this very computer. Not under a finger, where there is no such computer. */
+export function isForOwnBrowser(address: string, projectId: string): boolean {
+  if (!/^https?:/.test(address) || !matchMedia('(hover: hover)').matches) return false;
+  const { hostname, origin } = new URL(address);
+  // The desktop app keeps CinderTrack's own pages in its window.
+  return (!isLoopback(hostname) || isOnComputer(projectId)) && !(desktop && origin === location.origin);
+}
+export const openInOwnBrowser = (address: string) => void window.open(address, '_blank', 'noopener,noreferrer');
 
 /** A pressed link to a file: an HTML page is shown in a browser. One of its lines is meant as text, and our browser does not reach the files of another computer. */
 export async function openLink(place: FilePlace): Promise<void> {

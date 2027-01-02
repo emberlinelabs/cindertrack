@@ -1,11 +1,14 @@
-import { CornerLeftUp, MessageCircleQuestion, MessageSquarePlus, Quote as Mark } from 'lucide-react';
+import { CornerLeftUp, ExternalLink, MessageCircleQuestion, MessageSquarePlus, Quote as Mark } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { keep, keptNow, useKept } from '../frame/kept.ts';
 import { useKey } from '../frame/keys.ts';
+import { isForOwnBrowser, openInOwnBrowser } from '../frame/open-file.ts';
 import { go } from '../frame/place.ts';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
 import { putBehind } from './draft.ts';
+import { leadsTo } from './links.ts';
 import { markedWithFormulas } from './maths.ts';
 import './quote.css';
 
@@ -46,10 +49,21 @@ export function QuotesHere({ box, text }: { box: string; text: string }) {
   );
 }
 
+/** The one address in what is marked, also one written as code. Of several nobody knows which is meant. */
+function addressIn(range: Range, words: string): string {
+  const around = range.commonAncestorContainer;
+  const near = around instanceof Element ? around : around.parentElement!;
+  const links = [near.closest<HTMLAnchorElement>('a'), ...near.querySelectorAll('a')].filter((one) => one?.matches('[target="_blank"][href^="http"]') && range.intersectsNode(one));
+  const all = new Set(links.map((one) => one!.href));
+  if (all.size === 0 && /^https?:\/\/\S+$/.test(words)) return leadsTo(words)?.href ?? '';
+  return all.size === 1 ? [...all][0]! : '';
+}
+
 /** Beside words the person has marked in the page: puts them into the message box. `itemId`: the row they stand in, empty where that is none. */
-export function Quote({ within, onQuote, onNew, onAsk }: { within: RefObject<HTMLElement | null>; onQuote(text: string, itemId: string): void; /** The same in the box of a new chat. */ onNew(text: string, itemId: string): void; /** Asks about them beside the chat. */ onAsk(text: string): void }) {
+export function Quote({ within, projectId, onQuote, onNew, onAsk }: { within: RefObject<HTMLElement | null>; projectId: string; onQuote(text: string, itemId: string): void; /** The same in the box of a new chat. */ onNew(text: string, itemId: string): void; /** Asks about them beside the chat. */ onAsk(text: string): void }) {
   const tip = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
+  const [link, setLink] = useState('');
   const row = useRef('');
   useEffect(() => {
     let isDown = false;
@@ -63,6 +77,9 @@ export function Quote({ within, onQuote, onNew, onAsk }: { within: RefObject<HTM
       if (!words) return it.hidePopover();
       const from = range!.startContainer;
       row.current = (from instanceof Element ? from : from.parentElement)?.closest<HTMLElement>('[data-row]')?.dataset.row ?? '';
+      const address = addressIn(range!, words);
+      // At once: its line has to be there when the place is measured.
+      flushSync(() => setLink(isForOwnBrowser(address, projectId) ? address : ''));
       const { bottom, right, left } = range!.getBoundingClientRect();
       const place = within.current!.getBoundingClientRect();
       it.showPopover();
@@ -89,7 +106,7 @@ export function Quote({ within, onQuote, onNew, onAsk }: { within: RefObject<HTM
       document.removeEventListener('pointercancel', up);
       page?.removeEventListener('scroll', hide);
     };
-  }, [within]);
+  }, [within, projectId]);
   const put = (to: (text: string) => void) => {
     if (!text) return;
     // First: it would take the caret out of the field that `to` leads into.
@@ -100,10 +117,11 @@ export function Quote({ within, onQuote, onNew, onAsk }: { within: RefObject<HTM
   const quote = () => put((words) => onQuote(words, row.current));
   useKey('Q', quote);
   return (
-    <div ref={tip} popover="manual" className="quote" onPointerDown={(event) => event.preventDefault()}>
+    <div ref={tip} popover="manual" className="quote" data-link={link ? '' : undefined} onPointerDown={(event) => event.preventDefault()}>
       <Button icon={Mark} label={t('chat.quote')} hint="Q" onPress={quote} />
       <Button icon={MessageSquarePlus} label={t('chat.quoteNew')} onPress={() => put((words) => onNew(words, row.current))} />
       <Button icon={MessageCircleQuestion} label={t('chat.aside.about')} onPress={() => put(onAsk)} />
+      {link && <Button icon={ExternalLink} label={t('browser.onComputer')} hint={link} onPress={() => put(() => openInOwnBrowser(link))} />}
     </div>
   );
 }

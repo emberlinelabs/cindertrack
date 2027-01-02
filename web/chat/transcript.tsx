@@ -229,7 +229,7 @@ function Page({ chatId, name, chat, part, row, view }: { chatId: string; name: s
         {isAway && <div className="to-end" onTouchStart={(event) => stopSwing(event.target)}><Button icon={ArrowDown} label={t('chat.toEnd')} onPress={toEnd} /></div>}
         {chatId && <Aside chatId={chatId} agent={agent} />}
         {find && <FindBar find={find} />}
-        {chatId && <Quote within={box} onQuote={(text, itemId) => { quoteInto(chatId, { text, chatId, itemId }); boxHere()?.focus(); }} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask(about.slice(0, 8000))} />}
+        {chatId && <Quote within={box} projectId={projectId} onQuote={(text, itemId) => { quoteInto(chatId, { text, chatId, itemId }); boxHere()?.focus(); }} onNew={(text, itemId) => { quoteInto(`new:${projectId}`, { text, chatId, itemId }); go({ view: 'new', projectId }); }} onAsk={(about) => ask(about.slice(0, 8000))} />}
         {large && <Viewer pictures={large.pictures} first={large.at} onClose={() => setLarge(null)} />}
       </div>
     </ChatPlaceContext>

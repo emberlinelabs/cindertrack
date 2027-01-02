@@ -605,6 +605,35 @@ test('marked words go into the message as a quote, after what stands there', asy
   expect(draftOf(chat).text).toBe('Why so\n\n> It is twice as fast now.\n\n');
 });
 
+test('a marked link opens in the browser of the computer; no link, or two of them, offer no such thing', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const open = vi.fn();
+  vi.stubGlobal('open', open);
+  const it = writer();
+  it.turn();
+  it.asks('Where?');
+  it.says('Nothing here.\n\nIt runs at http://127.0.0.1:4899/a.html now.\n\nOr `http://localhost:5199/b` instead.\n\nSee https://example.com/c and https://example.com/d too.');
+  shows(it.rows);
+  const mark = (node: Node) => acts(() => {
+    getSelection()!.selectAllChildren(node);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const button = () => screen.queryByRole('button', { name: 'Open in this computer’s browser', hidden: true });
+  mark(screen.getByText('Nothing here.'));
+  expect(button()).toBeNull();
+  mark(screen.getByText(/^See/));
+  expect(button()).toBeNull();
+  mark(screen.getByText('http://127.0.0.1:4899/a.html'));
+  await userEvent.click(button()!);
+  mark(screen.getByText(/It runs at/));
+  // What was marked may not show where it leads.
+  expect(button()!.getAttribute('aria-description')).toBe('http://127.0.0.1:4899/a.html');
+  await userEvent.click(button()!);
+  mark(screen.getByText('http://localhost:5199/b'));
+  await userEvent.click(button()!);
+  expect(open.mock.calls.map(([address]) => address)).toEqual(['http://127.0.0.1:4899/a.html', 'http://127.0.0.1:4899/a.html', 'http://localhost:5199/b']);
+});
+
 test('from one request to another by its list', async () => {
   const { it } = finished();
   it.turn();
