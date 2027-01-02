@@ -77,18 +77,27 @@ export function askingOn({ store, settings, now, language, follow, begin }: Aski
     return { kind: 'question', from: 'app', questions: [{ id: 'go', text: `${say('helpers.wants', { count: wanted.length })}\n${what}\n\n${why}`, options, many: false, free: false }] };
   }
 
+  const isRefused = (id: string, { refusedAt }: Kept) => refusedAt !== null && !store.personSince(id, refusedAt);
+  const stands = (id: string, { askId }: Kept) => askId !== null && store.asks.get(id, askId)?.state === 'open';
+
   return {
+    /** The person has said no and nothing since, or is being asked: then that counts, whatever the chat may do by now. */
+    isHeld(id: string): boolean {
+      const kept = keptOf(id);
+      return isRefused(id, kept) || stands(id, kept);
+    },
     /** Within a transaction. */
     ask(parent: Chat, wishes: Omit<Wanted, 'id'>[]): Answer {
       const { id } = parent;
-      const { askId, wanted, refusedAt } = keptOf(id);
-      if (refusedAt !== null && !store.personSince(id, refusedAt)) return { ok: false, text: 'The person does not want other agents to work here. Do this work yourself.' };
-      const stands = askId !== null && store.asks.get(id, askId)?.state === 'open';
-      const before = stands ? wanted : [];
+      const kept = keptOf(id);
+      const { askId, wanted } = kept;
+      if (isRefused(id, kept)) return { ok: false, text: 'The person does not want other agents to work here. Do this work yourself.' };
+      const isOpen = stands(id, kept);
+      const before = isOpen ? wanted : [];
       const known = before.filter(({ its }) => wishes.some((wish) => its.asked === wish.its.asked && its.askedIn === wish.its.askedIn));
       const all = known.length > 0 ? known : wishes.map((wish) => ({ ...wish, id: idBeside(id, newId()) }));
       if (known.length === 0) {
-        const next = { askId: stands ? askId : `${askPrefix}${newId()}`, wanted: [...before, ...all], refusedAt: null };
+        const next = { askId: isOpen ? askId! : `${askPrefix}${newId()}`, wanted: [...before, ...all], refusedAt: null };
         store.asks.put(id, next.askId, question(parent, next.wanted), now());
         keep(id, next);
       }

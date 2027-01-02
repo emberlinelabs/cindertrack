@@ -24,6 +24,9 @@ export interface Order {
 /** How far each lets an agent go. */
 export const reach: Record<Permission, number> = { read: 0, plan: 0, ask: 1, edits: 2, fenced: 2.5, auto: 3, free: 4 };
 
+/** In these an agent goes on by itself with what is safe, and calling a helper is, for it gets no wider mode. */
+export const asksNot: ReadonlySet<Permission> = new Set(['fenced', 'auto', 'free']);
+
 export const narrower = (one: Permission, other: Permission): Permission => (reach[other] < reach[one] ? other : one);
 
 /** Whether an agent in the first mode may do things that one in the second would have to ask for. */

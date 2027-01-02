@@ -13,7 +13,7 @@ test('with delegation off one short tool is left, with which an agent asks for h
   const tools = toolsFor(levels.saver);
   assert.deepEqual(names(tools), [...four, 'helper_start']);
   const asking = JSON.stringify(listed(tools.at(-1)!));
-  assert.match(asking, /the person is asked first/);
+  assert.match(asking, /The person may be asked first/);
   assert.ok(asking.length / 3.6 < 130, `${asking.length / 3.6} tokens`);
   assert.deepEqual(names(toolsFor(levels.balanced)), [...four, 'helper_start', 'helper_wait', 'helper_look']);
 });

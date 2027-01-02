@@ -20,7 +20,7 @@ What a person can do with each release. The newest stands first.
 - On an iPhone, a press on a line of the list behind "/", "@" and "#" takes it. Before, the list closed and nothing was written.
 - A workflow is easier to read, in the settings, for one chat and at the setup of **Plan and delegate**: each step has a sign in the colour of its kind, with what it does or its model under its name, and thin lines with an arrow lead from one to the next. Where several models build, the line parts to each and comes together again.
 - A preset you name with "@" is called also in a chat whose agent may not give work to others, and without asking you again. Before, its agent had no tool for it. The setting stays as it is: by itself the agent still calls nobody.
-- With **Nothing added** and subagents switched off, an agent you ask for subagents can call them: a card shows which it wants, and they begin once you press **Allow**. That allows them for this chat; the setting stays. Before, the agent had no tool for it there. Subagents an agent has of its own, within its chat, begin without a card as before.
+- With **Nothing added** and subagents switched off, an agent you ask for subagents can call them, and the mode of the chat says whether you are asked first. In **Auto**, **Never ask** and **Behind a fence** they begin at once. In the others a card shows which it wants, and they begin once you press **Allow**, which allows them for this chat. The setting stays. Before, the agent had no tool for it there. Subagents an agent has of its own, within its chat, begin without a card as before.
 
 ## 0.2.8 (2027-01-02)
 

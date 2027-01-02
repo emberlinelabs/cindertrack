@@ -98,7 +98,7 @@ test('with "Nothing added" an agent begins as it comes: no skill, its own helper
     const { offers, skills, preface, helpers } = start('maker', abilities);
     assert.deepEqual([offers.map(({ name }) => name), skills, helpers], [['helper_start'], [], true]);
     if (abilities.tools === 'mcp') assert.equal(preface, '');
-    else assert.match(preface!, /^In your shell you have these commands of CinderTrack:\n\n.*the person is asked first/s);
+    else assert.match(preface!, /^In your shell you have these commands of CinderTrack:\n\n.*The person may be asked first/s);
   }
 });
 

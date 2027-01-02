@@ -1,5 +1,5 @@
 import type { Abilities } from '../../adapters/contract.ts';
-import type { AgentOptions } from '../../protocol/commands.ts';
+import type { AgentOptions, Permission } from '../../protocol/commands.ts';
 import { newId } from '../../protocol/ids.ts';
 import { idBeside } from '../../protocol/machines.ts';
 import { agentsIn, type Agent, type Preset, type PresetAgent } from '../../protocol/services.ts';
@@ -29,7 +29,7 @@ import type { Chat } from '../store/chats.ts';
 import type { End, HelperRow } from '../store/helpers.ts';
 import type { Change, Store } from '../store/open.ts';
 import { askingOn, widened } from './asking.ts';
-import { canBegin, choose, hasPlace, insistOn, isNamed, modeFor, namesOf, narrower, orderOf } from './choose.ts';
+import { asksNot, canBegin, choose, hasPlace, insistOn, isNamed, modeFor, namesOf, narrower, orderOf } from './choose.ts';
 import { leftIn, makeCopy, makeOwn, throwAway, type NewFolder } from './folders.ts';
 import { checkText, endOf, hasOnlyLeft, type Seen } from './report.ts';
 import { tellsOf } from './tells.ts';
@@ -420,13 +420,25 @@ export function createCrew(ports: CrewPorts) {
 
   const standings = (all: HelperRow[]) => yes(all.map(standing).join('\n'));
 
+  /**
+   * Helpers are off and nothing is added, so there is no level to change: then the mode of the chat says whether the person is asked. `modes`: those
+   * of the helpers, for one without a fence reaches further than a chat behind one.
+   */
+  function goesUnasked(parentId: string, modes: Permission[]): boolean {
+    const { projectId, start: began, options: { permission } } = store.chats.get(parentId)!;
+    return settings.ofChat(parentId, projectId).level === 'plain' && settings.helpersOf(parentId, projectId).how === 'off' &&
+      asksNot.has(permission) && (permission !== 'fenced' || modes.every((one) => one === 'fenced')) &&
+      // Begun while helpers were on, its agent was never told to call them only when the person wants it.
+      !began?.toolNames.includes('helper_wait') && !asking.isHeld(parentId);
+  }
+
   async function start(parentId: string, input: Input): Promise<Answer> {
     await ports.recovered;
     const parent = caller(parentId);
     const asked = JSON.stringify(input);
     const twice = twins(parent, asked);
     if (twice.length > 0) return standings(twice);
-    if (input.to !== undefined && settings.helpersOf(parent.id, parent.projectId).how === 'off') return no('The person has switched helpers off. Do this work yourself.');
+    if (input.to !== undefined && settings.helpersOf(parent.id, parent.projectId).how === 'off' && !goesUnasked(parent.id, [store.chats.get(mine(parentId, input.to).id)!.options.permission])) return no('The person has switched helpers off. Do this work yourself.');
     if (input.to !== undefined) return goOn(parent, mine(parentId, input.to, ' To begin one leave "to" out; "provider" is its agent.'), input, asked);
 
     const { task, name, role = null, ownFolder = false } = input;
@@ -449,7 +461,7 @@ export function createCrew(ports: CrewPorts) {
       const names = all.reduce<string[]>((given) => [...given, nameFor(parentId, step && role ? undefined : name, role, given)], []);
       // Together also where some of them might begin at once: the person decides about the whole.
       const isCalled = takeCall(store, parent.id, preset && slugOf(preset));
-      if (!isCalled && all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
+      if (!isCalled && !goesUnasked(parent.id, all.map(({ chosen }) => chosen.options.permission)) && all.some(({ wider }) => wider)) return asking.ask(parent, all.map(({ chosen, who }, at) => ({ chosen, who, name: names[at]!, its })));
       return standings(all.map(({ chosen }, at) => add(parent, chosen, { ...its, name: names[at]! })));
     });
   }
@@ -482,7 +494,8 @@ export function createCrew(ports: CrewPorts) {
     if (chat.archivedAt !== null) return no(`The chat of "${row.name}" was put away. Begin a new helper.`);
     checkBudget(row.goalId);
     const delegation = settings.helpersOf(parent.id, parent.projectId);
-    const isAllowed = delegation.how === 'any' || (delegation.how === 'chosen' ? delegation.providers.some((one) => one.adapter === chat.adapter) : chat.adapter === parent.adapter);
+    // Off, `start` has looked already.
+    const isAllowed = delegation.how === 'any' || delegation.how === 'off' || (delegation.how === 'chosen' ? delegation.providers.some((one) => one.adapter === chat.adapter) : chat.adapter === parent.adapter);
     if (!isAllowed) return no(`The person does not allow helpers of ${chat.adapter} any more. Begin a new one.`);
     if (chat.adapter !== parent.adapter && !mayHelp(parent.id, chat.adapter)) return no(notReckoned(chat.adapter));
     if (row.ownFolder && !(await spotOf(chat.folder).catch(() => null))) return no(`The folder of "${row.name}" is gone, so it cannot go on. Begin a new helper.`);
@@ -502,7 +515,8 @@ export function createCrew(ports: CrewPorts) {
   /** What it goes on with, within what the person allows. An effort alone is one of the model it has. */
   async function otherModel(parent: Chat, { adapter, options }: Chat, { model = options.model ?? undefined, effort }: Input): Promise<Pick<AgentOptions, 'model' | 'effort'>> {
     const agents = await agentsFor(parent.projectId, [adapter]);
-    const { options: next } = choose({ delegation: settings.helpersOf(parent.id, parent.projectId), parent: { adapter: parent.adapter, permission: parent.options.permission }, agents, wish: { provider: adapter, model, effort }, isCheck: false });
+    const now = settings.helpersOf(parent.id, parent.projectId);
+    const { options: next } = choose({ delegation: widened(now, parent.adapter, adapter) ?? now, parent: { adapter: parent.adapter, permission: parent.options.permission }, agents, wish: { provider: adapter, model, effort }, isCheck: false });
     return { model: next.model, effort: next.effort };
   }
 

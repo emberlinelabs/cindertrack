@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
+import type { Permission } from '../../../protocol/commands.ts';
 import type { Way } from '../../../protocol/goals.ts';
 import { orderIn } from '../../../protocol/orders.ts';
 import { helperIn, unbegunIn } from '../../../protocol/tool-answers.ts';
@@ -64,8 +65,74 @@ test('where helpers are off the person is asked once for all of them, and with t
   c.go('long');
 });
 
+test('with nothing added and helpers off the mode of the chat says whether the person is asked', async (t) => {
+  const c = await frugal(t, { level: 'plain', delegation: off });
+  const { options: its } = c.w.chat(c.chatId);
+  const begins = async (permission: Permission) => {
+    c.w.store.chats.change(c.chatId, { options: { ...its, permission } });
+    return !/the person is asked first/.test((await c.call(c.chatId, 'helper_start', { task: `quick ${permission}`, name: permission })).text);
+  };
+  for (const permission of ['fenced', 'auto', 'free'] as const) assert.equal(await begins(permission), true, permission);
+  assert.deepEqual([c.open().length, c.helpers(c.chatId).length, c.w.core.settings.helpersOf(c.chatId, 'p').how], [0, 3, 'off'], 'the setting stays');
+  for (const permission of ['read', 'plan', 'ask', 'edits'] as const) assert.equal(await begins(permission), false, permission);
+  assert.deepEqual([c.open().length, c.helpers(c.chatId).length], [1, 3]);
+  c.go('lead');
+});
+
+/** A chat with nothing added and helpers off, whose mode can be changed. `asks`: the call put a card, or added to it. */
+async function left(t: TestContext, way: Partial<Way> = { delegation: off }) {
+  const c = await frugal(t, { level: 'plain', ...way });
+  const mode = (permission: Permission) => c.w.store.chats.change(c.chatId, { options: { ...c.w.chat(c.chatId).options, permission } });
+  const start = async (input: object) => (await c.call(c.chatId, 'helper_start', input)).text;
+  const asks = async (input: object) => /the person is asked first/.test(await start(input));
+  return { ...c, mode, start, asks };
+}
+
+test('one begun without a question goes on by its id, and by nobody once the mode asks', async (t) => {
+  const c = await left(t);
+  c.mode('auto');
+  await c.start({ task: 'quick', name: 'one' });
+  await until('its end', () => c.w.store.helpers.ofParent(c.chatId)[0]?.state === 'ended');
+  await c.start({ to: 'one', task: 'long' });
+  assert.deepEqual(c.w.store.helpers.ofParent(c.chatId).map(({ name, run }) => [name, run]), [['one', 2]]);
+  c.mode('ask');
+  assert.match(await c.start({ to: 'one', task: 'more' }), /switched helpers off/);
+  c.go('long');
+  c.go('lead');
+});
+
+test('a no holds until the person writes, and a card that stands is waited for, whatever the mode is by now', async (t) => {
+  const c = await left(t);
+  c.mode('ask');
+  assert.equal(await c.asks({ task: 'quick', name: 'one' }), true);
+  c.mode('auto');
+  assert.equal(await c.asks({ task: 'quick', name: 'one' }), true);
+  assert.equal(c.helpers(c.chatId).length, 0);
+  await c.say('no');
+  assert.match(await c.start({ task: 'quick', name: 'two' }), /does not want other agents/);
+  assert.equal(c.helpers(c.chatId).length, 0);
+  c.go('lead');
+});
+
+test('switched off while its agent has all the tools, a chat is asked in every mode', async (t) => {
+  const c = await left(t, { delegation: { ...off, how: 'any' } });
+  c.w.core.settings.change('all', { delegation: off });
+  c.mode('free');
+  assert.equal(await c.asks({ task: 'quick', name: 'one' }), true);
+  c.go('lead');
+});
+
+test('behind a fence the person is asked about a helper that would have none', async (t) => {
+  const c = await left(t);
+  c.mode('fenced');
+  c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Loose', note: '', adapter: 'scripted', model: 'small', effort: null, permission: 'edits' }]);
+  assert.equal(await c.asks({ task: 'quick', name: 'loose' }), true);
+  c.go('lead');
+});
+
 test('with nothing added and helpers off the person is asked too, and with their yes the level stays', async (t) => {
   const c = await frugal(t, { level: 'plain', delegation: off });
+  c.w.store.chats.change(c.chatId, { options: { ...c.w.chat(c.chatId).options, permission: 'ask' } });
   assert.ok(c.w.chat(c.chatId).start!.toolNames.includes('helper_start'));
   assert.match((await c.call(c.chatId, 'helper_start', { task: 'quick', name: 'reader' })).text, /the person is asked first/);
   assert.match(c.text().text, /- reader: Scripted.*\n\nSubagents are switched off here\. Allow them in this chat\?$/);
@@ -89,7 +156,7 @@ test('the several agents of a preset are one question, and one yes begins them a
 });
 
 test('a preset the person names begins without a question also where helpers are off, once, and only that one', async (t) => {
-  const c = await crewWorld(t, { script: { '@review this': [began, person, { step: 'go', file: '$SIGNALS/second' }, over] } });
+  const c = await crewWorld(t, { permission: 'ask', script: { '@review this': [began, person, { step: 'go', file: '$SIGNALS/second' }, over] } });
   c.w.core.settings.change('all', { level: 'plain', delegation: off });
   const its = { adapter: 'scripted', model: 'small', effort: null, permission: 'ask' as const };
   c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', ...its, others: [{ ...its, model: 'big' }] }, { id: 'p2', name: 'Other', note: '', ...its }]);
@@ -131,7 +198,7 @@ test('the yes of a name holds for the turn its message began, neither before it 
   const c = await crewWorld(t, { script: { '@review one': turn('one'), '@review two': turn('two'), 'alone now': turn('three'), '@review by itself': turn('four') } });
   c.w.core.settings.change('all', { level: 'plain', delegation: off });
   c.w.store.settings.set('all', 'presets', [{ id: 'p1', name: 'Review', note: '', adapter: 'scripted', model: 'small', effort: null, permission: 'ask' }]);
-  const chatId = await c.w.begin('@review one', { options: { ...options, permission: 'free' } });
+  const chatId = await c.w.begin('@review one', { options });
   const inTurn = (text: string) => until(text, () => c.w.chat(chatId).turnId && c.w.of(chatId, 'words').findLast(({ body }) => body.who === 'person')?.body.text === text);
   const asks = async (task: string) => /the person is asked first/.test((await c.call(chatId, 'helper_start', { task, name: 'review' })).text);
   await inTurn('@review one');

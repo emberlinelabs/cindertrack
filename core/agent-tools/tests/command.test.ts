@@ -65,7 +65,7 @@ test('a wrong call says how it is written; no word speaks of what this chat has 
     assert.equal(ok, false);
     assert.match(text, /cindertrack goal open --title <text> --wish <text> \[--target <text>\]/);
     assert.match(text, /--kind tests\|measure\|read\|tried\|missing/);
-    assert.doesNotMatch(text, /helper (wait|look)|--role|--to /);
+    assert.doesNotMatch(text, /helper (wait|look)|--role/);
   }
   const wrong = await run(['goal', 'open', '--titel', 'x']);
   assert.equal(wrong.ok, false);

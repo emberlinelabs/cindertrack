@@ -276,8 +276,8 @@ const helperStart = tool({
 /** Where helpers are off: the person is asked first, unless they named the preset themselves. Without it an agent that was told to get some starts them from its shell, where nobody sees them. */
 const helperAsk: Tool = tool({
   name: 'helper_start',
-  says: 'Only when the person wants other agents or subagents: hands one a self-contained task. Off here, so the person is asked first. Never start agents from your shell.',
-  shape: HelperStartSchema.pick({ task: true, provider: true, model: true, effort: true, name: true }).extend({ ownFolder: z.boolean().optional() }),
+  says: 'Only when the person wants other agents or subagents: hands one a self-contained task. The person may be asked first. Never start agents from your shell.',
+  shape: HelperStartSchema.pick({ task: true, provider: true, model: true, effort: true, name: true }).extend({ ownFolder: z.boolean().optional(), to: line.optional() }),
   beside: true,
   run: ({ helpers, chat, input }) => helpers.start(chat.id, input),
 });
