@@ -1,4 +1,4 @@
-import { Bot, CloudUpload, FolderGit2, GitBranch, GitMerge, GitPullRequest, MessagesSquare, RotateCcw, type LucideIcon } from 'lucide-react';
+import { Bot, Bug, CloudUpload, Eye, FolderGit2, Gauge, GitBranch, GitMerge, GitPullRequest, Hammer, ListChecks, MessageCircleQuestion, MessagesSquare, RotateCcw, Split, Terminal, Users, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { agentsIn, type Agent, type Agents } from '../../protocol/services.ts';
 import type { Step, StepAgent } from '../../protocol/workflows.ts';
@@ -6,11 +6,22 @@ import { effortsOf, effortWord, nameOfChosen } from '../chat/models.ts';
 import { Logo } from '../parts/logo.tsx';
 import { facts, number, t } from '../words/words.ts';
 import { agentSays, landsAs, usedName } from './workflow-step.tsx';
+import type { Kind } from './workflow-tree.ts';
 
 /** A card of the flow: its name, and under it the thing itself, so that one sees what a step does before one reads it. */
 
+/** What is done at a place of the flow. Its sign and, in the sheet, its colour are the same wherever it stands. */
+export type Role = Kind | 'work' | 'plan' | 'build' | 'read' | 'try';
+export const icons: Record<Role, LucideIcon> = { work: Bot, plan: ListChecks, build: Hammer, run: Terminal, measure: Gauge, check: Users, read: Eye, try: Bug, ask: MessageCircleQuestion, branch: Split, land: GitMerge };
+export function Sign({ of }: { of: Role }) {
+  const Icon = icons[of];
+  return <span className="workflow-sign"><Icon /></span>;
+}
+
 export interface Face {
-  icon: LucideIcon; name: string; by: 'app' | 'agent' | 'you' | 'alone' | null;
+  of: Role; name: string; by: 'app' | 'agent' | 'you' | 'alone' | null;
+  /** What it does, in words, where nobody has to be named for it. */
+  note?: string | undefined;
   /** What happens where it fails. `tries`: a sign with how often it is given back takes its place. */
   more?: string | undefined; tries?: number | undefined;
   /** What it is told to use, and what else is asked of it. */
@@ -18,13 +29,13 @@ export interface Face {
 }
 
 /** `isStill`: there is nothing to press on it. `isOpen` left out: a press does something else than to show its settings. */
-export function Card({ icon: Icon, name, by, more, tries, uses = [], wants, children, isStill, isOpen, onPress }: Face & { isStill?: boolean; isOpen?: boolean; onPress?: () => void }) {
+export function Card({ of, name, by, note, more, tries, uses = [], wants, children, isStill, isOpen, onPress }: Face & { isStill?: boolean; isOpen?: boolean; onPress?: () => void }) {
   const isShort = tries !== undefined;
   const inside = (
     <>
       <span className="workflow-head">
-        <Icon /><b>{name}</b>
-        {by && <small className="by" data-by={by}>{t(`settings.flow.by.${by}`)}</small>}
+        <Sign of={of} />
+        <span className="workflow-name"><b>{name}</b>{by ? <small>{t(`settings.flow.by.${by}`)}</small> : note && <small>{note}</small>}</span>
         {isShort && <small className="tries" title={more}><RotateCcw /><span aria-hidden="true">{number(tries)}×</span><span className="sr-only">{more}</span></small>}
       </span>
       {children && (
@@ -36,8 +47,8 @@ export function Card({ icon: Icon, name, by, more, tries, uses = [], wants, chil
       )}
     </>
   );
-  if (isStill) return <div className="workflow-card" data-by={by ?? undefined}>{inside}</div>;
-  return <button type="button" className="workflow-card" data-by={by ?? undefined} aria-pressed={isOpen} onClick={onPress}>{inside}</button>;
+  if (isStill) return <div className="workflow-card" data-of={of}>{inside}</div>;
+  return <button type="button" className="workflow-card" data-of={of} aria-pressed={isOpen} onClick={onPress}>{inside}</button>;
 }
 
 /** What a step does, drawn as what it is. */

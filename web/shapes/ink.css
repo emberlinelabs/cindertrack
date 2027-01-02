@@ -170,12 +170,12 @@
     /* trays are files too */
     .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .agent-sign-in > div { border-color: var(--line-strong); }
     /* the flow of a workflow: ink on paper, no corner in a frame nor in a line, and the condition that holds is printed white on black */
-    .workflow { --field: var(--ground); --node: var(--ground); --node-line: var(--ink); --node-line-off: var(--line-strong); --when-line: var(--line-strong); --thick: 1px; --bend: 0px; }
+    .workflow { --field: var(--ground); --node: var(--ground); --node-line: var(--ink); --node-line-off: var(--line-strong); --head: var(--ground); --tint: 0%; --when-line: var(--line-strong); --way: var(--ink); --thick: 1px; --bend: 0px; }
     .workflow-when { section[data-on] > h3 > & { border-color: var(--ink); background: var(--ink); color: var(--ground); } }
     /* each step is a file: its name over a rule, and that of the open one printed white on black */
-    .workflow-card { row-gap: 0; padding-block: 0; .workflow-command, .workflow-goes > i { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); } &[aria-pressed="true"] > .workflow-head { background: var(--ink); color: var(--ground); > :is(.lucide, small) { color: inherit; } } }
-    .workflow-head { margin-inline: calc(-1 * var(--pad)); padding: calc(var(--at) - 0.5lh - 1px) var(--pad); &:not(:last-child) { border-block-end: 1px solid var(--line-strong); } }
-    .workflow-shows { padding-block: var(--space-10) var(--space-12); }
+    .workflow-head { margin: 0; border: 0; &:not(:last-child) { border-block-end: 1px solid var(--line-strong); } .workflow-card[aria-pressed="true"] > & { background: var(--ink); color: var(--ground); > .workflow-sign { --tone: var(--ground); } small { color: inherit; } } }
+    .workflow-sign { background: none; }
+    .workflow-goes > i { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
     .folder-picker, .hello-how { border: 1px solid var(--line-strong); }
     .folder-picker, .hello-how { background: var(--ground); }
     .leaf-notices, .code-shown, .ask-here > pre, .plan pre, .surface-log pre { background: var(--ground); box-shadow: inset 0 0 0 1px var(--line-strong); }

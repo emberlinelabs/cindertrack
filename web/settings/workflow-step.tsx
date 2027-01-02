@@ -95,13 +95,13 @@ function AgentPick({ agents, one, onChange }: { agents: Agent[]; one: StepAgent;
 }
 
 /** An agent whose model the person has to choose by its name; `one` null: they have not yet. `of`: what it is for. */
-export function NamedPick({ of, agents, one, onChange }: { of: string; agents: Agent[]; one: StepAgent | null; onChange: (one: Builder) => void }) {
+export function NamedPick({ of, agents, one, opens, onChange }: { of: string; agents: Agent[]; one: StepAgent | null; opens?: boolean; onChange: (one: Builder) => void }) {
   const agentOf = (adapter: string) => agents.find(({ id }) => id === adapter);
   const set = ({ model, ...rest }: StepAgent) => { if (model !== null) onChange({ ...rest, model }); };
   return (
     <ModelMenu
       // One that names no models has none to choose.
-      agents={agents.filter(({ models }) => models.length > 0)} agent={one ? agentOf(one.adapter) : undefined} options={{ model: one?.model ?? null, effort: one?.effort ?? null, permission: 'ask', fast: false }} beside="" of={of} unchosen={t('settings.flow.chooseModel')}
+      agents={agents.filter(({ models }) => models.length > 0)} agent={one ? agentOf(one.adapter) : undefined} options={{ model: one?.model ?? null, effort: one?.effort ?? null, permission: 'ask', fast: false }} beside="" of={of} opens={opens} unchosen={t('settings.flow.chooseModel')}
       onChange={({ model, effort }) => { if (one) set({ ...one, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) }); }}
       onPick={({ adapter, model, options }) => {
         const keeps = one && one.effort !== null && modelOf(agentOf(adapter), model)?.efforts.includes(one.effort);

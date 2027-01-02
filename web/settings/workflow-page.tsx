@@ -1,4 +1,4 @@
-import { Bot, Bug, Ellipsis, Eye, GitMerge, Gauge, Hammer, ListChecks, MessageCircleQuestion, Plus, Split, Terminal, Undo2, Users, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
+import { Ellipsis, Plus, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode, type RefObject } from 'react';
 import { agentsIn } from '../../protocol/services.ts';
 import { wayThrough, type Taken } from '../../protocol/way-through.ts';
@@ -16,15 +16,13 @@ import { facts, lowerFirst, t, upperFirst } from '../words/words.ts';
 import { useAgents, useSettings } from './ask.ts';
 import { Inner, Missing, open } from './desk/shared.tsx';
 import { Part, TextLine, Troubles, useScope } from './pieces.tsx';
-import { Builders, Card, Shows, Worker, type Face } from './workflow-card.tsx';
+import { Builders, Card, icons, Shows, Sign, Worker, type Face } from './workflow-card.tsx';
 import { BuildSettings, landsAs, StepSettings, whenSays, WorkSettings, type Laid } from './workflow-step.tsx';
 import { copyOf, fits, freeName, isFixed, main, move, newStep, next, put, take, trialsOf, whereIs, type Kind, type Spot } from './workflow-tree.ts';
 import './workflow.css';
 
 /** One workflow of the person's own. Each change is kept at once, and holds wherever it is used, but not in chats that have begun. */
 
-export const icons: Record<Kind | 'work', LucideIcon> = { work: Bot, run: Terminal, measure: Gauge, check: Users, ask: MessageCircleQuestion, branch: Split, land: GitMerge };
-export const [planIcon, buildIcon] = [ListChecks, Hammer];
 const kinds: Kind[] = ['run', 'measure', 'check', 'ask', 'branch', 'land'];
 /** So many presets lie ready to be dragged; the others are a press away. */
 const lying = 4;
@@ -276,7 +274,7 @@ function Shelf({ its, drags, onAdd }: { its: Workflow; drags: Hand['drags']; onA
   const isFull = (kind: Kind) => !fits(its, kind, { list: main, at: its.steps.length - 1 });
   const chip = (offer: Offer, label: string) => {
     const Icon = icons[offer.kind];
-    return <button key={label} type="button" className="workflow-chip" disabled={isFull(offer.kind)} onClick={() => onAdd(offer)} {...drags(offer)}><Icon /><bdi>{label}</bdi></button>;
+    return <button key={label} type="button" className="workflow-chip" data-of={offer.kind} disabled={isFull(offer.kind)} onClick={() => onAdd(offer)} {...drags(offer)}><Icon /><bdi>{label}</bdi></button>;
   };
   return (
     <section className="workflow-shelf" aria-label={t('settings.flow.shelf')}>
@@ -352,28 +350,27 @@ function Opens({ hand, id, name, face, children }: { hand: Hand; id: string; nam
 function Work({ hand }: { hand: Hand }) {
   const { agent, builders, uses } = hand.its;
   const name = t(builders ? 'settings.flow.plan' : 'settings.flow.kind.work');
-  const face: Face = { icon: builders ? planIcon : icons.work, name, by: null, uses, children: <Worker agent={agent} agents={useAgents().value?.agents ?? []} /> };
+  const face: Face = { of: builders ? 'plan' : 'work', name, by: null, uses, children: <Worker agent={agent} agents={useAgents().value?.agents ?? []} /> };
   return <div className="workflow-drag"><Opens hand={hand} id={work} name={name} face={face}>{() => <WorkSettings hand={hand} />}</Opens></div>;
 }
 
 function Build({ hand }: { hand: Hand }) {
   const name = t('settings.flow.build');
-  const face: Face = { icon: buildIcon, name, by: null, children: <Builders builders={hand.its.builders!} agents={useAgents().value?.agents ?? []} /> };
+  const face: Face = { of: 'build', name, by: null, children: <Builders builders={hand.its.builders!} agents={useAgents().value?.agents ?? []} /> };
   return <div className="workflow-drag"><Opens hand={hand} id={build} name={name} face={face}>{() => <BuildSettings hand={hand} />}</Opens></div>;
 }
 
 /** What whoever planned does once the others have written their parts. Nothing is set here: it goes with planning. */
 export function Parts({ planner }: { planner: StepAgent | null }) {
   const { agents = [] } = useAgents().value ?? {};
-  return <div className="workflow-drag"><Card isStill icon={checks.read} name={t('settings.flow.parts')} by={null}>{planner ? <Worker agent={planner} agents={agents} /> : <span>{t('settings.flow.partsBy')}</span>}</Card></div>;
+  return <div className="workflow-drag"><Card isStill of="read" name={t('settings.flow.parts')} by={null} note={t('settings.flow.partsBy')}>{planner && <Worker agent={planner} agents={agents} />}</Card></div>;
 }
 
-export const checks = { read: Eye, try: Bug };
 function OneStep({ hand, step, isFixed: stays }: { hand: Hand; step: Step; isFixed: boolean }) {
   const { agents = [], presets = [] } = useAgents().value ?? {};
   const fails = 'fails' in step && step;
   const face: Face = {
-    ...(step.kind === 'check' ? { icon: checks[step.does], name: t(`settings.flow.does.${step.does}`), uses: step.uses, wants: showsPictures(step) && t('settings.flow.pictures') } : { icon: icons[step.kind], name: t(`settings.flow.kind.${step.kind}`) }),
+    ...(step.kind === 'check' ? { of: step.does, name: t(`settings.flow.does.${step.does}`), uses: step.uses, wants: showsPictures(step) && t('settings.flow.pictures') } : { of: step.kind, name: t(`settings.flow.kind.${step.kind}`) }),
     by: byWhom(step),
     ...(fails && { more: fails.fails === 'back' ? t('settings.flow.fails.said', { count: fails.times }) : t(`settings.flow.fails.${fails.fails === 'on' ? 'saidOn' : 'saidAsk'}`), tries: hand.chosen !== null && fails.fails === 'back' ? fails.times : undefined }),
     children: step.kind !== 'branch' && <Shows step={step} agents={agents} presets={presets} />,
@@ -390,12 +387,12 @@ function OneStep({ hand, step, isFixed: stays }: { hand: Hand; step: Step; isFix
 /** The settings of what is chosen, under the flow, so that nothing of it is covered. `step` undefined: whoever works, or those who write the code for them (`isBuild`). */
 function Panel({ hand, step, isBuild }: { hand: Hand; step: Step | undefined; isBuild: boolean }) {
   const isPlan = !step && !isBuild && hand.its.builders !== undefined;
-  const Icon = isBuild ? buildIcon : isPlan ? planIcon : icons[step?.kind ?? work];
+  const of = isBuild ? 'build' : isPlan ? 'plan' : step?.kind === 'check' ? step.does : step?.kind ?? work;
   const by = step && byWhom(step);
   const name = t(isBuild ? 'settings.flow.build' : isPlan ? 'settings.flow.plan' : `settings.flow.kind.${step?.kind ?? work}`);
   return (
     <section className="workflow-panel" aria-label={name}>
-      <header><Icon /><h2>{name}</h2>{by && <small data-by={by}>{t(`settings.flow.by.${by}`)}</small>}{step && !isFixed(hand.its, step.id) && <Moves hand={hand} step={step} onRemove={() => hand.remove(step.id)} />}</header>
+      <header data-of={of}><Sign of={of} /><h2>{name}</h2>{by && <small>{t(`settings.flow.by.${by}`)}</small>}{step && !isFixed(hand.its, step.id) && <Moves hand={hand} step={step} onRemove={() => hand.remove(step.id)} />}</header>
       <div className="workflow-set">{step ? <StepSettings hand={hand} step={step} /> : isBuild ? <BuildSettings hand={hand} /> : <WorkSettings hand={hand} />}</div>
     </section>
   );

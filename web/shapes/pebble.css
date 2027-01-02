@@ -119,13 +119,11 @@
       --surface-ground: var(--over);
       border-color: transparent; border-radius: var(--corner-sheet); background: var(--over); box-shadow: var(--hair), 0 1px 3px var(--shade); > :is(header, h3) { background: none; }
     }
-    /* the flow of a workflow: round cards in a hairline on a dotted field, conditions in pills */
-    .workflow { --dots: radial-gradient(var(--line-strong) 0.75px, transparent 1px); --node: var(--over); --node-off: color-mix(in oklab, var(--over), var(--field) 45%); --node-line: transparent; --node-line-off: transparent; --node-shade: var(--hair), 0 1px 2px light-dark(var(--shade), transparent); --node-corner: 14px; --when: var(--over); --when-line: transparent; --when-corner: var(--corner-pill); --thick: 1.5px; }
+    /* the flow of a workflow: round cards in a hairline on a dotted field, each head on a band of its own, conditions in pills */
+    .workflow { --dots: radial-gradient(var(--line-strong) 0.75px, transparent 1px); --node: var(--over); --node-off: color-mix(in oklab, var(--over), var(--field) 45%); --node-line: transparent; --node-line-off: transparent; --node-shade: var(--hair), 0 1px 2px light-dark(var(--shade), transparent); --node-corner: 16px; --head: var(--wash); --head-line: transparent; --tint: 5%; --head-rim: 0%; --when: var(--over); --when-line: transparent; --when-corner: var(--corner-pill); }
     .workflow-when { padding-inline: var(--space-12); box-shadow: var(--hair); }
-    /* a head on a band of its own, and under it what the step does */
-    .workflow-card { row-gap: 0; padding-block: 0; overflow: clip; }
-    .workflow-head { margin-inline: calc(-1 * var(--pad)); padding: calc(var(--at) - 0.5lh - 1px) var(--pad); &:not(:last-child) { background: var(--wash); } }
-    .workflow-shows { padding-block: var(--space-10) var(--space-12); }
+    .workflow-head:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
+    .workflow-sign { border-color: transparent; }
     @media (width >= 760px) { .talk-foot > .land-bar { border-color: transparent; background: linear-gradient(var(--wash), var(--wash)) var(--ground); } }
     /* a goal that waits: its state over its name, its question and its answers in one card */
     .goal-group[data-group="needsYou"] .goal-row:not([data-open]) {

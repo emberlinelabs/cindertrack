@@ -174,13 +174,11 @@
     /* what belongs together lies on one panel, parted by room and not by lines */
     .leaf-rows, .workflow[data-way="across"], .schedule-lines, .schedule-form > .leaf-line, .keys-table dl, .figures > div, .goal-row[data-open], .plan-card, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--raised); border: 0; border-radius: var(--corner-sheet); background: var(--raised); }
     /* the flow of a workflow: filled cards without a line, conditions in pills, and no line between the parts of the frame */
-    .workflow { --field: light-dark(var(--lift), var(--low)); --node: light-dark(var(--over), var(--lift)); --node-off: light-dark(color-mix(in oklab, var(--over), var(--lift) 55%), var(--raised)); --node-line: transparent; --node-line-off: transparent; --when: var(--node-off); --when-line: transparent; --when-corner: var(--corner-pill); }
+    .workflow { --field: light-dark(var(--lift), var(--low)); --node: light-dark(color-mix(in oklab, var(--over), var(--lift) 45%), var(--raised)); --node-off: light-dark(color-mix(in oklab, var(--over), var(--lift) 75%), var(--ground)); --node-line: transparent; --node-line-off: transparent; --head: light-dark(var(--over), var(--lift)); --head-line: transparent; --head-rim: 0%; --when: var(--node); --when-line: transparent; --when-corner: var(--corner-pill); }
     .workflow[data-way="across"] :is(.workflow-shelf, .workflow-rolls, .workflow-panel > header) { border-color: transparent; }
     .workflow-when { padding-inline: var(--space-12); }
-    /* its name on the panel, and what it does on a lighter one within */
-    .workflow-card { row-gap: 0; padding: var(--space-4); .workflow-command { padding: 0; background: none; } }
-    .workflow-head { padding: calc(var(--at) - 0.5lh - 1px - var(--space-4)) var(--space-8) var(--space-8); }
-    .workflow-shows { padding: var(--space-10) var(--space-8); border-radius: calc(var(--node-corner) - var(--space-4)); background: light-dark(var(--raised), var(--low)); }
+    .workflow-sign { border-color: transparent; }
+    .plan-setup .workflow { --node: light-dark(color-mix(in oklab, var(--raised), var(--lift) 50%), var(--low)); }
     /* where the reader brings their own colours a ground is painted away */
     @media (forced-colors: active) { .leaf-rows, .goal-row[data-open], .goal-group[data-group="needsYou"] .goal-row:not([data-open]), .plan-card, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { border: 1px solid; } }
     .schedule-lines, .schedule-form > .leaf-line, .keys-table dl { padding: var(--space-8) var(--space-20); }

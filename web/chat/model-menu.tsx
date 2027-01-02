@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 
 import type { AgentOptions } from '../../protocol/commands.ts';
@@ -25,6 +26,8 @@ export interface ModelChoice {
   unchosen?: string | undefined;
   /** What it is chosen for, where several stand on one page: said before it to whoever cannot see the line. */
   of?: string | undefined;
+  /** As wide as what it stands in, with a chevron at its end. */
+  opens?: boolean | undefined;
   /** The others could go on here, once the turn is over. */
   isKept?: boolean;
   beside: string;
@@ -65,6 +68,7 @@ export function ModelMenu(choice: ModelChoice): ReactNode {
           <span dir="auto">{count ?? unchosen ?? (agent && model ? partsOf(agent, model)[0] : whole)}</span>
           {isAt && !count && <small>{isAt}</small>}
           {account && !count && <small className="of-account"><bdi>{accountWord(account)}</bdi></small>}
+          {choice.opens && <ChevronDown className="small" />}
         </button>
       )}
     >
