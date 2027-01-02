@@ -77,7 +77,7 @@ export async function openOurs(environment: Record<string, string>) {
     async close(): Promise<void> {
       await this.stop();
       endRunners(home);
-      rmSync(folder, { recursive: true, force: true });
+      rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
     },
   };
 }
