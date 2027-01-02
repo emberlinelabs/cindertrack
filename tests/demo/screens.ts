@@ -35,6 +35,26 @@ export interface Screen {
 
 const press = (selector: string, which: 'first' | 'last' = 'first') => (page: Page) => page.locator(selector).filter({ visible: true })[which]().click();
 const settings = (page: string): Screen => ({ at: () => `/settings/${page}`, waits: '.leaf h1', isTall: true });
+async function openWorkflow(page: Page): Promise<void> {
+  // In `track` the head stands on the line.
+  await press(':is(.talk, .track-head) header [aria-haspopup="menu"]', 'last')(page);
+  await press('[role="menuitem"]:has(.lucide-ellipsis)')(page);
+  await press('[role="menuitem"]:has(.lucide-workflow)')(page);
+  await page.locator('.chat-workflow .workflow-card').first().waitFor();
+}
+async function workflowOfGoal(page: Page): Promise<void> {
+  await page.route('**/api/goals/*', async (route) => {
+    const goal = await (await route.fetch()).json();
+    if (!goal.proofs) return route.fulfill({ json: goal });
+    const tests = goal.proofs.find((one: { kind: string }) => one.kind === 'tests') ?? { kind: 'tests', text: '', old: false, chatId: null };
+    const shown = [['tests', false], ['tests', false], ['tests', true], ['read', false], ['tests', true], ['read', true]] as const;
+    const proofs = shown.map(([kind, ok], at) => ({ ...tests, kind, ok, old: false, id: `p${at}`, at: at + 1, round: 1, ...(kind === 'read' && { found: 1, fixed: ok ? 1 : 0 }) }));
+    await route.fulfill({ json: { ...goal, proofs, files: [...goal.files, { path: 'src/login.ts', added: 240, removed: 12 }] } });
+  });
+  await openWorkflow(page);
+  await page.locator('.workflow-seen').first().waitFor();
+  await press('.workflow-card:has(.lucide-terminal)')(page);
+}
 async function twoAgents(page: Page, card = '.workflow-cases .workflow-card'): Promise<void> {
   await press(card)(page);
   const picks = page.locator('.workflow-set .model-pick');
@@ -281,17 +301,13 @@ export const screens: Record<string, Screen> = {
     async then(page) { for (let more = 0; more < 4; more++) await press('.plan-setup .plan-build > .plan-more .button')(page); },
   },
   /** That of one chat alone. */
-  'chat-workflow': {
-    at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript',
-    async then(page) {
-      // In `track` the head stands on the line.
-      await press(':is(.talk, .track-head) header [aria-haspopup="menu"]', 'last')(page);
-      await press('[role="menuitem"]:has(.lucide-ellipsis)')(page);
-      await press('[role="menuitem"]:has(.lucide-workflow)')(page);
-      await page.locator('.chat-workflow .workflow-card').first().waitFor();
-    },
-  },
-  'settings-workflow': workflow(),
+  'chat-workflow': { at: ({ chat }) => `/chat/${chat('A quicker board')}`, waits: '.transcript', then: openWorkflow },
+  /** With a goal on it: as if its tests had failed twice and its review once, and its change were a large one. */
+  'chat-workflow-goal': { at: ({ chat }) => `/chat/${chat('Seeds that get too old')}`, waits: '.transcript', then: workflowOfGoal },
+  'chat-workflow-costs': {
+    at: ({ chat }) => `/chat/${chat('Seeds that get too old')}`, waits: '.transcript',
+    async then(page) { await workflowOfGoal(page); await page.locator('.flow-costs li').last().scrollIntoViewIfNeeded(); },
+  },  'settings-workflow': workflow(),
   'settings-workflow-step': workflow(press('.workflow-cases .workflow-card')),
   'settings-workflow-run': workflow(press('.workflow-card:has(.lucide-terminal)')),
   'settings-workflow-branch': workflow(press('.workflow-sheet > .workflow-steps > li:has(> .workflow-cases) .workflow-card')),

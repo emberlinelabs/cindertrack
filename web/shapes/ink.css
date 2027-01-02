@@ -177,7 +177,7 @@
     }
 
     /* trays are files too */
-    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="across"], .plan-card, .card:not([data-over]), .comment-thread, .agent-sign-in > div { border-color: var(--line-strong); }
+    .turn-files, .surface-mention, .asks-over li, .background, .goal-body > .goal-files, .leaf-rows, .workflow[data-way="tree"], .plan-card, .card:not([data-over]), .comment-thread, .agent-sign-in > div { border-color: var(--line-strong); }
     /* the flow of a workflow: ink on paper, no corner in a frame nor in a line, and the condition that holds is printed white on black */
     .workflow { --field: var(--ground); --node: var(--ground); --node-line: var(--ink); --node-line-off: var(--line-strong); --head: var(--ground); --tint: 0%; --when-line: var(--line-strong); --way: var(--ink); --thick: 1px; --bend: 0px; }
     .workflow-when { section[data-on] > h3 > & { border-color: var(--ink); background: var(--ink); color: var(--ground); } }

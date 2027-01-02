@@ -75,15 +75,15 @@ function OfAccount({ agent, options, beside, onChange }: { agent: Agent; options
   );
 }
 
-/** The last models that chats ran with, each with its effort, but for the one that is chosen. */
-function lately(agents: Agent[], now: Chosen): { agent: Agent; model: Model; effort: string | null }[] {
-  const found = new Map<string, { agent: Agent; model: Model; effort: string | null }>();
+/** The last models that chats ran with, each with its effort and when, but for the one that is chosen. */
+export function lately(agents: Agent[], now: Chosen | null): { agent: Agent; model: Model; effort: string | null; at: number }[] {
+  const found = new Map<string, { agent: Agent; model: Model; effort: string | null; at: number }>();
   const chats = here().store.lists().chats.filter(({ options }) => options.model !== null).sort((a, b) => b.changedAt - a.changedAt);
-  for (const { adapter, options: { model: id, effort } } of chats) {
+  for (const { adapter, options: { model: id, effort }, changedAt: at } of chats) {
     const agent = agents.find((one) => one.id === adapter);
     const model = modelOf(agent, id);
     const key = `${adapter} ${id}`;
-    if (agent && model && isReady(agent) && !found.has(key) && !isSame({ adapter, model: id }, now)) found.set(key, { agent, model, effort: effort !== null && model.efforts.includes(effort) ? effort : null });
+    if (agent && model && isReady(agent) && !found.has(key) && !(now && isSame({ adapter, model: id }, now))) found.set(key, { agent, model, effort: effort !== null && model.efforts.includes(effort) ? effort : null, at });
     if (found.size === most.lately) break;
   }
   return [...found.values()];

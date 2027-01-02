@@ -1,14 +1,17 @@
 import { Plus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { newId } from '../../protocol/ids.ts';
 import type { Agent } from '../../protocol/services.ts';
 import { mostAgents, type Builder, type Workflow } from '../../protocol/workflows.ts';
+import { lately } from '../chat/model-sheet.tsx';
+import { effortWord, nameOfChosen } from '../chat/models.ts';
 import { goUp } from '../frame/place.ts';
 import { useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
+import { Logo } from '../parts/logo.tsx';
 import { Notice } from '../parts/notice.tsx';
-import { number, t } from '../words/words.ts';
+import { moment, number, t } from '../words/words.ts';
 import { useAgents, useSettings, type SettingsHere } from './ask.ts';
 import { Part, useScope } from './pieces.tsx';
 import { Card, type Role } from './workflow-card.tsx';
@@ -28,6 +31,11 @@ export function PlanSetup({ here, namesTaken }: { here: SettingsHere; namesTaken
   /** Undefined: whoever planned is the only one who looks at it. */
   const [review, setReview] = useState<Builder | null | undefined>(undefined);
   const missing = [plan, ...builders, review].filter((one) => one === null).length;
+  /** The first that still wants a model. */
+  const open = builders.indexOf(null);
+  const wanted = plan === null ? { of: t('settings.flow.plan'), take: setPlan }
+    : open >= 0 ? { of: buildName(open, builders.length), take: (one: Builder) => setBuilders(builders.with(open, one)) }
+    : review === null ? { of: t('settings.flow.does.read'), take: (one: Builder) => setReview(one) } : null;
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => { top.current!.scrollIntoView?.({ block: 'nearest' }); }, []);
 
@@ -55,6 +63,7 @@ export function PlanSetup({ here, namesTaken }: { here: SettingsHere; namesTaken
           onRemove={(at) => then(() => setBuilders(builders.toSpliced(at, 1)), '.plan-build > .plan-more button')}
           onTurnReview={(to) => then(() => setReview(to), to === null ? '.model-pick' : '.plan-more button')}
         />
+        {wanted && <Lately agents={agents} of={wanted.of} onTake={(one) => (missing > 1 ? wanted.take(one) : then(() => wanted.take(one), '.leaf-acts button'))} />}
         <div className="leaf-acts">
           <p className="leaf-words" role="status">{missing > 0 && t('settings.flow.toChoose', { count: missing })}</p>
           <Button kind="bare" label={t('desk.cancel')} onPress={leave} />
@@ -66,10 +75,42 @@ export function PlanSetup({ here, namesTaken }: { here: SettingsHere; namesTaken
   );
 }
 
+const buildName = (at: number, count: number): string => (count > 1 ? `${t('settings.flow.build')} ${number(at + 1)}` : t('settings.flow.build'));
+
+/** The models the last chats ran with, a press each. `of`: who gets it. Nothing for a person without chats. */
+function Lately({ agents, of, onTake }: { agents: Agent[]; of: string; onTake: (one: Builder) => void }) {
+  // Not at every word of a chat: the lines stay in place under a hand.
+  const { length } = useLists().chats;
+  const last = useMemo(() => lately(agents, null), [agents, length]);
+  if (last.length === 0) return null;
+  return (
+    <section className="plan-lately" aria-label={`${of}: ${t('box.lately')}`}>
+      <h3>{of} <small>{t('box.lately')}</small></h3>
+      {last.map(({ agent, model, effort, at }) => (
+        <button key={`${agent.id} ${model.id}`} type="button" onClick={() => onTake({ adapter: agent.id, model: model.id, effort })}>
+          <Logo of={agent.id} /><span><bdi>{nameOfChosen({ adapter: agent.id, model: model.id }, agents)}</bdi></span><small>{effort !== null && effortWord(effort)}</small><small>{moment(at)}</small>
+        </button>
+      ))}
+    </section>
+  );
+}
+
 /** So much room a card needs beside another one. */
 const beside = 208;
+/** So much all of it needs to lie from the start to the end. */
+const inRow = 600;
 
-/** Who does what for a goal, from the top down, and in each card the model it still wants. One who builds stands on the line like the rest; several stand beside each other while there is room, else under each other between the same two lines. */
+/** The lines from one card to those of the others, each as tall as its neighbours. `isMeeting`: back to one. */
+const Fan = ({ to, isMeeting }: { to: (Builder | null)[]; isMeeting?: boolean }) => (
+  <svg className="plan-fan" data-meets={isMeeting} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    {to.map((one, at) => { const y = ((at + 0.5) / to.length) * 100; return <path key={at} data-unchosen={(!isMeeting && one === null) || undefined} d={isMeeting ? `M0 ${y}C50 ${y} 50 50 100 50` : `M0 50C50 50 50 ${y} 100 ${y}`} />; })}
+  </svg>
+);
+
+/**
+ * Who does what for a goal, and in each card the model it still wants. With room it lies from the start to the end: who plans, a line to each who builds,
+ * and back to who planned. Else from the top down: one who builds stands on the line like the rest; several stand beside each other while there is room, else under each other between the same two lines.
+ */
 function Flow({ plan, builders, review, agents, onPlan, onBuilders, onReview, onAdd, onRemove, onTurnReview }: {
   plan: Builder | null; builders: (Builder | null)[]; review: Builder | null | undefined; agents: Agent[];
   onPlan: (one: Builder) => void; onBuilders: (builders: (Builder | null)[]) => void; onReview: (one: Builder) => void;
@@ -87,6 +128,32 @@ function Flow({ plan, builders, review, agents, onPlan, onBuilders, onReview, on
   const line = <div className="workflow-place" />;
   const more = (label: string, onPress: () => void) => <>{line}<div className="plan-more"><Button kind="bare" icon={Plus} label={label} onPress={onPress} /></div></>;
   const build = t('settings.flow.build');
+  const reads = review !== undefined && who(t('settings.flow.does.read'), 'read', review, onReview, t('settings.flow.reviewDoes'), () => onTurnReview(undefined));
+  const lands = <div className="workflow-drag"><Card isStill of="land" name={t('settings.flow.kind.land')} by={null} note={t('settings.flow.testsFirst')} /></div>;
+  if (room >= inRow) {
+    return (
+      <div className="workflow" data-way="row">
+        <ol ref={flow} className="workflow-steps plan-row">
+          <li data-on className="plan-first">{who(t('settings.flow.plan'), 'plan', plan, onPlan, t('settings.flow.planDoes'))}</li>
+          <li data-on className="plan-build">
+            <div className="plan-between">
+              <Fan to={builders} />
+              <ol className="plan-lanes">
+                {builders.map((one, at) => <li key={at} data-on>{who(buildName(at, builders.length), 'build', one, (next) => onBuilders(builders.with(at, next)), builders.length === 1 ? t('settings.flow.buildDoes') : undefined, builders.length > 1 ? () => onRemove(at) : undefined)}</li>)}
+              </ol>
+              <Fan to={builders} isMeeting />
+            </div>
+            {builders.length < mostAgents && <div className="plan-more"><Button kind="bare" icon={Plus} label={t('settings.flow.addModel')} onPress={onAdd} /></div>}
+          </li>
+          <li data-on className="plan-parts"><p className="plan-back"><span>{t('settings.flow.partsBack')}</span></p><Parts planner={plan} /></li>
+          <li data-on className="plan-last">
+            {reads ? <>{line}{reads}</> : more(t('settings.flow.addReview'), () => onTurnReview(null))}
+            {line}{lands}
+          </li>
+        </ol>
+      </div>
+    );
+  }
   return (
     <div className="workflow" data-way="down">
       <ol ref={flow} className="workflow-steps">
@@ -96,13 +163,13 @@ function Flow({ plan, builders, review, agents, onPlan, onBuilders, onReview, on
           {line}
           {builders.length === 1 ? who(build, 'build', builders[0] ?? null, (next) => onBuilders([next]), t('settings.flow.buildDoes')) : (
             <ol className="plan-builds" data-beside={isBeside || undefined}>
-              {builders.map((one, at) => <li key={at} data-on>{line}{who(`${build} ${number(at + 1)}`, 'build', one, (next) => onBuilders(builders.with(at, next)), undefined, () => onRemove(at))}{line}</li>)}
+              {builders.map((one, at) => <li key={at} data-on>{line}{who(buildName(at, builders.length), 'build', one, (next) => onBuilders(builders.with(at, next)), undefined, () => onRemove(at))}{line}</li>)}
             </ol>
           )}
         </li>
         <li data-on>{line}<Parts planner={plan} />{review === undefined && more(t('settings.flow.addReview'), () => onTurnReview(null))}</li>
-        {review !== undefined && <li data-on>{line}{who(t('settings.flow.does.read'), 'read', review, onReview, t('settings.flow.reviewDoes'), () => onTurnReview(undefined))}</li>}
-        <li data-on>{line}<div className="workflow-drag"><Card isStill of="land" name={t('settings.flow.kind.land')} by={null} note={t('settings.flow.testsFirst')} /></div></li>
+        {reads && <li data-on>{line}{reads}</li>}
+        <li data-on>{line}{lands}</li>
       </ol>
     </div>
   );

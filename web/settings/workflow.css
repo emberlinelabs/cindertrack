@@ -174,77 +174,70 @@
   }
 
   /*
-   * In a row, in one frame: what can be laid, the flow, and what can be set at a step of it. Every line runs at the same height under the top of its list,
-   * whatever the cards on it say, so the ways meet without being measured. The first way goes straight on, the others hang under it on a line at each end.
+   * With room, in one frame: what can be laid, the flow from the top down, and what can be set at a step of it, at its side or under it. The ways of a
+   * branch stand beside each other and are equally wide, so the line to each is known without being measured.
    */
-  .workflow[data-way="across"] {
-    --bow: var(--space-24);
-    .workflow-drag::after { inset-block-start: calc(var(--at) - 4.5px); inset-inline-end: -4.5px; }
-    overflow: clip; border: 1px solid var(--line); border-radius: var(--corner-tray); background: var(--box);
+  .workflow[data-way="tree"] {
+    --stem: 14px; --turn: 22px;
+    display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip; border: 1px solid var(--line); border-radius: var(--corner-tray); background: var(--box);
+    > .workflow-panel { border-block-start: 1px solid var(--line); }
+    @container leaf (inline-size >= 56rem) { grid-template-columns: minmax(0, 1fr) 20rem; > * { grid-column: 1 / -1; } > .workflow-rolls { grid-column: 1; border-inline-end: 1px solid var(--line); } /* it stays in sight beside a step far down */ > .workflow-panel { position: sticky; inset-block-start: 4.5rem; grid-column: 2; align-self: start; max-block-size: calc(100dvh - 9rem); border-block-start: 0; overflow-y: auto; } }
     .workflow-shelf { justify-content: space-between; padding: var(--space-12) var(--space-16); border-block-end: 1px solid var(--line); > p { @container leaf (inline-size < 80rem) { display: none; } } }
-    .workflow-trial { margin: 0; padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-8); > p { flex: 1 1 auto; margin-inline-start: var(--space-8); } }
-    .workflow-rolls { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; border-block: 1px solid var(--line); background: var(--field); }
-    .workflow-sheet { display: grid; justify-content: safe center; inline-size: max-content; min-inline-size: 100%; padding: var(--space-24); background: var(--dots) 0 0 / 16px 16px; }
+    .workflow-trial { margin: 0; padding-block: var(--space-6); padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line); > p { flex: 1 1 auto; margin-inline-start: var(--space-8); } }
+    .workflow-rolls { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; background: var(--field); }
+    /* as much room at both sides as the lines that lead back want at one, so that the flow stays in the middle */
+    .workflow-sheet { position: relative; display: grid; justify-content: safe center; inline-size: max-content; min-inline-size: 100%; padding-block: var(--space-24); padding-inline: calc(var(--space-24) + min(var(--backs, 0), 1) * 1.5rem + var(--backs, 0) * 4rem); background: var(--dots) 0 0 / 16px 16px; }
     /* as thick at any size: a hair over it, for the browser rounds the width of a border down */
-    .workflow-sheet { --wire: calc(var(--thick) / var(--zoom, 1) + 0.02px); --high: calc(var(--at) - var(--wire) / 2); }
-    .workflow-steps { > li { position: relative; align-items: flex-start; } > .workflow-out { flex: 1; } }
-    .workflow-drag { flex: none; inline-size: max-content; min-inline-size: 8rem; max-inline-size: 15rem; }
-    .workflow-card { min-block-size: calc(2 * var(--at)); }
+    .workflow-sheet { --wire: calc(var(--thick) / var(--zoom, 1) + 0.02px); }
+    .workflow-steps { flex-direction: column; > li { flex-direction: column; align-items: center; } > .workflow-out { flex: 1; } }
+    .workflow-drag { inline-size: 15rem; max-inline-size: 100%; &::after { inset-block-end: -4.5px; inset-inline-start: calc(50% - 4.5px); } }
     .workflow-place {
-      flex: none; inline-size: 3rem; block-size: calc(2 * var(--at));
-      &::before { inset-inline: 0; inset-block-start: var(--high); block-size: var(--wire); }
-      &::after { inset-block-start: calc(var(--at) - 4.5px); inset-inline-end: 0; }
-      /* said of the line and not within its ::after, where the build makes of it what matches nothing */
-      &:dir(rtl)::after { scale: -1 1; }
-      .button::after { inset: -20px -14px; }
+      align-self: stretch; min-block-size: 44px;
+      &::before { inset-block: 0; inset-inline-start: calc(50% - var(--wire) / 2); inline-size: var(--wire); }
+      &::after { inset-block-end: 0; inset-inline-start: calc(50% - 3.5px); rotate: 90deg; }
+      .button::after { inset: -12px -20px; }
     }
     /* in a way that is shorter than the others the plus stays with its last step */
-    .workflow-out > .workflow-place { flex: 1 0 3rem; justify-items: start; > * { margin-inline-start: calc((3rem - 20px) / 2); } }
+    .workflow-out > .workflow-place { flex: 1; align-items: start; > * { margin-block-start: 12px; } }
     .workflow-cases {
-      flex: 1; grid-template-columns: max-content 1fr; padding-inline-start: var(--bow);
-      /* to the line all ways hang on, and round the corner down to it */
-      &::before { content: ""; position: absolute; z-index: 1; inset-block-start: var(--high); inset-inline-start: 0; inline-size: calc(var(--bow) + var(--wire)); block-size: var(--wire); background: var(--quiet); }
-      &[data-on]::before { background: linear-gradient(to right, var(--way) 0 0); }
-      &::after, > .workflow-bar[data-turns] { content: ""; position: absolute; inset-block-start: var(--high); inline-size: var(--bend); block-size: calc(var(--bend) + 1px); border: 0 solid var(--quiet); }
-      &::after { inset-inline-start: calc(var(--bow) - var(--bend) + var(--wire)); border-block-start-width: var(--wire); border-inline-end-width: var(--wire); border-start-end-radius: var(--bend); }
-      > .workflow-bar[data-turns] { inset-inline-end: calc(var(--wire) - var(--bend)); border-block-start-width: var(--wire); border-inline-start-width: var(--wire); border-start-start-radius: var(--bend); }
-      &[data-turns]::after, > .workflow-bar[data-on] { border-color: var(--way); }
-      > section {
-        /* both lines beside a way, over and under its own: transparent where nothing passes */
-        --over: transparent; --under: transparent; --own: var(--quiet);
-        position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding-block-end: var(--space-20); padding-inline-start: var(--bow);
-        &[data-on] { --own: var(--way); }
-        &:last-of-type { padding-block-end: 0; }
-        &::before, &::after { content: ""; position: absolute; z-index: 1; inset-block: 0; inline-size: var(--wire); background: linear-gradient(var(--over) calc(var(--at) - var(--bend) + var(--wire)), var(--under) 0); }
-        &::before { inset-inline-start: 0; }
-        &::after { inset-inline-end: 0; }
-        &[data-parts^="quiet"]::before, &[data-meets^="quiet"]::after { --over: var(--quiet); }
-        &[data-parts^="on"]::before, &[data-meets^="on"]::after { --over: var(--way); }
-        &[data-parts$="quiet"]::before, &[data-meets$="quiet"]::after { --under: var(--quiet); }
-        &[data-parts$="on"]::before, &[data-meets$="on"]::after { --under: var(--way); }
-        &:first-of-type::before, &:first-of-type::after { inset-block-start: calc(var(--high) + var(--bend)); background: var(--under); }
-        /* from there round the corner to its condition, and behind that on to its first step */
-        > h3 { max-inline-size: 11rem; min-block-size: calc(2 * var(--at)); padding-inline-end: var(--space-2); }
-        > h3::before, > .workflow-steps::after { content: ""; position: absolute; inset-block-start: calc(var(--high) + var(--wire) - max(var(--bend), var(--wire))); block-size: max(var(--bend), var(--wire)); border: 0 solid var(--own); border-block-end-width: var(--wire); }
-        > h3::before { inset-inline-start: calc(-1 * var(--bow)); inline-size: var(--bow); border-inline-start-width: var(--wire); border-end-start-radius: var(--bend); }
-        &:first-of-type > h3::before { border-inline-start-width: 0; border-radius: 0; }
-        > h3::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: var(--high); block-size: var(--wire); background: var(--own); }
-        /* the same at its other end, where it comes back */
-        &:not(:first-of-type, [data-meets^="none"]):has(> .workflow-steps > .workflow-out) > .workflow-steps { > .workflow-out > .workflow-place::before { inset-inline-end: var(--bend); } &::after { inset-inline-end: 0; inline-size: var(--bend); border-inline-end-width: var(--wire); border-end-end-radius: var(--bend); } }
-        &:not([data-meets$="on"], [data-meets^="on"]) > .workflow-steps::after { --own: var(--quiet); }
-        > .workflow-steps::after { border-color: var(--own); }
-      }
-      > .workflow-bar:not([data-turns]) { display: none; }
+      grid-auto-flow: column; grid-auto-columns: 1fr; padding-block-start: var(--stem);
+      &::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(50% - var(--wire) / 2); inline-size: var(--wire); block-size: calc(var(--stem) + var(--wire)); background: var(--quiet); }
+      &[data-on]::before { background: var(--way); }
+      > section { display: flex; flex-direction: column; min-inline-size: 0; padding-block: var(--turn); padding-inline: var(--space-12); > h3 { justify-content: center; } > .workflow-steps { flex: 1; } }
+      > section > h3 > .workflow-when { max-inline-size: 15rem; text-align: center; }
+    }
+    .workflow-elbow {
+      position: absolute; inset-block-start: var(--stem); block-size: var(--turn); box-sizing: border-box; border: 0 solid var(--quiet); border-block-start-width: var(--wire); pointer-events: none;
+      &[data-on] { z-index: 1; border-color: var(--way); }
+      &:is([data-side="start"], [data-side="middle"]) { margin-inline-start: calc(var(--wire) / -2); border-inline-start-width: var(--wire); }
+      &[data-side="start"] { border-start-start-radius: var(--bend); }
+      &[data-side="end"] { margin-inline-start: calc(var(--wire) / 2); border-inline-end-width: var(--wire); border-start-end-radius: var(--bend); }
+      &[data-meets] { inset-block: auto 0; border-block-start-width: 0; border-block-end-width: var(--wire); &[data-side="start"] { border-radius: 0; border-end-start-radius: var(--bend); } &[data-side="end"] { border-radius: 0; border-end-end-radius: var(--bend); } }
     }
   }
 
+  /* What goes back to whoever works: what has happened in the colour of what wants a look, what only may is dashed. */
+  .workflow-backs {
+    position: absolute; inset: 0; pointer-events: none;
+    > svg { display: block; inline-size: 100%; block-size: 100%; &:dir(rtl) { scale: -1 1; } }
+    path { fill: none; stroke: var(--quiet); stroke-width: var(--wire); stroke-dasharray: 4 4; marker-end: none; &[data-done] { stroke: var(--fire-text); stroke-dasharray: none; } }
+    > span { position: absolute; translate: -50% -50%; padding: var(--space-2) var(--space-8); border: 1px solid var(--line-strong); border-radius: var(--corner-pill); background: var(--field); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); white-space: nowrap; &:dir(rtl) { translate: 50% -50%; } &[data-done] { border-color: var(--fire-text); color: var(--fire-text); } }
+  }
+  /* what came of a step, at the foot of its card */
+  .workflow-seen { display: flex; align-items: center; gap: var(--space-6); > small { color: inherit; font-size: inherit; font-variant-numeric: tabular-nums; } }
+  .workflow-seen-list {
+    display: grid; margin: 0; padding: var(--space-4) var(--space-16); border-block-end: 1px solid var(--line); list-style: none; .workflow-set > & { padding-inline: 0; }
+    > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); min-block-size: 2.25rem; font-size: var(--size-small); line-height: var(--lead-small); & + li { border-block-start: 1px solid var(--line); } > small { color: var(--faint); } }
+  }
+  .workflow-costs { container: flow / inline-size; min-inline-size: 0; border-block-start: 1px solid var(--line); .pane { border: 0; border-radius: 0; box-shadow: none; } .flow-costs { padding: var(--space-12) var(--space-16); } }
+
   /* the lines are grounds, and those are painted away where people bring their own colours */
-  @media (forced-colors: active) { .workflow .workflow-steps { --way: CanvasText; --quiet: GrayText; } .workflow-place::before, .workflow-place::after, .workflow-bar, .workflow-cases::before, .workflow-cases > section::before, .workflow-cases > section::after, .workflow-cases h3::before, .workflow-cases h3::after, .workflow-effort > i, .workflow-goes > i::before { forced-color-adjust: none; } }
+  @media (forced-colors: active) { .workflow, .workflow .workflow-steps { --way: CanvasText; --quiet: GrayText; } .workflow-elbow, .plan-parts::after, .plan-back::after, .workflow-place::before,.workflow-place::after, .workflow-bar, .workflow-cases::before, .workflow-cases h3::before,.workflow-effort > i, .workflow-goes > i::before { forced-color-adjust: none; } }
 
   .workflow-panel {
     container: panel / inline-size;
     > header {
-      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); min-block-size: 3.25rem; padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); min-block-size: 3.25rem; padding-block: var(--space-8); padding-inline: var(--space-16) var(--space-8); border-block-end: 1px solid var(--line);
       > .workflow-sign { --tone: var(--its); --tile: 1.75rem; border-radius: var(--corner); }
       > h2 { font-weight: 500; }
       > small { color: var(--faint); }
@@ -338,7 +331,39 @@
       }
     }
   }
-  .workflow-panel .model-pick[data-unchosen], .workflow-set .model-pick[data-unchosen] { border: 1px dashed var(--edge); }
+  /* With room it lies from the start to the end: who plans, a lane for each who builds, and who looks at their parts, with the landing under that. */
+  .plan-row {
+    --gap: 40px; --arc: 44px;
+    display: grid; grid-template: var(--arc) auto auto / minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); column-gap: var(--gap); padding-inline: var(--space-16);
+    > li { flex-direction: column; }
+    .workflow-drag { inline-size: 100%; &::after { display: none; } }
+    > .plan-first { grid-area: 2 / 1; justify-content: center; }
+    .plan-between { position: relative; align-self: center; }
+    > .plan-build { display: grid; grid-area: 2 / 2 / 4 / 3; grid-template-rows: subgrid; > .plan-more { justify-self: center; margin-block-start: var(--space-8); } }
+    .plan-lanes { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; > li { display: grid; align-content: center; padding-block: var(--space-6); } }
+    .plan-fan {
+      position: absolute; inset-block: 0; inset-inline-end: 100%; inline-size: var(--gap); block-size: 100%; overflow: visible; &[data-meets] { inset-inline: 100% auto; } &:dir(rtl) { scale: -1 1; }
+      > path { fill: none; stroke: var(--way); stroke-width: var(--wire); vector-effect: non-scaling-stroke; &[data-unchosen] { stroke-dasharray: 4 4; } }
+    }
+    /* both lines end behind the card, however high it is */
+    > .plan-parts { position: relative; grid-area: 2 / 3; justify-content: center; &::before { content: ""; position: absolute; inset-block: var(--space-4) 50%; inset-inline-end: 50%; border-inline-end: 1px dashed var(--edge); } &::after { content: ""; position: absolute; inset-block: 50% 0; inset-inline-start: calc(50% - var(--wire) / 2); inline-size: var(--wire); background: var(--way); } > .workflow-drag { z-index: 1; } }
+    > .plan-last {
+      grid-area: 3 / 3; align-items: center;
+      .workflow-place { align-self: stretch; min-block-size: 28px; &::before { inset-block: 0; inset-inline-start: calc(50% - var(--wire) / 2); inline-size: var(--wire); } &::after { inset-block-end: 0; inset-inline-start: calc(50% - 3.5px); rotate: 90deg; } }
+    }
+    /* From the middle of its card over the gap to the middle of the lanes: both columns are known as shares of this one. */
+    .plan-back {
+      position: absolute; inset-block-start: calc(-1 * var(--arc) / 2); block-size: calc(var(--arc) / 2 + var(--space-4)); inset-inline: calc(-62.5% - var(--gap)) 50%; border: 1px dashed var(--edge); border-block-end: 0; border-start-start-radius: var(--bend); border-start-end-radius: var(--bend); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small);
+      &::after { content: ""; position: absolute; inset-block-end: -3px; inset-inline-start: -4px; inline-size: 7px; block-size: 7px; background: var(--edge); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+      > span { position: absolute; inset-block-start: 0; inset-inline-start: 50%; translate: -50% -50%; inline-size: max-content; max-inline-size: 90%; padding-inline: var(--space-8); background: var(--surface-ground, var(--box)); text-align: center; &:dir(rtl) { translate: 50% -50%; } }
+    }
+  }
+  .plan-lately {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; margin-inline: calc(-1 * var(--in)); border-block-start: 1px solid var(--line);
+    > h3 { grid-column: 1 / -1; padding: var(--space-10) var(--in) var(--space-6); font-weight: 500; > small { color: var(--faint); font-weight: 400; } }
+    > button { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--space-12); min-block-size: 44px; padding-inline: var(--in); border: 0; border-block-start: 1px solid var(--line); background: none; text-align: start; > small { color: var(--faint); } @media (hover: hover) { &:hover { background: var(--lift); } } }
+  }
+  .workflow-panel .model-pick[data-unchosen],.workflow-set .model-pick[data-unchosen] { border: 1px dashed var(--edge); }
   /* chosen, but not in use yet */
   .level[data-opens] > input { border-style: dashed; border-color: var(--ink); }
 

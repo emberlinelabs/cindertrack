@@ -176,10 +176,10 @@
     .plan-plot .here { fill: var(--lift); }
 
     /* what belongs together lies on one panel, parted by room and not by lines */
-    .leaf-rows, .workflow[data-way="across"], .schedule-lines, .schedule-form > .leaf-line, .keys-table dl, .figures > div, .goal-row[data-open], .plan-card, .card:not([data-over]), .comment-thread, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--raised); border: 0; border-radius: var(--corner-sheet); background: var(--raised); }
+    .leaf-rows, .workflow[data-way="tree"], .schedule-lines, .schedule-form > .leaf-line, .keys-table dl, .figures > div, .goal-row[data-open], .plan-card, .card:not([data-over]), .comment-thread, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--raised); border: 0; border-radius: var(--corner-sheet); background: var(--raised); }
     /* the flow of a workflow: filled cards without a line, conditions in pills, and no line between the parts of the frame */
     .workflow { --field: light-dark(var(--lift), var(--low)); --node: light-dark(color-mix(in oklab, var(--over), var(--lift) 45%), var(--raised)); --node-off: light-dark(color-mix(in oklab, var(--over), var(--lift) 75%), var(--ground)); --node-line: transparent; --node-line-off: transparent; --head: light-dark(var(--over), var(--lift)); --head-line: transparent; --head-rim: 0%; --when: var(--node); --when-line: transparent; --when-corner: var(--corner-pill); }
-    .workflow[data-way="across"] :is(.workflow-shelf, .workflow-rolls, .workflow-panel > header) { border-color: transparent; }
+    .workflow[data-way="tree"] :is(.workflow-shelf, .workflow-trial, .workflow-rolls, .workflow-panel, .workflow-panel > header, .workflow-costs) { border-color: transparent; }
     .workflow-when { padding-inline: var(--space-12); }
     .workflow-sign { border-color: transparent; }
     .plan-setup .workflow { --node: light-dark(color-mix(in oklab, var(--raised), var(--lift) 50%), var(--low)); }

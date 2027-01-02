@@ -13,7 +13,8 @@ import { useAnswer } from '../live/answers.ts';
 import { useHasWorkflow } from '../live/machines.ts';
 import { projectOfNew } from '../live/not-yet.ts';
 import { useAsked } from '../live/use-asked.ts';
-import { useChat } from '../live/use-store.ts';
+import { useGoalPage } from '../goals/use-goal-page.ts';
+import { useChat, useLists } from '../live/use-store.ts';
 import { Button } from '../parts/button.tsx';
 import { t } from '../words/words.ts';
 import { Loaded } from './desk/shared.tsx';
@@ -45,7 +46,8 @@ export function ChatWorkflow({ of }: { of: string }) {
     <dialog
       className="chat-workflow" ref={dialog} tabIndex={-1} aria-label={t('settings.flow.forChat')} onClose={() => layWorkflowOf(null)}
       onPointerDown={(event) => { isBeside.current = event.target === event.currentTarget; }}
-      onClick={(event) => { if (isBeside.current && event.target === event.currentTarget) close(); }}
+      // A link leads to a place in the talk, which this would cover.
+      onClick={(event) => { if ((isBeside.current && event.target === event.currentTarget) || (event.target as Element).closest('a')) close(); }}
     >
       <div className="desk">
         <Leaf name={t('settings.flow.forChat')} aside={<Button icon={X} hint={t('chat.close')} onPress={close} />} note={t('settings.flow.forChatNote')}><OfChat of={of} onDone={close} /></Leaf>
@@ -94,6 +96,9 @@ function Laid({ of, its, level, library, onUse, onDone }: { of: string; its: Wor
   const [laying, setLaying] = useKept<Kept | null>(`workflow of ${of}`, null);
   const { was, levels, all } = laying ?? first;
   const { trouble, attempt } = useAttempt();
+  // One that is worked on goes before those that are done, then the last one.
+  const goalId = useLists().goals.filter((one) => one.leadChatId === of && one.state !== 'dropped').toSorted((one, other) => Number(one.state === 'done') - Number(other.state === 'done') || other.startedAt - one.startedAt)[0]?.id ?? null;
+  const goal = useGoalPage(goalId).value ?? undefined;
   const shown = all.at(-1)!;
   const keep = async (to: Workflow | null): Promise<boolean> => {
     if (to && !WorkflowSchema.safeParse(to).success) return false;
@@ -124,7 +129,7 @@ function Laid({ of, its, level, library, onUse, onDone }: { of: string; its: Wor
           <Button kind="main" label={t('settings.flow.useForChat')} off={!shown || asText(shown) === asText(was)} onPress={use} />
         </div>
       </Part>
-      {shown && <Laying key={shown.id} its={shown} keep={keep} />}
+      {shown && <Laying key={shown.id} its={shown} goal={goal} keep={keep} />}
       {trouble}
     </>
   );

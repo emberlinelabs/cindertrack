@@ -6,12 +6,16 @@ import { WorkflowSchema, type Step, type Workflow } from '../../../protocol/work
 import { go } from '../../frame/place.ts';
 import { lastNote, takeBack } from '../../list/way-back.ts';
 import { closeLive, openLive } from '../../live/here.ts';
-import { FakeSocket, openFake } from '../../live/tests/help.ts';
+import type { GoalLine } from '../../../protocol/goals.ts';
+import { goal, goalLine, proof, turn } from '../../goals/tests/help.ts';
+import { chatLine, FakeSocket, openFake } from '../../live/tests/help.ts';
 import { setLanguage } from '../../words/words.ts';
 import { ChatWorkflow } from '../chat-workflow.tsx';
 import { HowItWorks } from '../how-it-works.tsx';
 import { wayThrough } from '../../../protocol/way-through.ts';
 import { draftOf } from '../../chat/draft.ts';
+import { proofsFor, wayOf } from '../workflow-goal.tsx';
+import { Laying } from '../workflow-page.tsx';
 import { change, copyOf, fits, freeName, main, move, newStep, next, plannedWith, put, samples, take, trialsOf, use } from '../workflow-tree.ts';
 import { agent, agentsOf, coreOf, keepsSettings, settings, values } from './help.ts';
 
@@ -470,6 +474,102 @@ test('at a step the person chooses agents, each with its model, and may keep the
   await waitFor(() => expect(now().agent).toEqual({ adapter: 'a', model: null, effort: null }));
   await user.click(within(screen.getByRole('region', { name: 'Agent works' })).getByRole('radio', { name: 'As in the chat' }));
   await waitFor(() => expect(now().agent).toBeUndefined());
+});
+
+const seenGoal = () => goal('g', { state: 'working', files: [{ path: 'src/board.ts', added: 300, removed: 0 }], turns: [turn('c')], proofs: [
+  proof('tests', { id: 'p1', at: 1, ok: false, text: '' }), proof('tests', { id: 'p2', at: 2, ok: false, text: '' }), proof('tests', { id: 'p3', at: 3, text: '12 passed' }),
+  proof('read', { id: 'p4', at: 4, ok: false, found: 1, fixed: 0 }), proof('tests', { id: 'p5', at: 5, command: 'npm run lint' }),
+] });
+
+test('with a goal on it the way is the one this goal takes, and each step says what came of it', async () => {
+  withRoom();
+  coreOf({ ...desk, '/api/agents': two });
+  const its: Workflow = { id: 'w', name: 'Mine', ...samples.balanced() };
+  const { container } = render(<Laying its={its} goal={seenGoal()} keep={async () => true} />);
+  expect((await screen.findByRole('radio', { name: 'This goal' }) as HTMLInputElement).checked, 'it is looked at first').toBe(true);
+  const [run, fork] = its.steps as [Step, Extract<Step, { kind: 'branch' }>];
+  const of = (id: string) => container.querySelector<HTMLElement>(`[data-step="${id}"]`)!;
+  expect(of(fork.cases[0]!.steps[0]!.id).dataset.on, 'a large change is looked at by another agent').toBe('true');
+  expect(within(of(fork.cases[0]!.steps[0]!.id)).getByText(/^Not met/)).toBeTruthy();
+  await userEvent.click(within(of(run.id)).getByRole('button', { name: /^Run a command.*Proven/ }));
+  expect(within(screen.getByRole('list', { name: 'This goal' })).getAllByRole('listitem').map((one) => one.querySelector('[role="img"]')!.getAttribute('aria-label'))).toEqual(['Not met', 'Not met', 'Proven', 'Proven']);
+  // A mere trial says nothing of it.
+  await userEvent.click(screen.getByRole('radio', { name: 'Small change' }));
+  expect(screen.queryByText(/^Proven/)).toBeNull();
+  expect(of(fork.cases[0]!.steps[0]!.id).dataset.on).toBeUndefined();
+});
+
+test('a command that a step names is no proof for the step with the tests of the project', () => {
+  const steps: Step[] = [{ kind: 'run', id: 'own', command: null, fails: 'back', times: 3 }, { kind: 'run', id: 'lint', command: 'npm run lint', fails: 'back', times: 3 }, newStep('land', '')];
+  const ids = (at: number) => proofsFor(seenGoal(),steps[at]!, steps).map(({ id }) => id);
+  expect([ids(0), ids(1), ids(2)]).toEqual([['p1', 'p2', 'p3'], ['p5'], []]);
+  expect(wayOf(goal('g', { state: 'done', files: [] }), { steps }), 'its files are gone, and nobody can say which way it took').toBeNull();
+});
+
+test('a goal goes the way the core says it goes, also where a command decided it and its files are gone', () => {
+  const check = (id: string): Step => ({ kind: 'check', id, does: 'read', who: null, uses: [], fails: 'back', times: 3 });
+  const steps: Step[] = [{ kind: 'branch', id: 'b', cases: [
+    { id: 'quick', when: { kind: 'command', command: './is-quick' }, steps: [check('one')] }, { id: 'large', when: { kind: 'large', lines: 1, files: 1 }, steps: [check('two')] }, { id: 'else', when: null, steps: [] },
+  ] }, { kind: 'land', id: 'l', how: null }];
+  const on = (...shown: [string, 'check' | 'land' | 'decide'][]) => wayOf(goal('g', { state: 'done', files: [], workflow: { name: 'W', steps: shown.map(([id, kind]) => ({ id, kind, state: 'done' })) } }), { steps });
+  expect(on(['two', 'check'], ['l', 'land'])).toMatchObject({ cases: ['large'], checks: [{ id: 'two' }], lands: { id: 'l' } });
+  expect(on(['l', 'land'])).toMatchObject({ cases: ['else'], checks: [], lands: { id: 'l' } });
+  expect(on(['quick', 'decide'])).toMatchObject({ cases: [], decides: { id: 'quick', command: './is-quick' }, lands: null });
+  expect(on(['another', 'check']), 'this is another workflow than the one it has').toBeNull();
+});
+
+test('a result stands only at a step on the way, and where one of several agents said no it is not met', async () => {
+  withRoom();
+  coreOf({ ...desk, '/api/agents': two });
+  const its: Workflow = { ...risk, steps: [risk.steps[0]!, fork, risk.steps[2]!] };
+  const { container, rerender } = render(<Laying its={its} goal={seenGoal()} keep={async () => true} />);
+  await screen.findByRole('radio', { name: 'This goal' });
+  const seen = (id: string) => container.querySelector(`[data-step="${id}"] .workflow-seen`)?.textContent;
+  expect(seen(fork.cases[1]!.steps[0]!.id)).toMatch(/Not met.*Failed 1×/);
+  expect(seen(fork.cases[0]!.steps[0]!.id), 'nobody went there').toBeUndefined();
+
+  const team: Workflow = { id: 't', name: 'Team', uses: [], steps: [{ kind: 'check', id: 'c', does: 'read', who: null, agents: [{ adapter: 'a', model: null, effort: null }, { adapter: 'b', model: null, effort: null }], uses: [], fails: 'back', times: 3 }, { kind: 'land', id: 'l', how: null }] };
+  rerender(<Laying its={team} goal={goal('g', {
+    turns: [turn('x', { role: 'reader', adapter: 'a' }), turn('y', { role: 'reader', adapter: 'b' })], proofs: [proof('read', { chatId: 'x', ok: false, at: 1 }), proof('read', { chatId: 'y', at: 2 }), proof('read', { chatId: 'z', ok: false, at: 3 })],
+    workflow: { name: 'Team', steps: [{ id: 'c', kind: 'check', state: 'failed' }, { id: 'l', kind: 'land', state: 'open' }] },
+  })} keep={async () => true} />);
+  expect(seen('c'), 'and one who was not asked for it does not count').toMatch(/Not met.*Failed 1×/);
+});
+
+test('a goal that appears while the workflow of its chat is open takes nothing of what is open away', async () => {
+  withRoom();
+  const line = chatLine('c', { projectId: 'p' });
+  const says = (goals: GoalLine[]) => inReact(() => FakeSocket.last.says({ type: 'lists', whole: true, projects: [], chats: [line], goals, gone: [] }));
+  says([]);
+  const its = { id: 'w', name: 'Mine', uses: [], steps: [{ kind: 'run', id: 'a', command: 'npm test', fails: 'back', times: 3 }, { kind: 'land', id: 'z', how: null }] } satisfies Workflow;
+  coreOf({ '/api/settings?project=p': settings(), '/api/chats/c/workflow': { level: 'balanced', workflow: its }, '/api/goals/g': goal('g', { files: [] }), ...desk, '/api/agents': two });
+  render(<ChatWorkflow of="c" />);
+  await userEvent.click(await screen.findByRole('button', { name: /^Run a command/, pressed: false }));
+  const field = within(screen.getByRole('region', { name: 'Run a command' })).getByRole('textbox');
+  await userEvent.type(field, ' --all');
+  says([goalLine('g')]);
+  await screen.findByRole('radio', { name: 'This goal' });
+  expect((field as HTMLInputElement).value).toBe('npm test --all');
+  expect(field.isConnected).toBe(true);
+});
+
+test('with room "Plan and delegate" lies in a row, and a model used lately goes to the next that wants one', async () => {
+  withRoom();
+  const user = userEvent.setup();
+  coreOf({ ...keepsSettings(), ...desk, '/api/agents': two });
+  inReact(() => FakeSocket.last.says({ type: 'lists', whole: true, projects: [], chats: [chatLine('c', { adapter: 'b', options: { ...chatLine('c').options, model: 'b-big' } })], goals: [], gone: [] }));
+  render(<HowItWorks at="set-up" />);
+  const lately = () => screen.queryByRole('region', { name: /Used lately$/ });
+  await waitFor(() => expect(lately()?.getAttribute('aria-label')).toBe('Plan: Used lately'));
+  await user.click(screen.getByRole('button', { name: 'Add a model' }));
+  for (const next of ['Build 1: Used lately', 'Build 2: Used lately']) {
+    await user.click(within(lately()!).getByRole('button', { name: /Bee Big/ }));
+    expect(lately()!.getAttribute('aria-label')).toBe(next);
+  }
+  await user.click(within(lately()!).getByRole('button', { name: /Bee Big/ }));
+  expect(lately(), 'nobody wants one any more').toBeNull();
+  expect(document.activeElement, 'the keys go on where it is used').toBe(screen.getByRole('button', { name: 'Use for all projects' }));
+  expect(screen.queryByText(/still to choose/)).toBeNull();
 });
 
 test('the workflow of a chat is laid apart from those in the settings, and holds only once it is pressed', async () => {

@@ -4,6 +4,8 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- **Workflow for this chat** shows what its goal went through: **This goal** draws the way it took, a line back for each step that failed with how often, what came of each step, and below it what each turn used. A workflow is now drawn from the top down with its ways beside each other, and the settings of a step stay in sight beside it.
+- **Plan and delegate** is set up in a row: who plans, a lane for each model that builds, and who reviews their parts. The models you used lately are one press away.
 - **Workflow for this chat** opens large over the chat and no longer leads to the settings. Closed without a press on **Use for this chat**, it keeps what was changed until you come back.
 - **By project**, projects stand in tighter, aligned rows without `0+` clutter, and a star beside **+** pins or unpins a project at the top in one press.
 - Claude no longer hears twice of a subagent it waited for longer than two minutes. The second time came as a message of its own and began a turn for nothing.

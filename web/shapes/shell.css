@@ -200,7 +200,7 @@
     /* each answer to choose from is a small block, the chosen one a piece of the panel */
     .options { border-color: transparent; background: var(--pit); }
     /* a small panel in its shell */
-    .leaf-rows, .workflow[data-way="across"], .plan-card, .card:not([data-over]), .comment-thread, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--card); border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
+    .leaf-rows, .workflow[data-way="tree"], .plan-card, .card:not([data-over]), .comment-thread, .figures > div, .folder-picker, .hello-how, .agent-sign-in > div { --surface-ground: var(--card); border: var(--space-4) solid var(--shell); border-radius: var(--corner-sheet); background: var(--card) padding-box; box-shadow: var(--hairline), inset var(--hairline); }
     /* the flow of a workflow: on a dotted field, each name on a panel in its shell, conditions in pills */
     .workflow { --dots: radial-gradient(var(--line-strong) 0.75px, transparent 1px); --node: color-mix(in oklab, var(--card), var(--low) 45%); --node-off: color-mix(in oklab, var(--card), var(--low) 70%); --node-line: transparent; --node-line-off: transparent; --node-shade: var(--hairline), 0 1px 2px var(--shade); --head: var(--card); --head-line: transparent; --when: light-dark(var(--raised), var(--box)); --when-line: transparent; --when-corner: var(--corner-pill); }
     .workflow-head { box-shadow: var(--hairline); }
