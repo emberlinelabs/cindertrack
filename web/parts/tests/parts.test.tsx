@@ -21,7 +21,7 @@ import { Logo } from '../logo.tsx';
 import { Menu, type MenuItem } from '../menu.tsx';
 import { Row } from '../row.tsx';
 import { Switch } from '../switch.tsx';
-import { Tip } from '../tip.tsx';
+import { showByKey, Tip } from '../tip.tsx';
 
 const button = (name: string) => screen.getByRole('button', { name });
 
@@ -192,6 +192,37 @@ test('of three steps each way back leads to the one before, and the keys go on f
   expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'More…' }));
 });
 
+test('the arrow on leads into an entry that opens others, and does nothing on one that acts or in the field', async () => {
+  const entries = [...items('Rename'), { label: 'Save', items: items('Page') as MenuItem[] }, { label: 'Move', off: 'Nothing to move to', items: items('Away') as MenuItem[] }];
+  const names = () => screen.getAllByRole('menuitem').map((item) => item.querySelector('bdi')!.textContent);
+  const all = ['Rename', 'Save…', 'Move'];
+  render(<Menu button={<Button label="More" />} items={entries} find />);
+  await userEvent.click(button('More'));
+  pressed.mockClear();
+  screen.getByRole('searchbox').focus();
+  await userEvent.keyboard('{ArrowRight}');
+  expect(names()).toEqual(all);
+  await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+  expect(names()).toEqual(all);
+  expect(pressed).not.toHaveBeenCalled();
+  await userEvent.keyboard('{End}{ArrowRight}');
+  expect(names()).toEqual(all);
+  await userEvent.keyboard('{ArrowUp}{ArrowRight}');
+  expect(names()).toEqual(['Save', 'Page']);
+  expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Page' }));
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(names()).toEqual(all);
+  document.documentElement.dir = 'rtl';
+  try {
+    await userEvent.keyboard('{ArrowRight}');
+    expect(names()).toEqual(all);
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(names()).toEqual(['Save', 'Page']);
+  } finally {
+    document.documentElement.removeAttribute('dir');
+  }
+});
+
 test('why an entry cannot be pressed now stands under its name, and in the place of its fact', async () => {
   render(<Menu button={<Button label="More" />} items={[{ label: 'Compact', fact: '42%', off: 'When this turn is over', onPress: () => pressed('Compact') }]} />);
   await userEvent.click(button('More'));
@@ -356,6 +387,24 @@ test('a tip waits for the first, not for the next one, and goes when something i
   render(<Tip text="Not under a finger"><button>c</button></Tip>);
   fireEvent.pointerOver(button('c'), { pointerType: 'touch' });
   vi.runAllTimers();
+  expect(tip()).toBeUndefined();
+});
+
+test('the tip of the keyboard is not replaced by one the mouse asked for before, and goes with what it is for', () => {
+  vi.useFakeTimers();
+  // No tip went just before: the mouse has to rest.
+  vi.advanceTimersByTime(1000);
+  const { rerender } = render(<><Tip text="By the mouse"><button>a</button></Tip><b>b</b></>);
+  const tip = () => document.querySelector<HTMLElement>('.tip[data-shown]')?.textContent;
+  fireEvent.pointerOver(button('a'), { pointerType: 'mouse' });
+  showByKey(screen.getByText('b'), 'By the keyboard');
+  vi.runAllTimers();
+  expect(tip()).toBe('By the keyboard');
+  fireEvent.pointerOut(button('a'), { pointerType: 'mouse' });
+  fireEvent.pointerOver(button('a'), { pointerType: 'mouse' });
+  vi.runAllTimers();
+  expect(tip()).toBe('By the mouse');
+  rerender(<b>b</b>);
   expect(tip()).toBeUndefined();
 });
 

@@ -1,8 +1,9 @@
-import { ArrowRight } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { sendsWords } from '../files/match.ts';
 import { t } from '../words/words.ts';
 import { useWords } from './ask-more.tsx';
+import { Button } from './button.tsx';
 import './own-words.css';
 
 /** The last line of the answers, for words of one's own; it grows with them. Enter sends, under a finger the arrow does. `children`: what else can be done in place of an answer. */
@@ -10,6 +11,8 @@ export function OwnWords({ label, hint = label, value, secret = false, off, canS
   label: string; hint?: string; value: string; secret?: boolean; off: boolean; /** The arrow is there: nothing else on the screen sends them. */ canSend: boolean; wrong?: string;
   onChange(words: string): void; onSend(): void; onFiles?(files: File[]): void; children?: ReactNode;
 }): ReactNode {
+  /** Each question draws its own line, so the next secret begins hidden. */
+  const [isSeen, setSeen] = useState(false);
   const field = {
     'aria-label': label, placeholder: hint, value,
     onChange: ({ target }: { target: { value: string } }) => onChange(target.value),
@@ -28,7 +31,8 @@ export function OwnWords({ label, hint = label, value, secret = false, off, canS
   };
   return (
     <div className="own-words">
-      {secret ? <input type="password" autoComplete="off" enterKeyHint="send" {...field} /> : <textarea rows={1} {...field} />}
+      {secret ? <input type={isSeen ? 'text' : 'password'} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" {...field} /> : <textarea rows={1} {...field} />}
+      {secret && <Button kind="bare" icon={isSeen ? EyeOff : Eye} hint={t(isSeen ? 'parts.hide' : 'parts.show')} on={isSeen} onPress={() => setSeen(!isSeen)} />}
       {children}
       {canSend && <button className="go" type="button" aria-label={t('ask.send')} aria-disabled={off || undefined} onClick={() => !off && onSend()}><ArrowRight /></button>}
       {wrong && <p role="alert">{wrong}</p>}

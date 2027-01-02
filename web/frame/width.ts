@@ -17,6 +17,8 @@ function subscribe(listener: () => void): () => void {
 }
 /** A finger and no mouse: there is hardly a keyboard with ⌘ either. */
 export const isUnderThumb = (): boolean => matchMedia('(pointer: coarse)').matches;
+/** For what asks at the moment of a touch; what is drawn asks `useWidth`. */
+export const isPhone = (): boolean => phone.matches;
 export const useRoomForTwo = (): boolean => useSyncExternalStore(subscribe, () => roomForTwo.matches);
 export const useIsLow = (): boolean => useSyncExternalStore(subscribe, () => low.matches);
 export const useWidth = (): Width => useSyncExternalStore(subscribe, () => (phone.matches ? 'phone' : narrow.matches ? 'narrow' : 'wide'));

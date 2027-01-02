@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "{count} soubor je skrytý kvůli hledání nebo volbě „Skrýt změny mezer“ a v commitu nebude", "few": "{count} soubory jsou skryté kvůli hledání nebo volbě „Skrýt změny mezer“ a v commitu nebudou", "other": "{count} souborů je skrytých kvůli hledání nebo volbě „Skrýt změny mezer“ a v commitu nebude" },
     "nothingChosen": "Není vybrán žádný soubor",
     "choose": "Vybrat {name}",
+    "chooseAll": "Vybrat vše",
     "committed": { "one": "Commitnut {count} soubor", "few": "Commitnuty {count} soubory", "other": "Commitnuto {count} souborů" },
     "discardChosen": { "one": "Zahodit změny v {count} souboru", "few": "Zahodit změny ve {count} souborech", "other": "Zahodit změny v {count} souborech" },
     "discardOne": "Zahodit změny v tomto souboru",

@@ -120,7 +120,7 @@ export function Items({ items: first, find, look, close }: { items: (MenuItem | 
     const { icon: Icon } = item;
     return (
       <button
-        key={keyOf(item)} type="button" tabIndex={-1} role={item.on === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.on} aria-expanded={item.folded && isUnfolded} title={item.whole}
+        key={keyOf(item)} type="button" tabIndex={-1} role={item.on === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.on} aria-expanded={item.folded && isUnfolded} aria-haspopup={item.items && 'menu'} title={item.whole}
         data-danger={item.danger || undefined} aria-disabled={Boolean(item.off) || undefined} data-first={!find && index === 0 ? '' : undefined} onClick={() => choose(item)}
         onPointerMove={toMouse}
       >
@@ -175,7 +175,9 @@ export function move(event: KeyboardEvent<HTMLElement>, find: boolean): void {
   const all = [...event.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
   const at = all.indexOf(document.activeElement as HTMLElement);
   const inField = event.target instanceof HTMLInputElement;
-  if (!inField && event.key === (document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft')) return event.currentTarget.querySelector<HTMLElement>('.back')?.click();
+  const isRtl = document.documentElement.dir === 'rtl';
+  if (!inField && event.key === (isRtl ? 'ArrowRight' : 'ArrowLeft')) return event.currentTarget.querySelector<HTMLElement>('.back')?.click();
+  if (!inField && event.key === (isRtl ? 'ArrowLeft' : 'ArrowRight')) return void (all[at]?.hasAttribute('aria-haspopup') && all[at].click());
   const step = steps[event.key];
   let next: HTMLElement | null | undefined;
   if (step && !(inField && (event.key === 'Home' || event.key === 'End'))) {

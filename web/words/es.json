@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "La búsqueda u “Ocultar cambios de espacios en blanco” oculta {count} archivo, que queda fuera", "other": "La búsqueda u “Ocultar cambios de espacios en blanco” oculta {count} archivos, que quedan fuera" },
     "nothingChosen": "No hay ningún archivo elegido",
     "choose": "Elegir {name}",
+    "chooseAll": "Elegir todo",
     "committed": { "one": "Commit hecho con {count} archivo", "other": "Commit hecho con {count} archivos" },
     "discardChosen": { "one": "Descartar los cambios de {count} archivo", "other": "Descartar los cambios de {count} archivos" },
     "discardOne": "Descartar los cambios de este archivo",

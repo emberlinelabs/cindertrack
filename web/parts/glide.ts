@@ -13,6 +13,12 @@ export function glideFrom(it: HTMLElement, down: number, along = 0): Animation |
   return it.animate([{ translate: `${along}px ${down}px` }, { translate: '0 0' }], slides(it));
 }
 
+/** Lets a sheet that was pulled `down` leave over the lower edge, and stays there. Null: the reader wants less motion. */
+export function glideOut(it: HTMLElement, down: number): Animation | null {
+  if (isStill()) return null;
+  return it.animate([{ translate: `0 ${down}px` }, { translate: '0 100%' }], { ...slides(it), duration: inMs(getComputedStyle(it).getPropertyValue('--quick')) || 120, fill: 'forwards' });
+}
+
 /** Lets what has just come into the page grow to its height. */
 export function unfold(it: HTMLElement): void {
   if (isStill() || it.offsetHeight === 0 || !it.animate) return;

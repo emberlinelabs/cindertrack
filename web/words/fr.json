@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "{count} fichier est masqué par la recherche ou par « Masquer les changements d’espaces » et reste en dehors", "other": "{count} fichiers sont masqués par la recherche ou par « Masquer les changements d’espaces » et restent en dehors" },
     "nothingChosen": "Aucun fichier choisi",
     "choose": "Choisir {name}",
+    "chooseAll": "Tout choisir",
     "committed": { "one": "{count} fichier commité", "other": "{count} fichiers commités" },
     "discardChosen": { "one": "Abandonner les modifications de {count} fichier", "other": "Abandonner les modifications de {count} fichiers" },
     "discardOne": "Abandonner les modifications de ce fichier",

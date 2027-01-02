@@ -21,6 +21,36 @@ test('what is offered has a button that says where it leads, and goes with the p
   expect(screen.queryByText('Claude wants to show you Terminal')).toBeNull();
 });
 
+test.each(['hidden', 'behind another window'])('a note waits while the page is %s, and has its whole time once one is back', (how) => {
+  vi.useFakeTimers();
+  let isHere = true;
+  vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => (isHere || how !== 'hidden' ? 'visible' : 'hidden'));
+  vi.spyOn(document, 'hasFocus').mockImplementation(() => isHere || how === 'hidden');
+  const turn = (to: boolean) => act(() => {
+    isHere = to;
+    if (how === 'hidden') document.dispatchEvent(new Event('visibilitychange'));
+    else window.dispatchEvent(new Event(to ? 'focus' : 'blur'));
+  });
+  const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+  const note = () => screen.queryByText('Claude wants to show you Terminal');
+  try {
+    render(<WayBack />);
+    act(() => offer('Claude wants to show you Terminal', 'View', () => {}));
+    pass(5000);
+    turn(false);
+    pass(60_000);
+    expect(note()).toBeTruthy();
+    turn(true);
+    pass(7900);
+    expect(note()).toBeTruthy();
+    pass(200);
+    expect(note()).toBeNull();
+  } finally {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  }
+});
+
 test('under a finger the note keeps its place, also when what it stands on becomes lower', () => {
   render(<WayBack />);
   act(() => tell(() => 'Claude opened Terminal', async () => {}));

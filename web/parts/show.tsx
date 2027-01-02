@@ -145,6 +145,7 @@ function Show() {
         <Options about="Which one?" options={answers} chosen={['b']} off={false} onPick={() => {}} />
         <Options about="Which of them?" options={answers} chosen={['a', 'b']} many off={false} onPick={() => {}} />
         <Options about="Not now" options={answers} due="a" off onPick={later}><OwnWords label="Another answer…" value="Merge two of them" off canSend wrong="Connection lost, nothing was sent." onChange={() => {}} onSend={() => {}} /></Options>
+        <OwnWords label="Token" secret value="not-a-real-token" off={false} canSend onChange={() => {}} onSend={() => {}} />
       </Part>
       <Part name="AskMore"><Line><AskMore about="Other answer…" keptAs="show 1" onSend={later} /><AskMore kind="plain" about="Ask for changes…" keptAs="show 2" onSend={async () => { throw new Error('Connection lost, your words are still here'); }} /></Line></Part>
       <Part name="HoldButton"><HoldButton label="Delete for good" hold="Hold to delete" onDone={() => {}} /></Part>

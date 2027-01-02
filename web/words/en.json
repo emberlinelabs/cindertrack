@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "{count} file is hidden by the search or by “Hide changes of white space” and stays out", "other": "{count} files are hidden by the search or by “Hide changes of white space” and stay out" },
     "nothingChosen": "No file is chosen",
     "choose": "Choose {name}",
+    "chooseAll": "Choose all",
     "committed": { "one": "Committed {count} file", "other": "Committed {count} files" },
     "discardChosen": { "one": "Discard the changes of {count} file", "other": "Discard the changes of {count} files" },
     "discardOne": "Discard the changes of this file",

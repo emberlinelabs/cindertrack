@@ -415,6 +415,7 @@
     "hiddenOut": { "other": "{count} 个文件因搜索或“隐藏空白改动”而未显示，不会包含在内" },
     "nothingChosen": "没有选择文件",
     "choose": "选择 {name}",
+    "chooseAll": "全选",
     "committed": { "other": "已提交 {count} 个文件" },
     "discardChosen": { "other": "放弃 {count} 个文件的改动" },
     "discardOne": "放弃此文件的改动",

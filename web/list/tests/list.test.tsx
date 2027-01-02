@@ -308,6 +308,28 @@ test('a change is allowed in the list only with every line of it in sight', asyn
   expect(shown.closest('pre')).toBeTruthy();
 });
 
+test('a question that is cut in the line is whole in a tip, for a mouse that rests on it and for the keyboard; no other line has one', async () => {
+  const text = 'Reordering chats a second time would take away the places you gave them by hand. Shall I keep those?';
+  const ask: Ask = { kind: 'question', questions: [{ id: 'c', text, options: [], many: false, free: true }] };
+  answer = (address) => (address.includes('/chats/order/') ? { items: [row(1, 'ask', { askId: 'q', ask, answer: null, state: 'open', by: null })], epoch: 0, more: false } : { agents: [] });
+  show([chatLine('order', { title: 'Order', state: 'asking', since: 1 }), chatLine('rests', { title: 'Rests', note: 'Said something' })]);
+  const words = await within(lineOf('Order')).findByText(text, { selector: '.words' });
+  const tip = () => document.querySelector('.tip[data-shown]')?.textContent;
+  fireEvent.pointerOver(words, { pointerType: 'touch' });
+  fireEvent.pointerOut(words, { pointerType: 'touch' });
+  fireEvent.pointerOver(words, { pointerType: 'mouse' });
+  await waitFor(() => expect(tip()).toBe(text));
+  fireEvent.pointerOut(words, { pointerType: 'mouse' });
+  expect(tip()).toBeUndefined();
+
+  const byKeys = vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (this: HTMLElement, selector: string) { return selector === ':focus-visible' ? this === document.activeElement : Element.prototype.matches.call(this, selector); });
+  inReact(() => lineOf('Order').focus());
+  await waitFor(() => expect(tip()).toBe(text));
+  inReact(() => lineOf('Rests').focus());
+  expect(tip()).toBeUndefined();
+  byKeys.mockRestore();
+});
+
 test('an answer that is being written stays under the hand while other things go on in that chat', async () => {
   const ask: Ask = { kind: 'question', questions: [{ id: 'c', text: 'Which colour?', options: [], many: false, free: true }] };
   let askId = 'q';

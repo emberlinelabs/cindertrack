@@ -1,5 +1,5 @@
 import { Undo2, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useKey } from '../frame/keys.ts';
 import { Behind } from '../parts/behind.tsx';
 import { Button } from '../parts/button.tsx';
@@ -9,11 +9,24 @@ import './way-back-bar.css';
 
 const stays = 8000;
 
-/** What was just done, with the way back. It waits as long as somebody points at it or has the focus in it. */
+/** Whoever comes back by a press in a frame of the page gives the window no focus: then the pointer over the page tells it. */
+const signs = ['focus', 'blur', 'pointerover'] as const;
+const onTurn = (listener: () => void) => {
+  document.addEventListener('visibilitychange', listener);
+  for (const name of signs) window.addEventListener(name, listener);
+  return () => {
+    document.removeEventListener('visibilitychange', listener);
+    for (const name of signs) window.removeEventListener(name, listener);
+  };
+};
+const isLooked = () => document.visibilityState === 'visible' && document.hasFocus();
+
+/** What was just done, with the way back. It waits as long as somebody points at it or has the focus in it, and while nobody is at the window. */
 export function WayBack() {
   const note = useNote();
   const behind = useNotesBehind();
   const [isWatched, setWatched] = useState(false);
+  const isHeld = !useSyncExternalStore(onTurn, isLooked) || isWatched;
   const bar = useRef<HTMLDivElement>(null);
   const undo = () => {
     const last = lastNote();
@@ -23,10 +36,10 @@ export function WayBack() {
   const id = note?.id;
 
   useEffect(() => {
-    if (id === undefined || isWatched) return;
+    if (id === undefined || isHeld) return;
     const timer = setTimeout(() => drop(id), stays);
     return () => clearTimeout(timer);
-  }, [id, isWatched]);
+  }, [id, isHeld]);
   useEffect(() => {
     if (id === undefined) return;
     const it = bar.current!;
@@ -49,7 +62,7 @@ export function WayBack() {
           onFocus={() => setWatched(true)} onBlur={() => setWatched(false)}
         >
           {/* Drawn anew whenever its time begins anew. */}
-          {note.back && !isWatched && <i key={note.id} aria-hidden="true" />}
+          {note.back && !isHeld && <i key={note.id} aria-hidden="true" />}
           <Behind count={behind} />
           <span><bdi>{note.text}</bdi></span>
           {note.offer && <Button kind="bare" label={note.offer.label} onPress={() => { drop(note.id); note.offer!.go(); }} />}

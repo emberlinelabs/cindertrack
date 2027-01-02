@@ -13,7 +13,7 @@ Press the number of a line to write a remark on it. Your remarks go to the agent
   <img src="../pictures/commit-day.webp" alt="The panel with the changes: the box for the commit message, the files that go along, and the lines that were added and removed.">
 </picture>
 
-Press **Commit…**, say what it does, take out files that shall not go along, and commit. Then **Push**, or **Create PR…**. Pull requests need GitHub's program `gh`, signed in.
+Press **Commit…**, say what it does, take out files that shall not go along (**Choose all** takes all of them or none), and commit. Then **Push**, or **Create PR…**. Pull requests need GitHub's program `gh`, signed in.
 
 A [goal](goals.md) does all of it with one button when it is ready.
 

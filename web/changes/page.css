@@ -10,13 +10,19 @@
     > .all-remarks { display: flex; align-items: center; gap: var(--space-8); flex: none; min-height: 40px; padding-block: var(--space-4); padding-inline: var(--space-16) var(--space-12); border-block-start: 1px solid var(--line); > span { flex: 1; margin-inline-start: calc(-1 * var(--space-8)); } }
   }
   .panel-foot > .over-ssh { padding: var(--space-8) var(--space-16) var(--space-12); color: var(--soft); font-size: var(--size-small); line-height: var(--lead-small); text-wrap: pretty; }
+  /* over the list, on the edge of its boxes, and there however far that is rolled */
+  .choose-all {
+    display: flex; align-items: center; gap: var(--space-8); flex: none; height: 1.625rem; padding-inline: var(--space-16); cursor: pointer;
+    @media (width < 760px), (pointer: coarse) { height: 2.75rem; }
+  }
   .changed-files {
     flex: 0 1 auto; min-height: 60px; max-height: 32%; overflow: hidden auto; padding: 0 var(--space-8) var(--space-8); overscroll-behavior: contain;
     > li {
       display: flex; align-items: center; gap: var(--space-8); height: 1.625rem; padding-inline: var(--space-8); border-radius: var(--corner); white-space: nowrap; content-visibility: auto; contain-intrinsic-size: auto 1.625rem;
+      > .checkbox-tick:not(:disabled) { cursor: pointer; }
+      > :is(button[role="checkbox"], .checkbox-tick) { position: relative; &::after { content: ""; position: absolute; inset: -5px; } }
       > button[role="checkbox"] {
-        position: relative; display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 3px; color: var(--faint);
-        &::after { content: ""; position: absolute; inset: -5px; }
+        display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 3px; color: var(--faint);
         > .lucide { width: 14px; height: 14px; }
         &[aria-checked="true"] > .lucide-check { width: 16px; height: 16px; }
         &:disabled { color: var(--line-strong); cursor: not-allowed; }
@@ -34,7 +40,7 @@
       @media (hover: hover) { &:hover:not(.rest) { background: light-dark(var(--raised), var(--low-hover)); } }
       &:has(> .to-file:active) { background: var(--lift); }
       &.rest { color: var(--faint); font-size: var(--size-small); > button { @media (hover: hover) { &:hover { color: var(--ink); } } } }
-      @media (width < 760px), (pointer: coarse) { height: 2.75rem; contain-intrinsic-size: auto 2.75rem; > button[role="checkbox"]::after { inset: -14px; } }
+      @media (width < 760px), (pointer: coarse) { height: 2.75rem; contain-intrinsic-size: auto 2.75rem; > button[role="checkbox"]::after { inset: -14px; } > .checkbox-tick::after { inset: -15px; } }
     }
     @media (width < 760px) { max-height: 40%; }
     /* a line begins at the edge of the screen, and with it the room for the finger on its box */

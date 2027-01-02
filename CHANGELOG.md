@@ -6,6 +6,13 @@ What a person can do with each release. The newest stands first.
 
 - **Open in this computer’s browser** stands beside a link you mark in the chat, also one to an HTML file, and in the menu of the page open in the browser panel, where until now only files had it.
 - **Copy** stands beside the words you mark in a chat.
+- On a phone a menu follows your finger when you pull it down by its handle, or anywhere while what is in it stands at its top, and closes when you let go far enough down or with a flick.
+- **Choose all** stands over the files of a commit: one press takes all of them or none, and a stroke in its box says that only some are chosen. The boxes of the files are filled like every other one in the app.
+- A note at the foot, such as the one that offers what an agent wants to show you, waits while you are in another window, and has its whole time once you are back.
+- In the chat list, resting the mouse on the question of an agent, or coming to its line by the keyboard, shows the whole question.
+- A secret an agent asks for can be shown while you type it.
+- In a menu the arrow to the right opens what stands behind a line with "…", as the one to the left leads back.
+- In the style **Ink** a button with words that is on is turned over, the buttons of a note have their line, and so has the bar over the chats you marked.
 
 ## 0.2.9 (2027-01-02)
 

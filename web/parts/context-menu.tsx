@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Items, move, type MenuItem } from './menu.tsx';
+import { pullsDown } from './pull-down.ts';
 import './context-menu.css';
 
 interface Asked { items: (MenuItem | 'line')[]; x: number; y: number; isByKey: boolean }
@@ -28,6 +29,7 @@ export function useContextMenu(name: string, itemsAt: (target: Element) => (Menu
     it.style.setProperty('--at-x', `${Math.max(8, Math.min(start, innerWidth - width - 8))}px`);
     it.style.setProperty('--at-y', `${Math.max(8, asked.y + height > innerHeight - 8 ? asked.y - height : asked.y)}px`);
     ((asked.isByKey && it.querySelector<HTMLElement>('[role^="menuitem"]')) || it).focus({ preventScroll: true });
+    return pullsDown(it, () => it.hidePopover());
   }, [asked]);
   const onContextMenu = (event: MouseEvent) => {
     if (over.current?.contains(event.target as Node)) return void event.preventDefault();

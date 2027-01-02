@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, Check, Copy, FoldVertical, GitCompare, Search, Square, SquareCheck, Undo2 } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, Check, Copy, FoldVertical, GitCompare, Search, Square, Undo2 } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { Goal } from '../../protocol/goals.ts';
 import type { Discarded, FileDiff, FolderChanges, KeptStep } from '../../protocol/git.ts';
@@ -20,6 +20,7 @@ import { About, Head, Nothing, Open } from '../panels/head.tsx';
 import { useOpened } from '../panels/opened.tsx';
 import { Seek } from '../panels/seek.tsx';
 import { Button } from '../parts/button.tsx';
+import { Tick } from '../parts/checkbox.tsx';
 import { Dialog } from '../parts/dialog.tsx';
 import { Menu, type MenuItem } from '../parts/menu.tsx';
 import { Notice } from '../parts/notice.tsx';
@@ -367,18 +368,26 @@ function Page({ chatId, projectId, path, view, onView }: { chatId: string; proje
         {files.length > 0 && (
           <>
             {/* One list is enough: this one stands there while files are chosen, and where they are too many to be found by scrolling. */}
+            {isCommitting && shown.length > 1 && (
+              <label className="choose-all">
+                <Tick
+                  checked={chosen.length === shown.length} some={chosen.length > 0 && chosen.length < shown.length}
+                  onChange={({ target }) => { const its = shown.map((file) => file.path); setOut([...out.filter((one) => !its.includes(one)), ...(target.checked ? [] : its)]); }}
+                />
+                {t('change.chooseAll')}
+              </label>
+            )}
             {(isCommitting || files.length > 8 || hasMore) && <ul className="changed-files" aria-label={t('change.files')}>
               {(isCommitting || files.length > 8) && files.map((file) => {
                 const isOpen = open.some((one) => one.path === file.path);
-                const isIn = isCommitting ? isOpen && !out.includes(file.path) : seen[file.path] === file.mark;
+                const isIn = isOpen && !out.includes(file.path);
+                const isSeen = seen[file.path] === file.mark;
                 const cut = file.path.lastIndexOf('/') + 1;
-                const Icon = isCommitting ? (isIn ? SquareCheck : Square) : isIn ? Check : Square;
                 return (
-                  <li key={file.path} data-at={file.path === at || undefined} data-seen={(!isCommitting && isIn) || undefined}>
-                    <button
-                      type="button" role="checkbox" aria-checked={isIn} disabled={isCommitting && !isOpen} aria-label={t(isCommitting ? 'change.choose' : 'change.markSeen', { name: file.path })}
-                      onClick={() => (isCommitting ? setOut(isIn ? [...out, file.path] : out.filter((one) => one !== file.path)) : mark(file))}
-                    ><Icon /></button>
+                  <li key={file.path} data-at={file.path === at || undefined} data-seen={(!isCommitting && isSeen) || undefined}>
+                    {isCommitting
+                      ? <Tick checked={isIn} disabled={!isOpen} aria-label={t('change.choose', { name: file.path })} onChange={() => setOut(isIn ? [...out, file.path] : out.filter((one) => one !== file.path))} />
+                      : <button type="button" role="checkbox" aria-checked={isSeen} aria-label={t('change.markSeen', { name: file.path })} onClick={() => mark(file)}>{isSeen ? <Check /> : <Square />}</button>}
                     <button type="button" className="to-file" title={file.path} onClick={() => visit(file)}><bdi>{file.path.slice(cut)}</bdi><small><bdi>{facts(file.path.slice(0, Math.max(0, cut - 1)), whoElse(file, chatId))}</bdi></small></button>
                     <FileCounts added={file.added} removed={file.removed} />
                   </li>

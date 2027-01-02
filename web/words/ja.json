@@ -415,6 +415,7 @@
     "hiddenOut": { "other": "検索または「空白だけの変更を隠す」で非表示の{count}ファイルは含まれません" },
     "nothingChosen": "ファイルが選択されていません",
     "choose": "{name}を選択",
+    "chooseAll": "すべて選択",
     "committed": { "other": "{count}ファイルをコミットしました" },
     "discardChosen": { "other": "{count}ファイルの変更を破棄" },
     "discardOne": "このファイルの変更を破棄",

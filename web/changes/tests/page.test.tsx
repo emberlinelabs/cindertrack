@@ -140,7 +140,61 @@ test('files hidden for their white space stay out, and are chosen again when the
   await box(/^1 file is hidden/);
   await pick(/white space/, 'menuitemradio');
   await box(/^Commit 3 file/);
-  expect(listed().map((one) => one.getAttribute('aria-checked'))).toEqual(['true', 'true', 'true']);
+  expect(listed().map((one) => (one as HTMLInputElement).checked)).toEqual([true, true, true]);
+});
+
+test('one box chooses all files or none, says when only some are chosen, and leaves alone what the search hides', async () => {
+  const { committed, pick, box, listed } = await open();
+  await box(/^Commit 3 file/);
+  const all = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose all' });
+  const stands = () => [all().checked, all().indeterminate];
+  expect(stands()).toEqual([true, false]);
+  await userEvent.click(listed()[1]!);
+  await box(/^Commit 2 file/);
+  expect(stands()).toEqual([false, true]);
+  await userEvent.click(all());
+  await box(/^Commit 3 file/);
+  expect(stands()).toEqual([true, false]);
+  await userEvent.click(all());
+  await box(/^Commit 0 file/);
+  expect(stands()).toEqual([false, false]);
+  await pick(/^Find/);
+  await userEvent.type(screen.getByPlaceholderText(/find/i), 'src');
+  await waitFor(() => expect(listed()).toHaveLength(2));
+  await userEvent.click(all());
+  await box(/^Commit 2 file/);
+  expect(stands()).toEqual([true, false]);
+  await userEvent.type(screen.getByRole('textbox', { name: /commit/i }), 'Mend the login');
+  await userEvent.click(await box(/^Commit 2 file/));
+  await waitFor(() => expect(committed).toEqual([['src/login.ts', 'src/secret.env']]));
+});
+
+test('a file that came later is not chosen by the box for all, cannot be where it is in conflict, and only what is chosen is discarded', async () => {
+  localStorage.clear();
+  const gone: string[][] = [];
+  let files = [file('src/a.ts'), file('src/b.ts'), file('src/c.ts', { conflict: true })];
+  page.core([]);
+  const others = fetch;
+  vi.stubGlobal('fetch', async (where: string, how?: RequestInit) => {
+    if (where.includes('/git/discard')) return gone.push(JSON.parse(String(how!.body)).files.map((one: { path: string }) => one.path)), Response.json({ state: 'done', step: null, lost: [] });
+    if (where.includes('/git/changes')) return Response.json({ ...here, top: '/late', files, total: files.length });
+    if (where.includes('/git/diff')) return Response.json({ files: [], end: null });
+    if (where.includes('/git/aside')) return Response.json({ aside: [] });
+    return others(where, how);
+  });
+  render(<Changes chatId="c" />);
+  page.shows([]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Commit…' }));
+  const all = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Choose all' });
+  const of = (path: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: `Choose ${path}` });
+  // One in conflict is none of those that may be chosen.
+  expect([all().checked, all().indeterminate, of('src/c.ts').disabled]).toEqual([true, false, true]);
+  files = [...files, file('src/late.ts')];
+  act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await waitFor(() => expect(of('src/late.ts').checked).toBe(false));
+  expect([all().checked, all().indeterminate]).toEqual([false, true]);
+  await userEvent.click(await screen.findByRole('button', { name: /^Discard the changes of 2 files/ }));
+  await waitFor(() => expect(gone).toEqual([['src/a.ts', 'src/b.ts']]));
 });
 
 test('files that come back by an Undo are chosen again, however soon the box is opened', async () => {

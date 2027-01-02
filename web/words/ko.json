@@ -415,6 +415,7 @@
     "hiddenOut": { "other": "검색이나 “공백 변경 숨기기” 때문에 보이지 않는 파일 {count}개는 포함되지 않아요" },
     "nothingChosen": "선택한 파일이 없어요",
     "choose": "{name} 선택",
+    "chooseAll": "모두 선택",
     "committed": { "other": "파일 {count}개를 커밋했어요" },
     "discardChosen": { "other": "파일 {count}개의 변경 버리기" },
     "discardOne": "이 파일의 변경 버리기",

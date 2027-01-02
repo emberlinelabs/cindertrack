@@ -415,6 +415,7 @@
     "hiddenOut": { "other": "{count} 個檔案因搜尋或「隱藏空白變更」而沒有顯示，不會包含在內" },
     "nothingChosen": "沒有選取檔案",
     "choose": "選取 {name}",
+    "chooseAll": "全選",
     "committed": { "other": "已 commit {count} 個檔案" },
     "discardChosen": { "other": "捨棄 {count} 個檔案的變更" },
     "discardOne": "捨棄這個檔案的變更",

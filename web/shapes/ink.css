@@ -72,12 +72,21 @@
     /* ink round what one presses or writes in, and twice as much of it round what has the focus */
     :is(
       .button:not([data-kind="bare"], [data-kind="main"], [data-tool], .to-end .button, .surface-log .button),
-      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button
+      .usage-all, .style-chip, .home-now, .cm-button, .key-row [data-for="none"], .surface-mention .go, .opened-pages > a, .with-words > :is(button, .file), .act-row .made > button, .way-back > .button
     ) {
       border: 1px solid var(--ink); background: var(--ground); box-shadow: none; outline-offset: -1px; font-weight: 400; &[aria-disabled] { border-color: var(--edge); }
       @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--lift); } }
       &:active:not([aria-disabled]) { background: var(--line-strong); }
     }
+    /* one with words that is on is turned over, as what is chosen of a few is; its ring stands off it, or ink would lie on ink */
+    .button[aria-pressed="true"]:not([data-kind="main"], [data-tool]) {
+      border-color: var(--ink); outline-offset: 2px;
+      &, &:is(:hover, :active):not([aria-disabled]) { background: var(--ink); color: var(--ground); > * { color: inherit; } }
+      @media (hover: hover) { &:hover:not([aria-disabled]) { background: var(--soft); } }
+      &:active:not([aria-disabled]) { background: var(--soft); }
+      &[aria-disabled]:not([aria-busy]) { border-color: var(--edge); background: var(--lift); color: var(--faint); }
+    }
+    .list-marked { border: 1px solid var(--ink); }
     :is(input, textarea, select):not([aria-invalid="true"]), .list-seek > button { border-color: var(--ink); }
     :where(
       .settings-find, .desk-find, .stats-find, .branch-name, .tree-message, .file-name, .name-field, .land-bar-message, .find-field, .commit-box, .remark, .instead, .cm-textfield,

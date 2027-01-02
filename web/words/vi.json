@@ -415,6 +415,7 @@
     "hiddenOut": { "other": "{count} file bị ô tìm hoặc “Ẩn thay đổi khoảng trắng” che đi, không nằm trong đó" },
     "nothingChosen": "Chưa chọn file nào",
     "choose": "Chọn {name}",
+    "chooseAll": "Chọn tất cả",
     "committed": { "other": "Đã commit {count} file" },
     "discardChosen": { "other": "Bỏ thay đổi của {count} file" },
     "discardOne": "Bỏ thay đổi của file này",

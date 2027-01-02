@@ -1713,6 +1713,15 @@ test('several questions go step by step, with several choices, own words and a s
   const secret = screen.getByLabelText<HTMLInputElement>('What is the API key of the meter?');
   expect(secret.type).toBe('password');
   await user.type(secret, 'k-123');
+  await user.click(screen.getByRole('button', { name: 'Show what is written' }));
+  expect([secret.type, secret.value]).toEqual(['text', 'k-123']);
+  await user.click(screen.getByRole('button', { name: 'Hide what is written' }));
+  expect(secret.type).toBe('password');
+  // Shown once, it is hidden again when one comes back to it.
+  await user.click(screen.getByRole('button', { name: 'Show what is written' }));
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByLabelText<HTMLInputElement>('What is the API key of the meter?').type).toBe('password');
   expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('k-123');
   await user.click(screen.getByRole('button', { name: 'Send the answer' }));
   expect(of('answer')[0]!.answer).toEqual({ kind: 'replies', replies: { db: { options: ['sqlite'] }, os: { options: ['mac', 'linux'] }, key: { options: [], text: 'k-123' } } });

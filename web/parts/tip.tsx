@@ -1,4 +1,4 @@
-import type { ReactNode, SyntheticEvent } from 'react';
+import { useEffect, type ReactNode, type SyntheticEvent } from 'react';
 import './tip.css';
 
 /** Resting on something for this long asks for its tip; going on to the next one shows that at once. */
@@ -35,10 +35,18 @@ export function hide(): void {
   if (shown?.isConnected) shown.hidePopover();
 }
 
+/** For what has come to the focus by the keyboard; a line that holds the focus itself asks for the tip of words within it. A menu that closes gives the focus back in the middle of closing, when the browser opens nothing else. */
+export function showByKey(target: HTMLElement, text: string | HTMLElement, keys?: string): void {
+  clearTimeout(timer);
+  timer = setTimeout(() => show(target, text, keys, true));
+}
+
 const first = (event: SyntheticEvent) => event.currentTarget.firstElementChild as HTMLElement | null;
 
 /** Says in a few words what stands around it does not say: the name of a drawing, a name that was cut. Never the only place for something. */
 export function Tip({ text, keys, children }: { /** Or what is drawn in the place of words. */ text: string | HTMLElement; /** The key that does the same, as it stands on this keyboard. */ keys?: string | undefined; children: ReactNode }) {
+  // What it was for is gone, and nobody will leave that.
+  useEffect(() => () => { if (of && !of.isConnected) hide(); }, []);
   return (
     <span
       className="tip-of"
@@ -54,8 +62,7 @@ export function Tip({ text, keys, children }: { /** Or what is drawn in the plac
       onPointerDown={hide}
       onFocus={(event) => {
         const target = first(event);
-        // A menu that closes gives the focus back in the middle of closing, when the browser opens nothing else.
-        if (target?.matches(':focus-visible') && text) timer = setTimeout(() => show(target, text, keys, true));
+        if (target?.matches(':focus-visible') && text) showByKey(target, text, keys);
       }}
       onBlur={hide}
       onKeyDown={hide}

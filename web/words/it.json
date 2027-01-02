@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "{count} file è nascosto dalla ricerca o da “Nascondi le modifiche agli spazi” e resta escluso", "other": "{count} file sono nascosti dalla ricerca o da “Nascondi le modifiche agli spazi” e restano esclusi" },
     "nothingChosen": "Nessun file scelto",
     "choose": "Scegli {name}",
+    "chooseAll": "Scegli tutto",
     "committed": { "one": "Commit di {count} file fatto", "other": "Commit di {count} file fatto" },
     "discardChosen": { "one": "Scarta le modifiche di {count} file", "other": "Scarta le modifiche di {count} file" },
     "discardOne": "Scarta le modifiche di questo file",

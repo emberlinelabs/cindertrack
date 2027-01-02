@@ -3,6 +3,8 @@
   /* it lies on the ground of a menu and opens where one does */
   .hover-card {
     min-width: 0; max-width: 320px; padding: var(--space-10) var(--space-12); user-select: text; text-wrap: pretty;
+    /* no finger opens it, so there is nothing to pull */
+    &.over::before { content: none; }
     &.over > p { padding: 0; color: var(--soft); }
   }
 }

@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "{count} dosya, arama ya da “Boşluk değişikliklerini gizle” nedeniyle gizli ve dışarıda kalıyor", "other": "{count} dosya, arama ya da “Boşluk değişikliklerini gizle” nedeniyle gizli ve dışarıda kalıyor" },
     "nothingChosen": "Dosya seçilmedi",
     "choose": "Seç: {name}",
+    "chooseAll": "Tümünü seç",
     "committed": { "one": "{count} dosya commit edildi", "other": "{count} dosya commit edildi" },
     "discardChosen": { "one": "{count} dosyanın değişikliklerini at", "other": "{count} dosyanın değişikliklerini at" },
     "discardOne": "Bu dosyanın değişikliklerini at",

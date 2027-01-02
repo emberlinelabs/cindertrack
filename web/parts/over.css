@@ -37,5 +37,5 @@
       &[data-fills] { max-width: none; max-height: min(88dvh, 100dvh - var(--keyboard, 0px) - var(--safe-top) - var(--space-8)); padding: 0; &::before { margin-block-start: var(--space-8); } }
     }
   }
-  @media (prefers-reduced-motion: reduce) { .over { &:popover-open { scale: 1; translate: 0; } &:not(:popover-open) { translate: 0; transition: none; } } }
+  @media (prefers-reduced-motion: reduce) { .over { &:popover-open { scale: 1; translate: 0; &:not([data-by="by-key"]) { transition: opacity var(--open) var(--ease-out); } } &:not(:popover-open) { translate: 0; transition: none; } } }
 }

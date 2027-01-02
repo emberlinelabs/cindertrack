@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { pullsDown } from './pull-down.ts';
 import { hide } from './tip.tsx';
 import './over.css';
 
@@ -46,6 +47,8 @@ export function Over(props: { button: ReactNode; kind: 'menu' | 'dialog'; name?:
     over.current?.hidePopover();
     button().focus({ preventScroll: true });
   };
+  const isOpen = Boolean(open);
+  useEffect(() => (isOpen ? pullsDown(over.current!, close) : undefined), [isOpen]);
   return (
     <span
       className="over-of"

@@ -415,6 +415,7 @@
     "hiddenOut": { "other": "{count} file tersembunyi oleh pencarian atau “Sembunyikan perubahan spasi” dan tidak disertakan" },
     "nothingChosen": "Belum ada file yang dipilih",
     "choose": "Pilih {name}",
+    "chooseAll": "Pilih semua",
     "committed": { "other": "{count} file di-commit" },
     "discardChosen": { "other": "Buang perubahan {count} file" },
     "discardOne": "Buang perubahan file ini",

@@ -415,6 +415,7 @@
     "hiddenOut": { "one": "{count} Datei ist durch die Suche oder durch „Änderungen an Leerzeichen ausblenden“ verborgen und bleibt draußen", "other": "{count} Dateien sind durch die Suche oder durch „Änderungen an Leerzeichen ausblenden“ verborgen und bleiben draußen" },
     "nothingChosen": "Keine Datei ausgewählt",
     "choose": "{name} auswählen",
+    "chooseAll": "Alle auswählen",
     "committed": { "one": "{count} Datei committet", "other": "{count} Dateien committet" },
     "discardChosen": { "one": "Änderungen an {count} Datei verwerfen", "other": "Änderungen an {count} Dateien verwerfen" },
     "discardOne": "Änderungen an dieser Datei verwerfen",

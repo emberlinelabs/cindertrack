@@ -15,7 +15,7 @@ import { Button } from '../parts/button.tsx';
 import { Fuse } from '../parts/fuse.tsx';
 import { Logo } from '../parts/logo.tsx';
 import { Mark } from '../parts/mark.tsx';
-import { Tip } from '../parts/tip.tsx';
+import { hide, showByKey, Tip } from '../parts/tip.tsx';
 import { facts as beside, t } from '../words/words.ts';
 import { AskHere, canAnswerHere } from './ask-here.tsx';
 import { useAsked } from './asked.ts';
@@ -59,8 +59,9 @@ export function HelperTip({ children, ...its }: RunsOnProps & { children: ReactN
   return <Tip text={box}>{children}{createPortal(<Piece is="HelperRunsOn" {...its} />, box)}</Tip>;
 }
 
-export const Words = ({ saying, className }: { saying: Saying; className?: string }) => (
-  <em className={className} data-asks={saying.asks}><bdi>{saying.before}{saying.code !== undefined && <code>{saying.code}</code>}{saying.words !== undefined && <bdi className="words">{saying.words}</bdi>}{saying.after}</bdi></em>
+/** `tip`: what was cut of its words, whole for whoever rests on them. It is the key too, so that an open one goes with its question. */
+export const Words = ({ saying, className, tip = '' }: { saying: Saying; className?: string; tip?: string | undefined }) => (
+  <em className={className} data-asks={saying.asks}><bdi>{saying.before}{saying.code !== undefined && <code>{saying.code}</code>}{saying.words !== undefined && <Tip key={tip} text={tip}><bdi className="words">{saying.words}</bdi></Tip>}{saying.after}</bdi></em>
 );
 
 function When({ chat, heat, since }: { chat: ChatLine } & Pick<LineFacts, 'heat' | 'since'>) {
@@ -99,6 +100,8 @@ function Line({ chat, facts, project, isOn, isHelper = false, isLastHelper = fal
   const since = isHelper && isUnderWay(chat) && !asksPerson(chat) && chat.state !== 'working' ? (chat.helper?.beganAt ?? mine.since) : mine.since;
   const isAway = machine !== null && machine.state !== 'on';
   const saying = isAway ? { before: machine.seenAt === null ? t('list.machineAwayOpen', { machine: machine.name }) : t('list.machineAway', { machine: machine.name, time: clockOf(machine.seenAt, Date.now()) }) } : isHelper ? helperSaying(chat, asked?.ask) : sayingOf(chat, isOpen ? { ...mine, crew: undefined } : mine, asked?.ask, heldUntil);
+  /** What somebody is asked, which the line cuts. */
+  const question = saying && 'asks' in saying ? saying.words : undefined;
   // Under the heading of its project: rather the branch than nothing.
   const where = project ?? (saying || isHelper ? undefined : (chat.branch ?? undefined));
   const warm = useClock((now) => Math.round(warmthOf(chat, now) * 20) / 20);
@@ -154,7 +157,11 @@ function Line({ chat, facts, project, isOn, isHelper = false, isLastHelper = fal
           const place = placeNow();
           mark(chat.id, event.shiftKey, 'chatId' in place ? place.chatId : null);
         }}
+        // On a phone the question stands whole under the line.
+        onFocus={({ currentTarget }) => { if (question && !isPhone && currentTarget.matches(':focus-visible')) showByKey(currentTarget.querySelector<HTMLElement>('.words')!, question); }}
+        onBlur={hide}
         onKeyDown={(event) => {
+          hide();
           if (event.nativeEvent.isComposing || chat.archivedAt !== null) return;
           const acts: Record<(typeof onLine)[keyof typeof onLine], () => void> = {
             'keys.does.rename': () => setPage('name'), 'keys.does.pin': () => void pin(chat.id, !chat.pinned), 'keys.does.archive': () => void putAway(),
@@ -173,7 +180,7 @@ function Line({ chat, facts, project, isOn, isHelper = false, isLastHelper = fal
           {isHelper && <Mark state={markOf(chat)} label={stateOf(chat)} />}
           {where !== undefined && <span className="where"><bdi>{where}</bdi></span>}
           {machine && !isAway && project !== undefined && <span className="on-machine"><bdi>{t('list.onMachine', { machine: machine.name })}</bdi></span>}
-          {saying && <Words saying={saying} className={canAnswer ? 'long' : undefined} />}
+          {saying && <Words saying={saying} className={canAnswer ? 'long' : undefined} tip={question} />}
           {canAnswer && <Words saying={askSaying(asked.ask, true)} className="short" />}
           {!saying && !isHelper && !isAway && chat.state === 'resting' && chat.archivedAt === null && <RowWork chat={chat} />}
           {isNew && <span className="unseen">{t('list.unseen')}</span>}

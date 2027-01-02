@@ -227,6 +227,11 @@ export const screens: Record<string, Screen> = {
   'subagent-own': ownSubagent(1),
   'subagent-asks': ownSubagent(2),
   changes: beside('Seeds that get too old', 'changes', '.panel-body *'),
+  /** One of its files left out. */
+  commit: { ...beside('A quicker board', 'changes', '.panel-body .panel-head .button'), async then(page) {
+    await press('.panel-body .panel-head > .button')(page);
+    await press('.changed-files [role="checkbox"], .changed-files input')(page);
+  } },
   difference: beside('Seeds that get too old', 'changes', '.panel-body *', 'src/expiry.js'),
   files: beside('Why the board is empty at night', 'files', '.panel-body *'),
   file: beside('Why the board is empty at night', 'files', '.panel-body *', 'src/departures.js'),
