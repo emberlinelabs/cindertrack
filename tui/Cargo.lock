@@ -55,7 +55,7 @@ dependencies = [
 
 [[package]]
 name = "ct"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "image",
  "libc",

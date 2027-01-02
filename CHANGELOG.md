@@ -2,7 +2,7 @@
 
 What a person can do with each release. The newest stands first.
 
-## Next
+## 0.2.9 (2027-01-02)
 
 - **Workflow for this chat** shows what its goal went through: **This goal** draws the way it took, a line back for each step that failed with how often, what came of each step, and below it what each turn used. A workflow is now drawn from the top down with its ways beside each other, and the settings of a step stay in sight beside it.
 - **Plan and delegate** is set up in a row: who plans, a lane for each model that builds, and who reviews their parts. The models you used lately are one press away.
@@ -15,7 +15,6 @@ What a person can do with each release. The newest stands first.
 - The chat list is calmer and easier to scan: the open chat keeps its warmth while it works or stays cached, subagents hang from a line under their parent with more room for what the parent runs, **Still cached** shows how long is left without a stray dot at the end, **Recent** steps back, and the plan numbers at the foot sit smaller behind a hairline.
 - Buttons, choices, switches, fields and empty pages have a calmer look, with a hairline in place of a filled ground. A number in the settings has − and +, a list such as the files that never land alone is made of single values, a code to sign in has a cell for each letter, and a day or a time has a calendar where you use a mouse. In **Files**, each folder of the path can be pressed, the other mouse button opens the menu of a file, and a letter goes to the next name that begins with it.
 - Claude can have several accounts, such as one of your own and one for work: **Add…** beside **Account** on its page in the settings. You choose one for all new chats, for a project or for one chat, and each has its own plan under **Usage**. Settings, `CLAUDE.md`, skills, plugins and MCP servers are the same for all of them. With one account all is as before.
-
 - In the desktop app and in Chrome, **Cancel** at the setup of **Plan and delegate** and an answer under **Always** at a permission no longer end in "This page could not be drawn".
 - After an update, the desktop app and a browser on the same computer open with the new version at once, not with the one from before and a notice to reload. The update that brings this may still show the old one a last time.
 - On a phone, the time the cache lasts has room beside the ring of the context in the message box. Where there is not enough, it goes.
