@@ -44,8 +44,8 @@
     .chat-line[data-helper] > .ask-here { padding-inline-start: calc(var(--space-16) + var(--logo) + var(--space-10)); }
     @media (width < 760px) { .list-seek { height: auto; } }
   }
-  [data-layout="beside"] .list-order .over-of > button { padding-inline: var(--space-8); > svg:first-child { display: none; } }
-  :is([data-layout="inline"], [data-layout="track"]) .list-order .over-of > button > :is(span, svg:last-child) { position: absolute; clip-path: inset(50%); }
+  @media (width >= 760px) { [data-layout="beside"] .list-order .over-of > button { padding-inline: var(--space-8); > svg:first-child { display: none; } } }
+  @media (width >= 760px) { :is([data-layout="inline"], [data-layout="track"]) .list-order .over-of > button > :is(span, svg:last-child) { position: absolute; clip-path: inset(50%); } }
   /* The heading says that this is what is left. */
   /* Rows have more at their sides here; what stands over and under them keeps to their edge. */
   [data-layout="beside"] .all-goals { padding-inline: calc(var(--side) - var(--space-16)); > section > h2 { padding-inline: var(--space-16); } > .fold > button { padding-inline: calc(var(--space-16) + var(--space-2)) var(--space-16); } }

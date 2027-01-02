@@ -61,6 +61,25 @@ test('on a phone each area takes the whole screen, one at a time', { timeout: 12
   }
 });
 
+test('on a phone the chats can be put by project and the archive is opened, in every layout', { timeout: 60_000 }, async () => {
+  for (const layout of ['inline', 'beside', 'track']) {
+    const page = await open(safari, '/', { ...phone, viewport: { width: 320, height: 640 } }, layout);
+    await page.waitForSelector('.chat-line');
+    const order = page.getByRole('button', { name: 'By activity' });
+    const { x, width, height } = (await order.boundingBox())!;
+    expect(x, layout).toBe(16);
+    expect(Math.min(width, height), layout).toBeGreaterThanOrEqual(44);
+    await order.tap();
+    await page.getByRole('menuitemradio', { name: 'By project' }).tap();
+    await page.waitForSelector('.list-head[data-name="project"]');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), layout).toBe(320);
+    await page.getByRole('button', { name: 'By project' }).tap();
+    await page.getByRole('menuitem', { name: 'Archived chats' }).tap();
+    await page.waitForSelector('.list-away');
+    await page.context().close();
+  }
+});
+
 test('on a phone the menu of a chat leads to its changes, files and terminal', { timeout: 60_000 }, async () => {
   for (const layout of ['inline', 'beside']) {
     const page = await open(safari, '/chat/smooth', phone, layout);
