@@ -132,6 +132,8 @@ export function taskOver(course: Course, out: AgentEvent[], message: TaskOver) {
   const printed = message.output?.replace(/\n?\[exited with code \d+\]\n?$/, '');
   // Of a helper that was stopped the summary only says its title again.
   const report = message.status === 'stopped' ? '' : message.summary;
-  const output = outputOf('', { content: running.act.kind === 'helper' ? report : (printed ?? message.summary) }, undefined);
+  // Of a call of a server Claude alone is told what it gave. Its name, which the summary says, would pass for that.
+  const isUntold = running.name.startsWith('mcp__') && message.status === 'completed' && !printed;
+  const output = isUntold ? { text: '' } : outputOf('', { content: running.act.kind === 'helper' ? report : (printed ?? message.summary) }, undefined);
   close(course, out, id, message.status === 'completed' ? 'ok' : 'failed', code === undefined ? output : { ...output, exitCode: Number(code) });
 }

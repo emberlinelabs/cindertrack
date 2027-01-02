@@ -177,8 +177,11 @@ export function tellsOf(ports: TellPorts) {
       const parts: string[] = [];
       for (const [index, { id, helperId, kind, body }] of due.entries()) {
         // Somebody may have waited for it meanwhile.
-        if (rows.news(id)!.told !== 'no') continue;
+        const its = rows.news(id)!;
+        if (its.told !== 'no') continue;
         rows.changeNews(id, { told: 'yes' });
+        // The act of the call that waited may have ended only after its parent came to rest.
+        if (its.handedSeq !== null && hasReached(parentId, its)) continue;
         // Who may answer can have changed while its text was made.
         const text = kind === 'question' && !openAsks(helperId).some((one) => one.askId === body && isForParent(rows.get(helperId)!, one)) ? null : texts[index]!;
         if (text === null || store.chats.get(parentId)!.archivedAt !== null) continue;
@@ -216,6 +219,7 @@ export function tellsOf(ports: TellPorts) {
     return rows.actsAfter(parentId, handedSeq!).some(({ body: { act, state, output } }) => {
       if (state !== 'ok') return false;
       if (output?.text) return output.text.includes(id);
+      // shortcut: any call that waited passes for the one that got it, until the core is told the id of a call.
       return act.kind === 'other' && act.name.endsWith('helper_wait');
     });
   }
@@ -290,14 +294,18 @@ export function tellsOf(ports: TellPorts) {
   }
 
   async function hand(parentId: string, news: News[], gone: AbortSignal): Promise<Answer> {
-    const { seq } = store.chats.get(parentId)!;
-    store.inOne(() => news.forEach((one) => rows.changeNews(one.id, { told: 'handed', handedSeq: seq })));
-    for (const { id } of news) given.add(id);
-    const texts = await Promise.all(news.map((one) => textOf(one)));
+    const made = await Promise.all(news.map((one) => textOf(one)));
     if (isClosed()) return startsAnew;
-    if (gone.aborted) {
-      for (const one of news) rows.changeNews(one.id, { told: 'no', handedSeq: null });
-      tellSoon(parentId);
+    // Only now: what is crossed off before its words are there is lost with a core that goes, and told twice where Git is slow.
+    const due = new Set(pending(parentId).map((one) => one.id));
+    const texts = made.filter((_, index) => due.has(news[index]!.id));
+    // Another call was quicker.
+    if (!gone.aborted && !news.some(({ id }) => due.has(id))) return known([...new Set(news.map(({ helperId }) => helperId))]);
+    if (gone.aborted) tellSoon(parentId);
+    else {
+      const { seq } = store.chats.get(parentId)!;
+      for (const { id } of news) if (due.has(id)) given.add(id);
+      store.inOne(() => news.forEach(({ id }) => due.has(id) && rows.changeNews(id, { told: 'handed', handedSeq: seq })));
     }
     const left = rows.ofParent(parentId).filter((row) => row.state !== 'ended' && row.askedIn !== null);
     return yes([...texts.filter((one) => one !== null), left.length > 0 && `Still at work: ${left.map((row) => row.name).join(', ')}.`].filter(Boolean).join('\n\n'));

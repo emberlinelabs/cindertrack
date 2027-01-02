@@ -486,3 +486,21 @@ test('a chat is open while a Claude with it lives, at work or not; a leftover fi
   const chats = ['lives', 'crashed', 'again', 'closed'].map((agentSession) => ({ agentSession, file: fileOf(home, agentSession), changedAt: 0 }));
   assert.deepEqual(await claude.openOutside!(chats, { HOME: home }), new Map([['lives', 'open']]));
 });
+
+test('what a call of a server gave behind the turn stands at the call, whether the news came within a turn or after it', async (t) => {
+  const w = writer();
+  const wait = (id: string, task: string) => {
+    w.calls(id, 'mcp__cindertrack__helper_wait', {});
+    w.result(id, `MCP tool "cindertrack/helper_wait" is still running after 120s. It was moved to the background as task ${task} and keeps running`);
+  };
+  const news = (task: string, gave: string) => `<task-notification>\n<task-id>${task}</task-id>\n<status>completed</status>\n<summary>x</summary>\n<result>\n${gave}\n</result>\n</task-notification>`;
+  w.person('Wait');
+  wait('c1', 'k1');
+  wait('c2', 'k2');
+  w.line('attachment', { attachment: { type: 'queued_command', commandMode: 'task-notification', prompt: news('k1', 'fox has ended') } });
+  w.says('One is done.');
+  w.person(news('k2', '&quot;owl&quot; &amp;lt; has ended'), { origin: { kind: 'task-notification' } });
+  w.says('Both are.');
+  const last = new Map(ofType(await all(claude.readOutside!(await chatOf(t, w.lines))), 'act').map((act) => [act.itemId, [act.state, act.output?.text]]));
+  assert.deepEqual([...last.values()], [['ok', 'fox has ended'], ['ok', '"owl" &lt; has ended']]);
+});

@@ -421,9 +421,23 @@ export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) =>
     return printed(uuid, String(content));
   }
 
+  /** Calls of a server that went on behind the turn, by task. What they gave stands in the news of their end. */
+  const moved = new Map<string, Pick<Extract<AgentEvent, { type: 'act' }>, 'itemId' | 'act'>>();
+  const signs: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+  function cameLate(news: string): AgentEvent[] {
+    const [, task = '', content] = /<task-id>(\w+)<\/task-id>\s*<status>completed<[^]*?<result>\n?([^]*?)\n?<\/result>/.exec(news) ?? [];
+    const its = moved.get(task);
+    return its && moved.delete(task) ? [{ type: 'act', ...its, state: 'ok', output: outputOf('', { content: content?.replace(/&(lt|gt|quot|apos|amp);/g, (_, name: string) => signs[name]!) }, undefined) }] : [];
+  }
+
   function user(value: Fields): AgentEvent[] {
     if (resultsOf(value).length > 0) {
       isAnswered = false;
+      for (const { tool_use_id: id, content } of blocksOf(value)) {
+        const task = /^MCP tool .* was moved to the background as task (\w+)/.exec(outputOf('', { content }, undefined)?.text ?? '')?.[1];
+        const act = course.acts.get(id)?.act;
+        if (task && act) moved.set(task, { itemId: id, act });
+      }
       const { permissionDecision: decision, toolUseResult } = value;
       const meta = decision ? resultsOf(value).map((id) => ({ id, permission_decision: decision })) : undefined;
       return hear({ type: 'user', uuid: value.uuid, message: value.message, parent_tool_use_id: null, tool_use_result: toolUseResult, tool_result_meta: meta });
@@ -445,6 +459,7 @@ export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) =>
       return [...hear({ type: 'handed', uuid: value.uuid, message }), ...hear({ type: 'user', uuid: value.uuid, isReplay: true, parent_tool_use_id: null, message: { content: [] } })];
     }
     const events = over();
+    if (said.kind === 'woken') events.push(...cameLate(wordsOf(value)));
     if (message !== undefined) {
       if (said.kind === 'command') ofCommand = value.uuid;
       return [...events, ...hear({ type: 'handed', uuid: value.uuid, message })];
@@ -585,6 +600,7 @@ export function telling(chat: Pick<OutsideChat, 'file'>, own: (words: string) =>
         if (value.subtype === 'informational') return hear({ type: 'system', subtype: value.subtype, uuid, level: value.level, content: value.content });
       }
       const queued: Fields = value.type === 'attachment' && isFields(value.attachment) ? value.attachment : {};
+      if (queued.type === 'queued_command' && queued.commandMode === 'task-notification') return cameLate(String(queued.prompt));
       // Written into the turn that ran.
       if (queued.type === 'queued_command' && queued.commandMode === 'prompt' && (queued.origin?.kind ?? 'human') === 'human') {
         const said = { message: { content: queued.prompt } };

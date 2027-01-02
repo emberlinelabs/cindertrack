@@ -201,6 +201,24 @@ test('what a call that was cut off would have said comes as a message', async (t
   assert.equal(c.told(chatId).join('\n').match(/has ended/g)!.length, 2);
 });
 
+test('an end counts as handed over only once its words are there: a core that goes meanwhile loses none', async (t) => {
+  const c = await crewWorld(t);
+  const { w } = c;
+  const chatId = await c.lead();
+  const id = await c.start(chatId, { task: 'long', ownFolder: true });
+  const told: string[] = [];
+  // Behind all that the core does at once, and before Git has answered.
+  w.store.onChange(() => queueMicrotask(() => {
+    const end = w.store.helpers.lastEnd(id);
+    if (end) told.push(end.told);
+  }));
+  const waiting = [c.call(chatId, 'helper_wait'), c.call(chatId, 'helper_wait')];
+  c.go('long');
+  for (const { text } of await Promise.all(waiting)) assert.match(text, /The long one is done/);
+  assert.deepEqual([told[0], w.store.helpers.lastEnd(id)!.told], ['no', 'handed']);
+  c.go('lead');
+});
+
 test('waiting lets go when the person writes, and when they stop the chat', async (t) => {
   const c = await crewWorld(t);
   const { w } = c;

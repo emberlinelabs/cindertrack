@@ -31,3 +31,19 @@ test('Claude gives work to Claude, waits for it, and hears of another by a messa
   assert.deepEqual([last.length, /"owl"[^]*Green after all/.test(last[0]!.body.text)], [1, true]);
   assert.deepEqual([w.store.helpers.owed(), standIn.strayed], [[], []]);
 });
+
+test('an end that a wait brings from behind the turn is told once', async (t) => {
+  // Claude puts a call of a server that lasts behind the turn, after two minutes if nobody says otherwise.
+  const w = await openWorld(t, {}, { environment: () => ({ ...environment, CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS: '1000' }) });
+  w.core.settings.change('all', { delegation: { how: 'same', providers: [], atOnce: 3 }, surfaces: false });
+  const start = `call: mcp__cindertrack__helper_start ${JSON.stringify({ task: 'run: sleep 5\nsay: Blue it is', name: 'fox' })}`;
+  const chatId = await w.begin([start, 'call: mcp__cindertrack__helper_wait {}', 'say: I wait'].join('\n'), { adapter: 'claude', options: { ...options, permission: 'free' } });
+  await w.turns(chatId, 2);
+  await until('nothing is left to tell', () => w.store.helpers.owed().length === 0);
+  assert.deepEqual(w.line(chatId).queue, []);
+  await w.turns(chatId, 2);
+  assert.deepEqual(w.of(chatId, 'turn').map(({ body }) => body.woken), [false, true]);
+  assert.deepEqual(w.of(chatId, 'words').filter(({ body }) => body.from === 'app'), []);
+  const wait = w.of(chatId, 'act').map(({ body }) => body).at(-1)!;
+  assert.deepEqual([wait.state, wait.output?.text ?? ''], ['ok', '']);
+});
