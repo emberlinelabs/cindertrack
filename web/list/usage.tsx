@@ -59,7 +59,7 @@ export function Usage({ chatId }: { chatId: string | null }) {
     </button>
   );
   return (
-    <Over button={button} kind="dialog" name={t('stats.name')} focus="by-key">
+    <Over button={button} kind="dialog" name={t('stats.name')} focus="by-key" fills>
       {() => <Piece is="UsagePanel" agents={agents.toSorted((a, b) => Number(payerIn(b) === payer) - Number(payerIn(a) === payer))} now={now} />}
     </Over>
   );

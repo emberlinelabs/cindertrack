@@ -4,6 +4,7 @@ What a person can do with each release. The newest stands first.
 
 ## Next
 
+- With many agents, **View details** under **Usage** at the foot of the list is no longer cut off: it stands still with the heading, and only the plans between them scroll.
 - At **Do you trust what this folder brings along?** hooks of Git with the same words stand in one entry, in the terminal (`cindertrack`) too. The button says what a press does: **Look, then trust…** opens the list, **Trust without seeing the rest** answers although more stands below. Before, it took a third press, and the question came back in every chat of the project for whoever stopped at two.
 - The chat list is calmer and easier to scan: the open chat keeps its warmth while it works or stays cached, subagents hang from a line under their parent with more room for what the parent runs, **Still cached** shows how long is left without a stray dot at the end, **Recent** steps back, and the plan numbers at the foot sit smaller behind a hairline.
 - Buttons, choices, switches, fields and empty pages have a calmer look, with a hairline in place of a filled ground. A number in the settings has − and +, a list such as the files that never land alone is made of single values, a code to sign in has a cell for each letter, and a day or a time has a calendar where you use a mouse. In **Files**, each folder of the path can be pressed, the other mouse button opens the menu of a file, and a letter goes to the next name that begins with it.

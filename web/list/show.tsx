@@ -101,6 +101,7 @@ const plan: Plan = {
   agents: [
     { adapter: 'claude', label: 'Claude', held: wish.has('more') ? [{ chatId: merge.id, until: now + hour }] : [], meters: [{ id: 'five_hour', span: '5h', only: null, share: 0.2, resetsAt: now + 2 * hour, blocked: false, at: ago(4 * minute) }, { id: 'seven_day', span: 'week', only: null, share: 0.3, resetsAt: now + 70 * hour, blocked: false, at: ago(4 * minute) }, { id: 'seven_day_opus', span: 'week', only: 'opus', share: 0.41, resetsAt: now + 70 * hour, blocked: false, at: ago(4 * minute) }] },
     ...(wish.has('more') ? [{ adapter: 'codex', label: 'Codex', held: [], meters: [{ id: '5h', span: '5h' as const, only: null, share: 1, resetsAt: now + hour, blocked: true, at: ago(minute) }] }] : []),
+    ...(wish.has('plans') ? ['Codex', 'OpenCode', 'Antigravity', 'GitHub Copilot'].map((label) => ({ adapter: label.toLowerCase(), label, held: [], meters: (['5h', 'week', 'month'] as const).map((span, at) => ({ id: span, span, only: null, share: 0.2 * at, resetsAt: now + (at + 1) * 20 * hour, blocked: false, at: ago(minute) })) })) : []),
   ],
 };
 const made: typeof fetch = async (where) => {

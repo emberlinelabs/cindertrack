@@ -321,3 +321,25 @@ test('a finger that rests on a line opens its menu, and does not open the chat',
   expect(new URL(it.url()).pathname).toBe('/');
   await it.close();
 });
+
+test('however many plans there are, the head of the usage and its button stand still, and only the plans between them roll', { timeout: 60_000 }, async () => {
+  for (const [on, height] of [['desk', 520], ['desk', 900], ['phone', 560]] as const) {
+    const it = await open('look=night&plans', on);
+    await it.setViewportSize({ width: on === 'desk' ? 1440 : 390, height });
+    await it.locator('.usage-gauge').click();
+    const all = it.locator('.usage-all');
+    await all.waitFor();
+    await it.waitForFunction(() => document.querySelectorAll('.usage-panel section').length === 5);
+    await it.locator('.over').evaluate((over) => Promise.all(over.getAnimations().map(({ finished }) => finished)));
+    const look = () => it.evaluate(() => {
+      const [over, head, button, plans] = ['.over', '.usage-panel h3', '.usage-all', '.usage-panel > .scroll-area'].map((one) => document.querySelector(one)!) as [Element, Element, Element, Element];
+      const [box, last] = [over.getBoundingClientRect(), button.getBoundingClientRect()];
+      return { isWhole: box.top >= 0 && last.bottom <= Math.min(box.bottom, innerHeight) && head.getBoundingClientRect().top >= box.top, overRolls: over.scrollHeight > over.clientHeight + 1, plansRoll: plans.scrollHeight > plans.clientHeight + 1, at: last.top, wide: over.scrollWidth - over.clientWidth };
+    });
+    const first = await look();
+    expect(first, `${on} ${height}`).toMatchObject({ isWhole: true, overRolls: false, plansRoll: height < 900, wide: 0 });
+    await it.locator('.usage-panel > .scroll-area').evaluate((plans) => { plans.scrollTop = plans.scrollHeight; });
+    expect(await look(), `${on} ${height}, rolled to the end`).toEqual(first);
+    await it.close();
+  }
+});

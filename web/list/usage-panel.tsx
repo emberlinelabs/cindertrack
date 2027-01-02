@@ -3,6 +3,7 @@ import { CourseSchema, type Course } from '../../protocol/stats.ts';
 import { addressOf } from '../frame/place.ts';
 import { useAsked } from '../live/use-asked.ts';
 import { Logo } from '../parts/logo.tsx';
+import { ScrollArea } from '../parts/scroll-area.tsx';
 import { ageOf, useFreshPlan } from '../stats/fresh-plan.ts';
 import { duration, facts, t, until, upperFirst } from '../words/words.ts';
 import { fillOf, groupsOf, heardOf, isNearEnd, isUnused, partOf, payerIn, type AgentPlan, type Meter } from './plans.ts';
@@ -17,7 +18,7 @@ export function UsagePanel({ agents, now }: { agents: AgentPlan[]; now: number }
   return (
     <div className="usage-panel" data-first="" tabIndex={-1}>
       <h3>{t('stats.name')}</h3>
-      {agents.map((agent) => <OfAgent key={payerIn(agent)} agent={agent} now={now} week={course?.meters.find(({ adapter }) => adapter === payerIn(agent))} />)}
+      <ScrollArea>{agents.map((agent) => <OfAgent key={payerIn(agent)} agent={agent} now={now} week={course?.meters.find(({ adapter }) => adapter === payerIn(agent))} />)}</ScrollArea>
       <a className="usage-all" href={addressOf({ view: 'settings', page: `stats:${payerIn(agents[0]!)}` })}>{t('list.plan.details')}</a>
     </div>
   );
