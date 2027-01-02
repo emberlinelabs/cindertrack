@@ -206,9 +206,8 @@ fn lines<'a>(app: &App, all: &'a [Family]) -> Vec<Line<'a>> {
         let fold = name.map(|name| (name.to_string(), is_open(name, first)));
         let shows = fold.as_ref().is_none_or(|(_, is_open)| *is_open);
         lines.push(Line::Head { text, count: Some(format!("{}{plus}", some.len())), fold, is_loud });
-        if shows {
-            some.into_iter().for_each(|family| of(family, says_project, &mut lines));
-        }
+        // Who waits for the person is told of also while the project is folded.
+        some.into_iter().filter(|family| shows || (!says_project && family.heat == Heat::Needs)).for_each(|family| of(family, says_project, &mut lines));
     };
     let (asleep, awake): (Vec<_>, Vec<_>) = all.iter().partition(|family| is_asleep(&family.chat, app.now));
     if app.list.by_project {
@@ -217,7 +216,7 @@ fn lines<'a>(app: &App, all: &'a [Family]) -> Vec<Line<'a>> {
         projects.sort_by(|a, b| last(b).total_cmp(&last(a)).then(a.name.cmp(&b.name)));
         for project in projects {
             let some = awake.iter().copied().filter(|family| family.chat.project_id == project.id).collect();
-            group(project.name.clone(), Some(&format!("project:{}", project.id)), false, "", some, false, true);
+            group(project.name.clone(), Some(&format!("project:{}", project.id)), false, "", some, false, false);
         }
     } else {
         let is_pinned = |family: &&&Family| family.chat.pinned && family.heat != Heat::Needs;

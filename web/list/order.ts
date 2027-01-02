@@ -239,9 +239,10 @@ export function layOut(all: Family[], projects: ProjectLine[], view: View): Entr
       const isResting = ({ chat, heat }: Family) => heat === 'older' && !chat.pinned;
       const [first, rest] = [familiesIn(project).filter((family) => !isResting(family)).sort((a, b) => Number(b.chat.pinned) - Number(a.chat.pinned)), familiesIn(project).filter(isResting)];
       const rows = [...first, ...byTime(rest, outside.get(project.id) ?? [], hasOlder(project.id))];
-      const isOpen = opened[key] ?? true;
+      const isOpen = opened[key] ?? false;
       const head: Entry = { kind: 'head', key, name: 'project', projectId: project.id, count: rows.length, isOpen, ...(hasOlder(project.id) && { isPartial: true }) };
-      if (!isOpen) return [head];
+      // Who waits for the person is told of also while the project is folded.
+      if (!isOpen) return [head, ...lines(first.filter(({ heat }) => heat === 'needs'))];
       const shownRows = opened[`more:${key}`] ? rows : rows.slice(0, perProject);
       if (shownRows.length < rows.length) return [head, ...lines(shownRows), { kind: 'more', key: `more:${key}`, count: rows.length - shownRows.length }];
       // A few to begin with come by themselves; more only when they are wanted, or one project would push the next ones out of sight.

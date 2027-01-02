@@ -156,6 +156,18 @@ fn the_helpers_of_a_chat_stand_open_while_it_works_and_fold_when_it_is_through()
     assert!(!shows(&mut app, "working"));
 }
 #[test]
+fn a_project_is_folded_until_it_is_opened_but_for_who_waits() {
+    let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
+    let mut app = app("en");
+    lists(&mut app, some_chats());
+    app.list.by_project = true;
+    let shows = |app: &mut App, title: &str| drawn(app, 120, 34).iter().any(|row| row.contains(title));
+    assert!(shows(&mut app, "Push the kites"));
+    assert!(!shows(&mut app, "Mend the tests"));
+    app.list.opened.insert("project:p".into(), true);
+    assert!(shows(&mut app, "Mend the tests"));
+}
+#[test]
 fn a_permission_takes_the_place_of_the_box() {
     let _one = words::tests::ONE.lock().unwrap_or_else(|gone| gone.into_inner());
     let mut app = app("en");

@@ -144,7 +144,7 @@ test('a line leads to its chat; the open one says so, and by project it is not n
   expect(lineOf('Two').getAttribute('aria-current')).toBe('page');
   await userEvent.click(screen.getByRole('button', { name: /By activity/ }));
   await userEvent.click(screen.getByRole('menuitemradio', { name: 'By project' }));
-  expect(screen.getByRole('button', { name: /^cindertrack\s*2$/ })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: /^cindertrack\s*2$/, expanded: false }));
   expect(lineOf('Two').textContent).not.toContain('cindertrack');
   // Remembered on this device.
   expect(localStorage.getItem('cindertrack.list.by')).toBe('"project"');
@@ -632,6 +632,7 @@ test("the agent's own terminal stands in the first step of the open chat, and fu
 
 test('chats that belong to no project stand under a head of their own, and are nowhere offered as a project', async () => {
   localStorage.setItem('cindertrack.list.by', JSON.stringify('project'));
+  localStorage.setItem('cindertrack.list.opened', JSON.stringify({ [`project:${looseProject}`]: true }));
   render(<ChatList />);
   inReact(() => FakeSocket.last.opens());
   says({ type: 'lists', whole: true, projects: [...projects, { ...projects[0]!, id: looseProject, name: 'x' }], chats: [chatLine('a', { title: 'Fix the sign-in' }), chatLine('b', { title: 'Lunch', projectId: looseProject })], goals: [], gone: [] });

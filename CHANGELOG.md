@@ -11,6 +11,7 @@ What a person can do with each release. The newest stands first.
 - On a phone, the time the cache lasts has room beside the ring of the context in the message box. Where there is not enough, it goes.
 - Codex can have several accounts, such as one of your own and one for work: **Add…** beside **Account** on its page in the settings. Each has its own sign-in, chats and plan, and all share your `config.toml`, rules, hooks, skills and MCP servers. More in [details](docs/details.md#several-accounts-with-codex).
 - On a phone, the chats can be put **By project** with the menu over the list, which leads to the archive too. Before, both were found only by typing their names into **Find a chat**.
+- **By project**, the projects in the list are folded until you open one, in the terminal (`cindertrack`) too, and what you open stays open. A chat that waits for you stands under its project also while that is folded.
 - On an iPhone, a press on a line of the list behind "/", "@" and "#" takes it. Before, the list closed and nothing was written.
 - A preset you name with "@" is called also in a chat whose agent may not give work to others, and without asking you again. Before, its agent had no tool for it. The setting stays as it is: by itself the agent still calls nobody. Named while the agent works, such a message waits for the end of the turn.
 

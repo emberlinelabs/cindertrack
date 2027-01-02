@@ -181,10 +181,16 @@ test('by project: pinned first, then by heat; 20, then more; folders that are go
     chatLine('lost', { projectId: 'gone' }), chatLine('alive', { projectId: 'gone too', state: 'working', since: 1, changedAt: 999 }),
   ];
   const projects = [project('empty'), project('many'), project('gone', { missing: true }), project('gone too', { missing: true })];
-  const entries = read(lay(chats, { by: 'project' }, [], projects));
+  const entries = read(lay(chats, { by: 'project', opened: { 'project:many': true, 'project:gone too': true } }, [], projects));
   expect(entries.slice(0, 6)).toEqual(['project(1)', 'alive', 'project(24)', 'pin', 'works', 'c21']);
   expect(entries.slice(-3)).toEqual(['more 4', 'project(0)', 'gone(1)']);
-  expect(read(lay(chats, { by: 'project', opened: { gone: true, 'project:many': false } }, [], projects))).toEqual(['project(1)', 'alive', 'project(24)', 'project(0)', 'gone(1)', 'lost']);
+  expect(read(lay(chats, { by: 'project', opened: { gone: true } }, [], projects))).toEqual(['project(1)', 'project(24)', 'project(0)', 'gone(1)', 'lost']);
+});
+
+test('a project is folded until it is opened, and who waits for the person stands under it all the same', () => {
+  const chats = [chatLine('asks', { state: 'asking', since: ago(1) }), chatLine('works', { state: 'working', since: 1 }), chatLine('pin', { pinned: true }), chatLine('old')];
+  expect(read(lay(chats, { by: 'project' }))).toEqual(['project(4)', 'asks']);
+  expect(read(lay(chats, { by: 'project', opened: { 'project:p': true } }))).toHaveLength(5);
 });
 
 test('the archive: the last put away first, helpers with their parent', () => {
@@ -217,9 +223,9 @@ test('where the core has older ones their number says so, and the place to ask f
   const chats = [chatLine('a', { changedAt: ago(500) }), chatLine('b', { projectId: 'q', changedAt: ago(600), sleepsUntil: now + minute })];
   const hasOlder = (projectId: string | null) => projectId !== 'q';
   expect(read(lay(chats, { hasOlder }))).toEqual(['older(1+)', 'a', 'older…', 'asleep(1)']);
-  expect(read(lay(chats, { hasOlder, by: 'project' }, [], [project('p'), project('q')]))).toEqual(['project(1+)', 'a', 'older…', 'project(0)', 'asleep(1)']);
+  expect(read(lay(chats, { hasOlder, by: 'project', opened: { 'project:p': true } }, [], [project('p'), project('q')]))).toEqual(['project(1+)', 'a', 'older…', 'project(0)', 'asleep(1)']);
   const many = Array.from({ length: 20 }, (_, n) => chatLine(`c${n}`, { changedAt: ago(n) }));
-  expect(read(lay(many, { hasOlder, by: 'project' })).at(-1)).toBe('older?');
+  expect(read(lay(many, { hasOlder, by: 'project', opened: { 'project:p': true } })).at(-1)).toBe('older?');
 });
 
 test('of the goals of a chat that ask, the one that waits longest gives its question', () => {
@@ -271,7 +277,7 @@ test('chats from outside stand among those at rest by time, below all that is wa
   const chats = [chatLine('warm', { changedAt: ago(9), warmUntil: now + minute }), chatLine('pin', { changedAt: ago(700), pinned: true }), chatLine('a', { changedAt: ago(100) }), chatLine('b', { changedAt: ago(300) })];
   const outside = new Map([['p', [outsideLine('x', 1), outsideLine('y', 200)]], ['q', [outsideLine('z', 250)]]]);
   expect(read(lay(chats, { outside }))).toEqual(['pinned(1)', 'pin', 'warm(1)', 'warm', 'older(5)', '>x@p', 'a', '>y@p', '>z@q', 'b']);
-  expect(read(lay(chats, { outside, by: 'project' }, [], [project('p'), project('q')]))).toEqual(['project(6)', 'pin', 'warm', '>x', 'a', '>y', 'b', 'project(1)', '>z']);
+  expect(read(lay(chats, { outside, by: 'project', opened: { 'project:p': true, 'project:q': true } }, [], [project('p'), project('q')]))).toEqual(['project(6)', 'pin', 'warm', '>x', 'a', '>y', 'b', 'project(1)', '>z']);
 });
 
 test('one from outside that is older than what was told of ours waits for the older ones', () => {
@@ -279,5 +285,5 @@ test('one from outside that is older than what was told of ours waits for the ol
   const hasOlder = () => true;
   expect(read(lay([chatLine('a', { changedAt: ago(100) })], { outside, hasOlder }))).toEqual(['older(2+)', '>x@p', 'a', 'older…']);
   expect(read(lay([], { outside, hasOlder }))).toEqual(['older…']);
-  expect(read(lay([chatLine('a', { changedAt: ago(100) })], { outside, hasOlder, by: 'project' }))).toEqual(['project(2+)', '>x', 'a', 'older…']);
+  expect(read(lay([chatLine('a', { changedAt: ago(100) })], { outside, hasOlder, by: 'project', opened: { 'project:p': true } }))).toEqual(['project(2+)', '>x', 'a', 'older…']);
 });
